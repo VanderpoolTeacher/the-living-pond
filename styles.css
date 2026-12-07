@@ -171,4 +171,18 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 @media (max-width: 440px) { .tabs button { font-size: 10px; letter-spacing: 0; } .scene .primary { font-size: 13px; letter-spacing: .08em; min-height: 38px; padding: 4px 12px; } .scene .save { font-size: 10px; } .logo { font-size: 17px; } .sub { font-size: 9px; letter-spacing: .18em; } .res dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .res { gap: 5px; } }
 /* phones and narrow portrait screens: the pond card spans the full width */
 @media (max-width: 759px) and (max-aspect-ratio: 1/1) { .scene-col { align-self: stretch; } .scene-card { width: 100%; padding: 2px 6px 6px; } }
+/* phones: a roomier header. Smaller badges with their labels underneath, a smaller music switch. */
+@media (max-width: 440px) {
+  :root { --top: 56px; }
+  .top { padding: 0 8px 0 12px; gap: 6px; }
+  .logo { font-size: 16px; } .sub { font-size: 8px; letter-spacing: .16em; margin-top: 3px; }
+  .right { gap: 7px; }
+  .res { gap: 7px; }
+  .res div { flex-direction: column; gap: 2px; }
+  .res dt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; order: 2; font-size: 8px; letter-spacing: .06em; }
+  .res dd.badge { min-width: 30px; height: 28px; font-size: 12.5px; padding: 0 6px; border-width: 2px; }
+  .music { width: 36px; height: 36px; border-width: 2px; } .music svg { width: 18px; height: 18px; }
+  .logo { white-space: nowrap; }
+}
+@media (max-width: 350px) { .logo { font-size: 13.5px; } .sub { font-size: 7px; letter-spacing: .1em; } .res { gap: 5px; } .right { gap: 5px; } }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
