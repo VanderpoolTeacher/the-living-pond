@@ -169,4 +169,6 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 }
 @media (max-height: 720px) and (max-aspect-ratio: 1/1) { .scene-card { width: min(100%, calc(21dvh * 10 / 7 + 26px)); } .report { display: none; } }
 @media (max-width: 440px) { .tabs button { font-size: 10px; letter-spacing: 0; } .scene .primary { font-size: 13px; letter-spacing: .08em; min-height: 38px; padding: 4px 12px; } .scene .save { font-size: 10px; } .logo { font-size: 17px; } .sub { font-size: 9px; letter-spacing: .18em; } .res dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .res { gap: 5px; } }
+/* phones and narrow portrait screens: the pond card spans the full width */
+@media (max-width: 759px) and (max-aspect-ratio: 1/1) { .scene-col { align-self: stretch; } .scene-card { width: 100%; padding: 2px 6px 6px; } }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
