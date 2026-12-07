@@ -168,23 +168,25 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
   .report { display: none; }
 }
 @media (max-height: 720px) and (max-aspect-ratio: 1/1) { .scene-card { width: min(100%, calc(21dvh * 10 / 7 + 26px)); } .report { display: none; } }
-@media (max-width: 440px) { .tabs button { font-size: 10px; letter-spacing: 0; } .scene .primary { font-size: 13px; letter-spacing: .08em; min-height: 38px; padding: 4px 12px; } .scene .save { font-size: 10px; } .logo { font-size: 17px; } .sub { font-size: 9px; letter-spacing: .18em; } .res dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .res { gap: 5px; } }
+@media (max-width: 440px) { .tabs button { font-size: 10px; letter-spacing: 0; } .scene .primary { font-size: 13px; letter-spacing: .08em; min-height: 38px; padding: 4px 12px; } .scene .save { font-size: 10px; } .logo { font-size: 17px; } .sub { font-size: 9px; letter-spacing: .18em; } }
 /* phones and narrow portrait screens: the pond card spans the full width */
 @media (max-width: 759px) and (max-aspect-ratio: 1/1) { .scene-col { align-self: stretch; } .scene-card { width: 100%; padding: 2px 6px 6px; } }
-/* phones: a roomier header. Smaller badges with their labels underneath, a smaller music switch. */
+/* header stats: each badge carries its icon (coin, fish, heart) at its left, instead of a word label */
+.top h1 { min-width: 0; flex: 1 1 auto; } .right { flex: none; }
+.logo { font-size: clamp(14px, 4.3vw, 22px); white-space: nowrap; }
+.res div { position: relative; }
+.res dt { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); display: flex; pointer-events: none; z-index: 1; }
+.res .ico { width: 18px; height: 18px; display: block; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.res dd.badge { padding: 0 9px 0 27px; }
 @media (max-width: 440px) {
-  :root { --top: 56px; }
-  .top { padding: 0 8px 0 12px; gap: 6px; }
-  .logo { font-size: 16px; } .sub { font-size: 8px; letter-spacing: .16em; margin-top: 3px; }
-  .right { gap: 7px; }
-  .res { gap: 7px; }
-  .res div { flex-direction: column; gap: 2px; }
-  .res dt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; order: 2; font-size: 8px; letter-spacing: .06em; }
-  .res dd.badge { min-width: 30px; height: 28px; font-size: 12.5px; padding: 0 6px; border-width: 2px; }
-  .music { width: 36px; height: 36px; border-width: 2px; } .music svg { width: 18px; height: 18px; }
-  .logo { white-space: nowrap; }
+  .top { padding: 0 8px 0 10px; }
+  .res { gap: 5px; } .right { gap: 6px; }
+  .res dt { left: 5px; } .res .ico { width: 15px; height: 15px; }
+  .res dd.badge { height: 30px; font-size: 13px; padding: 0 7px 0 22px; border-width: 2px; }
+  .music { width: 34px; height: 34px; border-width: 2px; } .music svg { width: 17px; height: 17px; }
 }
-@media (max-width: 350px) { .logo { font-size: 13.5px; } .sub { font-size: 7px; letter-spacing: .1em; } .res { gap: 5px; } .right { gap: 5px; } }
+@media (max-width: 370px) { .res { gap: 4px; } .right { gap: 4px; } .res dd.badge { padding: 0 6px 0 21px; font-size: 12.5px; } .top { padding: 0 6px 0 8px; } }
+@media (max-width: 345px) { .logo { white-space: normal; line-height: .95; font-size: 15px; } }
 /* version number along the bottom of the screen */
 .ver { flex: none; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--ink); opacity: .7; padding: 3px 0 calc(3px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
