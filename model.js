@@ -1,0 +1,629 @@
+/* The Living Pond — farm model.
+ * Deterministic and browser-free: no DOM, no clock, no randomness.
+ * Every action validates its own prerequisites and returns {ok, msg}.
+ * nextDay() is the only place ecology changes. Its update order (GDD section 7):
+ *   1 feed and duck access  2 natural food  3 food eaten by species  4 organic load
+ *   5 oxygen and water  6 welfare  7 fish and tree growth  8 eggs  9 milestones  10 journal
+ * Invariants: pond scores stay 0..100, inventories never go negative,
+ * total fish never exceeds CAPACITY, each milestone is awarded once.
+ */
+(function (root) {
+  'use strict';
+
+  var SCHEMA = 2;   // 2 added visitors and friends; schema 1 saves still load
+  var CAPACITY = 16;
+
+  // ---- balance: every tunable number lives here ----
+  var B = {
+    start: { coins: 40, pellets: 12, materials: 0 },
+    inletMaterials: 3, bankCost: 3,
+    pelletPack: { cost: 5, amount: 6 },
+    grassGather: 6,
+    topUp: 25, evaporation: 3,
+    fillPerDay: 62,          // first fill: about half full by the end of day 1, full on day 2
+    aerateBonus: 20,
+    mud: { minSediment: 8, sedimentRemoved: 12, mudGained: 2 },
+    duckHouse: { cost: 25, flock: 4, feed: 1 },
+    tree: { cost: 10, growPlain: 8, growFed: 25, leafPlain: 13, leafFed: 40, leaves: 4 },
+    sell: { eggs: 2, leaves: 3 },
+    nestMax: 8,              // eggs wait in the nest until Kreos collects them
+    rescue: { pellets: 8, coinsBelow: 5, pelletsBelow: 2, everyDays: 3 },
+    growth: 9,
+    healthy: { welfare: 65, oxygen: 45, days: 5 },
+    sickness: { badWelfare: 40, badOxygen: 30, okWelfare: 55, okOxygen: 40 },
+    rot: { days: 7, oxygen: 8, ammonia: 9, phyto: 5, sediment: 6 },   // per dead fish per day while it rots in the pond   // a bad day makes fish sick; a second one kills one
+    // pacing (aim: a careful player reaches "A living pond" in about three weeks)
+    unlock: { ducks: 5 },                        // days after the pond is half full
+    fishDay: { grass: 4, silver: 5, bighead: 7 }, // the game day each later carp can come (Michael's choice)
+    finish: { fishMat: 50, treeGrowth: 100 }     // every species half grown, one full-grown mulberry
+  };
+
+  var SPECIES = {
+    common: { name: 'Common carp', cost: 10, price: 14, food: 'pellets',
+      role: 'Eats pellets and forages on the bottom. Uneaten feed and waste add to the sediment.' },
+    silver: { name: 'Silver carp', cost: 14, price: 18, food: 'phyto', demand: 2.5,
+      role: 'Filters tiny plant food (phytoplankton) out of the water. Too many eat it faster than it grows back.' },
+    grass: { name: 'Grass carp', cost: 14, price: 18, food: 'grass',
+      role: 'Eats grass you gather from the bank plot. No grass, slow growth.' },
+    bighead: { name: 'Bighead carp', cost: 16, price: 20, food: 'zoo', demand: 2,
+      role: 'Eats tiny water animals (zooplankton), which feed on the plant food. Shares a limited supply.' }
+  };
+  var ORDER = ['common', 'silver', 'grass', 'bighead'];
+
+  // Card characters (SCCK Trading Cards). One visits each day once the first fish are in.
+  // Helping a visitor makes a friend; a friend can lend a hand back (one friend help a day).
+  // No pronouns for any character: always the name (WORLD.md).
+  var FRIENDS = [
+    { id: 'cogi', name: 'Cogi', animal: 'turtle', trait: 'Thinker',
+      help: 'Think it through', helpText: 'Cogi looks at the pond and predicts tomorrow. Free, any time.' },
+    { id: 'oulik', name: 'Oulik', animal: 'cat', trait: 'Nimble',
+      help: 'Gather extra grass', helpText: 'Oulik gathers 6 extra grass.' },
+    { id: 'slim', name: 'Slim', animal: 'bear', trait: 'Strength',
+      help: 'Haul extra mud', helpText: 'Slim hauls up extra mud: 2 mud, less sediment.' },
+    { id: 'efikas', name: 'Efikas', animal: 'narwhal', trait: 'Efficient',
+      help: 'Stir the water', helpText: 'Efikas swims laps to stir in air: more oxygen tomorrow.' },
+    { id: 'kwaai', name: 'Kwaai', animal: 'tiger', trait: 'Strength',
+      help: 'Bring pellets', helpText: 'Kwaai carries over a sack of 5 pellets.' }
+  ];
+  var REQUESTS = {
+    grass: { label: 'grass', qty: 4, reward: 10, inv: 'grass' },
+    eggs: { label: 'eggs', qty: 2, reward: 9, inv: 'eggs' },
+    leaves: { label: 'mulberry leaves', qty: 2, reward: 12, inv: 'leaves' },
+    pellets: { label: 'pellets', qty: 3, reward: 9, inv: 'pellets' }
+  };
+
+  var MILESTONES = [
+    { id: 'water', name: 'Water returns', grant: 10, goal: 'Clear the inlet, repair the bank and fill the pond.' },
+    { id: 'residents', name: 'First residents', grant: 15, goal: 'Stock common carp, feed them and finish a day.' },
+    { id: 'roles', name: 'Four feeding roles', grant: 20, goal: 'Have all four carp species in the pond.' },
+    { id: 'ducks', name: 'Ducks at home', grant: 10, goal: 'Build the duck house.' },
+    { id: 'wasted', name: 'Nothing wasted', grant: 15, goal: 'Plant a mulberry, recover pond mud and use it on the tree.' },
+    { id: 'living', name: 'A living pond', grant: 0, goal: 'Keep the whole farm healthy for 5 days in a row.' },
+    { id: 'friends', name: 'Good neighbors', grant: 10, goal: 'Help all five visitors.' }
+  ];
+
+  function clamp(v, lo, hi) { v = Number(v); if (!isFinite(v)) v = lo; return Math.max(lo, Math.min(hi, v)); }
+  function ok(msg) { return { ok: true, msg: msg }; }
+  function no(msg) { return { ok: false, msg: msg }; }
+
+  function newState() {
+    var fish = {};
+    ORDER.forEach(function (k) { fish[k] = { n: 0, mat: 0, each: [], sick: 0, sickDays: 0 }; });
+    return {
+      schema: SCHEMA, day: 1, time: 0.12, coins: B.start.coins,
+      inv: { pellets: B.start.pellets, grass: 0, mud: 0, eggs: 0, leaves: 0, materials: B.start.materials },
+      flags: { inletClear: false, bankRepaired: false, filling: false, filled: false, full: false, fillAt: 0, filledDay: 0, halfAt: 0, everFedFish: false },
+      pond: { water: 0, oxygen: 0, phyto: 0, zoo: 0, sediment: 0, welfare: 0 },
+      fish: fish,
+      ducks: { built: false, n: 0, access: false, nest: 0 },
+      trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fert: false }; }),
+      today: freshToday(), friends: {},
+      milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, tricksSeen: {},
+      dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
+      journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
+    };
+  }
+  function freshToday() {
+    return { feedCommon: true, feedGrass: true, feedDucks: true, aerated: false, mud: false, grass: false, topped: false, helped: false, friendUsed: false, stirred: false };
+  }
+
+  function totalFish(s) { return ORDER.reduce(function (t, k) { return t + s.fish[k].n; }, 0); }
+  function has(s, id) { return !!s.milestones[id]; }
+  function pelletNeed(s) { return Math.ceil(s.fish.common.n / 2); }
+  function grassNeed(s) { return s.fish.grass.n / 2 * 2; }
+
+  function log(s, text) {
+    s.journal.unshift({ day: s.day, text: text });
+    if (s.journal.length > 40) s.journal.length = 40;
+  }
+
+  function award(s, id) {
+    if (has(s, id)) return null;
+    var m = MILESTONES.filter(function (x) { return x.id === id; })[0];
+    s.milestones[id] = s.day;
+    s.coins += m.grant;
+    log(s, 'Milestone: ' + m.name + (m.grant ? ' (+' + m.grant + ' coins)' : '') + '.');
+    return m;
+  }
+
+  function checkMilestones(s) {
+    var got = [];
+    function tryAward(id, cond) { if (cond) { var m = award(s, id); if (m) got.push(m); } }
+    tryAward('water', s.flags.filled);
+    tryAward('residents', s.fish.common.n > 0 && s.flags.everFedFish);
+    tryAward('roles', ORDER.every(function (k) { return s.fish[k].n > 0; }));
+    tryAward('ducks', s.ducks.built);
+    tryAward('wasted', s.trees.some(function (t) { return t.planted && t.fert; }) || s.milestones.wasted);
+    tryAward('friends', FRIENDS.every(function (f) { return s.friends[f.id]; }));
+    return got;
+  }
+
+  function pondAge(s) { return s.flags.filled ? s.day - (s.flags.filledDay || -99) : -1; }
+  // each fish grows on its own; mat is the average, used for the pond-wide rules
+  function avgMat(f) { return f.each.length ? f.each.reduce(function (a, b) { return a + b; }, 0) / f.each.length : 0; }
+  function farmComplete(s) {
+    return ORDER.every(function (k) { return s.fish[k].n > 0 && s.fish[k].mat >= B.finish.fishMat; }) && s.ducks.built &&
+      s.trees.some(function (t) { return t.planted && t.growth >= B.finish.treeGrowth; }) && has(s, 'wasted');
+  }
+
+  // Today's visitor and request: chosen from the day number, so the same day always brings the same visit.
+  // visitors arrive mid-morning: 9 AM on even days, noon on odd days (time 0 is 5 AM)
+  function visitorTime(s) { return (s.day % 2 ? 7 : 4) / 24; }
+  var VISITOR_LEAVES = 14 / 24;   // 7 PM: visitors head home
+  function visitor(s) {
+    if (!has(s, 'residents') || s.today.helped || (s.time || 0) < visitorTime(s) || (s.time || 0) >= VISITOR_LEAVES) return null;
+    var f = FRIENDS[s.day % FRIENDS.length];
+    if (f.id === 'efikas' && s.today.stirred) f = FRIENDS[(s.day + 1) % FRIENDS.length];   // Efikas is busy swimming in the pond, so the next friend visits instead
+    var kinds = ['grass', 'pellets'];
+    if (s.ducks.built) kinds.push('eggs');
+    if (s.trees.some(function (t) { return t.planted; })) kinds.push('leaves');
+    var k = kinds[Math.floor(s.day / FRIENDS.length + s.day) % kinds.length];
+    return { friend: f, kind: k, req: REQUESTS[k] };
+  }
+
+  // ---- actions ----
+  // Litter and sticks scattered around the yard at the start. Kreos tidies them one at a time:
+  // sticks become building materials, cans and bottles go to recycling for a coin.
+  var LITTER = [
+    { kind: 'stick', x: 330, y: 522 }, { kind: 'can', x: 690, y: 442 }, { kind: 'wrapper', x: 470, y: 78 },
+    { kind: 'stick', x: 620, y: 505 }, { kind: 'bottle', x: 150, y: 518 }, { kind: 'stick', x: 535, y: 95 },
+    { kind: 'wrapper', x: 60, y: 360 }, { kind: 'can', x: 405, y: 522 }, { kind: 'stick', x: 250, y: 62 },
+    { kind: 'wrapper', x: 772, y: 245 }, { kind: 'stick', x: 772, y: 160 }
+  ];
+  var A = {};
+  A.pickUp = function (s, i) {
+    var L = LITTER[i]; if (!L) return no('Nothing there.');
+    if (s.day < 2) return no('Nothing to tidy yet.');
+    if (s.litter[i]) return no('Kreos already picked that up.');
+    s.litter[i] = true; var msg;
+    if (L.kind === 'stick') { s.inv.materials += 1; msg = 'Picked up a stick: +1 building material.'; }
+    else if (L.kind === 'wrapper') msg = 'Put a wrapper in the bin.';
+    else { s.coins += 1; msg = 'Took a ' + L.kind + ' to recycling: +1 coin.'; }
+    if (s.litter.every(Boolean)) { s.coins += 5; log(s, 'Tidied the whole yard.'); msg += ' The yard is spotless! +5 coins.'; }
+    return ok(msg);
+  };
+  A.clearInlet = function (s) {
+    if (s.flags.inletClear) return no('The inlet is already clear.');
+    s.flags.inletClear = true; s.inv.materials += B.inletMaterials;
+    log(s, 'Cleared the blocked inlet and saved ' + B.inletMaterials + ' stones and boards.');
+    return ok('Inlet cleared. You recovered ' + B.inletMaterials + ' building materials.');
+  };
+  A.repairBank = function (s) {
+    if (!s.flags.inletClear) return no('Clear the inlet first.');
+    if (s.flags.bankRepaired) return no('The bank is already repaired.');
+    if (s.inv.materials < B.bankCost) return no('You need ' + B.bankCost + ' materials.');
+    s.inv.materials -= B.bankCost; s.flags.bankRepaired = true;
+    log(s, 'Repaired the broken bank with stone and earth.');
+    return ok('Bank repaired. The pond can hold water now.');
+  };
+  A.fillPond = function (s) {
+    if (!s.flags.bankRepaired) return no('Repair the bank first, or the water will run out.');
+    if (s.flags.filling || s.flags.filled) return no('The gate is already open. The pond is filling.');
+    // The first fill is slow: water runs in over about two days (see flow below). Fish can
+    // come once it is half full; the land around it greens up over about three days.
+    s.flags.filling = true; s.flags.fillAt = s.day + (s.time || 0);
+    s.pond = { water: 0, oxygen: 70, phyto: 40, zoo: 35, sediment: 10, welfare: 75 };
+    log(s, 'Opened the gate. Water starts running into the dry basin.');
+    return ok('The gate is open! Water is trickling in. It will take about two days to fill.');
+  };
+  A.stock = function (s, k) {
+    var sp = SPECIES[k];
+    if (!sp) return no('Unknown fish.');
+    if (!s.flags.filled) return no('The pond needs water before fish.');
+    if (k !== 'common' && !has(s, 'residents')) return no('Start with common carp and watch one day first.');
+    if (B.fishDay[k] && s.day < B.fishDay[k]) return no((k === 'grass' ? 'The bank grass is still growing back. ' : 'The water needs more tiny plants and animals first. ') + SPECIES[k].name + ' can come on day ' + B.fishDay[k] + '.');
+    if (totalFish(s) + 2 > CAPACITY) return no('The pond is full (' + CAPACITY + ' fish). Sell a mature pair to make room.');
+    if (s.coins < sp.cost) return no('A pair costs ' + sp.cost + ' coins.');
+    var f = s.fish[k];
+    s.coins -= sp.cost;
+    f.each.push(0, 0); f.n += 2; f.mat = avgMat(f);
+    log(s, 'Stocked a pair of ' + sp.name.toLowerCase() + '.');
+    var m = checkMilestones(s);
+    return ok('Added 2 ' + sp.name.toLowerCase() + '. ' + sp.role + (m.length ? ' Milestone: ' + m[0].name + '!' : ''));
+  };
+  A.sellFish = function (s, k) {
+    var sp = SPECIES[k], f = s.fish[k];
+    if (!sp) return no('Unknown fish.');
+    if (f.n < 2) return no('No pair to sell.');
+    var grown = f.each.filter(function (m) { return m >= 100; }).length;
+    if (grown < 2) return no('Sell a pair once two ' + sp.name.toLowerCase() + ' are fully grown' + (grown ? ' (one is ready).' : '.'));
+    f.each.sort(function (a, b) { return b - a; }); f.each.splice(0, 2); f.n -= 2; f.mat = avgMat(f); s.coins += sp.price * 2;
+    log(s, 'Sold a pair of mature ' + sp.name.toLowerCase() + ' for ' + sp.price * 2 + ' coins.');
+    return ok('Sold for ' + sp.price * 2 + ' coins.');
+  };
+  A.setFeed = function (s, which, on) {
+    var key = { common: 'feedCommon', grass: 'feedGrass', ducks: 'feedDucks' }[which];
+    if (!key) return no('Unknown feed.');
+    s.today[key] = !!on;
+    return ok(on ? 'Feeding is on for today.' : 'Feeding is off for today.');
+  };
+  A.buyPellets = function (s) {
+    if (s.coins < B.pelletPack.cost) return no('Pellets cost ' + B.pelletPack.cost + ' coins.');
+    s.coins -= B.pelletPack.cost; s.inv.pellets += B.pelletPack.amount;
+    return ok('Bought ' + B.pelletPack.amount + ' pellets.');
+  };
+  A.gatherGrass = function (s) {
+    if (!s.flags.filled) return no('The fodder plot needs the pond’s water first.');
+    if (s.today.grass) return no('You already gathered grass today.');
+    s.today.grass = true; s.inv.grass += B.grassGather;
+    return ok('Gathered ' + B.grassGather + ' bundles of grass.');
+  };
+  A.topUp = function (s) {
+    if (s.flags.filling) return no('The gate is already open. The pond is still filling.');
+    if (!s.flags.filled) return no('Fill the pond first.');
+    if (s.today.topped) return no('Already topped up today.');
+    s.today.topped = true; s.pond.water = clamp(s.pond.water + B.topUp, 0, 100);
+    return ok('Topped up the water.');
+  };
+  A.aerate = function (s) {
+    if (!s.flags.full) return no('Wait until the pond is full to aerate it.');
+    if (s.today.aerated) return no('The paddle is already running today.');
+    s.today.aerated = true;
+    return ok('The aerator paddle will run through the next day.');
+  };
+  A.recoverMud = function (s) {
+    if (!s.flags.full) return no('Wait until the pond is full to recover mud.');
+    if (s.today.mud) return no('One mud recovery per day.');
+    if (s.pond.sediment < B.mud.minSediment) return no('Not enough sediment to recover yet.');
+    s.today.mud = true;
+    s.pond.sediment = clamp(s.pond.sediment - B.mud.sedimentRemoved, 0, 100);
+    s.inv.mud += B.mud.mudGained;
+    log(s, 'Recovered rich mud from the pond bottom.');
+    return ok('Recovered ' + B.mud.mudGained + ' mud. Less sediment means more oxygen.');
+  };
+  A.buildDucks = function (s) {
+    if (s.ducks.built) return no('The duck house is already built.');
+    if (!has(s, 'residents')) return no('Watch your first fish for a day before adding ducks.');
+    if (pondAge(s) < B.unlock.ducks) return no('Let the pond settle first. Ducks can come on day ' + (s.flags.filledDay + B.unlock.ducks) + '.');
+    if (s.coins < B.duckHouse.cost) return no('The duck house costs ' + B.duckHouse.cost + ' coins.');
+    s.coins -= B.duckHouse.cost; s.ducks.built = true; s.ducks.n = B.duckHouse.flock;
+    log(s, 'Built the duck house. A small flock moved in.');
+    checkMilestones(s);
+    return ok('Ducks at home! They lay eggs when fed.');
+  };
+  A.duckAccess = function (s, on) {
+    if (!s.ducks.built) return no('Build the duck house first.');
+    s.ducks.access = !!on;
+    return ok(on ? 'Ducks can swim in the pond. More food for plankton, more load on oxygen.' : 'Ducks stay on the bank.');
+  };
+  A.plantTree = function (s, i) {
+    var t = s.trees[i];
+    if (!t) return no('No tree site there.');
+    if (!s.flags.filled) return no('Restore the pond first.');
+    if (t.planted) return no('A mulberry already grows here.');
+    if (s.coins < B.tree.cost) return no('A mulberry costs ' + B.tree.cost + ' coins.');
+    s.coins -= B.tree.cost; t.planted = true; t.growth = 10; t.leaf = 0;
+    log(s, 'Planted a mulberry tree.');
+    return ok('Planted a mulberry.');
+  };
+  // Kreos nets every dead fish out of the pond, then buries them at the roots of a mulberry
+  // (fish make good fertilizer) or, with no tree yet, by the crop bed.
+  A.netDead = function (s) {
+    if (!s.dead.length) return no('There are no dead fish in the pond.');
+    var n = s.dead.length; s.bucket += n; s.dead = [];
+    log(s, 'Netted ' + (n > 1 ? n + ' dead fish' : 'a dead fish') + ' out of the pond.');
+    return ok('Netted ' + (n > 1 ? n + ' dead fish' : 'the dead fish') + ' out of the pond.');
+  };
+  A.buryDead = function (s, i) {
+    if (!s.bucket) return no('Net the dead fish out first.');
+    var t = s.trees[i], n = s.bucket; s.bucket = 0;
+    if (t && t.planted) { t.fert = true; log(s, 'Buried dead fish under a mulberry.'); return ok('Buried ' + (n > 1 ? 'the fish' : 'the fish') + ' under the mulberry. It will feed the tree like pond mud does.'); }
+    log(s, 'Buried dead fish by the crop bed.'); return ok('Buried the fish by the crop bed.');
+  };
+  A.fertilize = function (s, i) {
+    var t = s.trees[i];
+    if (!t || !t.planted) return no('Plant a mulberry here first.');
+    if (t.fert) return no('This tree already has mud for the next day.');
+    if (s.inv.mud < 1) return no('Recover mud from the pond first.');
+    s.inv.mud -= 1; t.fert = true;
+    log(s, 'Spread pond mud around a mulberry.');
+    var m = checkMilestones(s);
+    return ok('Pond mud feeds the tree.' + (m.length ? ' Milestone: ' + m[0].name + '!' : ''));
+  };
+  A.harvestTree = function (s, i) {
+    var t = s.trees[i];
+    if (!t || !t.planted) return no('No tree here.');
+    // a grown tree keeps its size; picking takes its leaves, which grow back over a few days
+    if (t.growth < 100) return no('This mulberry is ' + Math.floor(t.growth) + '% grown.');
+    if (t.leaf < 100) return no('The leaves are growing back: ' + Math.floor(t.leaf) + '% ready.');
+    t.leaf = 0; s.inv.leaves += B.tree.leaves;
+    return ok('Picked ' + B.tree.leaves + ' bundles of leaves.');
+  };
+  A.collectEggs = function (s) {
+    if (!s.ducks.built) return no('Build the duck house first.');
+    if (s.ducks.nest < 1) return no('No eggs in the nest yet. Fed ducks lay overnight.');
+    var n = s.ducks.nest; s.inv.eggs += n; s.ducks.nest = 0;
+    return ok('Collected ' + n + ' egg' + (n > 1 ? 's' : '') + '. Keep them for visitors or sell them.');
+  };
+  A.sellEggs = function (s) {
+    if (s.inv.eggs < 1) return no('No eggs to sell.');
+    var c = s.inv.eggs * B.sell.eggs; s.coins += c; s.inv.eggs = 0;
+    return ok('Sold eggs for ' + c + ' coins.');
+  };
+  A.sellLeaves = function (s) {
+    if (s.inv.leaves < 1) return no('No leaves to sell.');
+    var c = s.inv.leaves * B.sell.leaves; s.coins += c; s.inv.leaves = 0;
+    return ok('Sold leaves for ' + c + ' coins.');
+  };
+  A.helpVisitor = function (s) {
+    var v = visitor(s);
+    if (!v) return no(s.today.helped ? 'You already helped today’s visitor.' : (s.time || 0) >= VISITOR_LEAVES && has(s, 'residents') ? 'Today’s visitor has gone home. Someone new comes tomorrow.' : 'No visitor yet. Visitors come once your first fish settle in.');
+    if (s.inv[v.req.inv] < v.req.qty) return no(v.friend.name + ' needs ' + v.req.qty + ' ' + v.req.label + '. You have ' + Math.floor(s.inv[v.req.inv]) + '.');
+    s.inv[v.req.inv] -= v.req.qty; s.coins += v.req.reward; s.today.helped = true;
+    var first = !s.friends[v.friend.id]; s.friends[v.friend.id] = true;
+    log(s, 'Gave ' + v.friend.name + ' ' + v.req.qty + ' ' + v.req.label + '. ' + v.friend.name + ' paid ' + v.req.reward + ' coins' + (first ? ' and is now a friend who can help back.' : ' and says thanks.'));
+    var m = checkMilestones(s);
+    var res = ok(v.friend.name + ' says thanks! +' + v.req.reward + ' coins.' + (first ? ' ' + v.friend.name + ' can help you now (Friends).' : '') + (m.length ? ' Milestone: ' + m[0].name + '!' : ''));
+    res.undo = { inv: v.req.inv, qty: v.req.qty, reward: v.req.reward, id: v.friend.id, first: first, ms: m.map(function (x) { return x.id; }) };
+    return res;
+  };
+  // the visitor left before Kreos got there: nothing was traded after all
+  function undoHelp(s, u) {
+    s.inv[u.inv] += u.qty; s.coins = Math.max(0, s.coins - u.reward); s.today.helped = false;
+    if (u.first) s.friends[u.id] = false;
+    u.ms.forEach(function (id) { var m = MILESTONES.filter(function (x) { return x.id === id; })[0]; if (m) s.coins = Math.max(0, s.coins - m.grant); delete s.milestones[id]; });
+    log(s, 'The visitor went home before Kreos could help.');
+  }
+  A.friendHelp = function (s, id) {
+    var f = FRIENDS.filter(function (x) { return x.id === id; })[0];
+    if (!f) return no('Unknown friend.');
+    if (!s.friends[id]) return no('Help ' + f.name + ' first, when ' + f.name + ' visits.');
+    if (id === 'cogi') return no('Cogi’s forecast is shown on the Friends tab.');
+    if (s.today.friendUsed) return no('One friend can help each day. Ask again tomorrow.');
+    if (!s.flags.filled) return no('Restore the pond first.');
+    if (id === 'slim' && s.pond.sediment < 4) return no('There is no mud left to haul.');
+    s.today.friendUsed = true;
+    if (id === 'oulik') s.inv.grass += 6;
+    if (id === 'slim') { s.pond.sediment = clamp(s.pond.sediment - 12, 0, 100); s.inv.mud += 2; }
+    if (id === 'efikas') s.today.stirred = true;
+    if (id === 'kwaai') s.inv.pellets += 5;
+    log(s, f.name + ' helped: ' + f.helpText.replace(/^[A-Z][a-z]+ /, '').replace(/^./, function (c) { return c; }));
+    return ok(f.helpText);
+  };
+
+  A.rescue = function (s) {
+    if (!canRescue(s)) return no('Help is for when you are out of coins and pellets.');
+    s.inv.pellets += B.rescue.pellets; s.lastRescue = s.day;
+    log(s, 'A neighbor dropped off a sack of pellets.');
+    return ok('A neighbor shared ' + B.rescue.pellets + ' pellets.');
+  };
+  function canRescue(s) {
+    return s.coins < B.rescue.coinsBelow && s.inv.pellets < B.rescue.pelletsBelow && s.day - s.lastRescue >= B.rescue.everyDays;
+  }
+
+  // ---- the day ----
+  // Water running in during the first fill. dDay is a fraction of a day. Returns news to show.
+  function flow(s, dDay) {
+    var news = [];
+    if (!s.flags.filling || !(dDay > 0)) return news;
+    s.pond.water = clamp(s.pond.water + B.fillPerDay * dDay, 0, 100);
+    if (s.pond.water >= 50 && !s.flags.filled) {
+      s.flags.filled = true; s.flags.filledDay = s.day; s.flags.halfAt = s.day + (s.time || 0); log(s, 'The pond is half full. Tiny plants and animals are growing in the water.');
+      checkMilestones(s); news.push('The pond is half full! Fish can live here now.');
+    }
+    if (s.pond.water >= 100) { s.flags.filling = false; s.flags.full = true; log(s, 'The pond is full.'); news.push('The pond is full!'); }
+    return news;
+  }
+  function greenness(s) {
+    // the land stays bare until the pond is half full, then greens over about two days
+    if (!s.flags.filled) return 0;
+    if (!s.flags.halfAt) return 1;   // saves from before this rule
+    return clamp((s.day + (s.time || 0) - s.flags.halfAt) / 2, 0, 1);
+  }
+  function nextDay(s) {
+    flow(s, Math.max(0, 1 - (s.time || 0)));
+    var p = s.pond, f = s.fish, t = s.today, notes = [];
+    var n = totalFish(s);
+    if (s.flags.filled) {
+      // 1 feed
+      var pel = 0, commonRatio = 0.4, grassRatio = 0.2;
+      if (f.common.n && t.feedCommon) {
+        var need = pelletNeed(s), give = Math.min(need, s.inv.pellets);
+        s.inv.pellets -= give; pel += give;
+        commonRatio = 0.4 + 0.6 * (give / need);
+        if (give < need) notes.push('Not enough pellets for the common carp.');
+        if (give > 0) s.flags.everFedFish = true;
+      }
+      if (f.grass.n && t.feedGrass) {
+        var gneed = grassNeed(s), ggive = Math.min(gneed, s.inv.grass);
+        s.inv.grass -= ggive;
+        grassRatio = 0.2 + 0.8 * (ggive / gneed);
+        if (ggive < gneed) notes.push('The grass carp need more grass. Gather some at the bank plot.');
+      }
+      var duckFed = false;
+      if (s.ducks.built && t.feedDucks) {
+        if (s.inv.pellets >= B.duckHouse.feed) { s.inv.pellets -= B.duckHouse.feed; duckFed = true; }
+        else notes.push('No pellets left for the ducks.');
+      }
+      var access = s.ducks.built && s.ducks.access;
+      // 2 natural food
+      p.phyto = clamp(p.phyto + 8 + p.sediment * 0.05 + (access ? 4 : 0), 0, 100);
+      p.zoo = clamp(p.zoo + 4 + p.phyto * 0.04, 0, 100);
+      // 3 eating
+      var ratio = { common: commonRatio, grass: grassRatio };
+      ['silver', 'bighead'].forEach(function (k) {
+        var pool = SPECIES[k].food, demand = f[k].n * SPECIES[k].demand;
+        if (!demand) { ratio[k] = 0; return; }
+        var eat = Math.min(demand, Math.max(0, p[pool] - 5));
+        p[pool] -= eat; ratio[k] = eat / demand;
+        if (ratio[k] < 0.6) notes.push(k === 'silver' ? 'Silver carp are eating plant plankton faster than it grows back.' : 'Bighead carp are short of animal plankton.');
+      });
+      // 3b a dead fish left in the pond rots. It sinks at first, floats up bloated after a day,
+      // and rots hardest on days 2 to 4: bacteria use up oxygen, it gives off ammonia, and
+      // its nutrients feed algae. If it died sick, its germs spread. After a week what is
+      // left sinks into the mud.
+      var rot = 0, germs = {};
+      s.dead = s.dead.filter(function (d) {
+        var age = s.day - d.day, nm = SPECIES[d.k].name.toLowerCase();
+        if (age >= B.rot.days) { p.sediment = clamp(p.sediment + 4, 0, 100); notes.push('The dead ' + nm + ' has rotted away. What was left sank into the mud.'); log(s, 'A dead ' + nm + ' rotted away in the pond.'); return false; }
+        var str = age <= 1 ? 0.6 : age <= 4 ? 1 : 0.6; rot += str;
+        if (d.sick) germs[d.k] = Math.max(germs[d.k] || 0, age);
+        notes.push(age <= 1 ? 'The dead ' + nm + ' is starting to rot on the bottom. Net it out.' : 'The dead ' + nm + ' is floating and rotting: it is using up oxygen and fouling the water. Net it out.');
+        return true;
+      });
+      // 4 organic load
+      var load = n * 0.6 + pel * 1.0 + (access ? 4 : 0) + rot * B.rot.sediment;
+      p.phyto = clamp(p.phyto + rot * B.rot.phyto, 0, 100);
+      p.sediment = clamp(p.sediment + load * 0.5 - 2, 0, 100);
+      // 5 oxygen and water
+      var target = 75 - n * 1.2 - p.sediment * 0.35 - Math.max(0, p.phyto - 70) * 0.5 - (access ? 5 : 0) + (t.aerated ? B.aerateBonus : 0) + (t.stirred ? 10 : 0) - rot * B.rot.oxygen;
+      p.oxygen = clamp(p.oxygen + (target - p.oxygen) * 0.6, 0, 100);
+      if (!s.flags.filling) p.water = clamp(p.water - B.evaporation, 0, 100);
+      // 6 welfare
+      var wt = 100 - Math.max(0, 60 - p.water) - Math.max(0, 50 - p.oxygen) * 1.5 - Math.max(0, p.sediment - 50) * 0.8 - Math.max(0, p.phyto - 80) * 0.5 - rot * B.rot.ammonia;
+      p.welfare = clamp(p.welfare + (clamp(wt, 0, 100) - p.welfare) * 0.7, 0, 100);
+      // 7 sickness: a bad day makes the most crowded kind sick; if it stays bad, a sick fish dies
+      var SK = B.sickness, bad = p.welfare < SK.badWelfare || p.oxygen < SK.badOxygen, okDay = p.welfare >= SK.okWelfare && p.oxygen >= SK.okOxygen;
+      ORDER.forEach(function (k) {
+        var fk = f[k]; if (!fk.n) { fk.sick = 0; fk.sickDays = 0; return; }
+        if (fk.sick && okDay && germs[k] === undefined) { notes.push('Your ' + SPECIES[k].name.toLowerCase() + ' are feeling better.'); fk.sick = 0; fk.sickDays = 0; }
+        else if (fk.sick && bad) {
+          fk.sickDays++;
+          if (fk.sickDays >= 2) {   // the smallest sick fish dies
+            fk.each.sort(function (a, b) { return a - b; }); fk.each.shift(); fk.n--; s.dead.push({ k: k, day: s.day, sick: true }); fk.sick = Math.min(fk.sick - 1, fk.n); fk.sickDays = 1; fk.mat = avgMat(fk);
+            log(s, 'A sick ' + SPECIES[k].name.toLowerCase() + ' died.');
+            notes.push('A sick ' + SPECIES[k].name.toLowerCase() + ' died and sank. Net it out before it rots. The water is still bad: aerate, top up, recover mud, or sell fish to make room.');
+            if (!fk.n) { fk.sick = 0; fk.sickDays = 0; }
+          } else notes.push('Your ' + SPECIES[k].name.toLowerCase() + ' are still sick. Fix the water today or one may die.');
+        }
+      });
+      if (bad && !ORDER.some(function (k) { return f[k].sick; })) {
+        var worst = ORDER.filter(function (k) { return f[k].n; }).sort(function (a, b) { return f[b].n - f[a].n; })[0];
+        if (worst) { f[worst].sick = Math.min(f[worst].n, p.oxygen < 20 ? 2 : 1); f[worst].sickDays = 0; notes.push('Some ' + SPECIES[worst].name.toLowerCase() + ' are sick, gasping at the surface. Fix the water today (aerate, top up, recover mud or sell fish) or they may die.'); }
+      }
+      // germs from a fish that died sick: its own kind catches it, then other kinds after a few days
+      Object.keys(germs).forEach(function (k) {
+        var hit = [k].concat(germs[k] >= 3 ? ORDER.filter(function (o) { return o !== k; }).sort(function (a, b) { return f[b].n - f[a].n; }).slice(0, 1) : []);
+        hit.forEach(function (h) { if (f[h].n && !f[h].sick) { f[h].sick = 1; f[h].sickDays = 0; notes.push('Germs from the dead ' + SPECIES[k].name.toLowerCase() + ' made a ' + SPECIES[h].name.toLowerCase() + ' sick.'); } });
+      });
+      // 8 growth (sick fish don't grow)
+      ORDER.forEach(function (k) {
+        if (f[k].n) { var gr = B.growth * ratio[k] * (p.welfare / 100); f[k].each.sort(function (a, b) { return a - b; }); f[k].each = f[k].each.map(function (m, i) { return i < f[k].sick ? m : clamp(m + gr, 0, 100); }); f[k].mat = avgMat(f[k]); }
+      });
+      // 8 eggs
+      if (duckFed) { var laid = p.welfare >= 50 || !access ? 2 : 1, room = B.nestMax - s.ducks.nest; s.ducks.nest += Math.min(laid, room); if (laid > room) notes.push('The nest is full. Collect the eggs so the ducks keep laying.'); else if (laid) notes.push('The ducks laid ' + laid + ' egg' + (laid > 1 ? 's' : '') + '. Collect them from the duck house.'); }
+    }
+    s.trees.forEach(function (tr) {
+      if (!tr.planted) return;
+      if (tr.growth < 100) { tr.growth = clamp(tr.growth + (tr.fert ? B.tree.growFed : B.tree.growPlain), 0, 100); if (tr.growth >= 100) tr.leaf = 100; }
+      else tr.leaf = clamp(tr.leaf + (tr.fert ? B.tree.leafFed : B.tree.leafPlain), 0, 100);
+      tr.fert = false;
+    });
+    // 9 milestones and streak
+    var got = checkMilestones(s);
+    var complete = farmComplete(s);
+    if (complete) {
+      if (p.welfare >= B.healthy.welfare && p.oxygen >= B.healthy.oxygen) s.streak++;
+      else { if (s.streak) notes.push('The healthy streak reset. Check the pond report.'); s.streak = 0; }
+      if (s.streak >= B.healthy.days) { var m = award(s, 'living'); if (m) got.push(m); }
+    } else s.streak = 0;
+    // 10 journal
+    var summary = 'Day ' + s.day + ' ended. ' + (s.flags.filled ? report(s).text : s.flags.filling ? 'Water is running in: ' + Math.round(s.pond.water) + '% full.' : 'The basin is still dry.');
+    if (notes.length) summary += ' ' + notes.join(' ');
+    log(s, summary);
+    s.day++; s.time = 0;
+    var keep = s.today;
+    s.today = freshToday();
+    s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
+    return { ok: true, msg: summary, milestones: got };
+  }
+
+  // The single most important cause, and one thing to do about it.
+  function report(s) {
+    var p = s.pond;
+    if (!s.flags.filled) return { level: 'info', text: s.flags.filling ? 'Water is running in: ' + Math.round(s.pond.water) + '% full. Fish can come at half full.' : 'The basin is dry. Restore the inlet and bank to bring water back.' };
+    if (s.dead.length) { var dk = SPECIES[s.dead[0].k].name.toLowerCase(); return { level: 'bad', text: (s.dead.length > 1 ? s.dead.length + ' dead fish are' : 'A dead ' + dk + ' is') + ' in the pond. ' + (s.dead.length > 1 ? 'Net them out before they rot and foul the water.' : 'Net it out before it rots and fouls the water.') }; }
+    var sickK = ORDER.filter(function (k) { return s.fish[k].sick; });
+    if (sickK.length) return { level: 'bad', text: 'Sick fish: ' + sickK.map(function (k) { return SPECIES[k].name.toLowerCase(); }).join(', ') + '. Fix the water today or one may die.' };
+    if (p.oxygen < 45) return { level: 'bad', text: 'Oxygen is low. Try aerating before the next day, or recover mud.' };
+    if (p.water < 60) return { level: 'warn', text: 'The water is getting low. Top it up.' };
+    if (p.sediment > 50) return { level: 'warn', text: 'Sediment is piling up. Recover mud for the trees.' };
+    if (s.fish.grass.n && s.inv.grass < grassNeed(s)) return { level: 'warn', text: 'Your grass carp need grass. Gather some at the bank plot.' };
+    if (s.fish.common.n && s.inv.pellets < pelletNeed(s)) return { level: 'warn', text: 'Pellets are running out. Buy more at the market.' };
+    if (p.phyto > 80) return { level: 'warn', text: 'Plant plankton is blooming. Silver carp eat it; ducks on the pond add to it.' };
+    if (p.oxygen < 55) return { level: 'warn', text: 'Oxygen is slipping. Watch the fish count and sediment.' };
+    return { level: 'good', text: 'The pond is in good shape.' };
+  }
+
+  function objective(s) {
+    if (!s.flags.inletClear) return 'Clear the blocked inlet so water can flow again.';
+    if (!s.flags.bankRepaired) return 'Repair the broken bank with the materials you recovered.';
+    if (!s.flags.filled) return s.flags.filling ? 'The pond is filling. Fish can come when it is half full.' + (s.day >= 2 && s.litter.some(function (x) { return !x; }) ? ' Meanwhile, tidy the yard: tap the litter and sticks.' : '') : 'Open the gate and fill the pond.';
+    if (!s.fish.common.n) return 'Stock a pair of common carp.';
+    if (!has(s, 'residents')) return 'Feed your common carp and let a day pass (or Sleep) to watch what happens.';
+    if (!has(s, 'roles')) {
+      var miss = ORDER.filter(function (k) { return !s.fish[k].n; }).map(function (k) { return SPECIES[k].name.toLowerCase(); });
+      return 'Add the other feeding roles: ' + miss.join(', ') + '.';
+    }
+    if (!s.ducks.built) return 'Build the duck house on the bank.';
+    if (!has(s, 'wasted')) {
+      if (!s.trees.some(function (t) { return t.planted; })) return 'Plant a mulberry tree.';
+      if (s.inv.mud < 1) return 'Recover mud from the pond bottom.';
+      return 'Spread the pond mud around your mulberry.';
+    }
+    if (!has(s, 'living')) {
+      var young = ORDER.filter(function (k) { return s.fish[k].mat < B.finish.fishMat; }).map(function (k) { return SPECIES[k].name.toLowerCase(); });
+      if (young.length) return 'Grow your fish: every kind needs to be at least half grown (' + young.join(', ') + ' still growing).';
+      if (!s.trees.some(function (t) { return t.planted && t.growth >= B.finish.treeGrowth; })) return 'Grow a mulberry to full size. Pond mud helps it grow faster.';
+      return 'Keep the whole farm healthy for ' + B.healthy.days + ' days in a row (' + s.streak + ' of ' + B.healthy.days + '). Welfare 65+ and oxygen 45+.';
+    }
+    return 'Your pond is alive. Keep growing, or start a new pond.';
+  }
+
+  // ---- saves ----
+  function validate(obj) {
+    if (!obj || typeof obj !== 'object') return no('That file is not a save.');
+    if (obj.schema !== SCHEMA && obj.schema !== 1) return no(obj.schema > SCHEMA ? 'That save is from a newer version.' : 'That save is from an unknown version.');
+    var s = newState();
+    try {
+      s.day = clamp(Math.floor(obj.day), 1, 1e6);
+      s.time = typeof obj.time === 'number' && isFinite(obj.time) ? clamp(obj.time, 0, 0.999) : 0.12;
+      s.coins = clamp(Math.floor(obj.coins), 0, 1e7);
+      Object.keys(s.inv).forEach(function (k) { s.inv[k] = clamp(obj.inv[k], 0, 1e6); });
+      Object.keys(s.flags).forEach(function (k) { if (k !== 'fillAt' && k !== 'filledDay' && k !== 'halfAt') s.flags[k] = obj.flags[k] === true; });
+      s.flags.halfAt = typeof obj.flags.halfAt === 'number' && isFinite(obj.flags.halfAt) ? clamp(obj.flags.halfAt, 0, 1e6) : 0;
+      s.flags.filledDay = typeof obj.flags.filledDay === 'number' && isFinite(obj.flags.filledDay) ? clamp(obj.flags.filledDay, -99, 1e6) : -99;
+      s.flags.fillAt = typeof obj.flags.fillAt === 'number' && isFinite(obj.flags.fillAt) ? clamp(obj.flags.fillAt, 0, 1e6) : 0;
+      if (s.flags.filled && !('full' in obj.flags)) s.flags.full = true;   // saves from before the slow fill
+      Object.keys(s.pond).forEach(function (k) { s.pond[k] = clamp(obj.pond[k], 0, 100); });
+      var count = 0;
+      ORDER.forEach(function (k) {
+        var n = Math.floor(clamp(obj.fish[k].n, 0, CAPACITY));
+        var mat = clamp(obj.fish[k].mat, 0, 100), ea = Array.isArray(obj.fish[k].each) && obj.fish[k].each.length === n ? obj.fish[k].each.map(function (m) { return clamp(m, 0, 100); }) : Array.apply(null, Array(n)).map(function () { return mat; });
+        s.fish[k] = { n: n, mat: mat, each: ea, sick: Math.floor(clamp(obj.fish[k].sick, 0, n)), sickDays: Math.floor(clamp(obj.fish[k].sickDays, 0, 10)) }; s.fish[k].mat = n ? avgMat(s.fish[k]) : 0; count += n;
+      });
+      if (count > CAPACITY) return no('That save has too many fish.');
+      s.ducks = { built: obj.ducks.built === true, n: obj.ducks.built === true ? B.duckHouse.flock : 0, access: obj.ducks.access === true, nest: typeof obj.ducks.nest === 'number' && isFinite(obj.ducks.nest) ? clamp(Math.floor(obj.ducks.nest), 0, B.nestMax) : 0 };
+      if (!Array.isArray(obj.trees) || obj.trees.length !== 3) return no('That save’s trees are damaged.');
+      s.trees = obj.trees.map(function (t) { var g = clamp(t.growth, 0, 100); return { planted: t.planted === true, growth: g, leaf: typeof t.leaf === 'number' ? clamp(t.leaf, 0, 100) : (g >= 100 ? 100 : 0), fert: t.fert === true }; });
+      Object.keys(s.today).forEach(function (k) { s.today[k] = obj.today[k] === true; });
+      FRIENDS.forEach(function (f) { if (obj.friends && obj.friends[f.id] === true) s.friends[f.id] = true; });
+      MILESTONES.forEach(function (m) { if (obj.milestones[m.id]) s.milestones[m.id] = clamp(obj.milestones[m.id], 1, 1e6); });
+      s.streak = clamp(Math.floor(obj.streak), 0, 1e6);
+      s.lastRescue = clamp(Math.floor(obj.lastRescue), -99, 1e6);
+      s.completeSeen = obj.completeSeen === true;
+      s.tricksSeen = {}; if (obj.tricksSeen && typeof obj.tricksSeen === 'object') ['yoyo', 'read', 'cartwheel', 'juggle', 'skip', 'dance'].forEach(function (k) { if (obj.tricksSeen[k] === true) s.tricksSeen[k] = true; });
+      s.dead = (Array.isArray(obj.dead) ? obj.dead : []).slice(0, 20).filter(function (d) { return d && SPECIES[d.k]; }).map(function (d) { return { k: d.k, day: clamp(Math.floor(d.day), 1, 1e6), sick: d.sick === true }; });
+      s.bucket = clamp(Math.floor(obj.bucket || 0), 0, 20);
+      s.litter = LITTER.map(function (L, i) { return Array.isArray(obj.litter) ? obj.litter[i] === true : s.day > 3; });   // older saves: a tidy yard
+      s.introSeen = obj.introSeen === true || s.day > 1 || s.flags.inletClear;   // older saves skip the welcome
+      s.fishTalkSeen = obj.fishTalkSeen === true || (obj.fishTalkSeen === undefined && s.flags.filled);
+      s.journal = (Array.isArray(obj.journal) ? obj.journal : []).slice(0, 40)
+        .filter(function (j) { return j && typeof j.text === 'string'; })
+        .map(function (j) { return { day: clamp(Math.floor(j.day), 1, 1e6), text: j.text.slice(0, 400) }; });
+    } catch (e) { return no('That save is missing parts.'); }
+    return { ok: true, state: s };
+  }
+
+  var api = {
+    SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
+    newState: newState, act: function (s, name) {
+      if (!A[name]) return no('Unknown action.');
+      return A[name].apply(null, [s].concat([].slice.call(arguments, 2)));
+    },
+    nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
+    canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.LivingPond = api;
+})(this);
