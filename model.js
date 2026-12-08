@@ -94,6 +94,15 @@
     var G = GOODS[g], sold = (s.market.sold[g] || 0);
     return Math.max(MARKET.floor, G.base + (marketDay(s) ? MARKET.marketDayBonus : 0) - Math.floor(sold / MARKET.dropEvery));
   }
+  // ---- places: Kreos is at one place at a time and walks between them on the map ----
+  var PLACES = {
+    pond: { name: 'the pond', title: 'Kreos’s Pond' },
+    home: { name: 'home', title: 'Kreos’s House' },
+    market: { name: 'the market', title: 'The Market' }
+  };
+  // actions that only work at one place; every other farm job needs Kreos at the pond
+  var AT = { sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', placeDecor: 'home', fixRepair: 'home' };
+  var ANYWHERE = { travel: true, setFeed: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
     var d = dayOfYear(s), y = year(s);
@@ -154,7 +163,7 @@
       trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fert: false }; }),
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, tricksSeen: {},
-      market: { sold: {}, earned: 0 }, upgrades: {}, house: { owned: {}, placed: {}, fixed: {} },
+      place: 'pond', market: { sold: {}, earned: 0 }, upgrades: {}, house: { owned: {}, placed: {}, fixed: {} },
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
@@ -437,6 +446,13 @@
     return ok(f.helpText);
   };
 
+  A.travel = function (s, to) {
+    var P = PLACES[to]; if (!P) return no('There is no such place on the map.');
+    if (s.place === to) return no('Kreos is already at ' + P.name + '.');
+    if (to !== 'pond' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : 'The market') + ' opens once your pond is alive.');
+    s.place = to;
+    return ok(to === 'pond' ? 'Kreos walked back to the pond.' : to === 'home' ? 'Kreos walked home.' : 'Kreos walked to the market.');
+  };
   // ---- market and house ----
   A.sellGood = function (s, g, qty) {
     var G = GOODS[g]; if (!G) return no('The stall does not buy that.');
@@ -630,7 +646,7 @@
     if (s.market.earned) summary += ' Market sales today: ' + s.market.earned + ' coins.';
     log(s, summary);
     var openBefore = openRepairs(s).map(function (r) { return r.id; });
-    s.day++; s.time = 0; s.market = { sold: {}, earned: 0 };
+    s.day++; s.time = 0; s.market = { sold: {}, earned: 0 }; s.place = 'pond';   // each morning Kreos starts the day at the pond
     var news = [];
     var se = season(s);
     if (dayOfYear(s) === se.start) { var ln = dayOfYear(s) === 1 ? 'Year ' + year(s) + ' begins. Spring is back.' : se.name + ' begins.'; log(s, ln); news.push(ln); }
@@ -681,7 +697,7 @@
       if (!s.trees.some(function (t) { return t.planted && t.growth >= B.finish.treeGrowth; })) return 'Grow a mulberry to full size. Pond mud helps it grow faster.';
       return 'Keep the whole farm healthy for ' + B.healthy.days + ' days in a row (' + s.streak + ' of ' + B.healthy.days + '). Welfare 65+ and oxygen 45+.';
     }
-    if (!s.house.owned.rug && !DECOR_ORDER.some(function (k) { return s.house.owned[k]; })) return 'The market is open! Sell eggs and leaves at the stall, and buy something to make Kreos’s plain house feel like home.';
+    if (!s.house.owned.rug && !DECOR_ORDER.some(function (k) { return s.house.owned[k]; })) return 'The market is open! Tap Map to walk there, sell eggs and leaves, and buy something to make Kreos’s plain house feel like home.';
     if (openRepairs(s).length) return 'House trouble: ' + openRepairs(s)[0].name.toLowerCase() + '. Fix it on the Home tab.';
     if (!UPGRADE_ORDER.some(function (k) { return s.upgrades[k]; })) return 'Save up for a pond upgrade at the market. It does a chore for you every day.';
     return season(s).name + ' on the farm. Keep the pond healthy, sell at the market, and make the house your own.';
@@ -719,6 +735,7 @@
       s.streak = clamp(Math.floor(obj.streak), 0, 1e6);
       s.lastRescue = clamp(Math.floor(obj.lastRescue), -99, 1e6);
       s.completeSeen = obj.completeSeen === true;
+      s.place = PLACES[obj.place] && (obj.place === 'pond' || townOpen(s)) ? obj.place : 'pond';
       var mk = obj.market || {}; s.market = { sold: {}, earned: clamp(Math.floor(mk.earned || 0), 0, 1e7) };
       Object.keys(GOODS).forEach(function (g) { if (mk.sold && mk.sold[g]) s.market.sold[g] = clamp(Math.floor(mk.sold[g]), 0, 1e4); });
       UPGRADE_ORDER.forEach(function (k) { if (obj.upgrades && obj.upgrades[k]) s.upgrades[k] = clamp(Math.floor(obj.upgrades[k]), 1, 1e6); });
@@ -759,8 +776,11 @@
 
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
+    PLACES: PLACES, AT: AT,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');
+      var here = s.place || 'pond', need = AT[name] || (ANYWHERE[name] ? null : 'pond');
+      if (need && here !== need) return no('Kreos is at ' + PLACES[here].name + '. Open the map and go to ' + PLACES[need].name + ' first.');
       return A[name].apply(null, [s].concat([].slice.call(arguments, 2)));
     },
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,

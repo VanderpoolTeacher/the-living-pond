@@ -4,7 +4,7 @@ var assert = require('assert');
 var M = require('../model.js');
 var passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok - ' + name); }
-function at(day) { var s = M.demo(); s.day = day; return s; }
+function at(day, place) { var s = M.demo(); s.day = day; if (place) s.place = place; return s; }
 
 test('calendar: seasons, day of year and year rollover', function () {
   assert.strictEqual(M.season(at(1)).id, 'spring');
@@ -33,7 +33,7 @@ test('market and house stay closed until the pond is alive', function () {
 });
 
 test('market stall pays more than the gate, and the price drops as you sell', function () {
-  var s = at(22);
+  var s = at(22, 'market');
   var p0 = M.price(s, 'eggs');
   assert.ok(p0 > M.BALANCE.sell.eggs, 'stall beats the gate');
   var coins = s.coins, r = M.act(s, 'sellGood', 'eggs', 'all');
@@ -53,7 +53,7 @@ test('market day pays a little more', function () {
 });
 
 test('each upgrade is bought once and does its chore overnight', function () {
-  var s = at(22); s.coins = 999;
+  var s = at(22, 'market'); s.coins = 999;
   M.UPGRADE_ORDER.forEach(function (k) { assert.ok(M.act(s, 'buyUpgrade', k).ok); });
   assert.strictEqual(M.act(s, 'buyUpgrade', 'cart').ok, false, 'no buying twice');
   s.pond.water = 50; s.pond.sediment = 40; s.ducks.nest = 3; s.inv.grass = 0; s.inv.eggs = 0;
@@ -76,8 +76,9 @@ test('without upgrades the chores are not done', function () {
 });
 
 test('decorating raises cozy; storing lowers it', function () {
-  var s = at(22), c0 = M.cozy(s);
+  var s = at(22, 'market'), c0 = M.cozy(s);
   assert.ok(M.act(s, 'buyDecor', 'rug').ok);
+  assert.ok(M.act(s, 'travel', 'home').ok);
   assert.ok(M.cozy(s) > c0);
   assert.ok(M.act(s, 'placeDecor', 'rug', false).ok);
   assert.strictEqual(M.cozy(s), c0);
@@ -91,6 +92,8 @@ test('seasonal repair arrives on its day, costs cozy, and can be fixed', functio
   assert.ok(r.news.some(function (n) { return /Leaky roof/.test(n); }));
   assert.strictEqual(M.openRepairs(s).length, 1);
   assert.ok(M.cozy(s) < c0);
+  assert.strictEqual(M.act(s, 'fixRepair', 'roof').ok, false, 'must be home to fix it');
+  assert.ok(M.act(s, 'travel', 'home').ok);
   assert.ok(M.act(s, 'fixRepair', 'roof').ok);
   assert.strictEqual(M.openRepairs(s).length, 0);
   assert.strictEqual(s.inv.materials, 2);
@@ -113,8 +116,8 @@ test('schema 2 saves load and get the new parts', function () {
 });
 
 test('schema 3 save round-trips upgrades and house', function () {
-  var s = at(50); s.coins = 999; s.inv.materials = 9;
-  M.act(s, 'buyUpgrade', 'nest'); M.act(s, 'buyDecor', 'lamp'); M.act(s, 'fixRepair', 'roof');
+  var s = at(50, 'market'); s.coins = 999; s.inv.materials = 9;
+  M.act(s, 'buyUpgrade', 'nest'); M.act(s, 'buyDecor', 'lamp'); M.act(s, 'travel', 'home'); M.act(s, 'fixRepair', 'roof');
   var v = M.validate(JSON.parse(JSON.stringify(s)));
   assert.ok(v.ok, v.msg);
   assert.ok(v.state.upgrades.nest);
@@ -123,8 +126,9 @@ test('schema 3 save round-trips upgrades and house', function () {
 });
 
 test('a cared-for farm with upgrades survives a whole year', function () {
-  var s = M.demo(); s.coins = 999;
+  var s = M.demo(); s.coins = 999; s.place = 'market';
   M.UPGRADE_ORDER.forEach(function (k) { M.act(s, 'buyUpgrade', k); });
+  M.act(s, 'travel', 'pond');
   for (var i = 0; i < 365; i++) {
     if (s.inv.pellets < 10) { s.coins += 10; M.act(s, 'buyPellets'); }
     M.nextDay(s);
@@ -132,6 +136,33 @@ test('a cared-for farm with upgrades survives a whole year', function () {
   assert.strictEqual(M.year(s), 2);
   assert.ok(M.totalFish(s) > 0, 'fish still alive');
   assert.ok(s.pond.welfare > 40, 'welfare ' + s.pond.welfare);
+});
+
+test('map: travel between places, and jobs only work where Kreos is', function () {
+  var s = at(22);
+  assert.strictEqual(s.place, 'pond');
+  assert.strictEqual(M.act(s, 'sellGood', 'eggs', 1).ok, false, 'not at the market');
+  assert.ok(M.act(s, 'travel', 'market').ok);
+  assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'already there');
+  assert.ok(M.act(s, 'sellGood', 'eggs', 1).ok);
+  var r = M.act(s, 'topUp');
+  assert.strictEqual(r.ok, false); assert.ok(/at the market/.test(r.msg));
+  assert.ok(M.act(s, 'setFeed', 'common', false).ok, 'feeding settings work anywhere');
+  M.nextDay(s);
+  assert.strictEqual(s.place, 'pond', 'mornings start at the pond');
+});
+
+test('map: town places stay closed before the pond is alive', function () {
+  var s = M.newState();
+  assert.strictEqual(M.act(s, 'travel', 'market').ok, false);
+  assert.strictEqual(M.act(s, 'travel', 'home').ok, false);
+});
+
+test('place survives a save, but not for a farm where town is closed', function () {
+  var s = at(22, 'home');
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.place, 'home');
+  var t = M.newState(); t.place = 'market';
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(t))).state.place, 'pond');
 });
 
 console.log(passed + ' tests passed');

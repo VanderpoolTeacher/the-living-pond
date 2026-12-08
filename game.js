@@ -176,6 +176,7 @@
   }
   function marketPanel() {
     if (!M.townOpen(S)) return lockedCard('The market');
+    if (placeOf() !== 'market') return '<div class="card"><h3>The market</h3><p>Open the map and walk to the market.</p></div>';
     var h = '<div class="card" id="sec-stall"><h3>Market stall <small>' + (M.marketDay(S) ? 'market day: more shoppers, +1 a unit' : 'every 7th day is market day') + '</small></h3>' +
       '<p>The stall pays more than selling at the gate, but every 2 of the same thing you sell today lowers its price by 1. Prices recover overnight.</p>';
     Object.keys(M.GOODS).forEach(function (g) {
@@ -210,13 +211,97 @@
     if (P.plant) o += '<path d="M44 140l4-22h22l4 22z" fill="#c0601a" stroke="#3b2a1a" stroke-width="2"/><path d="M59 118c-14-10-18-22-10-26M59 118c4-16 14-22 20-18M59 118c-2-18 2-30 2-34" stroke="#3f9a36" stroke-width="5" fill="none" stroke-linecap="round"/>';
     if (rep.indexOf('roof') >= 0) o += '<path d="M150 0v16" stroke="#3fa7c9" stroke-width="3" stroke-dasharray="4 5"/><ellipse cx="150" cy="150" rx="12" ry="3" fill="#3fa7c9"/>';
     if (rep.indexOf('pipe') >= 0) o += '<path d="M6 30H40V118" stroke="#9fb8c8" stroke-width="7" fill="none"/><path d="M34 70h12" stroke="#fff" stroke-width="4"/>';
-    if (!Object.keys(P).some(function (k) { return P[k]; })) o += '<text x="160" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#7a6a55">A plain, empty room</text>';
+    if (!Object.keys(P).some(function (k) { return P[k]; })) o += '<text x="100" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#7a6a55">A plain, empty room</text>';
     return o + '</svg>';
   }
+  // ---------- places and the map (Year One) ----------
+  var TABS_AT = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], market: ['market', 'guide'] };
+  var MAP = { open: false };
+  function placeOf() { return S.place || 'pond'; }
+  // the market, drawn as its own scene: three striped stalls under bunting, Kreos behind the first
+  function marketSVG() {
+    var md = M.marketDay(S), eggs = Math.min(8, Math.floor(S.inv.eggs)), leaves = Math.min(6, Math.floor(S.inv.leaves));
+    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The market: Kreos’s stall, the pond supply stall and the home goods stall">';
+    o += '<defs><linearGradient id="msky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3f4"/><stop offset="1" stop-color="#d8f1fb"/></linearGradient><pattern id="cob" width="40" height="24" patternUnits="userSpaceOnUse"><rect width="40" height="24" fill="#cdb894"/><path d="M0 12h40M20 0v12M0 12v12M40 12v12" stroke="#a8916a" stroke-width="2"/></pattern></defs>';
+    o += '<rect width="800" height="300" fill="url(#msky)"/><rect y="290" width="800" height="270" fill="url(#cob)"/>';
+    // town backdrop
+    [[0, 150, 120, '#e0a26a'], [110, 120, 100, '#c9d6e8'], [200, 170, 130, '#f2d17a'], [520, 140, 120, '#b9dcb0'], [630, 110, 170, '#e8b4b8']].forEach(function (b) { o += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + (300 - b[1]) + '" fill="' + b[3] + '" stroke="#3b2a1a" stroke-width="3"/>' + [0, 1].map(function (r) { return '<rect x="' + (b[0] + 20) + '" y="' + (b[1] + 24 + r * 50) + '" width="26" height="30" fill="#fff8e0" stroke="#3b2a1a" stroke-width="2"/><rect x="' + (b[0] + b[2] - 46) + '" y="' + (b[1] + 24 + r * 50) + '" width="26" height="30" fill="#fff8e0" stroke="#3b2a1a" stroke-width="2"/>'; }).join(''); });
+    // bunting
+    o += '<path d="M0 40 Q200 90 400 50 T800 60" fill="none" stroke="#3b2a1a" stroke-width="2"/>';
+    for (var i = 0; i < 16; i++) { var x = 25 + i * 50, y = 40 + 30 * Math.sin((i + 0.5) / 16 * Math.PI) - (i > 8 ? 10 : 0); o += '<path d="M' + (x - 14) + ' ' + y + 'L' + (x + 14) + ' ' + y + 'L' + x + ' ' + (y + 26) + 'z" fill="' + ['#ff3131', '#ffd23f', '#00bf63', '#07a0c3', '#8c52ff'][i % 5] + '" stroke="#3b2a1a" stroke-width="1.5"/>'; }
+    if (md) o += '<g><rect x="300" y="92" width="200" height="40" rx="20" fill="#8c52ff" stroke="#000" stroke-width="3"/><text x="400" y="119" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" font-family="Avenir Next, Montserrat, system-ui, sans-serif">MARKET DAY</text></g>';
+    function stall(x, col, label) {
+      var s = '<rect x="' + (x + 8) + '" y="300" width="10" height="150" fill="#8a5a33" stroke="#3b2a1a" stroke-width="2"/><rect x="' + (x + 212) + '" y="300" width="10" height="150" fill="#8a5a33" stroke="#3b2a1a" stroke-width="2"/>';
+      s += '<path d="M' + (x - 6) + ' 300h242l-14 -54h-214z" fill="#fff" stroke="#3b2a1a" stroke-width="3"/>';
+      for (var k = 0; k < 6; k++) s += '<path d="M' + (x + 8 + k * 38) + ' 246h19l' + (k < 3 ? -3 : 3) + ' 54h-22z" fill="' + col + '"/>';
+      s += '<path d="M' + (x - 6) + ' 300' + [0, 1, 2, 3, 4, 5].map(function (k) { return 'q20 22 ' + 40.3 + ' 0'; }).join('') + '" fill="' + col + '" stroke="#3b2a1a" stroke-width="3"/>';
+      s += '<rect x="' + (x - 4) + '" y="400" width="238" height="62" fill="#c98a4b" stroke="#3b2a1a" stroke-width="3"/><rect x="' + (x + 50) + '" y="414" width="130" height="30" rx="6" fill="#fff8e0" stroke="#3b2a1a" stroke-width="2"/><text x="' + (x + 115) + '" y="435" text-anchor="middle" font-size="15" font-weight="800" fill="#3b2a1a" font-family="Avenir Next, Montserrat, system-ui, sans-serif">' + label + '</text>';
+      return s;
+    }
+    o += stall(20, '#ff3131', 'Kreos’s stall') + stall(285, '#07a0c3', 'Pond supply') + stall(550, '#00bf63', 'Home goods');
+    o += '<image href="kreos.png" x="62" y="330" width="150" height="94" preserveAspectRatio="xMidYMax meet"/>';
+    // goods on Kreos's counter: today's eggs and leaf bundles
+    for (var e = 0; e < eggs; e++) o += '<ellipse cx="' + (36 + e * 13) + '" cy="393" rx="6" ry="8" fill="#fbf6ea" stroke="#3b2a1a" stroke-width="1.5"/>';
+    for (var l = 0; l < leaves; l++) o += '<path d="M' + (150 + l * 14) + ' 400c-8-6-6-18 4-22c6 8 4 18-4 22z" fill="#3f9a36" stroke="#245a20" stroke-width="1.5"/>';
+    // supply stall: a rain barrel and a grass cart; home goods: a lamp and a rolled rug
+    o += '<rect x="320" y="340" width="44" height="60" rx="8" fill="#6b8fa8" stroke="#3b2a1a" stroke-width="2.5"/><path d="M320 356h44M320 384h44" stroke="#3b2a1a" stroke-width="2"/><rect x="420" y="366" width="64" height="30" fill="#c0601a" stroke="#3b2a1a" stroke-width="2.5"/><circle cx="434" cy="398" r="9" fill="#3b2a1a"/><circle cx="470" cy="398" r="9" fill="#3b2a1a"/><path d="M426 366c6-16 14-18 22-2M446 366c6-16 14-18 22-2" stroke="#3f9a36" stroke-width="5" fill="none"/>';
+    o += '<path d="M600 398V350" stroke="#3b2a1a" stroke-width="3"/><path d="M586 350h28l-7-22h-14z" fill="#ffd23f" stroke="#3b2a1a" stroke-width="2"/><rect x="650" y="376" width="96" height="22" rx="11" fill="#e0703c" stroke="#3b2a1a" stroke-width="2.5"/><path d="M660 380h76M660 392h76" stroke="#ffd27a" stroke-width="3"/>';
+    // a few shoppers
+    [[250, 500, '#ff9a4a'], [520, 510, '#8c52ff'], [770, 500, '#00bf63']].forEach(function (p, n) { o += '<ellipse cx="' + p[0] + '" cy="' + (p[1] + 40) + '" rx="24" ry="6" fill="rgba(0,0,0,.18)"/><rect x="' + (p[0] - 18) + '" y="' + (p[1] - 14) + '" width="36" height="54" rx="16" fill="' + p[2] + '" stroke="#3b2a1a" stroke-width="2.5"/><circle cx="' + p[0] + '" cy="' + (p[1] - 32) + '" r="18" fill="#f3c9a0" stroke="#3b2a1a" stroke-width="2.5"/>' + (md || n < 2 ? '' : ''); });
+    if (md) [[150, 520, '#07a0c3'], [400, 530, '#ffd23f']].forEach(function (p) { o += '<rect x="' + (p[0] - 16) + '" y="' + (p[1] - 12) + '" width="32" height="46" rx="14" fill="' + p[2] + '" stroke="#3b2a1a" stroke-width="2.5"/><circle cx="' + p[0] + '" cy="' + (p[1] - 28) + '" r="16" fill="#d8a57a" stroke="#3b2a1a" stroke-width="2.5"/>'; });
+    return o + '</svg>';
+  }
+  function homeSceneSVG() {
+    return roomSVG().replace('class="room" viewBox="0 0 320 170"', 'viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice"').replace('</svg>', '<image href="kreos.png" x="104" y="78" width="112" height="70" preserveAspectRatio="xMidYMax meet"/></svg>');
+  }
+  // the map: the pond, the house and the market, joined by footpaths
+  function mapSVG() {
+    var here = placeOf(), open = M.townOpen(S), F = 'font-family="Avenir Next, Montserrat, system-ui, sans-serif"';
+    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><rect width="800" height="560" fill="#9fd36b"/>';
+    o += '<path d="M-10 90C120 120 140 220 240 250" fill="none" stroke="#5fb7e8" stroke-width="18" stroke-linecap="round"/>';
+    for (var i = 0; i < 40; i++) { var tx = (i * 197) % 780 + 10, ty = (i * 131) % 540 + 10; if (Math.hypot(tx - 240, ty - 300) < 150 || Math.hypot(tx - 600, ty - 150) < 110 || Math.hypot(tx - 600, ty - 420) < 120) continue; o += '<circle cx="' + tx + '" cy="' + ty + '" r="14" fill="#4f9a28" stroke="#2f6a22" stroke-width="2"/>'; }
+    var path = function (d) { return '<path d="' + d + '" fill="none" stroke="#e3cf98" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#a8916a" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round"/>'; };
+    o += path('M360 270C440 220 500 180 560 165') + path('M360 330C440 380 500 410 555 420') + path('M600 200V380');
+    o += '<text x="470" y="205" ' + F + ' font-size="15" font-weight="700" fill="#2a3a10" transform="rotate(-22 470 205)">1 hour walk</text><text x="440" y="392" ' + F + ' font-size="15" font-weight="700" fill="#2a3a10" transform="rotate(20 440 392)">1 hour walk</text>';
+    function place(id, x, y, label, art) {
+      var locked = id !== 'pond' && !open, me = here === id;
+      return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="92" fill="' + (locked ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.55)') + '" stroke="#000" stroke-width="3"/>' + art +
+        (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
+        '<rect x="' + (x - 80) + '" y="' + (y + 66) + '" width="160" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text>' +
+        (me ? '<g><path d="M' + x + ' ' + (y - 70) + 'c-16-20-16-40 0-40s16 20 0 40z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y - 94) + '" r="6" fill="#fff"/></g>' : '') + '</g>';
+    }
+    o += place('pond', 240, 300, 'Pond', '<ellipse cx="240" cy="306" rx="70" ry="40" fill="#2aa6d2" stroke="#e3cf98" stroke-width="8"/><path d="M180 248h30l-15-18z" fill="#e04e40"/><rect x="182" y="248" width="26" height="18" fill="#e04e40" stroke="#3b2a1a" stroke-width="1.5"/>');
+    o += place('home', 600, 150, 'Home', '<path d="M556 160l44-40 44 40z" fill="#8a5434" stroke="#3b2a1a" stroke-width="3"/><rect x="564" y="160" width="72" height="44" fill="#f2e2c4" stroke="#3b2a1a" stroke-width="3"/><rect x="592" y="176" width="16" height="28" fill="#8a5a33"/><rect x="572" y="170" width="14" height="12" fill="#bfe3f2" stroke="#3b2a1a" stroke-width="1.5"/>');
+    o += place('market', 600, 420, 'Market', [0, 1, 2].map(function (k) { var sx = 540 + k * 42; return '<rect x="' + sx + '" y="410" width="36" height="34" fill="#c98a4b" stroke="#3b2a1a" stroke-width="2"/><path d="M' + (sx - 4) + ' 410h44l-6-18h-32z" fill="' + ['#ff3131', '#07a0c3', '#00bf63'][k] + '" stroke="#3b2a1a" stroke-width="2"/>'; }).join(''));
+    return o + '</svg><button class="map-close" id="map-close">Close</button>';
+  }
+  function placeView() {
+    var p = placeOf(), pv = $('place-view');
+    $('place-title').textContent = M.PLACES[p].title;
+    pv.hidden = p === 'pond';
+    if (p === 'home') pv.innerHTML = homeSceneSVG(); else if (p === 'market') pv.innerHTML = marketSVG(); else pv.innerHTML = '';
+    var mp = $('map'); mp.hidden = !MAP.open; $('map-btn').setAttribute('aria-expanded', MAP.open ? 'true' : 'false');
+    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; }
+    if (!MAP.open) { mp.dataset.on = ''; mp.innerHTML = ''; }
+    var allowed = TABS_AT[p];
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.hidden = allowed.indexOf(b.dataset.tab) < 0; });
+  }
+  function toggleMap(open) { MAP.open = open; placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); if (g) g.focus(); } else $('map-btn').focus(); }
+  function goTo(id) {
+    if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
+    var r = probe('travel', id); if (!r.ok) return toast(r.msg);
+    if (JQ.length) release();
+    MAP.open = false; doAct('travel', [id]); tab = TABS_AT[placeOf()][0]; render('tab-' + tab);
+  }
+  $('map-btn').addEventListener('click', function () { toggleMap(!MAP.open); });
+  $('map').addEventListener('click', function (e) { if (e.target.closest('#map-close')) return toggleMap(false); var g = e.target.closest('.mp'); if (g) goTo(g.dataset.go); });
+  $('map').addEventListener('keydown', function (e) { var g = e.target.closest('.mp'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goTo(g.dataset.go); } if (e.key === 'Escape') toggleMap(false); });
+
   function homePanel() {
     if (!M.townOpen(S)) return lockedCard('Kreos’s house');
+    if (placeOf() !== 'home') return '<div class="card"><h3>Kreos’s house</h3><p>Open the map and walk home.</p></div>';
     var reps = M.openRepairs(S), owned = M.DECOR_ORDER.filter(function (k) { return S.house.owned[k]; });
-    var h = '<div class="card" id="sec-house"><h3>Kreos’s house <small>cozy ' + M.cozy(S) + ' · materials ' + S.inv.materials + '</small></h3>' + roomSVG() +
+    var h = '<div class="card" id="sec-house"><h3>Kreos’s house <small>cozy ' + M.cozy(S) + ' · materials ' + S.inv.materials + '</small></h3>' +
       '<p>' + (owned.length ? 'Tap an item to put it out or store it.' : 'Plain and nondescript for now. Buy home goods at the market to make it Kreos’s own.') + '</p>';
     if (owned.length) h += '<div class="row">' + owned.map(function (k) { var on = S.house.placed[k]; return toggle(M.DECOR[k].name, 'placeDecor', k, on); }).join('') + '</div>';
     h += '</div>';
@@ -297,6 +382,8 @@
     $('r-welfare').textContent = S.flags.filled ? Math.round(S.pond.welfare) : '—';
     $('r-welfare').className = 'badge ' + (S.flags.filled ? word('welfare', Math.round(S.pond.welfare))[1] : 'green');   // same color as the Pond condition dot
     showObjective(true);
+    if (TABS_AT[placeOf()].indexOf(tab) < 0) tab = TABS_AT[placeOf()][0];
+    placeView();
     var rep = M.report(S); $('report').textContent = rep.text; $('report').className = 'report ' + rep.level;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
@@ -407,7 +494,7 @@
   function maybeComplete() {
     if (S.milestones.living && !S.completeSeen) {
       S.completeSeen = true; save();
-      dialog('A living pond!', 'Four kinds of carp, a duck flock and mulberry trees all feed each other, and the pond stayed healthy for ' + M.BALANCE.healthy.days + ' days in a row. Nothing wasted. Look: monarch butterflies have found your pond! The market and Kreos’s house are open now: see the Market and Home tabs.', [
+      dialog('A living pond!', 'Four kinds of carp, a duck flock and mulberry trees all feed each other, and the pond stayed healthy for ' + M.BALANCE.healthy.days + ' days in a row. Nothing wasted. Look: monarch butterflies have found your pond! The market and Kreos’s house are open now: tap Map to walk there.', [
         { label: 'Keep growing', go: true }, { label: 'Start a new pond', run: restart }
       ]);
     }
@@ -440,7 +527,7 @@
   });
   document.querySelector('.tabs').addEventListener('keydown', function (e) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    var tabs = ['pond', 'fish', 'feed', 'farm', 'friends', 'market', 'home', 'guide'], i = tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
+    var tabs = TABS_AT[placeOf()], i = tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
     tab = tabs[(i + tabs.length) % tabs.length]; render('tab-' + tab);
   });
   $('panel').addEventListener('click', function (e) {
@@ -2152,7 +2239,8 @@
     if (duckMoving && !duckNight) ducksMoving(c, t, nowS);
     if (V.ducks.built && duckNightMoving) ducksBedtime(c, t, nowS, acc);
     // trees and Kreos drawn back to front, so Kreos passes behind the trees in front
-    var kz = updateKreos(prefs.reducedMotion ? now / 1000 : t); LASTK = kz;
+    var kz = placeOf() === 'pond' ? updateKreos(prefs.reducedMotion ? now / 1000 : t) : null; LASTK = kz;
+    var pvn = $('place-view'), nightNow = isNight(S.time || 0); if (pvn.classList.contains('night') !== nightNow) pvn.classList.toggle('night', nightNow);
     [{ y: 464, d: function () { tree(c, 90, 446, V.trees[0], 0, t); } }, { y: 513, d: function () { tree(c, 260, 495, V.trees[1], 1, t); } }, { y: 342, d: function () { tree(c, 735, 324, V.trees[2], 2, t); } },
      { y: kz ? kz.y : -1, d: function () { if (!kz) return; drawKreos(c, kz.x, kz.y, t, kz.k, kz.pose); if (kz.pose.work) workBits(c, kz, t); if (kz.pose.sleep) zzz(c, kz, nowS); } }]
       .sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
