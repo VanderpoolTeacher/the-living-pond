@@ -50,11 +50,12 @@ Later, the world grows outward from the market (new adventures introduced by cha
 
 ### 3. Places: Pond, House and Market
 **Problem:** Everything happens on one screen with farm tabs.
-**Change:** Add House and Market as places. Phase 1 uses tabs; later the scene changes too (Kreos walks to the house or market).
+**Change:** The pond, the house and the market are separate places. A Map button opens an illustrated map; walking between places takes an hour of game time. Each place has its own scene in the main window and only its own tabs. Jobs only work where Kreos is, and each morning starts at the pond.
 **Done when:**
-- [ ] Market and Home tabs appear once the pond is restored ("A living pond")
-- [ ] Each place has its own panel
-- [ ] Arrow-key navigation covers the new tabs
+- [ ] Map opens from the scene header; home and market are locked until "A living pond"
+- [ ] Home shows Kreos's room; the market shows the stalls; each has only its own tabs
+- [ ] Travel costs an hour; pond jobs are refused away from the pond with a clear reason
+- [ ] Map works by keyboard (Tab, Enter, Escape) and on phones
 
 ### 4. Market stall: selling pond goods
 **Problem:** Selling eggs and leaves is a button on the farm tab with fixed prices, so it teaches nothing about markets.
@@ -193,5 +194,5 @@ Summer is market-heavy, so pond activities stay light.
 ## Open questions
 
 - **A 365-day year at the current pace** is long (a day takes about 3 minutes). Options: keep it and let Sleep skip calm days, or add "skip to the next event". Decide after playtesting Phase 1.
-- **How the market is drawn:** a new scene, or a panel over the pond scene. Phase 1 uses panels.
+- **Travel time:** an hour each way is a first guess; it may feel slow once a year has 365 days.
 - **Prices and costs** in this document are first guesses for playtesting.
