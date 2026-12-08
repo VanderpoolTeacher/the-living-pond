@@ -10,7 +10,7 @@
 (function (root) {
   'use strict';
 
-  var SCHEMA = 2;   // 2 added visitors and friends; schema 1 saves still load
+  var SCHEMA = 3;   // 2 added visitors and friends; 3 added the year, market, upgrades and house. Schema 1 and 2 saves still load
   var CAPACITY = 16;
 
   // ---- balance: every tunable number lives here ----
@@ -49,6 +49,61 @@
       role: 'Eats tiny water animals (zooplankton), which feed on the plant food. Shares a limited supply.' }
   };
   var ORDER = ['common', 'silver', 'grass', 'bighead'];
+
+  // ---- Year One: calendar, market, upgrades, house (docs/design-year-one.md, sections 1 and 3 to 7) ----
+  var YEAR = 365;
+  var SEASONS = [
+    { id: 'spring', name: 'Spring', start: 1 }, { id: 'summer', name: 'Summer', start: 92 },
+    { id: 'fall', name: 'Fall', start: 184 }, { id: 'winter', name: 'Winter', start: 275 }
+  ];
+  // the market stall pays more than selling at the gate, and each unit sold the same day lowers the price
+  var GOODS = {
+    eggs: { name: 'Duck eggs', unit: 'egg', base: 4, inv: 'eggs' },
+    leaves: { name: 'Mulberry leaves', unit: 'bundle', base: 5, inv: 'leaves' }
+  };
+  var MARKET = { dropEvery: 2, marketDayBonus: 1, floor: 1 };   // price drops 1 coin for every 2 sold today
+  var UPGRADES = {
+    barrel: { name: 'Rain barrel and float valve', cost: 40, does: 'Tops up the water every night when it drops below 70.' },
+    cart: { name: 'Grass cart', cost: 35, does: 'Gathers grass every morning.' },
+    nest: { name: 'Roll-away nest', cost: 30, does: 'Collects the eggs every morning.' },
+    solar: { name: 'Solar aerator', cost: 60, does: 'Runs the aerator every night.' },
+    pump: { name: 'Mud pump', cost: 70, does: 'Recovers mud whenever sediment is above 30.' }
+  };
+  var UPGRADE_ORDER = ['barrel', 'cart', 'nest', 'solar', 'pump'];
+  var DECOR = {
+    rug: { name: 'Braided rug', cost: 12, cozy: 8 }, plant: { name: 'Potted fern', cost: 10, cozy: 6 },
+    lamp: { name: 'Reading lamp', cost: 15, cozy: 8 }, curtains: { name: 'Curtains', cost: 18, cozy: 8 },
+    painting: { name: 'Pond painting', cost: 20, cozy: 10 }, shelf: { name: 'Bookshelf', cost: 25, cozy: 10 },
+    chair: { name: 'Armchair', cost: 30, cozy: 12 }
+  };
+  var DECOR_ORDER = ['rug', 'plant', 'lamp', 'curtains', 'painting', 'shelf', 'chair'];
+  // one repair a season, on a set day of the year; an open repair costs cozy until it is fixed
+  var REPAIRS = [
+    { id: 'roof', name: 'Leaky roof', day: 45, materials: 3, coins: 10, text: 'Spring rain is dripping through the roof.' },
+    { id: 'screen', name: 'Torn screen door', day: 120, materials: 2, coins: 8, text: 'The summer bugs found a tear in the screen door.' },
+    { id: 'gutter', name: 'Clogged gutters', day: 200, materials: 1, coins: 5, text: 'Fall leaves have clogged the gutters.' },
+    { id: 'pipe', name: 'Frozen pipe', day: 290, materials: 2, coins: 15, text: 'A water pipe froze in the cold snap.' }
+  ];
+  var COZY = { base: 10, repairPenalty: 15 };
+  function dayOfYear(s) { return ((s.day - 1) % YEAR) + 1; }
+  function year(s) { return Math.floor((s.day - 1) / YEAR) + 1; }
+  function season(s) { var d = dayOfYear(s), r = SEASONS[0]; SEASONS.forEach(function (x) { if (d >= x.start) r = x; }); return r; }
+  function marketDay(s) { return dayOfYear(s) % 7 === 0; }   // every seventh day is market day: more shoppers
+  function townOpen(s) { return !!s.milestones.living; }   // the market and house open once the pond is alive
+  function price(s, g) {
+    var G = GOODS[g], sold = (s.market.sold[g] || 0);
+    return Math.max(MARKET.floor, G.base + (marketDay(s) ? MARKET.marketDayBonus : 0) - Math.floor(sold / MARKET.dropEvery));
+  }
+  function openRepairs(s) {
+    if (!townOpen(s)) return [];
+    var d = dayOfYear(s), y = year(s);
+    return REPAIRS.filter(function (r) { return d >= r.day && !s.house.fixed[r.id + '-' + y]; });
+  }
+  function cozy(s) {
+    var c = COZY.base;
+    DECOR_ORDER.forEach(function (k) { if (s.house.placed[k]) c += DECOR[k].cozy; });
+    return clamp(c - openRepairs(s).length * COZY.repairPenalty, 0, 100);
+  }
 
   // Card characters (SCCK Trading Cards). One visits each day once the first fish are in.
   // Helping a visitor makes a friend; a friend can lend a hand back (one friend help a day).
@@ -99,6 +154,7 @@
       trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fert: false }; }),
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, tricksSeen: {},
+      market: { sold: {}, earned: 0 }, upgrades: {}, house: { owned: {}, placed: {}, fixed: {} },
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
@@ -381,6 +437,50 @@
     return ok(f.helpText);
   };
 
+  // ---- market and house ----
+  A.sellGood = function (s, g, qty) {
+    var G = GOODS[g]; if (!G) return no('The stall does not buy that.');
+    if (!townOpen(s)) return no('The market opens once your pond is alive.');
+    var have = Math.floor(s.inv[G.inv]); if (have < 1) return no('No ' + G.name.toLowerCase() + ' to sell.');
+    var n = Math.min(have, qty === 'all' ? have : Math.max(1, Math.floor(qty) || 1)), got = 0;
+    for (var i = 0; i < n; i++) { got += price(s, g); s.market.sold[g] = (s.market.sold[g] || 0) + 1; }
+    s.inv[G.inv] -= n; s.coins += got; s.market.earned += got;
+    return ok('Sold ' + n + ' ' + G.unit + (n > 1 ? 's' : '') + ' for ' + got + ' coins. ' + (price(s, g) < G.base ? 'Shoppers have plenty now: the price dropped to ' + price(s, g) + '.' : ''));
+  };
+  A.buyUpgrade = function (s, id) {
+    var U = UPGRADES[id]; if (!U) return no('Unknown upgrade.');
+    if (!townOpen(s)) return no('The market opens once your pond is alive.');
+    if (s.upgrades[id]) return no('Kreos already has the ' + U.name.toLowerCase() + '.');
+    if (s.coins < U.cost) return no('The ' + U.name.toLowerCase() + ' costs ' + U.cost + ' coins.');
+    s.coins -= U.cost; s.upgrades[id] = s.day;
+    log(s, 'Bought the ' + U.name.toLowerCase() + '. ' + U.does);
+    return ok('Bought the ' + U.name.toLowerCase() + '. ' + U.does);
+  };
+  A.buyDecor = function (s, id) {
+    var D = DECOR[id]; if (!D) return no('Unknown item.');
+    if (!townOpen(s)) return no('The market opens once your pond is alive.');
+    if (s.house.owned[id]) return no('Kreos already has the ' + D.name.toLowerCase() + '.');
+    if (s.coins < D.cost) return no('The ' + D.name.toLowerCase() + ' costs ' + D.cost + ' coins.');
+    var first = !DECOR_ORDER.some(function (k) { return s.house.owned[k]; });
+    s.coins -= D.cost; s.house.owned[id] = true; s.house.placed[id] = true;
+    if (first) log(s, 'Bought the first thing for the house: a ' + D.name.toLowerCase() + '. It is starting to feel like home.');
+    return ok('Bought the ' + D.name.toLowerCase() + ' and put it in the house. Cozy ' + cozy(s) + '.');
+  };
+  A.placeDecor = function (s, id, on) {
+    var D = DECOR[id]; if (!D || !s.house.owned[id]) return no('Buy it at the market first.');
+    s.house.placed[id] = !!on;
+    return ok(on ? 'Put out the ' + D.name.toLowerCase() + '.' : 'Stored the ' + D.name.toLowerCase() + ' in the closet.');
+  };
+  A.fixRepair = function (s, id) {
+    var r = openRepairs(s).filter(function (x) { return x.id === id; })[0];
+    if (!r) return no('Nothing to fix there.');
+    if (s.inv.materials < r.materials) return no('Fixing the ' + r.name.toLowerCase() + ' takes ' + r.materials + ' building materials. Sticks from the yard count.');
+    if (s.coins < r.coins) return no('Fixing the ' + r.name.toLowerCase() + ' costs ' + r.coins + ' coins for parts.');
+    s.inv.materials -= r.materials; s.coins -= r.coins; s.house.fixed[r.id + '-' + year(s)] = s.day;
+    log(s, 'Fixed the ' + r.name.toLowerCase() + '.');
+    return ok('Fixed the ' + r.name.toLowerCase() + '. Cozy ' + cozy(s) + '.');
+  };
+
   A.rescue = function (s) {
     if (!canRescue(s)) return no('Help is for when you are out of coins and pellets.');
     s.inv.pellets += B.rescue.pellets; s.lastRescue = s.day;
@@ -413,8 +513,13 @@
   function nextDay(s) {
     flow(s, Math.max(0, 1 - (s.time || 0)));
     var p = s.pond, f = s.fish, t = s.today, notes = [];
-    var n = totalFish(s);
+    var n = totalFish(s), U = s.upgrades, auto = [];
     if (s.flags.filled) {
+      // 0 upgrades do the chores Kreos has not done by hand today
+      if (U.cart && !t.grass) { s.inv.grass += B.grassGather; auto.push('the grass cart gathered grass'); }
+      if (U.solar && !t.aerated && s.flags.full) { t.aerated = true; auto.push('the solar aerator ran'); }
+      if (U.barrel && !t.topped && !s.flags.filling && p.water < 70) { p.water = clamp(p.water + B.topUp, 0, 100); auto.push('the rain barrel topped up the water'); }
+      if (U.pump && !t.mud && s.flags.full && p.sediment > 30) { p.sediment = clamp(p.sediment - B.mud.sedimentRemoved, 0, 100); s.inv.mud += B.mud.mudGained; auto.push('the mud pump recovered mud'); }
       // 1 feed
       var pel = 0, commonRatio = 0.4, grassRatio = 0.2;
       if (f.common.n && t.feedCommon) {
@@ -501,6 +606,7 @@
         if (f[k].n) { var gr = B.growth * ratio[k] * (p.welfare / 100); f[k].each.sort(function (a, b) { return a - b; }); f[k].each = f[k].each.map(function (m, i) { return i < f[k].sick ? m : clamp(m + gr, 0, 100); }); f[k].mat = avgMat(f[k]); }
       });
       // 8 eggs
+      if (duckFed && U.nest && s.ducks.nest) { s.inv.eggs += s.ducks.nest; auto.push('the roll-away nest collected ' + s.ducks.nest + ' egg' + (s.ducks.nest > 1 ? 's' : '')); s.ducks.nest = 0; }
       if (duckFed) { var laid = p.welfare >= 50 || !access ? 2 : 1, room = B.nestMax - s.ducks.nest; s.ducks.nest += Math.min(laid, room); if (laid > room) notes.push('The nest is full. Collect the eggs so the ducks keep laying.'); else if (laid) notes.push('The ducks laid ' + laid + ' egg' + (laid > 1 ? 's' : '') + '. Collect them from the duck house.'); }
     }
     s.trees.forEach(function (tr) {
@@ -519,13 +625,21 @@
     } else s.streak = 0;
     // 10 journal
     var summary = 'Day ' + s.day + ' ended. ' + (s.flags.filled ? report(s).text : s.flags.filling ? 'Water is running in: ' + Math.round(s.pond.water) + '% full.' : 'The basin is still dry.');
+    if (auto.length) summary += ' Upgrades: ' + auto.join(', ') + '.';
     if (notes.length) summary += ' ' + notes.join(' ');
+    if (s.market.earned) summary += ' Market sales today: ' + s.market.earned + ' coins.';
     log(s, summary);
-    s.day++; s.time = 0;
+    var openBefore = openRepairs(s).map(function (r) { return r.id; });
+    s.day++; s.time = 0; s.market = { sold: {}, earned: 0 };
+    var news = [];
+    var se = season(s);
+    if (dayOfYear(s) === se.start) { var ln = dayOfYear(s) === 1 ? 'Year ' + year(s) + ' begins. Spring is back.' : se.name + ' begins.'; log(s, ln); news.push(ln); }
+    openRepairs(s).forEach(function (r) { if (openBefore.indexOf(r.id) < 0) { log(s, 'House trouble: ' + r.text); news.push('House trouble: ' + r.name + '. ' + r.text); } });
+    if (townOpen(s) && marketDay(s)) news.push('It is market day: more shoppers and better prices.');
     var keep = s.today;
     s.today = freshToday();
     s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
-    return { ok: true, msg: summary, milestones: got };
+    return { ok: true, msg: summary, milestones: got, news: news };
   }
 
   // The single most important cause, and one thing to do about it.
@@ -567,13 +681,16 @@
       if (!s.trees.some(function (t) { return t.planted && t.growth >= B.finish.treeGrowth; })) return 'Grow a mulberry to full size. Pond mud helps it grow faster.';
       return 'Keep the whole farm healthy for ' + B.healthy.days + ' days in a row (' + s.streak + ' of ' + B.healthy.days + '). Welfare 65+ and oxygen 45+.';
     }
-    return 'Your pond is alive. Keep growing, or start a new pond.';
+    if (!s.house.owned.rug && !DECOR_ORDER.some(function (k) { return s.house.owned[k]; })) return 'The market is open! Sell eggs and leaves at the stall, and buy something to make Kreos’s plain house feel like home.';
+    if (openRepairs(s).length) return 'House trouble: ' + openRepairs(s)[0].name.toLowerCase() + '. Fix it on the Home tab.';
+    if (!UPGRADE_ORDER.some(function (k) { return s.upgrades[k]; })) return 'Save up for a pond upgrade at the market. It does a chore for you every day.';
+    return season(s).name + ' on the farm. Keep the pond healthy, sell at the market, and make the house your own.';
   }
 
   // ---- saves ----
   function validate(obj) {
     if (!obj || typeof obj !== 'object') return no('That file is not a save.');
-    if (obj.schema !== SCHEMA && obj.schema !== 1) return no(obj.schema > SCHEMA ? 'That save is from a newer version.' : 'That save is from an unknown version.');
+    if (obj.schema !== SCHEMA && obj.schema !== 1 && obj.schema !== 2) return no(obj.schema > SCHEMA ? 'That save is from a newer version.' : 'That save is from an unknown version.');
     var s = newState();
     try {
       s.day = clamp(Math.floor(obj.day), 1, 1e6);
@@ -602,6 +719,12 @@
       s.streak = clamp(Math.floor(obj.streak), 0, 1e6);
       s.lastRescue = clamp(Math.floor(obj.lastRescue), -99, 1e6);
       s.completeSeen = obj.completeSeen === true;
+      var mk = obj.market || {}; s.market = { sold: {}, earned: clamp(Math.floor(mk.earned || 0), 0, 1e7) };
+      Object.keys(GOODS).forEach(function (g) { if (mk.sold && mk.sold[g]) s.market.sold[g] = clamp(Math.floor(mk.sold[g]), 0, 1e4); });
+      UPGRADE_ORDER.forEach(function (k) { if (obj.upgrades && obj.upgrades[k]) s.upgrades[k] = clamp(Math.floor(obj.upgrades[k]), 1, 1e6); });
+      var hs = obj.house || {};
+      DECOR_ORDER.forEach(function (k) { if (hs.owned && hs.owned[k] === true) { s.house.owned[k] = true; s.house.placed[k] = !!(hs.placed && hs.placed[k] === true); } });
+      if (hs.fixed && typeof hs.fixed === 'object') Object.keys(hs.fixed).slice(0, 200).forEach(function (k) { if (/^(roof|screen|gutter|pipe)-\d+$/.test(k)) s.house.fixed[k] = clamp(Math.floor(hs.fixed[k]), 1, 1e6); });
       s.tricksSeen = {}; if (obj.tricksSeen && typeof obj.tricksSeen === 'object') ['yoyo', 'read', 'cartwheel', 'juggle', 'skip', 'dance'].forEach(function (k) { if (obj.tricksSeen[k] === true) s.tricksSeen[k] = true; });
       s.dead = (Array.isArray(obj.dead) ? obj.dead : []).slice(0, 20).filter(function (d) { return d && SPECIES[d.k]; }).map(function (d) { return { k: d.k, day: clamp(Math.floor(d.day), 1, 1e6), sick: d.sick === true }; });
       s.bucket = clamp(Math.floor(obj.bucket || 0), 0, 20);
@@ -615,6 +738,25 @@
     return { ok: true, state: s };
   }
 
+  // A restored farm on day 22, for playtesting Year One without replaying the restoration (open the game with #preview)
+  function demo() {
+    var s = newState();
+    s.day = 22; s.time = 0.12; s.coins = 160;
+    s.inv = { pellets: 30, grass: 12, mud: 2, eggs: 8, leaves: 8, materials: 6 };
+    Object.keys(s.flags).forEach(function (k) { if (typeof s.flags[k] === 'boolean') s.flags[k] = true; });
+    s.flags.filling = false; s.flags.filledDay = 2; s.flags.halfAt = 2.5; s.flags.fillAt = 1.3;
+    s.pond = { water: 82, oxygen: 62, phyto: 45, zoo: 38, sediment: 24, welfare: 78 };
+    ORDER.forEach(function (k) { s.fish[k] = { n: 4, mat: 70, each: [80, 74, 66, 60], sick: 0, sickDays: 0 }; s.fish[k].mat = avgMat(s.fish[k]); });
+    s.ducks = { built: true, n: B.duckHouse.flock, access: false, nest: 2 };
+    s.trees[0] = { planted: true, growth: 100, leaf: 100, fert: false }; s.trees[1] = { planted: true, growth: 60, leaf: 0, fert: false };
+    MILESTONES.forEach(function (m, i) { if (m.id !== 'friends') s.milestones[m.id] = 3 + i * 3; });
+    s.friends = { cogi: true, oulik: true, slim: true }; s.streak = 5;
+    s.litter = LITTER.map(function () { return true; });
+    s.introSeen = true; s.fishTalkSeen = true; s.completeSeen = true;
+    s.journal = [{ day: 22, text: 'Preview farm: the pond is alive and the market is open.' }];
+    return s;
+  }
+
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
     newState: newState, act: function (s, name) {
@@ -622,7 +764,9 @@
       return A[name].apply(null, [s].concat([].slice.call(arguments, 2)));
     },
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
-    canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp
+    canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp,
+    YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
+    dayOfYear: dayOfYear, year: year, season: season, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

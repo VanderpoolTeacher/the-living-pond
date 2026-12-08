@@ -5,7 +5,9 @@
 (function () {
   'use strict';
   var M = window.LivingPond;
-  var KEY = 'living-pond-save-v1', PREFS = 'living-pond-prefs-v1';
+  // #preview starts a restored farm on day 22 in its own save slot, for playtesting Year One
+  var PREVIEW = location.hash === '#preview';
+  var KEY = PREVIEW ? 'living-pond-preview-v1' : 'living-pond-save-v1', PREFS = 'living-pond-prefs-v1';
   var S, tab = 'pond', saveMode = 'none';
   var prefs = { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, music: false };
   var $ = function (id) { return document.getElementById(id); };
@@ -27,7 +29,7 @@
       var raw = store && store.getItem(KEY);
       if (raw) { var v = M.validate(JSON.parse(raw)); if (v.ok) { S = v.state; saveMode = 'saved'; return; } }
     } catch (e) {}
-    S = M.newState();
+    S = PREVIEW ? M.demo() : M.newState();
     if (!store) saveMode = 'session';
   }
   function savePrefs() { try { store && store.setItem(PREFS, JSON.stringify(prefs)); } catch (e) {} }
@@ -168,6 +170,64 @@
   }
   var FIMG = {};
 
+  // ---------- Year One: market and home (docs/design-year-one.md) ----------
+  function lockedCard(place) {
+    return '<div class="card"><h3>' + place + ' <small>opens after “A living pond”</small></h3><p>Bring the pond back to life first. Once it stays healthy on its own, Kreos can head to the market to sell, buy pond upgrades that do daily chores, and fix up a plain little house.</p></div>';
+  }
+  function marketPanel() {
+    if (!M.townOpen(S)) return lockedCard('The market');
+    var h = '<div class="card" id="sec-stall"><h3>Market stall <small>' + (M.marketDay(S) ? 'market day: more shoppers, +1 a unit' : 'every 7th day is market day') + '</small></h3>' +
+      '<p>The stall pays more than selling at the gate, but every 2 of the same thing you sell today lowers its price by 1. Prices recover overnight.</p>';
+    Object.keys(M.GOODS).forEach(function (g) {
+      var G = M.GOODS[g], have = Math.floor(S.inv[G.inv]);
+      h += '<div class="shop-row"><p><b>' + G.name + '</b><br>You have ' + have + ' · ' + M.price(S, g) + ' coins each today</p><div class="row">' +
+        btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go') + '</div></div>';
+    });
+    h += (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>';
+    h += '<div class="card" id="sec-upgrades"><h3>Pond upgrades <small>each does one chore every day</small></h3>';
+    M.UPGRADE_ORDER.forEach(function (k) {
+      var U = M.UPGRADES[k];
+      h += '<div class="shop-row"><p><b>' + U.name + '</b><br>' + U.does + '</p><div class="row">' + (S.upgrades[k] ? '<span class="owned">Working</span>' : btn('Buy ' + U.cost + ' {coin}', 'buyUpgrade', [k], 'go')) + '</div></div>';
+    });
+    h += '</div><div class="card" id="sec-homegoods"><h3>Home goods <small>for Kreos’s house</small></h3>';
+    M.DECOR_ORDER.forEach(function (k) {
+      var D = M.DECOR[k];
+      h += '<div class="shop-row"><p><b>' + D.name + '</b><br>Cozy +' + D.cozy + '</p><div class="row">' + (S.house.owned[k] ? '<span class="owned">Owned</span>' : btn('Buy ' + D.cost + ' {coin}', 'buyDecor', [k])) + '</div></div>';
+    });
+    return h + '</div><div class="card"><h3>Coming to the market</h3><p>Toy stalls, friends’ shops, customer research and festivals arrive in the next update.</p></div>';
+  }
+  // a plain room that fills up as Kreos decorates
+  function roomSVG() {
+    var P = S.house.placed, rep = M.openRepairs(S).map(function (r) { return r.id; }), o = '<svg class="room" viewBox="0 0 320 170" role="img" aria-label="Kreos’s living room">';
+    o += '<rect width="320" height="118" fill="' + (P.painting || P.curtains ? '#f2e2c4' : '#e9e4da') + '"/><rect y="118" width="320" height="52" fill="#c9a77a"/><path d="M0 118H320" stroke="#3b2a1a" stroke-width="2"/>';
+    o += '<rect x="200" y="22" width="78" height="58" fill="#bfe3f2" stroke="#3b2a1a" stroke-width="2.5"/><path d="M239 22V80M200 51H278" stroke="#3b2a1a" stroke-width="2"/>';
+    if (P.curtains) o += '<path d="M192 16H286" stroke="#3b2a1a" stroke-width="3"/><path d="M194 18q8 30 0 66h16q-6-34 0-66z" fill="#d7263d" stroke="#3b2a1a" stroke-width="1.5"/><path d="M284 18q-8 30 0 66h-16q6-34 0-66z" fill="#d7263d" stroke="#3b2a1a" stroke-width="1.5"/>';
+    if (P.painting) o += '<rect x="34" y="24" width="64" height="44" fill="#ffd27a" stroke="#3b2a1a" stroke-width="3"/><ellipse cx="66" cy="54" rx="24" ry="8" fill="#3fa7c9"/><path d="M50 44l7-9 7 9z" fill="#3f9a36"/>';
+    if (P.shelf) o += '<rect x="118" y="40" width="54" height="80" fill="#8a5a33" stroke="#3b2a1a" stroke-width="2.5"/><path d="M118 66H172M118 92H172" stroke="#3b2a1a" stroke-width="2"/>' + [0, 1, 2, 3, 4].map(function (i) { return '<rect x="' + (123 + i * 9) + '" y="' + (48 + (i % 2) * 4) + '" width="7" height="' + (16 - (i % 2) * 4) + '" fill="' + ['#1d3fbf', '#f0a020', '#d7263d', '#2fa58f', '#8a4fd1'][i] + '"/>'; }).join('');
+    if (P.rug) o += '<ellipse cx="160" cy="146" rx="96" ry="16" fill="#e0703c" stroke="#3b2a1a" stroke-width="2"/><ellipse cx="160" cy="146" rx="70" ry="10" fill="none" stroke="#ffd27a" stroke-width="3"/>';
+    if (P.chair) o += '<rect x="222" y="98" width="62" height="40" rx="10" fill="#2fa58f" stroke="#3b2a1a" stroke-width="2.5"/><rect x="226" y="80" width="54" height="30" rx="10" fill="#38b89f" stroke="#3b2a1a" stroke-width="2.5"/>';
+    if (P.lamp) o += '<path d="M200 140V96" stroke="#3b2a1a" stroke-width="3"/><path d="M188 96h24l-6-18h-12z" fill="#ffd23f" stroke="#3b2a1a" stroke-width="2"/><ellipse cx="200" cy="141" rx="10" ry="3" fill="#3b2a1a"/>';
+    if (P.plant) o += '<path d="M44 140l4-22h22l4 22z" fill="#c0601a" stroke="#3b2a1a" stroke-width="2"/><path d="M59 118c-14-10-18-22-10-26M59 118c4-16 14-22 20-18M59 118c-2-18 2-30 2-34" stroke="#3f9a36" stroke-width="5" fill="none" stroke-linecap="round"/>';
+    if (rep.indexOf('roof') >= 0) o += '<path d="M150 0v16" stroke="#3fa7c9" stroke-width="3" stroke-dasharray="4 5"/><ellipse cx="150" cy="150" rx="12" ry="3" fill="#3fa7c9"/>';
+    if (rep.indexOf('pipe') >= 0) o += '<path d="M6 30H40V118" stroke="#9fb8c8" stroke-width="7" fill="none"/><path d="M34 70h12" stroke="#fff" stroke-width="4"/>';
+    if (!Object.keys(P).some(function (k) { return P[k]; })) o += '<text x="160" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#7a6a55">A plain, empty room</text>';
+    return o + '</svg>';
+  }
+  function homePanel() {
+    if (!M.townOpen(S)) return lockedCard('Kreos’s house');
+    var reps = M.openRepairs(S), owned = M.DECOR_ORDER.filter(function (k) { return S.house.owned[k]; });
+    var h = '<div class="card" id="sec-house"><h3>Kreos’s house <small>cozy ' + M.cozy(S) + ' · materials ' + S.inv.materials + '</small></h3>' + roomSVG() +
+      '<p>' + (owned.length ? 'Tap an item to put it out or store it.' : 'Plain and nondescript for now. Buy home goods at the market to make it Kreos’s own.') + '</p>';
+    if (owned.length) h += '<div class="row">' + owned.map(function (k) { var on = S.house.placed[k]; return toggle(M.DECOR[k].name, 'placeDecor', k, on); }).join('') + '</div>';
+    h += '</div>';
+    if (reps.length) {
+      h += '<div class="card warn-card" id="sec-repairs"><h3>Repairs <small>each open repair costs ' + 15 + ' cozy</small></h3>';
+      reps.forEach(function (r) { h += '<div class="shop-row"><p><b>' + r.name + '</b><br>' + r.text + '</p><div class="row">' + btn('Fix (' + r.materials + ' materials, ' + r.coins + ' {coin})', 'fixRepair', [r.id], 'go') + '</div></div>'; });
+      h += '</div>';
+    }
+    return h + '<div class="card"><h3>The garage</h3><p>Full of old junk for now. In the next update Kreos clears it out and opens a toy workshop.</p></div>';
+  }
+
   function forecast() {
     var c = M.validate(JSON.parse(JSON.stringify(S))); if (!c.ok) return '';
     var t = c.state, o = S.pond.oxygen, w = S.pond.welfare; M.nextDay(t);
@@ -231,7 +291,8 @@
     tricksTray();
     var active = focusId || (document.activeElement && document.activeElement.id);
     coinFly(S.coins); $('r-coins').textContent = S.coins;
-    $('r-day').textContent = S.day;
+    $('r-day').textContent = M.dayOfYear(S);
+    var se = M.season(S); $('r-season').textContent = se.name + (M.year(S) > 1 ? ' · year ' + M.year(S) : ''); $('r-season').className = 'season-badge ' + se.id; $('r-season').title = 'Day ' + M.dayOfYear(S) + ' of ' + M.YEAR;
     $('r-fish').textContent = M.totalFish(S) + '/' + M.CAPACITY;
     $('r-welfare').textContent = S.flags.filled ? Math.round(S.pond.welfare) : '—';
     $('r-welfare').className = 'badge ' + (S.flags.filled ? word('welfare', Math.round(S.pond.welfare))[1] : 'green');   // same color as the Pond condition dot
@@ -240,7 +301,7 @@
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, home: homePanel, guide: guidePanel }[tab]();
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     if (active && $(active)) $(active).focus();
     else if (active && /^(b|t)-/.test(active)) $('panel').focus();
@@ -346,7 +407,7 @@
   function maybeComplete() {
     if (S.milestones.living && !S.completeSeen) {
       S.completeSeen = true; save();
-      dialog('A living pond!', 'Four kinds of carp, a duck flock and mulberry trees all feed each other, and the pond stayed healthy for ' + M.BALANCE.healthy.days + ' days in a row. Nothing wasted. Look: monarch butterflies have found your pond!', [
+      dialog('A living pond!', 'Four kinds of carp, a duck flock and mulberry trees all feed each other, and the pond stayed healthy for ' + M.BALANCE.healthy.days + ' days in a row. Nothing wasted. Look: monarch butterflies have found your pond! The market and Kreos’s house are open now: see the Market and Home tabs.', [
         { label: 'Keep growing', go: true }, { label: 'Start a new pond', run: restart }
       ]);
     }
@@ -379,8 +440,8 @@
   });
   document.querySelector('.tabs').addEventListener('keydown', function (e) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    var tabs = ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], i = tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
-    tab = tabs[(i + 6) % 6]; render('tab-' + tab);
+    var tabs = ['pond', 'fish', 'feed', 'farm', 'friends', 'market', 'home', 'guide'], i = tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
+    tab = tabs[(i + tabs.length) % tabs.length]; render('tab-' + tab);
   });
   $('panel').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -395,6 +456,7 @@
     if (t.dataset.pref) { prefs[t.dataset.pref] = t.checked; savePrefs(); return; }
     if (t.dataset.toggle === 'setFeed') doAct('setFeed', [t.dataset.arg, t.checked]);
     else if (t.dataset.toggle === 'duckAccess') doAct('duckAccess', [t.checked]);
+    else if (t.dataset.toggle === 'placeDecor') doAct('placeDecor', [t.dataset.arg, t.checked]);
   });
   var LASTK = null;
   function endDay() {
@@ -402,7 +464,7 @@
     release(); var r = M.nextDay(S); save(); render();
     var died = M.ORDER.filter(function (k) { return S.fish[k].n < before[k]; });
     if (died.length) { toast('A sick ' + M.SPECIES[died[0]].name.toLowerCase() + ' died overnight and sank. Net it out before it rots and fouls the water. Tap it, or use the Pond tab.'); maybeComplete(); return; }
-    toast(r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
+    toast(r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' : r.news && r.news.length ? r.news.join(' ') : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
     maybeComplete();
   }
   var SLEEP = { start: 0, done: false, ff: 0 };
