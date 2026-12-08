@@ -42,8 +42,16 @@ def sections():
         yield current
 
 
-def gh(*args):
-    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+def api(method, path, payload=None):
+    """GitHub REST API through the GitHub CLI (REST only, so it works anywhere gh does)."""
+    args = ["gh", "api", "-X", method, path]
+    if payload is not None:
+        args += ["--input", "-"]
+    out = subprocess.run(args, input=json.dumps(payload) if payload is not None else None,
+                         capture_output=True, text=True)
+    if out.returncode != 0 and not (method == "POST" and path.endswith("/labels") and "already_exists" in out.stdout):
+        raise SystemExit(f"gh api {method} {path} failed: {out.stdout or out.stderr}")
+    return json.loads(out.stdout or "null")
 
 
 def main():
@@ -52,20 +60,26 @@ def main():
     existing = set()
     if create:
         for label, color in (("year-one", "1d76db"), ("phase-1", "0e8a16"), ("phase-2", "fbca04"), ("phase-3", "d93f0b")):
-            subprocess.run(["gh", "label", "create", label, "--repo", REPO, "--color", color, "--force"], capture_output=True)
-        existing = {i["title"] for i in json.loads(gh("issue", "list", "--repo", REPO, "--state", "all", "--limit", "500", "--json", "title"))}
+            api("POST", f"repos/{REPO}/labels", {"name": label, "color": color})
+        page = 1
+        while True:
+            batch = api("GET", f"repos/{REPO}/issues?state=all&per_page=100&page={page}")
+            existing |= {i["title"] for i in batch}
+            if len(batch) < 100:
+                break
+            page += 1
     for s in items:
         title = f"{s['n']}. {s['title']}"
         body = "\n".join(s["body"]).strip() + f"\n\nFrom the Year One design: `docs/design-year-one.md`, section {s['n']}."
-        labels = f"year-one,phase-{s['phase']}"
+        labels = ["year-one", f"phase-{s['phase']}"]
         if not create:
-            print(f"[{labels}] {title}")
+            print(f"[{','.join(labels)}] {title}")
             continue
         if title in existing:
             print(f"skip (exists): {title}")
             continue
-        url = gh("issue", "create", "--repo", REPO, "--title", title, "--body", body, "--label", labels).strip()
-        print(f"created: {title} -> {url}")
+        issue = api("POST", f"repos/{REPO}/issues", {"title": title, "body": body, "labels": labels})
+        print(f"created #{issue['number']}: {title}")
     print(f"{len(items)} sections")
 
 
