@@ -220,16 +220,27 @@ test('winter: fish grow slower and eat half as much', function () {
 });
 
 test('winter ice cuts oxygen unless the aerator keeps a hole open', function () {
-  var d = dayWith('winter', 'ice');
+  var d = 275; while (!(M.iceCover(at(d)) >= 0.95 && M.weather(at(d)) && M.weather(at(d)).id === 'ice')) d++;
   var shut = after(d), open = after(d, function (s) { s.today.aerated = true; });
-  assert.ok(open.pond.oxygen - shut.pond.oxygen > 20, 'aerating on an icy day matters');
-  assert.ok(/cut off fresh air/.test(shut.journal[0].text));
+  assert.ok(open.pond.oxygen - shut.pond.oxygen > 8, 'aerating on a frozen day matters: ' + (open.pond.oxygen - shut.pond.oxygen));
+  assert.ok(/cut off fresh air/.test(shut.journal[0].text), shut.journal[0].text);
   assert.ok(/kept a hole open/.test(open.journal[0].text));
+});
+
+test('ice builds up over cold nights instead of all at once', function () {
+  var ice = function (d) { return M.iceCover(at(d)); };
+  var first = 275; while (!(M.weather(at(first)) && M.weather(at(first)).id === 'ice')) first++;
+  assert.ok(ice(first) > 0 && ice(first) < 0.6, 'the first freezing night makes a rim: ' + ice(first));
+  var full = first; while (ice(full) < 0.95 && full < 330) full++;
+  assert.ok(full - first >= 4, 'full cover takes several cold nights (' + (full - first) + ')');
+  assert.strictEqual(ice(200), 0); assert.strictEqual(ice(5), 0, 'no ice in year 1 spring');
+  var melt = 0; for (var k = 365 + 1; k <= 365 + 10; k++) if (ice(k) === 0) { melt = k - 365; break; }
+  assert.ok(melt > 0 && melt <= 4, 'melts in the first days of spring');
 });
 
 test('the pond report explains the season and the weather', function () {
   var hot = at(dayWith('summer', 'hot')); assert.ok(/Hot day/.test(M.report(hot).text));
-  var ice = at(dayWith('winter', 'ice')); assert.ok(/ice will cover/.test(M.report(ice).text));
+  var ice = at(dayWith('winter', 'ice')); assert.ok(/more ice will form/.test(M.report(ice).text));
   var calm = at(dayWith('winter', null)); assert.ok(/Winter: fish grow slowly/.test(M.report(calm).text), M.report(calm).text);
 });
 
@@ -254,8 +265,9 @@ test('water temperature follows the year and the weather', function () {
   assert.ok(t(dayWith('summer', null)) > t(1), 'summer is warmer than early spring');
   for (var d = 1; d <= 365; d++) { var x = M.waterTemp(at(d)); assert.ok(x.f >= 30 && x.f <= 90, 'day ' + d + ': ' + x.f); }
   var hot = dayWith('summer', 'hot'); var s = at(hot); assert.strictEqual(M.weather(s).id, 'hot');
-  assert.ok(M.waterTemp(at(dayWith('winter', 'ice'))).label === 'Iced over');
-  assert.ok(M.waterTemp(at(dayWith('winter', 'ice'))).f <= 33);
+  assert.strictEqual(M.waterTemp(at(dayWith('winter', 'ice'))).label, 'Icy edges', 'the first freezing night');
+  var fd = 275; while (M.iceCover(at(fd)) < 0.95) fd++;
+  assert.strictEqual(M.waterTemp(at(fd)).label, 'Iced over'); assert.ok(M.waterTemp(at(fd)).f <= 33);
   assert.ok(calm('winter') < calm('fall') && calm('spring') < calm('summer'));
 });
 
@@ -348,7 +360,9 @@ test('fall: skimming leaves keeps them out of the sediment and makes mud', funct
 test('winter: topping up and recovering mud rest; clearing snow off the ice helps', function () {
   var s = at(dayWith('winter', null));
   assert.ok(/frozen/.test(M.act(s, 'topUp').msg)); assert.ok(/frozen/.test(M.act(s, 'recoverMud').msg));
-  assert.strictEqual(M.act(s, 'clearSnow').ok, false, 'nothing to clear on a calm day');
+  var bare = 275; while (bare < 366 && (M.iceCover(at(bare)) > 0 || (M.weather(at(bare)) && M.weather(at(bare)).id === 'snow'))) bare++;
+  if (bare < 366) assert.strictEqual(M.act(at(bare), 'clearSnow').ok, false, 'nothing to clear with no ice or snow');
+  assert.strictEqual(M.act(at(200), 'clearSnow').ok, false, 'not outside winter');
   var d = dayWith('winter', 'snow');
   var plain = after(d), clear = after(d, function (x) { assert.ok(M.act(x, 'clearSnow').ok); });
   assert.ok(clear.pond.oxygen > plain.pond.oxygen);

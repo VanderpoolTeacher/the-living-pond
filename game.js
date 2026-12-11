@@ -324,18 +324,18 @@
     var v = shownVisitor(), helping = JQ.some(function (j) { return j.name === 'helpVisitor'; }), h = '<div class="card" id="sec-visitor"><h3>Visitor</h3>';
     if (v) {
       var have = Math.floor(S.inv[v.req.inv]);
-      h += '<div class="friend"><img src="' + FURL[v.friend.id] + '" alt=""><p><b>' + v.friend.name + '</b> the ' + v.friend.animal + ' needs <b>' + v.req.qty + ' ' + v.req.label + '</b>. You have ' + have + '.</p></div>' +
+      h += '<div class="friend"><img src="' + furl(v.friend.id) + '" alt=""><p><b>' + v.friend.name + '</b> the ' + v.friend.animal + ' needs <b>' + v.req.qty + ' ' + v.req.label + '</b>. You have ' + have + '.</p></div>' +
         (helping ? '<p>Kreos is on the way with the ' + v.req.label + '…</p>' : '<div class="row">' + btn('Give ' + v.req.qty + ' ' + v.req.label + '  +' + v.req.reward + ' {coin}', 'helpVisitor', [], 'go') + '</div>');
     } else h += '<p>' + (S.today.helped ? 'You helped today’s visitor. Someone new comes tomorrow.' : (!S.milestones.residents ? 'Visitors come once your first fish settle in.' : 'Today’s visitor comes at ' + (S.day % 2 ? 'noon' : '9 AM') + '.')) + '</p>';
     h += '</div><div class="card" id="sec-friends"><h3>Friends <small>one friend can help each day</small></h3>';
     var unmet = M.FRIENDS.filter(function (f) { return !S.friends[f.id]; });
     M.FRIENDS.forEach(function (f) {
       var met = S.friends[f.id]; if (!met) return;
-      h += '<div class="friend' + (met ? '' : ' unmet') + '"><img src="' + FURL[f.id] + '" alt=""><p><b>' + f.name + '</b> <span class="trait">' + f.trait + '</span><br>' +
+      h += '<div class="friend' + (met ? '' : ' unmet') + '"><img src="' + furl(f.id) + '" alt=""><p><b>' + f.name + '</b> <span class="trait">' + f.trait + '</span><br>' +
         (!met ? 'Not met yet. Help ' + f.name + ' on a visit.' : f.id === 'cogi' ? esc(S.flags.filled ? forecast() : 'Cogi will forecast once the pond has water.') : f.helpText) + '</p>' +
         (met && f.id !== 'cogi' ? btn(f.help, 'friendHelp', [f.id]) : '') + '</div>';
     });
-    if (unmet.length) h += '<div class="friends-unmet">' + unmet.map(function (f) { return '<img src="' + FURL[f.id] + '" alt="' + f.name + '">'; }).join('') + '<span>' + (unmet.length === 5 ? 'Help visitors to make friends.' : 'Not met yet.') + '</span></div>';
+    if (unmet.length) h += '<div class="friends-unmet">' + unmet.map(function (f) { return '<img src="' + furl(f.id) + '" alt="' + f.name + '">'; }).join('') + '<span>' + (unmet.length === 5 ? 'Help visitors to make friends.' : 'Not met yet.') + '</span></div>';
     return h + '</div>';
   }
   function guidePanel() {
@@ -481,7 +481,7 @@
       dialog(title, lines[i], [{ label: last ? endLabel : 'Next', go: true, run: function () {
         if (!last) return talkPage(i + 1);
         done(); save(); INTRO.out = performance.now() / 1000;
-      } }], FURL[id]);
+      } }], furl(id));
     }
   }
   function startIntro() {
@@ -744,15 +744,23 @@
     if (w.fall > 0) { c.fillStyle = 'rgba(120,85,40,' + (0.1 * w.fall).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
     var nf = V.today.skimmed ? 0 : Math.round(LEAFSPOTS.water.length * LOOK.floating);
     LEAFSPOTS.water.slice(0, nf).forEach(function (p, i) { var a = p.a + (prefs.reducedMotion ? 0 : t * 0.01 * (i % 2 ? 1 : -1)); mulberryLeaf(c, POND.x + Math.cos(a) * POND.rx * p.k, POND.y + Math.sin(a) * POND.ry * p.k, 7, p.r + (prefs.reducedMotion ? 0 : Math.sin(t * 0.5 + i) * 0.2), AUTUMN[p.c], 'rgba(90,40,10,.3)'); });
-    // ice on a freezing day; the running aerator keeps a hole open
-    var wx = M.weather(S);
-    if (wx && wx.id === 'ice') {
+    // ice grows from the banks inward over cold nights (see iceCover); the running aerator keeps a hole open once the ice reaches it
+    var ic = M.iceCover(S);
+    if (ic > 0) {
+      var inner = lv * (1 - ic), sn = V.today.cleared ? 0 : LOOK.snow;
       c.beginPath(); shorePath(c, lv + 0.02, POND.y + 4, 0);
-      var hole = V.today.aerated; if (hole) { c.moveTo(AER.x + 34, AER.y + 8); c.ellipse(AER.x, AER.y + 8, 34, 20, 0, 0, Math.PI * 2, true); }
-      var ig = c.createLinearGradient(0, POND.y - POND.ry, 0, POND.y + POND.ry); var sn = V.today.cleared ? 0 : LOOK.snow; ig.addColorStop(0, sn > 0.3 ? 'rgba(246,250,253,.94)' : 'rgba(236,245,252,.9)'); ig.addColorStop(1, sn > 0.3 ? 'rgba(222,235,245,.92)' : 'rgba(196,220,238,.88)');
+      if (inner > 0.02) shorePathInto(c, inner, POND.y + 4);   // leave open water in the middle
+      var hole = V.today.aerated && ic > 0.42; if (hole) { c.moveTo(AER.x + 34, AER.y + 8); c.ellipse(AER.x, AER.y + 8, 34, 20, 0, 0, Math.PI * 2, true); }
+      var ig = c.createLinearGradient(0, POND.y - POND.ry, 0, POND.y + POND.ry); ig.addColorStop(0, sn > 0.3 ? 'rgba(246,250,253,.94)' : 'rgba(236,245,252,.9)'); ig.addColorStop(1, sn > 0.3 ? 'rgba(222,235,245,.92)' : 'rgba(196,220,238,.88)');
       c.fillStyle = ig; c.fill('evenodd');
-      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2;
-      [[-150, -40, -60, 10, 20, -20], [40, 50, 120, 20, 180, 60], [-80, 70, 0, 40, 60, 90], [120, -70, 60, -30, -10, -60]].forEach(function (k) { c.beginPath(); c.moveTo(POND.x + k[0], POND.y + k[1]); c.lineTo(POND.x + k[2], POND.y + k[3]); c.lineTo(POND.x + k[4], POND.y + k[5]); c.stroke(); });
+      if (inner > 0.02) {   // the thin, glassy inner edge of the ice
+        c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); shorePathInto(c, inner, POND.y + 4); c.stroke();
+        c.strokeStyle = 'rgba(200,225,240,.5)'; c.lineWidth = 6; c.beginPath(); shorePathInto(c, inner * 1.04, POND.y + 4); c.stroke();
+      }
+      if (ic > 0.6) {
+        c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2;
+        [[-150, -40, -60, 10, 20, -20], [40, 50, 120, 20, 180, 60], [-80, 70, 0, 40, 60, 90], [120, -70, 60, -30, -10, -60]].forEach(function (k) { c.beginPath(); c.moveTo(POND.x + k[0], POND.y + k[1]); c.lineTo(POND.x + k[2], POND.y + k[3]); c.lineTo(POND.x + k[4], POND.y + k[5]); c.stroke(); });
+      }
       if (hole) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(AER.x, AER.y + 8, 34, 20, 0, 0, Math.PI * 2); c.stroke(); }
     }
     c.restore();
@@ -1117,6 +1125,11 @@
   function shorePath(c, k, cy, dx) {
     c.beginPath();
     for (var i = 0; i <= 120; i++) { var a = i / 120 * Math.PI * 2, f = wobble(a); c.lineTo(POND.x + Math.cos(a) * (POND.rx * k * f + (dx || 0)), cy + Math.sin(a) * (POND.ry * k * f + (dx || 0) * 0.6)); }
+    c.closePath();
+  }
+  // adds a smaller shore-shaped loop to the current path, wound the other way (for rings)
+  function shorePathInto(c, k, cy) {
+    for (var i = 0; i <= 120; i++) { var a = -i / 120 * Math.PI * 2, f = wobble(a), px = POND.x + Math.cos(a) * POND.rx * k * f, py = cy + Math.sin(a) * POND.ry * k * f; if (i) c.lineTo(px, py); else c.moveTo(px, py); }
     c.closePath();
   }
   function shorePoint(a, k, cy) { var f = wobble(a); return [POND.x + Math.cos(a) * POND.rx * k * f, cy + Math.sin(a) * POND.ry * k * f]; }
@@ -1959,7 +1972,8 @@
   }
   // winter clothes: a knitted scarf at the neck and a woolly hat with a bobble (design section 31)
   var WRAP = { kreos: ['#d8344a', '#f5f0e6'], cogi: ['#2f8fd8', '#ffd23f'], oulik: ['#8c52ff', '#f5f0e6'], slim: ['#2fa36b', '#f5f0e6'], efikas: ['#ff9a3c', '#ffffff'], kwaai: ['#1f6fb5', '#f5f0e6'] };
-  function wintry() { return LOOK && LOOK.w.winter > 0.5; }
+  var DRESS_WINTER = false;   // set while drawing the winter pictures of friends
+  function wintry() { return DRESS_WINTER || (S && M.season(S).id === 'winter') || (LOOK && LOOK.w.winter > 0.5); }
   function scarf(c, p, bob, col) {
     var y0 = p.bodyTop + bob * 0.4 + 3, w = p.bodyW * 0.72;
     c.save(); c.fillStyle = col[0];
@@ -2114,10 +2128,17 @@
   }
   // a picture of each friend for the panels and dialogs, made from the same drawing
   var FURL = {};
+  var WURL = {};   // winter pictures (scarf and hat)
+  function furl(id) { return (wintry() ? WURL[id] : 0) || FURL[id]; }
   function friendPictures() {
     M.FRIENDS.forEach(function (f) {
       var cv2 = document.createElement('canvas'); cv2.width = 200; cv2.height = 240; var c2 = cv2.getContext('2d');
+      DRESS_WINTER = false; var keepLook = LOOK; LOOK = null;
       c2.scale(2, 2); drawFriend(c2, f.id, 50, 114, 0, 0.82, {}); FURL[f.id] = cv2.toDataURL('image/png');
+      // the same friend in a scarf and woolly hat, for winter
+      var cv3 = document.createElement('canvas'); cv3.width = 200; cv3.height = 240; var c3 = cv3.getContext('2d');
+      DRESS_WINTER = true; c3.scale(2, 2); drawFriend(c3, f.id, 50, 118, 0, 0.8, {}); WURL[f.id] = cv3.toDataURL('image/png');
+      DRESS_WINTER = false; LOOK = keepLook;
     });
   }
   // ---------- pass-the-time tricks: the yo-yo to start, then one from each friend ----------

@@ -110,7 +110,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Problem:** The season rules change the pond, but nothing on screen shows it.
 **Change:** Physical changes appear in the scene: winter clothes on Kreos and the visitors; ice on the pond on icy days, with an open hole where the aerator runs; snow drifts that spread over the ground in winter, with snow on the fence and bare branches; fallen leaves on the grass and floating on the water in fall; bare mulberry trees in winter; ripe mulberries on the trees in berry season; rain falling on rainy days; and heat shimmer on hot days. The water line already drops as water evaporates.
 **Done when:**
-- [x] Icy days show ice on the pond, with a hole when the aerator is on
+- [x] Ice builds up over cold nights: a rim along the banks that closes in toward the middle, thawing a little on calm days; the oxygen penalty grows with the ice, and the aerator keeps a hole open once the ice reaches it
 - [x] Winter shows snow; fall shows fallen and floating leaves
 - [x] Mulberry trees are bare in winter and show fruit when it is ripe
 - [x] Rainy, snowy and hot days show rain, falling snow and shimmer

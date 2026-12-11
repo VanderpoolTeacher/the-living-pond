@@ -49,7 +49,7 @@
       winter: { evaporation: 1, phyto: -6, zoo: -2, sediment: 0, oxygen: 0, growth: 0.3, food: 0.5, load: 0.25,   // cold water: waste builds up slowly
         // winter days can be icy or snowy (chances are out of 100 and stack: 0-34 ice, 35-59 snow)
         weather: [
-          { id: 'ice', chance: 35, oxygen: -14, today: 'Freezing cold: ice will cover the pond tonight. Aerate to keep a hole open, or the oxygen drops.', after: 'Ice covered the pond and cut off fresh air.', afterOpen: 'Ice covered the pond, but the aerator kept a hole open for air.' },
+          { id: 'ice', chance: 35, oxygen: -14, today: 'Freezing cold: more ice will form on the pond tonight. Aerate to keep a hole open, or the oxygen drops.', after: 'Ice covered the pond and cut off fresh air.', afterOpen: 'Ice covered the pond, but the aerator kept a hole open for air.' },
           { id: 'snow', chance: 25, oxygen: -4, water: 2, today: 'Snow is falling. It will pile up around the pond. Clear it off the ice so light gets in.', after: 'Snow fell and piled up around the pond.' }
         ] }
     }
@@ -144,10 +144,10 @@
     var w = weather(s);
     if (w && w.id === 'hot') f += TEMP.hot;
     if (w && w.id === 'rain') f += TEMP.rain;
-    if (w && w.id === 'ice') f = Math.min(f, TEMP.ice);
+    var ic = iceCover(s); if (ic > 0) f = Math.min(f, Math.round(TEMP.ice + (1 - ic) * 4));
     f = Math.round(f);
-    var label = w && w.id === 'ice' ? 'Iced over' : f < 45 ? 'Cold' : f < 58 ? 'Cool' : f < 68 ? 'Mild' : f < 76 ? 'Warm' : 'Hot';
-    var level = w && w.id === 'ice' ? 'ice' : f < 45 ? 'cold' : f < 58 ? 'cool' : f < 68 ? 'mild' : f < 76 ? 'warm' : 'hot';
+    var label = ic >= 0.95 ? 'Iced over' : ic > 0 ? 'Icy edges' : f < 45 ? 'Cold' : f < 58 ? 'Cool' : f < 68 ? 'Mild' : f < 76 ? 'Warm' : 'Hot';
+    var level = ic > 0 ? 'ice' : f < 45 ? 'cold' : f < 58 ? 'cool' : f < 68 ? 'mild' : f < 76 ? 'warm' : 'hot';
     return { f: f, label: label, level: level };
   }
   // How the scene should look today (design sections 30 to 32): how much of each season's palette,
@@ -170,6 +170,26 @@
       if (dk < winterStart && depth === 0) break;
     }
     return depth;
+  }
+  // Ice on the pond grows over cold nights: it starts as a rim at the edge and closes in toward
+  // the middle. Each freezing night adds a lot, a snowy night a little, and a calm day melts some.
+  // Worked out from past days' weather, so the same day always has the same ice.
+  var ICE = { freeze: 0.25, snowFreeze: 0.08, melt: 0.15, springMelt: 0.5 };
+  function iceCover(s) {
+    var d = dayOfYear(s), y = year(s), winterStart = SEASONS[3].start;
+    var from = d >= winterStart ? s.day - (d - winterStart) : y > 1 ? s.day - d - (YEAR - winterStart) : null;
+    if (from === null) return 0;
+    var ice = 0;
+    for (var k = from; k <= s.day; k++) {
+      var dk = ((k - 1) % YEAR) + 1, w = dk >= winterStart ? weatherOn(k, 'winter') : null;
+      if (dk < winterStart) ice -= ICE.springMelt;
+      else if (w && w.id === 'ice') ice += ICE.freeze;
+      else if (w && w.id === 'snow') ice += ICE.snowFreeze;
+      else ice -= ICE.melt;
+      ice = clamp(ice, 0, 1);
+      if (dk < winterStart && ice === 0) break;
+    }
+    return ice;
   }
   function ramp(d, a, b) { return d <= a ? 0 : d >= b ? 1 : (d - a) / (b - a); }
   function seasonLook(s) {
@@ -467,7 +487,7 @@
   A.clearSnow = function (s) {
     if (!s.flags.full) return no('Wait until the pond is full.');
     if (season(s).id !== 'winter') return no('There is no ice or snow on the pond.');
-    var w = weather(s); if (!w || (w.id !== 'ice' && w.id !== 'snow')) return no('No ice or snow on the pond today.');
+    var w = weather(s); if (iceCover(s) <= 0 && !(w && w.id === 'snow')) return no('No ice or snow on the pond today.');
     if (s.today.cleared) return no('Already cleared the snow today.');
     s.today.cleared = true;
     return ok('Swept the snow off the ice. Light gets in, so the tiny plants keep making oxygen.');
@@ -750,8 +770,12 @@
       // 5 oxygen and water
       var target = 75 - n * 1.2 - p.sediment * 0.35 - Math.max(0, p.phyto - 70) * 0.5 - (access ? 5 : 0) + (t.aerated ? B.aerateBonus : 0) + (t.stirred ? 10 : 0) - rot * B.rot.oxygen + SR.oxygen + (t.shaded ? 5 : 0) + (t.cleared ? 4 : 0);
       // weather: a hot day holds less oxygen; ice cuts off fresh air unless the aerator keeps a hole open
-      var iceOpen = WX && WX.id === 'ice' && t.aerated;
-      if (WX) { if (!iceOpen) target += wx('oxygen'); notes.push(iceOpen ? WX.afterOpen : WX.after); }
+      // ice cuts off fresh air in proportion to how much of the pond it covers, unless the aerator keeps a hole open
+      var iceNow = iceCover(s), iceOpen = iceNow > 0 && t.aerated;
+      if (WX && WX.id !== 'ice') target += wx('oxygen');
+      if (iceNow > 0 && !iceOpen) target -= 16 * iceNow;
+      if (WX && WX.id !== 'ice') notes.push(WX.after);
+      if (iceNow > 0) notes.push(iceNow >= 0.95 ? (iceOpen ? 'Ice covers the pond, but the aerator kept a hole open for air.' : 'Ice covers the whole pond and cut off fresh air.') : iceNow > 0.5 ? 'Ice reaches well out from the banks' + (iceOpen ? '; the aerator kept a hole open.' : ' and is cutting off fresh air.') : 'A rim of ice formed along the banks.');
       p.oxygen = clamp(p.oxygen + (target - p.oxygen) * 0.6, 0, 100);
       if (!s.flags.filling) p.water = clamp(p.water - Math.max(0, SR.evaporation + wx('evaporation') - (t.shaded ? 3 : 0)) + wx('water'), 0, 100);
       // 6 welfare
@@ -962,7 +986,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, snowCover: snowCover, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, snowCover: snowCover, iceCover: iceCover, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
