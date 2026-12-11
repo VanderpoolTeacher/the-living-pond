@@ -165,4 +165,14 @@ test('place survives a save, but not for a farm where town is closed', function 
   assert.strictEqual(M.validate(JSON.parse(JSON.stringify(t))).state.place, 'pond');
 });
 
+test('debug jump goes to the first morning of a season in the current year', function () {
+  var s = at(30);
+  assert.ok(M.jumpToSeason(s, 'Summer').ok);
+  assert.strictEqual(M.dayOfYear(s), 92); assert.strictEqual(M.season(s).id, 'summer'); assert.strictEqual(s.time, 0);
+  assert.ok(M.jumpToSeason(s, 'autumn').ok); assert.strictEqual(M.season(s).id, 'fall');
+  var y2 = at(400); M.jumpToSeason(y2, 'winter'); assert.strictEqual(M.year(y2), 2); assert.strictEqual(M.dayOfYear(y2), 275);
+  M.jumpToSeason(y2, 'spring'); assert.strictEqual(y2.day, 366);
+  var before = s.day; assert.strictEqual(M.jumpToSeason(s, 'monsoon').ok, false); assert.strictEqual(s.day, before);
+});
+
 console.log(passed + ' tests passed');

@@ -377,7 +377,7 @@
     var active = focusId || (document.activeElement && document.activeElement.id);
     coinFly(S.coins); $('r-coins').textContent = S.coins;
     $('r-day').textContent = M.dayOfYear(S);
-    var se = M.season(S); $('r-season').textContent = se.name + (M.year(S) > 1 ? ' · year ' + M.year(S) : ''); $('r-season').className = 'season-badge ' + se.id; $('r-season').title = 'Day ' + M.dayOfYear(S) + ' of ' + M.YEAR;
+    var se = M.season(S); $('r-season').innerHTML = '<b>' + se.name + '</b><span class="season-day">· day ' + M.dayOfYear(S) + '</span>' + (M.year(S) > 1 ? ' · year ' + M.year(S) : ''); $('r-season').className = 'season-badge ' + se.id; $('r-season').title = 'Day ' + M.dayOfYear(S) + ' of ' + M.YEAR;
     $('r-fish').textContent = M.totalFish(S) + '/' + M.CAPACITY;
     $('r-welfare').textContent = S.flags.filled ? Math.round(S.pond.welfare) : '—';
     $('r-welfare').className = 'badge ' + (S.flags.filled ? word('welfare', Math.round(S.pond.welfare))[1] : 'green');   // same color as the Pond condition dot
@@ -622,6 +622,26 @@
   document.addEventListener('visibilitychange', function () { clockLast = performance.now(); if (document.hidden) save(); });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !$('dialog').hidden) { var b = $('dialog-actions').querySelector('button'); b && b.click(); }
+  });
+
+  // ---------- debug: jump to a season ----------
+  // Press "/" (outside a text box), type a season name and press Enter. For testing seasonal content.
+  var dbg = document.createElement('form'); dbg.className = 'debug-box'; dbg.hidden = true;
+  dbg.innerHTML = '<label for="debug-input">Jump to season</label><input id="debug-input" autocomplete="off" spellcheck="false" placeholder="spring, summer, fall, winter">';
+  document.body.appendChild(dbg);
+  var dbgIn = dbg.querySelector('input');
+  function debugBox(open) { dbg.hidden = !open; if (open) { dbgIn.value = ''; dbgIn.focus(); } }
+  document.addEventListener('keydown', function (e) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+    if (e.key === '/' && !typing && dbg.hidden) { e.preventDefault(); debugBox(true); }
+  });
+  dbgIn.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); debugBox(false); } });
+  dbg.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var r = M.jumpToSeason(S, dbgIn.value);
+    toast(r.msg);
+    if (r.ok) { SLEEP.start = 0; release(); clockText = ''; save(); render(); debugBox(false); }
+    else dbgIn.select();
   });
 
   // ---------- music ----------

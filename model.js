@@ -88,6 +88,19 @@
   function dayOfYear(s) { return ((s.day - 1) % YEAR) + 1; }
   function year(s) { return Math.floor((s.day - 1) / YEAR) + 1; }
   function season(s) { var d = dayOfYear(s), r = SEASONS[0]; SEASONS.forEach(function (x) { if (d >= x.start) r = x; }); return r; }
+  // Debug only (the "/" box in game.js): jump to the first morning of a season in the current year.
+  // Days in between are not played, so growth, feed and plankton stay where they were.
+  var SEASON_ALIAS = { autumn: 'fall' };
+  function jumpToSeason(s, name) {
+    var id = String(name || '').trim().toLowerCase(); id = SEASON_ALIAS[id] || id;
+    var se = SEASONS.filter(function (x) { return x.id === id; })[0];
+    if (!se) return no('Unknown season "' + name + '". Try spring, summer, fall or winter.');
+    var keep = s.today;
+    s.day = (year(s) - 1) * YEAR + se.start; s.time = 0;
+    s.today = freshToday(); s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
+    log(s, 'Debug: jumped to ' + se.name + ' (day ' + se.start + ' of ' + YEAR + ').');
+    return ok('Jumped to ' + se.name + ': day ' + se.start + ' of ' + YEAR + '.');
+  }
   function marketDay(s) { return dayOfYear(s) % 7 === 0; }   // every seventh day is market day: more shoppers
   function townOpen(s) { return !!s.milestones.living; }   // the market and house open once the pond is alive
   function price(s, g) {
@@ -786,7 +799,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, jumpToSeason: jumpToSeason, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
