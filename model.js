@@ -131,66 +131,64 @@
   // the season's daily rules, and today's weather if the day has any (same day, same weather)
   function seasonRules(s) { return B.seasons[season(s).id]; }
   function weather(s) { return weatherOn(s.day, season(s).id); }
+  // Air temperature in °F for any day (design section 2): a smooth curve over the year, warmest in
+  // midsummer and coldest in late winter, plus slow waves that make cold snaps and mild spells last
+  // several days. No randomness: the same day always has the same temperature.
+  var CLIMATE = { mean: 52, swing: 31, warmest: 130, waves: [[7, 9.3, 0.7], [3, 4.7, 2.3], [5, 17.5, 4.1]] };
+  function airTemp(day) {
+    var d = ((day - 1) % YEAR) + 1, f = CLIMATE.mean + CLIMATE.swing * Math.cos(2 * Math.PI * (d - CLIMATE.warmest) / YEAR);
+    CLIMATE.waves.forEach(function (w) { f += w[0] * Math.sin(2 * Math.PI * day / w[1] + w[2]); });
+    return f;
+  }
+  // Weather. In winter it comes from the temperature: bitter cold days (20°F or below) freeze more
+  // of the pond, and snow falls only when it is below freezing. Summer hot days are the hottest runs.
+  // Rain and windy days are picked from the day number. Same day, same weather.
+  var WX = { bitter: 20, snowBelow: 32, snowChance: 35, hotAbove: 84 };
   function weatherOn(day, sid) {
-    var list = [].concat(B.seasons[sid].weather || []), h = ((day * 2654435761) >>> 0) % 100, at = 0;
+    var list = [].concat(B.seasons[sid].weather || []), h = ((day * 2654435761) >>> 0) % 100, T = airTemp(day);
+    var byId = function (id) { return list.filter(function (w) { return w.id === id; })[0] || null; };
+    if (sid === 'winter') return T <= WX.bitter ? byId('ice') : T < WX.snowBelow && h < WX.snowChance ? byId('snow') : null;
+    if (sid === 'summer') return T >= WX.hotAbove ? byId('hot') : null;
+    var at = 0;
     for (var i = 0; i < list.length; i++) { at += list[i].chance; if (h < at) return list[i]; }
     return null;
   }
-  // Water temperature in °F, for show (design section 2): a smooth curve over the year, warmest
-  // in midsummer (day 130) and coldest in deep winter (day 312), nudged by today's weather.
-  var TEMP = { mean: 57, swing: 21, warmest: 130, hot: 5, rain: -2, ice: 33 };
+  // Water temperature lags the air (the average of the last five days) and can't go below freezing;
+  // under ice it sits just above 32°F.
   function waterTemp(s) {
-    var d = dayOfYear(s), f = TEMP.mean + TEMP.swing * Math.cos(2 * Math.PI * (d - TEMP.warmest) / YEAR);
-    var w = weather(s);
-    if (w && w.id === 'hot') f += TEMP.hot;
-    if (w && w.id === 'rain') f += TEMP.rain;
-    var ic = iceCover(s); if (ic > 0) f = Math.min(f, Math.round(TEMP.ice + (1 - ic) * 4));
-    f = Math.round(f);
-    var label = ic >= 0.95 ? 'Iced over' : ic > 0 ? 'Icy edges' : f < 45 ? 'Cold' : f < 58 ? 'Cool' : f < 68 ? 'Mild' : f < 76 ? 'Warm' : 'Hot';
-    var level = ic > 0 ? 'ice' : f < 45 ? 'cold' : f < 58 ? 'cool' : f < 68 ? 'mild' : f < 76 ? 'warm' : 'hot';
-    return { f: f, label: label, level: level };
+    var sum = 0; for (var k = 0; k < 5; k++) sum += airTemp(Math.max(1, s.day - k));
+    var air = Math.round(airTemp(s.day)), w = 0.85 * sum / 5 + 8, ic = iceCover(s);
+    if (ic > 0) w = Math.min(w, 32 + (1 - ic) * 3); w = Math.round(Math.max(ic > 0 ? 32 : 33, w));
+    var label = ic >= 0.95 ? 'Iced over' : ic > 0 ? 'Icy edges' : air <= 20 ? 'Bitter' : air < 32 ? 'Freezing' : air < 45 ? 'Cold' : air < 58 ? 'Cool' : air < 70 ? 'Mild' : air < 82 ? 'Warm' : 'Hot';
+    var level = ic > 0 || air < 32 ? 'ice' : air < 45 ? 'cold' : air < 58 ? 'cool' : air < 70 ? 'mild' : air < 82 ? 'warm' : 'hot';
+    return { f: w, air: air, label: label, level: level };
   }
   // How the scene should look today (design sections 30 to 32): how much of each season's palette,
   // snow cover, tree colour and leaf cover, and fallen leaves. Everything blends over about ten days,
   // so the year changes gradually. Year 1 starts after a dry spell: no snow or bare trees in its spring.
   var LOOK = { blend: 10, snowFall: 0.16, thaw: 0.05, melt: 0.12, turnFrom: 186, turnFull: 225, dropFrom: 222, bareBy: 268, budFrom: 15, leafBy: 45, fallFrom: 200, fallFull: 255, fallGone: 305 };   // leaves turn and fall within fall (days 184-274)
-  // snow on the ground: each snowy day since winter began adds a layer, other days thaw a little,
-  // and in spring it melts. Worked out from the weather of past days, so it is always the same.
-  function snowCover(s) {
-    var d = dayOfYear(s), y = year(s), winterStart = SEASONS[3].start;
-    var from = d >= winterStart ? s.day - (d - winterStart) : y > 1 ? s.day - d - (YEAR - winterStart) : null;
-    if (from === null) return 0;
-    var depth = 0;
-    for (var k = from; k <= s.day; k++) {
-      var dk = ((k - 1) % YEAR) + 1, w = dk >= winterStart ? weatherOn(k, 'winter') : null;
-      if (dk < winterStart) depth -= LOOK.melt;
-      else if (w && w.id === 'snow') depth += k === s.day ? LOOK.snowFall / 2 : LOOK.snowFall;
-      else if (!w) depth -= LOOK.thaw;
-      depth = clamp(depth, 0, 1);
-      if (dk < winterStart && depth === 0) break;
+  // Ice and snow follow the temperature, so they build and melt over runs of days instead of
+  // flip-flopping. Ice grows while it stays below freezing (faster the colder it is) and melts while
+  // it stays above; snow piles up on snowy days and melts in warm spells. The pond only freezes in
+  // winter, and what is left melts in early spring. Worked out from past days, so always the same.
+  var ICE = { freezeDiv: 90, meltDiv: 22, snowFall: 0.16, snowMeltDiv: 30 };
+  var WINTER_MEMO = {};
+  function winterState(day) {
+    if (WINTER_MEMO[day]) return WINTER_MEMO[day];
+    var d = ((day - 1) % YEAR) + 1, y = Math.floor((day - 1) / YEAR) + 1, ws = SEASONS[3].start;
+    var from = d >= ws ? day - (d - ws) : y > 1 ? day - d - (YEAR - ws) : null, ice = 0, snow = 0;
+    if (from !== null) for (var k = from; k <= day; k++) {
+      // ice answers to the last three days, not just today, so it doesn't flip-flop
+      var dk = ((k - 1) % YEAR) + 1, T = airTemp(k), T3 = (T + airTemp(k - 1) + airTemp(k - 2)) / 3, w = dk >= ws ? weatherOn(k, 'winter') : null;
+      if (T3 < 32 && dk >= ws) ice += (32 - T3) / ICE.freezeDiv; else if (T3 > 33) ice -= (T3 - 33) / ICE.meltDiv;
+      if (w && w.id === 'snow') snow += k === day ? ICE.snowFall / 2 : ICE.snowFall; else if (T > 32) snow -= (T - 32) / ICE.snowMeltDiv;
+      ice = clamp(ice, 0, 1); snow = clamp(snow, 0, 1);
+      if (dk < ws && ice === 0 && snow === 0) break;
     }
-    return depth;
+    var r = { ice: ice, snow: snow }; WINTER_MEMO[day] = r; return r;
   }
-  // Ice on the pond grows over cold nights: it starts as a rim at the edge and closes in toward
-  // the middle. Each freezing night adds a lot, a snowy night a little, and a calm day melts some.
-  // Worked out from past days' weather, so the same day always has the same ice.
-  var ICE = { freeze: 0.25, snowFreeze: 0.08, melt: 0.15, springMelt: 0.5 };
-  function iceCover(s) {
-    var d = dayOfYear(s), y = year(s), winterStart = SEASONS[3].start;
-    var from = d >= winterStart ? s.day - (d - winterStart) : y > 1 ? s.day - d - (YEAR - winterStart) : null;
-    if (from === null) return 0;
-    var ice = 0;
-    for (var k = from; k <= s.day; k++) {
-      var dk = ((k - 1) % YEAR) + 1, w = dk >= winterStart ? weatherOn(k, 'winter') : null;
-      if (dk < winterStart) ice -= ICE.springMelt;
-      else if (w && w.id === 'ice') ice += ICE.freeze;
-      else if (w && w.id === 'snow') ice += ICE.snowFreeze;
-      else ice -= ICE.melt;
-      ice = clamp(ice, 0, 1);
-      if (dk < winterStart && ice === 0) break;
-    }
-    return ice;
-  }
+  function snowCover(s) { return winterState(s.day).snow; }
+  function iceCover(s) { return winterState(s.day).ice; }
   function ramp(d, a, b) { return d <= a ? 0 : d >= b ? 1 : (d - a) / (b - a); }
   function seasonLook(s) {
     var d = dayOfYear(s), y = year(s), L = LOOK, ids = ['spring', 'summer', 'fall', 'winter'];
@@ -1045,7 +1043,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, airTemp: airTemp, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

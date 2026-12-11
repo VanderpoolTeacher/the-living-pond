@@ -227,15 +227,26 @@ test('winter ice cuts oxygen unless the aerator keeps a hole open', function () 
   assert.ok(/kept a hole open/.test(open.journal[0].text));
 });
 
-test('ice builds up over cold nights instead of all at once', function () {
+test('ice follows the temperature: freezes over a stretch, holds through midwinter, thaws in a range', function () {
   var ice = function (d) { return M.iceCover(at(d)); };
-  var first = 275; while (!(M.weather(at(first)) && M.weather(at(first)).id === 'ice')) first++;
-  assert.ok(ice(first) > 0 && ice(first) < 0.6, 'the first freezing night makes a rim: ' + ice(first));
-  var full = first; while (ice(full) < 0.95 && full < 330) full++;
-  assert.ok(full - first >= 4, 'full cover takes several cold nights (' + (full - first) + ')');
+  var first = 275; while (ice(first) === 0 && first < 330) first++;
+  assert.ok(ice(first) < 0.3, 'it starts as a rim: ' + ice(first));
+  var full = first; while (ice(full) < 0.95 && full < 340) full++;
+  assert.ok(full - first >= 7, 'freezing over takes a stretch of cold days (' + (full - first) + ')');
+  var mid = 0; for (var m = 300; m <= 345; m++) if (ice(m) >= 0.9) mid++;
+  assert.ok(mid >= 40, 'midwinter stays frozen (' + mid + ' of 46 days)');
+  var flips = 0, last = 0; for (var k = 275; k <= 365; k++) { var dlt = ice(k) - ice(k - 1); if (dlt && last && (dlt > 0) !== (last > 0)) flips++; if (dlt) last = dlt; }
+  assert.ok(flips <= 10, 'no daily flip-flopping (' + flips + ' changes of direction)');
   assert.strictEqual(ice(200), 0); assert.strictEqual(ice(5), 0, 'no ice in year 1 spring');
-  var melt = 0; for (var k = 365 + 1; k <= 365 + 10; k++) if (ice(k) === 0) { melt = k - 365; break; }
-  assert.ok(melt > 0 && melt <= 4, 'melts in the first days of spring');
+  var gone = 0; for (var g = 365 + 1; g <= 365 + 40; g++) if (ice(g) === 0) { gone = g - 365; break; }
+  assert.ok(gone > 0 && gone <= 30, 'thawed in early spring (day ' + gone + ')');
+});
+
+test('midwinter air gets well below freezing, and the water stays just above it', function () {
+  var coldest = 99; for (var d = 290; d <= 350; d++) coldest = Math.min(coldest, M.airTemp(d));
+  assert.ok(coldest < 15, 'cold snaps reach the low teens or below: ' + coldest.toFixed(1));
+  var hottest = 0; for (var h = 100; h <= 160; h++) hottest = Math.max(hottest, M.airTemp(h)); assert.ok(hottest > 84, 'summer heat: ' + hottest.toFixed(1));
+  var w = M.waterTemp(at(320)); assert.ok(w.f >= 32 && w.f <= 35 && w.air < w.f, JSON.stringify(w));
 });
 
 test('the pond report explains the season and the weather', function () {
@@ -325,7 +336,7 @@ test('snow falls on snowy winter days, piles up, and melts in spring', function 
   assert.strictEqual(snow(250), 0, 'no snow before winter'); assert.strictEqual(snow(5), 0, 'no snow at the start of year 1');
   var sd = snowy[2]; assert.ok(snow(sd + 1) > snow(sd - 1) || snow(sd) > snow(sd - 1), 'a snowfall adds to the cover');
   var peak = 0; for (var e = 275; e <= 365; e++) peak = Math.max(peak, snow(e)); assert.ok(peak > 0.6, 'deep snow by midwinter: ' + peak);
-  var y2 = snow(365 + 2), y2later = snow(365 + 20); assert.ok(y2 > 0, 'year 2 begins with snow'); assert.strictEqual(y2later, 0, 'melted by day 20 of spring');
+  assert.ok(snow(355) > 0.3, 'still snowy in late winter'); assert.strictEqual(snow(365 + 20), 0, 'melted by day 20 of spring');
 });
 
 test('trees turn colour, drop their leaves and bud again', function () {
