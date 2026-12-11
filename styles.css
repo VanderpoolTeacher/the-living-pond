@@ -223,3 +223,5 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 /* version number along the bottom of the screen */
 .ver { flex: none; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--ink); opacity: .7; padding: 3px 0 calc(3px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+.stall-sub { margin: 10px 0 2px; font-size: 13px; }

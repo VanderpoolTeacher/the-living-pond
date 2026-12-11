@@ -259,4 +259,39 @@ test('water temperature follows the year and the weather', function () {
   assert.ok(calm('winter') < calm('fall') && calm('spring') < calm('summer'));
 });
 
+// ---- market stall: mulberries and grown fish (design section 4) ----
+test('mulberries ripen on grown trees in berry season, and can be picked', function () {
+  var s = at(70); s.trees[0].fruit = 0;
+  M.nextDay(s); assert.ok(s.trees[0].fruit > 0 && s.trees[0].fruit < 100, 'ripening ' + s.trees[0].fruit);
+  assert.strictEqual(M.act(s, 'pickBerries', 0).ok, false, 'not ripe yet');
+  s.trees[0].fruit = 100; var r = M.act(s, 'pickBerries', 0); assert.ok(r.ok, r.msg);
+  assert.strictEqual(s.inv.berries, M.BERRY.cups);
+  assert.strictEqual(M.act(s, 'pickBerries', 1).ok, false, 'a young tree has no fruit');
+  var w = at(300); w.trees[0].fruit = 100; M.nextDay(w); assert.strictEqual(w.trees[0].fruit, 0, 'fruit falls after the season');
+  assert.ok(/late spring through summer/.test(M.act(w, 'pickBerries', 0).msg));
+});
+
+test('the stall sells mulberries and grown fish pairs; fish prices drop faster', function () {
+  var s = at(70, 'market'); s.inv.berries = 6;
+  var c0 = s.coins; assert.ok(M.act(s, 'sellGood', 'berries', 'all').ok); assert.ok(s.coins > c0); assert.strictEqual(s.inv.berries, 0);
+  var f = s.fish.common; f.each = [100, 100, 100, 100]; f.n = 4;
+  assert.strictEqual(M.stock(s, 'common'), 2);
+  var p1 = M.price(s, 'common'); assert.ok(p1 > M.SPECIES.common.price * 2, 'stall beats the gate');
+  c0 = s.coins; assert.ok(M.act(s, 'sellGood', 'common', 1).ok);
+  assert.strictEqual(s.coins - c0, p1); assert.strictEqual(f.n, 2);
+  assert.strictEqual(M.price(s, 'common'), p1 - M.GOODS.common.drop, 'one pair sold lowers the price');
+  f.each = [80, 60]; assert.strictEqual(M.act(s, 'sellGood', 'common', 1).ok, false, 'pairs must be fully grown');
+});
+
+test('the journal records what sold at the market', function () {
+  var s = at(70, 'market'); s.inv.eggs = 3;
+  M.act(s, 'sellGood', 'eggs', 'all'); M.nextDay(s);
+  assert.ok(/Market sales today: 3 eggs, for \d+ coins/.test(s.journal[0].text), s.journal[0].text);
+});
+
+test('older saves without fruit or mulberries still load', function () {
+  var old = JSON.parse(JSON.stringify(M.demo())); delete old.inv.berries; old.trees.forEach(function (t) { delete t.fruit; });
+  var v = M.validate(old); assert.ok(v.ok, v.msg); assert.strictEqual(v.state.inv.berries, 0); assert.strictEqual(v.state.trees[0].fruit, 0);
+});
+
 console.log(passed + ' tests passed');

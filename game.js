@@ -164,10 +164,10 @@
     var h = '<div class="card" id="sec-ducks"><h3>Duck house' + (d.built ? ' <small>' + d.n + ' ducks · ' + SV().ducks.nest + ' in the nest · ' + Math.max(0, S.inv.eggs - Math.max(0, SV().ducks.nest - S.ducks.nest)) + ' collected</small>' : '') + '</h3><div class="row">';
     if (!d.built) h += btn('Build the duck house (' + B.duckHouse.cost + ')', 'buildDucks', [], 'go');
     else h += toggle('Ducks on the pond', 'duckAccess', 'x', d.access) + btn('Collect eggs', 'collectEggs') + btn('Sell eggs (' + B.sell.eggs + ' each)', 'sellEggs');
-    h += '</div></div><div class="card" id="sec-trees"><h3>Mulberry <small>mud ' + S.inv.mud + ' · leaves ' + S.inv.leaves + '</small></h3>';
+    h += '</div></div><div class="card" id="sec-trees"><h3>Mulberry <small>mud ' + S.inv.mud + ' · leaves ' + S.inv.leaves + (S.inv.berries || M.berrySeason(S) ? ' · mulberries ' + Math.floor(S.inv.berries) : '') + '</small></h3>';
     SV().trees.forEach(function (t, i) {
       h += '<div class="tree-row"><span class="tree-name"><b>Site ' + (i + 1) + '</b> ' + (!t.planted && S.trees[i].planted ? 'planting…' : t.planted ? (t.growth < 100 ? treeIcon(t.growth) + ' growing' : t.leaf >= 100 ? treeIcon(100) + ' leaves ready' : treeIcon(100) + ' leaves growing back') + (t.fert ? ' · mud' : S.trees[i].fert ? ' · spreading mud…' : '') : 'empty') + '</span><div class="row">' +
-        (t.planted ? btn('Spread mud', 'fertilize', [i]) + btn('Pick leaves', 'harvestTree', [i]) : btn('Plant (' + B.tree.cost + ')', 'plantTree', [i], 'go')) + '</div></div>';
+        (t.planted ? btn('Spread mud', 'fertilize', [i]) + btn('Pick leaves', 'harvestTree', [i]) + (S.trees[i].growth >= 100 && M.berrySeason(S) ? btn('Pick mulberries', 'pickBerries', [i]) : '') : btn('Plant (' + B.tree.cost + ')', 'plantTree', [i], 'go')) + '</div></div>';
     });
     return h + (S.inv.leaves ? btn('Sell ' + S.inv.leaves + ' leaves (' + B.sell.leaves + ' each)', 'sellLeaves') : '') + '</div>';
   }
@@ -182,10 +182,12 @@
     if (placeOf() !== 'market') return '<div class="card"><h3>The market</h3><p>Open the map and walk to the market.</p></div>';
     var h = '<div class="card" id="sec-stall"><h3>Market stall <small>' + (M.marketDay(S) ? 'market day: more shoppers, +1 a unit' : 'every 7th day is market day') + '</small></h3>' +
       '<p>The stall pays more than selling at the gate, but every 2 of the same thing you sell today lowers its price by 1. Prices recover overnight.</p>';
-    Object.keys(M.GOODS).forEach(function (g) {
-      var G = M.GOODS[g], have = Math.floor(S.inv[G.inv]);
-      h += '<div class="shop-row"><p><b>' + G.name + '</b><br>You have ' + have + ' · ' + M.price(S, g) + ' coins each today</p><div class="row">' +
-        btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go') + '</div></div>';
+    M.GOODS_ORDER.forEach(function (g) {
+      var G = M.GOODS[g], have = M.stock(S, g);
+      if (G.fish && !S.fish[G.fish].n) return;   // only fish you keep
+      if (G.fish && g === 'common') h += '<p class="stall-sub"><b>Grown fish</b> (from the pond, in pairs). The stall pays more than the gate, but each pair sold today lowers the price.</p>';
+      h += '<div class="shop-row"><p><b>' + G.name + '</b><br>' + (G.fish ? 'Grown pairs: ' + have + ' · ' + M.price(S, g) + ' coins a pair today' : 'You have ' + have + ' · ' + M.price(S, g) + ' coins each today') + '</p><div class="row">' +
+        (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
     h += (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>';
     h += '<div class="card" id="sec-upgrades"><h3>Pond upgrades <small>each does one chore every day</small></h3>';
@@ -1088,7 +1090,7 @@
   // Kreos finishes it (including its animation) before starting the next one.
   var DOING = { clearInlet: 'Clearing the inlet', repairBank: 'Repairing the bank', fillPond: 'Opening the gate', topUp: 'Topping up the water', aerate: 'Starting the aerator',
     recoverMud: 'Recovering mud', stock: 'Adding fish', sellFish: 'Catching fish to sell', buyPellets: 'Buying pellets', gatherGrass: 'Gathering grass', buildDucks: 'Building the duck house',
-    sellEggs: 'Selling eggs', collectEggs: 'Collecting eggs', plantTree: 'Planting a mulberry', fertilize: 'Spreading mud', harvestTree: 'Picking leaves', sellLeaves: 'Selling leaves', helpVisitor: 'Helping the visitor', friendHelp: 'Getting help from a friend', netDead: 'Netting the dead fish', pickUp: 'Tidying up', buryDead: 'Burying the fish' };
+    sellEggs: 'Selling eggs', collectEggs: 'Collecting eggs', plantTree: 'Planting a mulberry', fertilize: 'Spreading mud', harvestTree: 'Picking leaves', pickBerries: 'Picking mulberries', sellLeaves: 'Selling leaves', helpVisitor: 'Helping the visitor', friendHelp: 'Getting help from a friend', netDead: 'Netting the dead fish', pickUp: 'Tidying up', buryDead: 'Burying the fish' };
   function doing(name, args) { if (name === 'duckAccess') return args && args[0] ? 'Letting the ducks onto the pond' : 'Bringing the ducks off the pond'; return DOING[name] || 'Working'; }
   var PLANT = [-99, -99, -99];
   var JQ = [], BUILD = { at: -99, len: 5 };
@@ -2020,7 +2022,7 @@
     if (name === 'pickUp') { var Lp = M.LITTER[args[0]]; return { x: Lp.x + (Lp.x > 700 ? -20 : 20), y: Lp.y + 6, lookX: Lp.x }; }
     if (name === 'music') return { x: RP.x - 50, y: RP.y + 14, lookX: RP.x };
     if (name === 'buryDead' && !(args && args[0] >= 0)) return null;
-    if (/plantTree|fertilize|harvestTree|buryDead/.test(name)) { var tr = TREES[(args && args[0]) || 0]; return { x: tr[0] + 32, y: tr[1] + 24, lookX: tr[0] }; }
+    if (/plantTree|fertilize|harvestTree|pickBerries|buryDead/.test(name)) { var tr = TREES[(args && args[0]) || 0]; return { x: tr[0] + 32, y: tr[1] + 24, lookX: tr[0] }; }
     return null;
   }
   function spotFor(name, args) {
