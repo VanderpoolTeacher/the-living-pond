@@ -59,7 +59,7 @@ def main():
     items = list(sections())
     existing = set()
     if create:
-        for label, color in (("year-one", "1d76db"), ("phase-1", "0e8a16"), ("phase-2", "fbca04"), ("phase-3", "d93f0b")):
+        for label, color in (("year-one", "1d76db"), ("phase-0", "5319e7"), ("phase-1", "0e8a16"), ("phase-2", "fbca04"), ("phase-3", "d93f0b")):
             api("POST", f"repos/{REPO}/labels", {"name": label, "color": color})
         page = 1
         while True:

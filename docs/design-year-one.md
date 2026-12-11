@@ -1,6 +1,6 @@
 # The Living Pond: Year One design
 
-Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist.
+Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–30) holds fixes from a playtest of version 1.0.
 
 ## The big picture
 
@@ -191,8 +191,99 @@ Summer is market-heavy, so pond activities stay light.
 
 ---
 
+## Phase 0: playtest fixes for version 1.0
+
+From a first-time playthrough of the live game (version 1.0) on 11 December 2026, from day 2 to all seven milestones on day 20. These fix the current game, so they can ship before Year One.
+
+### 19. Kreos's tips match what the player can do
+**Problem:** The tip line sometimes asks for things the game refuses. On day 3 Kreos says "Add the other feeding roles: silver carp, grass carp, bighead carp", but those unlock on days 4, 5 and 7. While the pond is still filling, "The water is getting low. Top it up." shows, and Top up water answers "The gate is already open."
+**Change:** The objective picks the next thing the player can actually do today. Locked goals name the day they unlock ("Grass carp can come on day 4"). The low-water warning is skipped while the pond is filling.
+**Done when:**
+- [ ] The objective never names an action that is refused that day
+- [ ] No "top it up" warning while `flags.filling`
+- [ ] Tests cover the objective on days 2–7 of a fresh game
+
+### 20. Show why buttons are locked
+**Problem:** Locked buttons (fish before their day, duck house before day 7, Give with too few items) look greyed out but still take a click, and the reason only appears in a toast after clicking. The FISH tab says nothing about why everything is grey before the pond is half full.
+**Change:** Each locked button shows its reason under it, or a small lock and "Day 4" label, without needing a click. Give buttons show "You have 0 eggs" in the button itself.
+**Done when:**
+- [ ] Every locked action shows its reason without a click
+- [ ] Locked buttons use `aria-disabled` and explain themselves to screen readers
+
+### 21. Make Sleep findable
+**Problem:** Kreos says "let a day pass (or Sleep)", but the Sleep button is hidden until about 10 PM. A new player looks for it in the tabs and the Guide.
+**Change:** Show Sleep all day, disabled before evening with "Sleep opens at 10 PM", or explain it in the first-day tips and the Guide.
+**Done when:**
+- [ ] A first-time player can find Sleep before night falls
+- [ ] The Guide mentions Sleep
+
+### 22. Say what each price is paid in
+**Problem:** "Build the duck house (25)" and "Plant (10)" don't say whether they cost coins or building materials. The materials count disappears after the pond is restored, so the player can't tell whether they can afford the duck house.
+**Change:** Prices show a coin or stick icon. The materials count stays visible in the header or on the Farm tab.
+**Done when:**
+- [ ] Every price shows its currency
+- [ ] Materials stay visible all game
+
+### 23. Counters update straight away
+**Problem:** After a pickup, "Materials: 1" and "11 left" stay the same until a later refresh, though the toast says "+1 building material."
+**Change:** Re-render the panel when a queued job finishes, not only when it starts.
+**Done when:**
+- [ ] Yard count, materials and coins change the moment the toast appears
+
+### 24. Visitor dialogs don't swallow clicks
+**Problem:** Oulik's five-page intro pops up while the player is pressing "Pick up the next piece", so the clicks are lost, and five pages is long for a first visit.
+**Change:** Wait until Kreos is idle and the player hasn't clicked for a moment before opening a dialog. Cut the intro to two pages; the rest can go in the Guide.
+**Done when:**
+- [ ] No dialog opens within a second of a player click
+- [ ] Oulik's intro is two pages or fewer
+
+### 25. Feeding is visibly happening
+**Problem:** Daily feeding is checkboxes with no "Feed now" action, so a new player isn't sure the fish ate.
+**Change:** Each morning report says what was fed ("Fed 2 pellets to common carp, 2 grass to grass carp, 1 pellet to ducks"). The Feed tab shows how many days the supplies will last.
+**Done when:**
+- [ ] The morning report lists what was fed
+- [ ] The Feed tab shows days of pellets and grass left
+
+### 26. Explain the welfare heart and the record player
+**Problem:** The heart in the header appears mid-game with no explanation, and the "Tap to play" box in the yard turns out to be a record player.
+**Change:** First-time toasts for both: "This heart is your fish's welfare" and "Kreos's record player: tap to change the song."
+**Done when:**
+- [ ] Each shows a one-time explanation the first time it appears or is tapped
+
+### 27. Recovering mud is reachable without Slim
+**Problem:** Sediment stayed between 0 and 10 for the whole game, so Recover mud always said "Not enough sediment to recover yet." The "Nothing wasted" milestone only worked because Slim the bear can haul mud. A player who hasn't met Slim is stuck and isn't told why.
+**Change:** Lower `B.mud.minSediment`, or let more waste build up, and tell the player how to raise sediment ("Common carp leftovers build sediment. Come back in a few days.").
+**Done when:**
+- [ ] A balance test reaches "Nothing wasted" without Slim by about day 10
+- [ ] The refusal message says how to build sediment
+
+### 28. The healthy streak explains itself
+**Problem:** The goal hides its thresholds (welfare 65+, oxygen 45+) until the streak starts. Buying new fish silently resets the streak: `farmComplete` needs every fish half grown, so a new pair sets it to 0 with no note. In the playtest, silver carp bought on day 14 reset the streak from 2 to 0 overnight.
+**Change:** Put the thresholds in the Guide milestone text. Explain a reset with the reason ("New silver carp are still growing, so the streak starts again when they're half grown"), or don't count new fish against the streak.
+**Done when:**
+- [ ] The Guide states all streak conditions
+- [ ] Every reset has a note naming its cause
+- [ ] Test: buying fish mid-streak gives a clear note, or keeps the streak
+
+### 29. Visitor requests and selling don't clash
+**Problem:** Kwaai asked for 2 eggs right after the player sold them all. Give stays clickable with 0 eggs, and pressing it only repeats "You have 0."
+**Change:** Cogi's forecast or the Friends tab mentions tomorrow's request. Sell eggs keeps back enough for today's visitor, or warns first. Give is disabled with a reason when you're short.
+**Done when:**
+- [ ] Give can't be pressed without enough items
+- [ ] Selling warns when it would leave too little for today's visitor
+
+### 30. Celebrate finishing, and quiet old warnings
+**Problem:** When the last milestone lands, the tip line just changes to "Your pond is alive. Keep growing, or start a new pond." There's no celebration. The "Plant plankton is blooming" warning stayed for about 10 days while the farm stayed healthy.
+**Change:** A finish dialog with Kreos, the day count and the milestones, with options to keep playing or start a new pond. Downgrade the bloom warning to a tip once the streak shows the farm is healthy.
+**Done when:**
+- [ ] Earning "A living pond" opens a celebration dialog once
+- [ ] The bloom message isn't shown as a warning during a healthy streak
+
+---
+
 ## Open questions
 
 - **A 365-day year at the current pace** is long (a day takes about 3 minutes). Options: keep it and let Sleep skip calm days, or add "skip to the next event". Decide after playtesting Phase 1.
 - **Travel time:** an hour each way is a first guess; it may feel slow once a year has 365 days.
 - **Prices and costs** in this document are first guesses for playtesting.
+- **Time stops when the page isn't drawing.** The clock runs on `requestAnimationFrame`, so it pauses in a hidden tab. That's fine for a player at the screen, but a "Paused" label might help when someone comes back to a background tab.
