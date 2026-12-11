@@ -2062,11 +2062,16 @@
         for (var r = 1; r <= Math.min(3, h); r++) { var rp = along(r / 3), age = fl - r / 3; c.strokeStyle = 'rgba(255,255,255,' + Math.max(0, 0.9 - age * 2.4).toFixed(2) + ')'; c.lineWidth = 2; c.beginPath(); c.ellipse(rp[0], rp[1], 7 + age * 40, 2.5 + age * 12, 0, 0, TAU); c.stroke(); }
       } else { var hx = p.shX + Math.cos(armR) * (p.armLen + 2), hy = p.shY + bob * 0.4 + Math.sin(armR) * (p.armLen + 2); c.fillStyle = '#9aa2ad'; c.beginPath(); c.ellipse(hx, hy, 5, 2.4, 0, 0, TAU); c.fill(); }
     }
-    if (id === 'skip' && tk && tk.skate) {   // skates on once they're laced up at the tree; a little ice spray at the turns
-      if (te < 4.6) return;
-      c.strokeStyle = '#5d6b7a'; c.lineWidth = 3; c.lineCap = 'round';
-      [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * p.footDx - p.frx - 2, 1.5); c.lineTo(s * p.footDx + p.frx + 3, 1.5); c.stroke(); });
-      if (te > 7.6 && te < 14) { var turn = Math.abs(Math.cos((te - 7.6) / 6.4 * TAU)); c.fillStyle = 'rgba(255,255,255,.9)'; for (var sp2 = 0; sp2 < 5; sp2++) { var a2 = sp2 * 1.3 + te * 3; c.globalAlpha = Math.max(0, 1 - turn * 1.8); c.beginPath(); c.arc(Math.cos(a2) * 16, -2 - Math.abs(Math.sin(a2)) * 7, 1.6, 0, TAU); c.fill(); } c.globalAlpha = 1; }
+    if (id === 'skip' && tk && tk.skate) {   // skates go on one foot at a time at the bridge, and come off the same way; a little ice spray at the turns
+      var on = skatesOn(te), KS = SKATE; if (!on) return;
+      [-1, 1].forEach(function (s, j) {
+        if (on < 2 && j !== (te < KS.toSeat ? 0 : 1)) return;   // first one on is the left; first one off is the left too
+        var fx = s * p.footDx;
+        c.fillStyle = '#f2f2f2'; c.beginPath(); c.ellipse(fx, -p.fry - 1, p.frx + 1.5, p.fry + 3, 0, 0, TAU); c.fill();   // white boot
+        c.strokeStyle = '#c9ccd2'; c.lineWidth = 1; c.beginPath(); c.moveTo(fx - 3, -p.fry - 3); c.lineTo(fx + 3, -p.fry - 3); c.moveTo(fx - 3, -p.fry); c.lineTo(fx + 3, -p.fry); c.stroke();   // laces
+        c.strokeStyle = '#5d6b7a'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(fx - p.frx - 2, 1.5); c.lineTo(fx + p.frx + 3, 1.5); c.stroke();   // blade
+      });
+      if (te > KS.outOn && te < KS.figEnd) { var turn = Math.abs(Math.cos((te - KS.outOn) / (KS.figEnd - KS.outOn) * TAU)); c.fillStyle = 'rgba(255,255,255,.9)'; for (var sp2 = 0; sp2 < 5; sp2++) { var a2 = sp2 * 1.3 + te * 3; c.globalAlpha = Math.max(0, 1 - turn * 1.8); c.beginPath(); c.arc(Math.cos(a2) * 16, -2 - Math.abs(Math.sin(a2)) * 7, 1.6, 0, TAU); c.fill(); } c.globalAlpha = 1; }
       return;
     }
     if (id === 'dance' && tk && tk.angel) return;
@@ -2129,7 +2134,11 @@
   // the skates, walk to the pond's edge, glide out, skate a figure-eight, and glide back.
   // Kreos sits on the footbridge over the stream to lace up his skates
   function skateSeat() { var b = stream()[37]; return [b.x, b.y + 4]; }
-  var SKATE = { walkTo: 3, laced: 5, toEdge: 7, outOn: 7.8, figEnd: 14.2, back: 16 };
+  // walk to the bridge, sit and lace up, step out and glide a figure-eight, glide back to the bank,
+  // walk to the bridge in skates, sit and take them off, walk back
+  var SKATE = { walkTo: 3, laced: 5.6, toEdge: 7.4, outOn: 8.2, figEnd: 14.6, ashore: 15.6, toSeat: 17, unlaced: 19.4, back: 21 };
+  // which skates are on: 0, 1 (the first foot) or 2, as they go on and come off one at a time
+  function skatesOn(te) { var S2 = SKATE; return te < S2.walkTo + 0.9 ? 0 : te < S2.walkTo + 1.8 ? 1 : te < S2.toSeat + 0.9 ? 2 : te < S2.toSeat + 1.8 ? 1 : 0; }
   function kAt(y) { return 0.95 + 0.22 * Math.max(0, Math.min(1, (y - (POND.y - POND.ry - 40)) / ((POND.ry + 40) * 2))); }   // a little bigger nearer the front
   function skateRoute(x0, y0, te) {
     var S2 = SKATE, seat = skateSeat(), tree = { x: seat[0], y: seat[1] };   // laces up on the bridge
@@ -2143,7 +2152,14 @@
     else if (te < S2.toEdge) { pos = lerp([tree.x, tree.y], edge, (te - S2.laced) / (S2.toEdge - S2.laced)); prev = lerp([tree.x, tree.y], edge, (te - 0.05 - S2.laced) / (S2.toEdge - S2.laced)); walking = true; }
     else if (te < S2.outOn) { pos = lerp(edge, fig(0), (te - S2.toEdge) / (S2.outOn - S2.toEdge)); prev = lerp(edge, fig(0), (te - 0.05 - S2.toEdge) / (S2.outOn - S2.toEdge)); }
     else if (te < S2.figEnd) { var th = (te - S2.outOn) / (S2.figEnd - S2.outOn) * Math.PI * 2; pos = fig(th); prev = fig(th - 0.03); trail = { fig: fig, upto: th, C: C, A: A, B: Bh }; }
-    else { pos = lerp(fig(0), [x0, y0], (te - S2.figEnd) / (S2.back - S2.figEnd)); prev = lerp(fig(0), [x0, y0], (te - 0.05 - S2.figEnd) / (S2.back - S2.figEnd)); trail = { fig: fig, upto: Math.PI * 2, C: C, A: A, B: Bh }; SKATED = { day: S.day, made: S.time || 0, C: C, A: A, B: Bh }; }
+    else {
+      trail = { fig: fig, upto: Math.PI * 2, C: C, A: A, B: Bh }; SKATED = { day: S.day, made: S.time || 0, C: C, A: A, B: Bh };
+      var seg = function (a, b, t0, t1, tt) { return lerp(a, b, (tt - t0) / (t1 - t0)); }, sp = [tree.x, tree.y];
+      if (te < S2.ashore) { pos = seg(fig(0), edge, S2.figEnd, S2.ashore, te); prev = seg(fig(0), edge, S2.figEnd, S2.ashore, te - 0.05); }                 // glide back to the bank
+      else if (te < S2.toSeat) { pos = seg(edge, sp, S2.ashore, S2.toSeat, te); prev = seg(edge, sp, S2.ashore, S2.toSeat, te - 0.05); walking = true; }   // clomp back to the bridge in skates
+      else if (te < S2.unlaced) { pos = sp; prev = pos; sitting = true; }                                                                                   // sit and take them off
+      else { pos = seg(sp, [x0, y0], S2.unlaced, S2.back, te); prev = seg(sp, [x0, y0], S2.unlaced, S2.back, te - 0.05); walking = true; }
+    }
     var dx = pos[0] - prev[0], st = walking ? Math.sin(te * 9) : 0;
     return { x: pos[0], y: pos[1], k: kAt(pos[1]), flip: Math.abs(dx) > 0.01 ? (dx >= 0 ? 1 : -1) : 0, walking: walking, sitting: sitting, step: st, lift: walking ? [Math.max(0, st) * 4, Math.max(0, -st) * 4] : [0, 0], trail: trail };
   }
@@ -2192,26 +2208,26 @@
     var p = KP, TAU = Math.PI * 2, grow = Math.min(1, (te - 1.2) / 3);   // the wings deepen as he sweeps
     c.save(); c.globalAlpha = Math.min(1, (te - 1.2) / 0.6) * (fade === undefined ? 1 : fade);
     c.translate(0, -12); c.rotate(-Math.PI / 2);                         // the same lying-down turn as Kreos
-    var sil = new Path2D(), w = p.bodyW + 3, tp = p.bodyTop - 2, bt = p.bodyBot + 3;
-    // wings: the area each arm swept, from down at the side (1.3) to over the head (-1.6)
+    // a classic snow angel with Kreos's round head and ears: two fan-shaped wings where the arms
+    // swept (from down at the sides up toward the head) and a flared skirt where the legs swept
+    var sil = new Path2D(), hy = p.headY;
     [-1, 1].forEach(function (s) {
-      var a0 = 1.3, a1 = 1.3 - 2.9 * grow, R = p.armLen + p.armW + 2, sx = s * p.shX, sy = p.shY, N = 14;
-      var pt = function (a) { return [sx + s * Math.cos(a) * R, sy + Math.sin(a) * R]; };
-      var q = pt(a0); sil.moveTo(sx, sy); sil.lineTo(q[0], q[1]);
-      for (var i = 1; i <= N; i++) { var a = a0 + (a1 - a0) * i / N, r = pt(a); sil.lineTo(r[0], r[1]); }
+      var ox = s * (p.shX + 4), oy = p.shY + 2, R = p.armLen + 12, a0 = 1.25, a1 = 1.25 - 2.55 * grow, N = 18;
+      var pt = function (a) { return [ox + s * Math.cos(a) * R, oy + Math.sin(a) * R]; };
+      sil.moveTo(ox, oy);
+      for (var i = 0; i <= N; i++) { var q = pt(a0 + (a1 - a0) * i / N); sil.lineTo(q[0], q[1]); }
       sil.closePath();
     });
-    // body
-    sil.moveTo(-w * 0.57, tp + 2); sil.bezierCurveTo(-w * 1.07, tp + (bt - tp) * 0.25, -w * 1.1, bt - 8, -w * 0.53, bt - 1);
-    sil.quadraticCurveTo(0, bt + 4, w * 0.53, bt - 1); sil.bezierCurveTo(w * 1.1, bt - 8, w * 1.07, tp + (bt - tp) * 0.25, w * 0.57, tp + 2);
-    sil.quadraticCurveTo(0, tp - 6, -w * 0.57, tp + 2); sil.closePath();
-    // feet, head and ears
-    [-1, 1].forEach(function (s) { sil.moveTo(s * p.footDx + p.frx + 2, -p.fry + 2.5); sil.ellipse(s * p.footDx, -p.fry + 2.5, p.frx + 2, p.fry + 2, 0, 0, TAU); });
-    sil.moveTo(p.hrx + 2, p.headY); sil.ellipse(0, p.headY, p.hrx + 2, p.hry + 2, 0, 0, TAU);
-    [-1, 1].forEach(function (s) { sil.moveTo(s * p.earDx + p.earR + 2, p.headY + p.earDy); sil.arc(s * p.earDx, p.headY + p.earDy, p.earR + 2, 0, TAU); });
+    sil.moveTo(-p.bodyW * 0.7, p.bodyTop + 4);   // skirt
+    sil.bezierCurveTo(-p.bodyW * 0.9, p.bodyTop + 26, -p.bodyW * 1.5, p.bodyBot - 4, -p.bodyW * 1.35, p.bodyBot + 4);
+    sil.quadraticCurveTo(0, p.bodyBot + 14, p.bodyW * 1.35, p.bodyBot + 4);
+    sil.bezierCurveTo(p.bodyW * 1.5, p.bodyBot - 4, p.bodyW * 0.9, p.bodyTop + 26, p.bodyW * 0.7, p.bodyTop + 4);
+    sil.quadraticCurveTo(0, p.bodyTop - 4, -p.bodyW * 0.7, p.bodyTop + 4); sil.closePath();
+    sil.moveTo(p.hrx, hy); sil.ellipse(0, hy, p.hrx, p.hry, 0, 0, TAU);   // head
+    [-1, 1].forEach(function (s) { var ex = s * p.earDx * 0.9, ey = hy + p.earDy - 4, er = p.earR * 0.7; sil.moveTo(ex + er, ey); sil.arc(ex, ey, er, 0, TAU); });
     // one soft hollow: fill all the parts together, then a faint rim drawn only on the outside
-    c.fillStyle = 'rgb(208,221,238)'; c.fill(sil, 'nonzero');
-    c.globalCompositeOperation = 'destination-over'; c.strokeStyle = 'rgba(130,155,190,.5)'; c.lineWidth = 2.4; c.stroke(sil);
+    c.fillStyle = 'rgb(214,226,241)'; c.fill(sil, 'nonzero');
+    c.globalCompositeOperation = 'destination-over'; c.strokeStyle = 'rgba(150,172,204,.45)'; c.lineWidth = 2; c.stroke(sil);
     c.restore();
   }
   // winter clothes: a knitted scarf at the neck and a woolly hat with a bobble (design section 31)
@@ -2263,7 +2279,7 @@
     if (skate) { /* position, steps and arms come from skateRoute() below */ }
     else if (angel) { var AR = angelRoute(x, y, te), ap = angelPhase(AR.te); x = AR.x; y = AR.y; k = AR.k; flipNow = AR.flip; if (AR.walking) { step = AR.step; lift = AR.lift; armR = 1.25 + step * 0.45; armL = Math.PI - 1.25 + step * 0.45; bob = -Math.abs(step) * 1.6; } else { armR = ap.armR; armL = ap.armL; tilt = 0; bob = 0; } var angelTe = AR.te; }
     else if (tk && tk.id === 'dance') { var dn = te * 5; tilt = 0.18 * Math.sin(dn); bob = -Math.abs(Math.sin(dn)) * 5; armR = -0.85 + 0.45 * Math.sin(dn); armL = Math.PI + 0.85 - 0.45 * Math.sin(dn + Math.PI); }
-    if (skate) { var SR = skateRoute(x, y, te); x = SR.x; y = SR.y; k = SR.k; flipNow = SR.flip; step = SR.step; lift = SR.lift; if (SR.walking) { armR = 1.25 + step * 0.45; armL = Math.PI - 1.25 + step * 0.45; bob = -Math.abs(step) * 1.6; } if (SR.sitting) { bob = 7; armR = 1.55; armL = Math.PI - 1.55; tilt = 0.12; } if (SR.trail) skateTrail(c, SR); }
+    if (skate) { var SR = skateRoute(x, y, te); x = SR.x; y = SR.y; k = SR.k; flipNow = SR.flip; step = SR.step; lift = SR.lift; if (SR.walking) { armR = 1.25 + step * 0.45; armL = Math.PI - 1.25 + step * 0.45; bob = -Math.abs(step) * 1.6; } if (SR.sitting) { var tug = Math.sin(te * 11); bob = 9; armR = 1.75 + tug * 0.18; armL = Math.PI - 1.75 + tug * 0.18; tilt = 0.22; /* bent over, tugging the laces */ } if (SR.trail) skateTrail(c, SR); }
     c.save(); c.translate(x, y); c.scale(k * (flipNow || pose.flip || 1), k); if (pose.work) c.rotate(0.08);
     if (angel && !AR.walking) { angelPrint(c, angelTe); if (angelPhase(angelTe).printed && !(ANGEL && ANGEL.day === S.day && ANGEL.made > (S.time || 0) - 0.02)) ANGEL = { x: x, y: y, k: k, flip: flipNow || 1, day: S.day, made: S.time || 0 }; }   // drawn with Kreos while he's there; after that it stays put (below)
     if (spinA || hop) { c.translate(0, -50 - hop); c.rotate(spinA); c.translate(0, 50); } if (pose.sleep) { c.translate(0, -12); c.rotate(-Math.PI / 2); }
@@ -2408,7 +2424,7 @@
   function skating() { return !!LOOK && M.iceCover(S) >= 0.95; }
   function snowAngels() { return !!LOOK && M.snowCover(S) >= 1; }
   function trickLook(tr) {
-    if (tr.id === 'skip' && skating()) return { id: tr.id, name: 'Ice skate', icon: '⛸️', len: 16 };
+    if (tr.id === 'skip' && skating()) return { id: tr.id, name: 'Ice skate', icon: '⛸️', len: 21 };
     if (tr.id === 'dance' && snowAngels()) return { id: tr.id, name: 'Snow angel', icon: '❄️', len: 10 };
     return tr;
   }
