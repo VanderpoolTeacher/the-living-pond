@@ -565,6 +565,7 @@
     if (!t) return no('No tree site there.');
     if (!s.flags.filled) return no('Restore the pond first.');
     if (t.planted) return no('A mulberry already grows here.');
+    if (season(s).id === 'winter') return no('The ground is frozen hard. Plant a mulberry in spring.');
     if (s.coins < B.tree.cost) return no('A mulberry costs ' + B.tree.cost + ' coins.');
     s.coins -= B.tree.cost; t.planted = true; t.growth = 10; t.leaf = 0;
     log(s, 'Planted a mulberry tree.');
@@ -588,6 +589,7 @@
     var t = s.trees[i];
     if (!t || !t.planted) return no('Plant a mulberry here first.');
     if (t.fert) return no('This tree already has mud for the next day.');
+    if (season(s).id === 'winter') return no('The ground is frozen hard. Spread mud on the trees again in spring.');
     if (s.inv.mud < 1) return no('Recover mud from the pond first.');
     s.inv.mud -= 1; t.fert = true;
     log(s, 'Spread pond mud around a mulberry.');

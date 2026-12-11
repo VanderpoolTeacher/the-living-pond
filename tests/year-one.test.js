@@ -452,4 +452,11 @@ test('the time the aerator started is kept, so the ice hole can open slowly', fu
   var v = M.validate(JSON.parse(JSON.stringify(s))); assert.strictEqual(v.state.today.aeratedAt, 0.4); assert.strictEqual(v.state.today.aerated, true);
 });
 
+test('the frozen ground: no spreading mud or planting trees in winter', function () {
+  var w = at(dayWith('winter', null)); w.inv.mud = 5; w.coins = 99; w.trees[2] = { planted: false, growth: 0, leaf: 0, fruit: 0, fert: false };
+  assert.ok(/frozen/.test(M.act(w, 'fertilize', 0).msg)); assert.strictEqual(w.inv.mud, 5);
+  assert.ok(/frozen/.test(M.act(w, 'plantTree', 2).msg));
+  var sp = at(140); sp.inv.mud = 5; assert.ok(M.act(sp, 'fertilize', 0).ok, 'fine in summer');
+});
+
 console.log(passed + ' tests passed');
