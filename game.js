@@ -1703,6 +1703,35 @@
     c.strokeStyle = 'rgba(20,60,20,.35)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(0, -0.05 * L); c.lineTo(0, -0.85 * L); c.stroke();
     c.restore();
   }
+  // Bare-tree branches, worked out once per tree from its spot so each tree has its own shape:
+  // how many limbs, where they leave the trunk, their angles, lengths, bends and forks.
+  var BARE = {};
+  function bareLimbs(i) {
+    if (BARE[i]) return BARE[i];
+    var seed = 97 + i * 7919; function r() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var n = 4 + Math.floor(r() * 4), lean = (r() - 0.5) * 0.5, out = [];
+    for (var k = 0; k < n; k++) {
+      var side = k % 2 ? 1 : -1, spread = 0.25 + r() * 0.95;
+      out.push({ h: 0.62 + r() * 0.42, a: -Math.PI / 2 + lean + side * spread * (k === n - 1 ? 0.3 : 1), len: 0.55 + r() * 0.6, w: 0.7 + r() * 0.5, bend: (r() - 0.5) * 0.6,
+        forks: [0, 1, 2].slice(0, 1 + Math.floor(r() * 3)).map(function () { return { at: 0.35 + r() * 0.5, a: (r() > 0.5 ? 1 : -1) * (0.35 + r() * 0.5), len: 0.3 + r() * 0.35 }; }) });
+    }
+    return (BARE[i] = out);
+  }
+  // one limb: a slightly bent line that splits into smaller twigs; snow lines its upper side
+  function limb(c, x0, y0, a, len, w, bend, forks, depth, snowy, g) {
+    var mx = x0 + Math.cos(a) * len * 0.5 + Math.cos(a + Math.PI / 2) * bend * len * 0.3, my = y0 + Math.sin(a) * len * 0.5 + Math.sin(a + Math.PI / 2) * bend * len * 0.3;
+    var ex = x0 + Math.cos(a + bend * 0.4) * len, ey = y0 + Math.sin(a + bend * 0.4) * len;
+    c.strokeStyle = depth ? '#76532f' : '#6b4a2a'; c.lineWidth = Math.max(0.8, w);
+    c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+    if (snowy && depth < 2) { c.strokeStyle = 'rgba(250,252,255,' + Math.min(1, LOOK.snow).toFixed(2) + ')'; c.lineWidth = Math.max(1, w * 0.6); c.beginPath(); c.moveTo((x0 + mx) / 2, (y0 + my) / 2 - w * 0.6); c.quadraticCurveTo(mx, my - w * 0.7, ex, ey - w * 0.5); c.stroke(); }
+    if (depth >= 2) return;
+    forks.forEach(function (f, k) {
+      var fx = x0 + (ex - x0) * f.at, fy = y0 + (ey - y0) * f.at;
+      limb(c, fx, fy, a + f.a, len * f.len, w * 0.55, -bend * 0.5, depth ? [] : [{ at: 0.6, a: -f.a * 0.6, len: 0.5 }], depth + 1, snowy, g);
+    });
+    // a little split at the tip
+    limb(c, ex, ey, a - 0.35, len * 0.28, w * 0.45, 0, [], 2, false, g); limb(c, ex, ey, a + 0.3, len * 0.24, w * 0.45, 0, [], 2, false, g);
+  }
   function tree(c, x, y, t, i, time) {
     if (!t.planted) return;
     // grows from a sapling to about twice Kreos's height when full grown
@@ -1754,15 +1783,13 @@
         c.save(); c.globalAlpha = ph > 0.85 ? (1 - ph) / 0.15 : 1; mulberryLeaf(c, lx, ly, 6, Math.sin(ph * 12 + fl) * 1.4, AUTUMN[fl % 4], 'rgba(90,40,10,.35)'); c.restore();
       }
     }
-    // a bare tree shows its branches; in deep winter snow sits on top of them
+    // a bare tree shows its branches, each tree its own shape; in deep winter snow sits on top of them
     if (!sapling && cover < 0.6) {
-      var ba = 1 - cover / 0.6, top0 = y + 18 - trunkH, BR = [[-0.9, -0.55], [-0.55, -1.05], [-0.15, -1.25], [0.25, -1.2], [0.65, -0.95], [0.95, -0.45], [0.05, -0.75]];
-      c.save(); c.globalAlpha = Math.min(1, ba * 1.4); c.strokeStyle = '#6b4a2a'; c.lineCap = 'round';
-      BR.forEach(function (b, n) {
-        var ex = cx0 + b[0] * R, ey = cy0 + b[1] * R * 0.75 + R * 0.25, mx = (x + ex) / 2 + b[0] * 4, my = (top0 + ey) / 2;
-        c.lineWidth = 2.6 * g; c.beginPath(); c.moveTo(x, top0 + 6); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
-        c.lineWidth = 1.2 * g; c.beginPath(); c.moveTo((mx + ex) / 2, (my + ey) / 2); c.lineTo((mx + ex) / 2 + (n % 2 ? 7 : -7) * g, (my + ey) / 2 - 8 * g); c.moveTo(ex, ey); c.lineTo(ex + (n % 2 ? -5 : 5) * g, ey - 7 * g); c.stroke();
-        if (LOOK && LOOK.snow > 0.3) { c.strokeStyle = 'rgba(250,252,255,' + Math.min(1, LOOK.snow).toFixed(2) + ')'; c.lineWidth = 1.6 * g; c.beginPath(); c.moveTo((mx * 2 + ex) / 3, (my * 2 + ey) / 3 - 1.5); c.quadraticCurveTo((mx + ex * 2) / 3, (my + ey * 2) / 3 - 2.5, ex, ey - 1.5); c.stroke(); c.strokeStyle = '#6b4a2a'; }
+      var ba = 1 - cover / 0.6, top0 = y + 18 - trunkH, snowy = LOOK && LOOK.snow > 0.3;
+      c.save(); c.globalAlpha = Math.min(1, ba * 1.4); c.lineCap = 'round';
+      bareLimbs(i).forEach(function (b) {
+        var sx = x + sway * b.h, sy = y + 18 - trunkH * b.h;
+        limb(c, sx, sy, b.a, b.len * R * 1.25, 2.8 * g * b.w, b.bend, b.forks, 0, snowy, g);
       });
       c.restore();
     }
