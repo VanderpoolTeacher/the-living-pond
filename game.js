@@ -1087,10 +1087,12 @@
   }
   // snow on the duck house's sloped roof, coming further down as it builds, with an icicle or two
   function roofSnow(c, x, y, sn) {
-    var f = 0.25 + 0.6 * Math.min(1, sn), ax = x + 40, ay = y - 14, bx = x + 64, by = y - 26, dx = 48 * f, dy = 34 * f;
+    // a roof catches snow fast: the whole slope is white once the ground is a little under half covered, hanging just over the eave
+    var f = Math.min(1.04, 0.5 + 0.54 * Math.min(1, (sn - 0.12) / 0.33)), ax = x + 40, ay = y - 17, bx = x + 64, by = y - 29, dx = 48 * f, dy = 37 * f;
     c.save(); c.fillStyle = '#fbfdff'; c.strokeStyle = 'rgba(170,190,215,.7)'; c.lineWidth = 0.8;
     // a band of snow from the ridge down the slope
     c.beginPath(); c.moveTo(ax - 2, ay + 1); c.lineTo(bx + 1, by - 2); c.quadraticCurveTo(bx + dx + 4, by + dy - 2, bx + dx, by + dy + 2); c.lineTo(ax + dx, ay + dy + 2); c.quadraticCurveTo(ax + dx * 0.5, ay + dy * 0.5 + 3, ax - 2, ay + 1); c.closePath(); c.fill(); c.stroke();
+    if (f > 1) { c.beginPath(); c.moveTo(ax + dx - 2, ay + dy + 1); c.quadraticCurveTo(ax + dx + 26, ay + dy + 2, bx + dx + 2, by + dy + 1); c.quadraticCurveTo(bx + dx + 3, by + dy + 6, bx + dx - 2, by + dy + 5); c.quadraticCurveTo(ax + dx + 24, ay + dy + 7, ax + dx - 3, ay + dy + 5); c.closePath(); c.fill(); c.stroke(); }   // a soft lip of snow over the eave
     // a cap of snow on the front gable
     c.beginPath(); c.moveTo(x - 8, y + 21); c.lineTo(x + 40, y - 17); c.lineTo(x + 88, y + 21); c.lineTo(x + 84, y + 22); c.lineTo(x + 40, y - 11); c.lineTo(x - 4, y + 22); c.closePath(); c.fill(); c.stroke();
     if (sn > 0.5) { c.fillStyle = 'rgba(220,238,250,.95)'; [[x + 8, y + 22], [x + 72, y + 22], [x + 100, y + 14]].forEach(function (p, i) { c.beginPath(); c.moveTo(p[0] - 2, p[1]); c.lineTo(p[0] + 2, p[1]); c.lineTo(p[0], p[1] + 6 + i * 2); c.closePath(); c.fill(); }); }
