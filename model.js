@@ -35,7 +35,20 @@
     // pacing (aim: a careful player reaches "A living pond" in about three weeks)
     unlock: { ducks: 5 },                        // days after the pond is half full
     fishDay: { grass: 4, silver: 5, bighead: 7 }, // the game day each later carp can come (Michael's choice)
-    finish: { fishMat: 50, treeGrowth: 100 }     // every species half grown, one full-grown mulberry
+    finish: { fishMat: 50, treeGrowth: 100 },    // every species half grown, one full-grown mulberry
+    // Seasons (design section 2). Spring is the old year-round rules, so restoring the pond keeps its pace.
+    // Each season changes the daily numbers a little; some days also bring weather, picked from the day
+    // number so the same day always has the same weather (no randomness). chance is out of 100.
+    seasons: {
+      spring: { evaporation: 3, phyto: 0, zoo: 0, sediment: 0, oxygen: 0, growth: 1, food: 1,
+        weather: { id: 'rain', chance: 25, water: 6, today: 'Spring rain today: it will top up the pond a little.', after: 'Spring rain topped up the pond.' } },
+      summer: { evaporation: 5, phyto: 3, zoo: 1, sediment: 0, oxygen: -4, growth: 1.15, food: 1,
+        weather: { id: 'hot', chance: 30, evaporation: 4, oxygen: -8, phyto: 3, today: 'Hot day: the water will evaporate faster and hold less oxygen. Top up and aerate.', after: 'Hot day: the water evaporated faster and held less oxygen.' } },
+      fall: { evaporation: 2, phyto: -2, zoo: 0, sediment: 1.5, oxygen: 0, growth: 0.8, food: 1,
+        weather: { id: 'leaves', chance: 40, sediment: 3, today: 'Windy day: falling leaves will blow into the pond and add sediment.', after: 'Falling leaves blew into the pond and added sediment.' } },
+      winter: { evaporation: 1, phyto: -6, zoo: -2, sediment: 0, oxygen: 0, growth: 0.3, food: 0.5,
+        weather: { id: 'ice', chance: 55, oxygen: -14, today: 'Freezing cold: ice will cover the pond tonight. Aerate to keep a hole open, or the oxygen drops.', after: 'Ice covered the pond and cut off fresh air.', afterOpen: 'Ice covered the pond, but the aerator kept a hole open for air.' } }
+    }
   };
 
   var SPECIES = {
@@ -100,6 +113,13 @@
     s.today = freshToday(); s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
     log(s, 'Debug: jumped to ' + se.name + ' (day ' + se.start + ' of ' + YEAR + ').');
     return ok('Jumped to ' + se.name + ': day ' + se.start + ' of ' + YEAR + '.');
+  }
+  // the season's daily rules, and today's weather if the day has any (same day, same weather)
+  function seasonRules(s) { return B.seasons[season(s).id]; }
+  function weather(s) {
+    var w = seasonRules(s).weather;
+    var h = ((s.day * 2654435761) >>> 0) % 100;
+    return w && h < w.chance ? w : null;
   }
   function marketDay(s) { return dayOfYear(s) % 7 === 0; }   // every seventh day is market day: more shoppers
   function townOpen(s) { return !!s.milestones.living; }   // the market and house open once the pond is alive
@@ -187,8 +207,9 @@
 
   function totalFish(s) { return ORDER.reduce(function (t, k) { return t + s.fish[k].n; }, 0); }
   function has(s, id) { return !!s.milestones[id]; }
-  function pelletNeed(s) { return Math.ceil(s.fish.common.n / 2); }
-  function grassNeed(s) { return s.fish.grass.n / 2 * 2; }
+  // winter halves what the fish eat (cold fish are slow)
+  function pelletNeed(s) { return Math.ceil(s.fish.common.n / 2 * seasonRules(s).food); }
+  function grassNeed(s) { return Math.ceil(s.fish.grass.n * seasonRules(s).food); }
 
   function log(s, text) {
     s.journal.unshift({ day: s.day, text: text });
@@ -543,6 +564,7 @@
     flow(s, Math.max(0, 1 - (s.time || 0)));
     var p = s.pond, f = s.fish, t = s.today, notes = [];
     var n = totalFish(s), U = s.upgrades, auto = [];
+    var SR = seasonRules(s), WX = weather(s), wx = function (k) { return WX && WX[k] || 0; };
     if (s.flags.filled) {
       // 0 upgrades do the chores Kreos has not done by hand today
       if (U.cart && !t.grass) { s.inv.grass += B.grassGather; auto.push('the grass cart gathered grass'); }
@@ -571,8 +593,8 @@
       }
       var access = s.ducks.built && s.ducks.access;
       // 2 natural food
-      p.phyto = clamp(p.phyto + 8 + p.sediment * 0.05 + (access ? 4 : 0), 0, 100);
-      p.zoo = clamp(p.zoo + 4 + p.phyto * 0.04, 0, 100);
+      p.phyto = clamp(p.phyto + 8 + p.sediment * 0.05 + (access ? 4 : 0) + SR.phyto + wx('phyto'), 0, 100);
+      p.zoo = clamp(p.zoo + 4 + p.phyto * 0.04 + SR.zoo, 0, 100);
       // 3 eating
       var ratio = { common: commonRatio, grass: grassRatio };
       ['silver', 'bighead'].forEach(function (k) {
@@ -598,11 +620,14 @@
       // 4 organic load
       var load = n * 0.6 + pel * 1.0 + (access ? 4 : 0) + rot * B.rot.sediment;
       p.phyto = clamp(p.phyto + rot * B.rot.phyto, 0, 100);
-      p.sediment = clamp(p.sediment + load * 0.5 - 2, 0, 100);
+      p.sediment = clamp(p.sediment + load * 0.5 - 2 + SR.sediment + wx('sediment'), 0, 100);
       // 5 oxygen and water
-      var target = 75 - n * 1.2 - p.sediment * 0.35 - Math.max(0, p.phyto - 70) * 0.5 - (access ? 5 : 0) + (t.aerated ? B.aerateBonus : 0) + (t.stirred ? 10 : 0) - rot * B.rot.oxygen;
+      var target = 75 - n * 1.2 - p.sediment * 0.35 - Math.max(0, p.phyto - 70) * 0.5 - (access ? 5 : 0) + (t.aerated ? B.aerateBonus : 0) + (t.stirred ? 10 : 0) - rot * B.rot.oxygen + SR.oxygen;
+      // weather: a hot day holds less oxygen; ice cuts off fresh air unless the aerator keeps a hole open
+      var iceOpen = WX && WX.id === 'ice' && t.aerated;
+      if (WX) { if (!iceOpen) target += wx('oxygen'); notes.push(iceOpen ? WX.afterOpen : WX.after); }
       p.oxygen = clamp(p.oxygen + (target - p.oxygen) * 0.6, 0, 100);
-      if (!s.flags.filling) p.water = clamp(p.water - B.evaporation, 0, 100);
+      if (!s.flags.filling) p.water = clamp(p.water - SR.evaporation - wx('evaporation') + wx('water'), 0, 100);
       // 6 welfare
       var wt = 100 - Math.max(0, 60 - p.water) - Math.max(0, 50 - p.oxygen) * 1.5 - Math.max(0, p.sediment - 50) * 0.8 - Math.max(0, p.phyto - 80) * 0.5 - rot * B.rot.ammonia;
       p.welfare = clamp(p.welfare + (clamp(wt, 0, 100) - p.welfare) * 0.7, 0, 100);
@@ -632,7 +657,7 @@
       });
       // 8 growth (sick fish don't grow)
       ORDER.forEach(function (k) {
-        if (f[k].n) { var gr = B.growth * ratio[k] * (p.welfare / 100); f[k].each.sort(function (a, b) { return a - b; }); f[k].each = f[k].each.map(function (m, i) { return i < f[k].sick ? m : clamp(m + gr, 0, 100); }); f[k].mat = avgMat(f[k]); }
+        if (f[k].n) { var gr = B.growth * ratio[k] * (p.welfare / 100) * SR.growth; f[k].each.sort(function (a, b) { return a - b; }); f[k].each = f[k].each.map(function (m, i) { return i < f[k].sick ? m : clamp(m + gr, 0, 100); }); f[k].mat = avgMat(f[k]); }
       });
       // 8 eggs
       if (duckFed && U.nest && s.ducks.nest) { s.inv.eggs += s.ducks.nest; auto.push('the roll-away nest collected ' + s.ducks.nest + ' egg' + (s.ducks.nest > 1 ? 's' : '')); s.ducks.nest = 0; }
@@ -640,8 +665,9 @@
     }
     s.trees.forEach(function (tr) {
       if (!tr.planted) return;
-      if (tr.growth < 100) { tr.growth = clamp(tr.growth + (tr.fert ? B.tree.growFed : B.tree.growPlain), 0, 100); if (tr.growth >= 100) tr.leaf = 100; }
-      else tr.leaf = clamp(tr.leaf + (tr.fert ? B.tree.leafFed : B.tree.leafPlain), 0, 100);
+      var tg = seasonRules(s).growth;
+      if (tr.growth < 100) { tr.growth = clamp(tr.growth + (tr.fert ? B.tree.growFed : B.tree.growPlain) * tg, 0, 100); if (tr.growth >= 100) tr.leaf = 100; }
+      else tr.leaf = clamp(tr.leaf + (tr.fert ? B.tree.leafFed : B.tree.leafPlain) * tg, 0, 100);
       tr.fert = false;
     });
     // 9 milestones and streak
@@ -672,6 +698,11 @@
   }
 
   // The single most important cause, and one thing to do about it.
+  var SEASON_NOTE = {
+    summer: ' Summer: warm water grows plankton fast and holds less oxygen.',
+    fall: ' Fall: leaves add sediment, and fish grow a little slower.',
+    winter: ' Winter: fish grow slowly and eat half as much.'
+  };
   function report(s) {
     var p = s.pond;
     if (!s.flags.filled) return { level: 'info', text: s.flags.filling ? 'Water is running in: ' + Math.round(s.pond.water) + '% full. Fish can come at half full.' : 'The basin is dry. Restore the inlet and bank to bring water back.' };
@@ -684,8 +715,10 @@
     if (s.fish.grass.n && s.inv.grass < grassNeed(s)) return { level: 'warn', text: 'Your grass carp need grass. Gather some at the bank plot.' };
     if (s.fish.common.n && s.inv.pellets < pelletNeed(s)) return { level: 'warn', text: 'Pellets are running out. Buy more at the market.' };
     if (p.phyto > 80) return { level: 'warn', text: 'Plant plankton is blooming. Silver carp eat it; ducks on the pond add to it.' };
+    var wxr = weather(s);
+    if (wxr) return { level: wxr.id === 'rain' ? 'info' : 'warn', text: wxr.today };
     if (p.oxygen < 55) return { level: 'warn', text: 'Oxygen is slipping. Watch the fish count and sediment.' };
-    return { level: 'good', text: 'The pond is in good shape.' };
+    return { level: 'good', text: 'The pond is in good shape.' + (SEASON_NOTE[season(s).id] || '') };
   }
 
   function objective(s) {
@@ -799,7 +832,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, jumpToSeason: jumpToSeason, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, jumpToSeason: jumpToSeason, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

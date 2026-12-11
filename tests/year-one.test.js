@@ -175,4 +175,77 @@ test('debug jump goes to the first morning of a season in the current year', fun
   var before = s.day; assert.strictEqual(M.jumpToSeason(s, 'monsoon').ok, false); assert.strictEqual(s.day, before);
 });
 
+// ---- seasons change the pond (design section 2) ----
+function dayWith(seasonId, weatherId) {   // first day in year 1 of that season with (or without) that weather
+  for (var d = 1; d <= 365; d++) { var s = at(d); if (M.season(s).id !== seasonId) continue; var w = M.weather(s); if (weatherId ? w && w.id === weatherId : !w) return d; }
+  throw new Error('no ' + seasonId + ' day with ' + weatherId);
+}
+function after(day, setup) { var s = at(day); s.ducks.access = false; if (setup) setup(s); M.nextDay(s); return s; }
+
+test('spring keeps the old rules, so restoring the pond keeps its pace', function () {
+  var sp = M.BALANCE.seasons.spring;
+  assert.strictEqual(sp.evaporation, M.BALANCE.evaporation);
+  assert.strictEqual(sp.growth, 1); assert.strictEqual(sp.food, 1);
+  assert.strictEqual(sp.phyto + sp.zoo + sp.sediment + sp.oxygen, 0);
+});
+
+test('weather is picked from the day number: same day, same weather', function () {
+  for (var d = 1; d <= 365; d += 17) assert.deepStrictEqual(M.weather(at(d)), M.weather(at(d)));
+  ['rain', 'hot', 'leaves', 'ice'].forEach(function (id) {
+    var n = 0; for (var d = 1; d <= 365; d++) { var w = M.weather(at(d)); if (w && w.id === id) n++; }
+    assert.ok(n > 5, id + ' happens some days (' + n + ')');
+  });
+});
+
+test('summer: a hot day evaporates more water and holds less oxygen', function () {
+  var calm = after(dayWith('summer', null)), hot = after(dayWith('summer', 'hot'));
+  var spring = after(dayWith('spring', null));
+  assert.ok(hot.pond.water < calm.pond.water, 'hot ' + hot.pond.water + ' vs calm ' + calm.pond.water);
+  assert.ok(calm.pond.water < spring.pond.water, 'summer evaporates more than spring');
+  assert.ok(hot.pond.oxygen < calm.pond.oxygen);
+  assert.ok(/Hot day/.test(hot.journal[0].text));
+});
+
+test('fall: leaves add sediment', function () {
+  var spring = after(dayWith('spring', null)), fall = after(dayWith('fall', null)), windy = after(dayWith('fall', 'leaves'));
+  assert.ok(fall.pond.sediment > spring.pond.sediment);
+  assert.ok(windy.pond.sediment > fall.pond.sediment);
+});
+
+test('winter: fish grow slower and eat half as much', function () {
+  var w = at(dayWith('winter', null)), sp = at(dayWith('spring', null));
+  assert.ok(M.pelletNeed(w) < M.pelletNeed(sp)); assert.ok(M.grassNeed(w) < M.grassNeed(sp));
+  var a = after(dayWith('winter', null)), b = after(dayWith('spring', null));
+  assert.ok(a.fish.common.mat - 70 < b.fish.common.mat - 70, 'winter growth is slower');
+});
+
+test('winter ice cuts oxygen unless the aerator keeps a hole open', function () {
+  var d = dayWith('winter', 'ice');
+  var shut = after(d), open = after(d, function (s) { s.today.aerated = true; });
+  assert.ok(open.pond.oxygen - shut.pond.oxygen > 20, 'aerating on an icy day matters');
+  assert.ok(/cut off fresh air/.test(shut.journal[0].text));
+  assert.ok(/kept a hole open/.test(open.journal[0].text));
+});
+
+test('the pond report explains the season and the weather', function () {
+  var hot = at(dayWith('summer', 'hot')); assert.ok(/Hot day/.test(M.report(hot).text));
+  var ice = at(dayWith('winter', 'ice')); assert.ok(/ice will cover/.test(M.report(ice).text));
+  var calm = at(dayWith('winter', null)); assert.ok(/Winter: fish grow slowly/.test(M.report(calm).text), M.report(calm).text);
+});
+
+test('a careful player keeps the pond healthy all year without upgrades', function () {
+  var s = M.demo(), low = { oxygen: 100, welfare: 100 };
+  for (var i = 0; i < 365; i++) {
+    if (s.inv.pellets < 10) s.inv.pellets += 12;
+    if (s.pond.water < 75) M.act(s, 'topUp');
+    M.act(s, 'aerate'); M.act(s, 'recoverMud'); M.act(s, 'gatherGrass'); M.act(s, 'collectEggs');
+    if (s.dead.length) M.act(s, 'netDead');
+    M.nextDay(s);
+    low.oxygen = Math.min(low.oxygen, s.pond.oxygen); low.welfare = Math.min(low.welfare, s.pond.welfare);
+  }
+  assert.strictEqual(M.year(s), 2);
+  assert.strictEqual(M.totalFish(s), 16, 'no fish lost');
+  assert.ok(low.oxygen >= 45 && low.welfare >= 65, 'lowest oxygen ' + low.oxygen.toFixed(1) + ', welfare ' + low.welfare.toFixed(1));
+});
+
 console.log(passed + ' tests passed');
