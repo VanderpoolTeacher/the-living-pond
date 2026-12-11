@@ -320,6 +320,20 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - [ ] Earning "A living pond" opens a celebration dialog once
 - [ ] The bloom message isn't shown as a warning during a healthy streak
 
+### 34. Each year's seasons arrive a little differently (do this last)
+**Problem:** Every pond has the same year: the same weather on the same days, leaves turning on day 186, the first ice on day 276, berries from day 60. After one year a player knows exactly what comes when.
+**Change:** Give each pond a seed, chosen when the pond is started and kept in the save. The seed shifts when seasonal things happen and reshuffles the weather, within sensible limits:
+- Weather days (rain, hot days, windy days, ice, snow) follow the seed instead of the day number alone
+- Timings move by a few days each year: leaves turning and dropping, first snow and ice, the melt, berry ripening, fireflies, budding in spring
+- Occasional surprises: an early cold snap, a late warm spell, a dry or wet summer
+The model stays deterministic: the same seed and day always give the same result, so Cogi's forecast, tests and saved games stay exact. Year 2 uses the seed again with the year number, so each year of the same pond differs too.
+**Done when:**
+- [ ] New ponds get a seed; older saves get one when they load; preview and tests can set it
+- [ ] Weather and seasonal timings read the seed (`seasonLook`, `snowCover`, `iceCover`, berry and firefly seasons)
+- [ ] Shifts stay within limits (no snow in summer, no leaf drop in spring); season boundaries stay fixed
+- [ ] Tests: the same seed gives the same year; different seeds give different years; a careful player still keeps the pond healthy across many seeds
+- [ ] The "/" debug box can show and set the seed
+
 ---
 
 ## Open questions
