@@ -144,7 +144,10 @@
   // of the pond, and snow falls only when it is below freezing. Summer hot days are the hottest runs.
   // Rain and windy days are picked from the day number. Same day, same weather.
   var WX = { bitter: 20, snowBelow: 32, snowChance: 35, hotAbove: 84 };
+  // debug only (never saved): days made to snow from the debug box with "snow"
+  var DEBUG_SNOW = {}, DEBUG_SNOW_LAST = 0;
   function weatherOn(day, sid) {
+    if (DEBUG_SNOW[day]) return (B.seasons.winter.weather || []).filter(function (w) { return w.id === 'snow'; })[0] || null;
     var list = [].concat(B.seasons[sid].weather || []), h = ((day * 2654435761) >>> 0) % 100, T = airTemp(day);
     var byId = function (id) { return list.filter(function (w) { return w.id === id; })[0] || null; };
     if (sid === 'winter') return T <= WX.bitter ? byId('ice') : T < WX.snowBelow && h < WX.snowChance ? byId('snow') : null;
@@ -180,12 +183,12 @@
     var from = d >= ws ? day - (d - ws) : y > 1 ? day - d - (YEAR - ws) : null, ice = 0, snow = 0;   // snow: inches
     if (from !== null) for (var k = from; k <= day; k++) {
       // ice answers to the last three days, not just today, so it doesn't flip-flop
-      var dk = ((k - 1) % YEAR) + 1, T = airTemp(k), T3 = (T + airTemp(k - 1) + airTemp(k - 2)) / 3, w = dk >= ws ? weatherOn(k, 'winter') : null;
+      var dk = ((k - 1) % YEAR) + 1, T = airTemp(k), T3 = (T + airTemp(k - 1) + airTemp(k - 2)) / 3, w = dk >= ws || DEBUG_SNOW[k] ? weatherOn(k, 'winter') : null;
       if (T3 < 32 && dk >= ws) ice += (32 - T3) / ICE.freezeDiv; else if (T3 > 33) ice -= (T3 - 33) / ICE.meltDiv;
-      if (w && w.id === 'snow') snow += snowfallOn(k);
+      if (w && w.id === 'snow') snow += DEBUG_SNOW[k] || snowfallOn(k);
       else if (T > 32) snow -= (T - 32) * ICE.meltPerDegree;   // at or below freezing, snow on the ground stays put
       ice = clamp(ice, 0, 1); snow = Math.max(0, snow);
-      if (dk < ws && ice === 0 && snow === 0) break;
+      if (dk < ws && ice === 0 && snow === 0 && DEBUG_SNOW_LAST <= k) break;
     }
     var r = { ice: ice, snow: snow }; WINTER_MEMO[day] = r; return r;
   }
@@ -232,7 +235,13 @@
     return ok('Jumped to day ' + d + ' of ' + YEAR + ': ' + season(s).name + '.');
   }
   // the "/" box: a number (or "day 120") jumps to that day, a season name to that season
+  // "snow" in the debug box: it snows 3 inches today (on top of any snow already there)
+  function debugSnow(s) {
+    DEBUG_SNOW[s.day] = (DEBUG_SNOW[s.day] || 0) + 3; DEBUG_SNOW_LAST = Math.max(DEBUG_SNOW_LAST, s.day); WINTER_MEMO = {};
+    return ok('Debug: it’s snowing. ' + Math.round(snowDepth(s)) + ' in of snow on the ground.');
+  }
   function debugJump(s, text) {
+    if (/^snow$/i.test(String(text || '').trim())) return debugSnow(s);
     var m = String(text || '').trim().toLowerCase().match(/^(?:day\s*)?(\d+)$/);
     return m ? jumpToDay(s, m[1]) : jumpToSeason(s, text);
   }
@@ -366,7 +375,12 @@
   // Today's visitor and request: chosen from the day number, so the same day always brings the same visit.
   // visitors arrive mid-morning: 9 AM on even days, noon on odd days (time 0 is 5 AM)
   function visitorTime(s) { return (s.day % 2 ? 7 : 4) / 24; }
-  var VISITOR_LEAVES = 14 / 24;   // 7 PM: visitors head home
+  var VISITOR_LEAVES = 14 / 24;   // 7 PM: visitors head home (earlier in winter: at sunset)
+  // Daylight through the year, as times of day (0 = 5 AM): the sun is up about 6 AM to 9 PM in
+  // midsummer and about 8 AM to 5 PM in midwinter. Friends only come by between 9 AM and sunset.
+  function daylight(s) { var f = Math.cos((dayOfYear(s) - 92) / 365 * Math.PI * 2); return { rise: 0.085 - 0.04 * f, set: 0.591 + 0.084 * f }; }
+  var FRIENDS_FROM = 4 / 24;   // 9 AM
+  function visitorLeaves(s) { return Math.min(VISITOR_LEAVES, daylight(s).set); }
   // what visitors ask for follows the season (design section 36): nobody asks for what the season can't give
   function requestKinds(s) {
     var se = season(s).id, leafy = seasonLook(s).leafCover >= 0.5, planted = s.trees.some(function (t) { return t.planted; });
@@ -410,7 +424,7 @@
     return f;
   }
   function visitor(s) {
-    if (!has(s, 'residents') || s.today.helped || (s.time || 0) < visitorTime(s) || (s.time || 0) >= VISITOR_LEAVES) return null;
+    if (!has(s, 'residents') || s.today.helped || (s.time || 0) < visitorTime(s) || (s.time || 0) >= visitorLeaves(s)) return null;
     var f = visitorOfDay(s);
     var k = requestKinds(s)[Math.floor(s.day / FRIENDS.length + s.day) % requestKinds(s).length];
     var req = JSON.parse(JSON.stringify(REQUESTS[k]));
@@ -643,7 +657,7 @@
   };
   A.helpVisitor = function (s) {
     var v = visitor(s);
-    if (!v) return no(s.today.helped ? 'You already helped today’s visitor.' : (s.time || 0) >= VISITOR_LEAVES && has(s, 'residents') ? 'Today’s visitor has gone home. Someone new comes tomorrow.' : 'No visitor yet. Visitors come once your first fish settle in.');
+    if (!v) return no(s.today.helped ? 'You already helped today’s visitor.' : (s.time || 0) >= visitorLeaves(s) && has(s, 'residents') ? 'Today’s visitor has gone home. Someone new comes tomorrow.' : 'No visitor yet. Visitors come once your first fish settle in.');
     if (s.inv[v.req.inv] < v.req.qty) return no(v.friend.name + ' needs ' + v.req.qty + ' ' + v.req.label + '. You have ' + Math.floor(s.inv[v.req.inv]) + '.');
     s.inv[v.req.inv] -= v.req.qty; s.coins += v.req.reward; s.today.helped = true;
     var first = !s.friends[v.friend.id]; s.friends[v.friend.id] = true;
@@ -666,6 +680,8 @@
     if (!s.friends[id]) return no('Help ' + f.name + ' first, when ' + f.name + ' visits.');
     if (id === 'cogi') return no('Cogi’s forecast is shown on the Friends tab.');
     var vd = visitorOfDay(s); if (vd && vd.id === id) return no(f.name + ' is today’s visitor, so ' + f.name + ' can’t help as a friend today. Ask again tomorrow.');
+    if ((s.time || 0) < FRIENDS_FROM) return no('Friends don’t come by before 9 AM. Ask again later this morning.');
+    if ((s.time || 0) >= daylight(s).set) return no('The sun has set, so friends won’t come to the pond now. Ask again tomorrow after 9 AM.');
     if (s.today.friendUsed) return no('One friend can help each day. Ask again tomorrow.');
     if (!s.flags.filled) return no('Restore the pond first.');
     var se = season(s).id, H = friendHelpFor(s, id);
@@ -1046,7 +1062,7 @@
   }
 
   var api = {
-    SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
+    SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, visitorLeaves: visitorLeaves, daylight: daylight, FRIENDS_FROM: FRIENDS_FROM, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
     PLACES: PLACES, AT: AT,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');

@@ -326,7 +326,7 @@
       var have = Math.floor(S.inv[v.req.inv]);
       h += '<div class="friend"><img src="' + furl(v.friend.id) + '" alt=""><p>' + (v.greet ? '<span class="greet">“' + esc(v.greet) + '”</span><br>' : '') + '<b>' + v.friend.name + '</b> the ' + v.friend.animal + ' needs <b>' + v.req.qty + ' ' + v.req.label + '</b>. You have ' + have + '.</p></div>' +
         (helping ? '<p>Kreos is on the way with the ' + v.req.label + '…</p>' : '<div class="row">' + btn('Give ' + v.req.qty + ' ' + v.req.label + '  +' + v.req.reward + ' {coin}', 'helpVisitor', [], 'go') + '</div>');
-    } else h += '<p>' + (S.today.helped ? 'You helped today’s visitor. Someone new comes tomorrow.' : (!S.milestones.residents ? 'Visitors come once your first fish settle in.' : (S.time || 0) >= M.VISITOR_LEAVES ? M.visitorOfDay(S).name + ' has gone home. Someone new comes tomorrow.' : M.visitorOfDay(S).name + ' is coming by at ' + (S.day % 2 ? 'noon' : '9 AM') + '.')) + '</p>';
+    } else h += '<p>' + (S.today.helped ? 'You helped today’s visitor. Someone new comes tomorrow.' : (!S.milestones.residents ? 'Visitors come once your first fish settle in.' : (S.time || 0) >= M.visitorLeaves(S) ? M.visitorOfDay(S).name + ' has gone home. Someone new comes tomorrow.' : M.visitorOfDay(S).name + ' is coming by at ' + (S.day % 2 ? 'noon' : '9 AM') + '.')) + '</p>';
     h += '</div><div class="card" id="sec-friends"><h3>Friends <small>one friend can help each day</small></h3>';
     var unmet = M.FRIENDS.filter(function (f) { return !S.friends[f.id]; });
     M.FRIENDS.forEach(function (f) {
@@ -642,7 +642,7 @@
     }
     maybeFishTalk(); maybeSeasonTalk();
     // 7 PM: the visitor heads home. A help Kreos hasn't finished is called off and nothing is traded.
-    if ((S.time || 0) >= M.VISITOR_LEAVES) for (var qi = JQ.length - 1; qi >= 0; qi--) if (JQ[qi].name === 'helpVisitor' && JQ[qi].undo && !JQ[qi].finished) {
+    if ((S.time || 0) >= M.visitorLeaves(S)) for (var qi = JQ.length - 1; qi >= 0; qi--) if (JQ[qi].name === 'helpVisitor' && JQ[qi].undo && !JQ[qi].finished) {
       var gone = JQ.splice(qi, 1)[0]; M.undoHelp(S, gone.undo); toast('It’s getting late, so the visitor headed home before Kreos could help.');
       if (qi === 0) { KW.job = null; LS = null; if (JQ.length) kreosGo(JQ[0].name, JQ[0].args); else { reveal(null); KW.mode = 'idle'; KW.until = performance.now() / 1000 + 0.5; } }
       save(); render();
@@ -664,7 +664,7 @@
   // ---------- debug: jump to a season ----------
   // Press "/" (outside a text box), type a season name or a day of the year (1-365) and press Enter. For testing seasonal content.
   var dbg = document.createElement('form'); dbg.className = 'debug-box'; dbg.hidden = true;
-  dbg.innerHTML = '<label for="debug-input">Jump to</label><input id="debug-input" autocomplete="off" spellcheck="false" placeholder="a season, or a day like 120">';
+  dbg.innerHTML = '<label for="debug-input">Debug</label><input id="debug-input" autocomplete="off" spellcheck="false" placeholder="a season, a day like 120, or snow">';
   document.body.appendChild(dbg);
   var dbgIn = dbg.querySelector('input');
   function debugBox(open) { dbg.hidden = !open; if (open) { dbgIn.value = ''; dbgIn.focus(); } }
@@ -2067,9 +2067,9 @@
       [-1, 1].forEach(function (s, j) {
         if (on < 2 && j !== (te < KS.toSeat ? 0 : 1)) return;   // first one on is the left; first one off is the left too
         var fx = s * p.footDx;
-        c.fillStyle = '#f2f2f2'; c.beginPath(); c.ellipse(fx, -p.fry - 1, p.frx + 1.5, p.fry + 3, 0, 0, TAU); c.fill();   // white boot
-        c.strokeStyle = '#c9ccd2'; c.lineWidth = 1; c.beginPath(); c.moveTo(fx - 3, -p.fry - 3); c.lineTo(fx + 3, -p.fry - 3); c.moveTo(fx - 3, -p.fry); c.lineTo(fx + 3, -p.fry); c.stroke();   // laces
-        c.strokeStyle = '#5d6b7a'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(fx - p.frx - 2, 1.5); c.lineTo(fx + p.frx + 3, 1.5); c.stroke();   // blade
+        c.fillStyle = '#1c1c20'; c.beginPath(); c.ellipse(fx, -p.fry - 1, p.frx + 1.5, p.fry + 3, 0, 0, TAU); c.fill();   // black boot
+        c.strokeStyle = '#e8e8ec'; c.lineWidth = 1; c.beginPath(); c.moveTo(fx - 3, -p.fry - 3); c.lineTo(fx + 3, -p.fry - 3); c.moveTo(fx - 3, -p.fry); c.lineTo(fx + 3, -p.fry); c.stroke();   // laces
+        c.strokeStyle = '#b9c2cc'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(fx - p.frx - 2, 1.5); c.lineTo(fx + p.frx + 3, 1.5); c.stroke();   // blade
       });
       if (te > KS.outOn && te < KS.figEnd) { var turn = Math.abs(Math.cos((te - KS.outOn) / (KS.figEnd - KS.outOn) * TAU)); c.fillStyle = 'rgba(255,255,255,.9)'; for (var sp2 = 0; sp2 < 5; sp2++) { var a2 = sp2 * 1.3 + te * 3; c.globalAlpha = Math.max(0, 1 - turn * 1.8); c.beginPath(); c.arc(Math.cos(a2) * 16, -2 - Math.abs(Math.sin(a2)) * 7, 1.6, 0, TAU); c.fill(); } c.globalAlpha = 1; }
       return;
@@ -2088,20 +2088,23 @@
     if (id === 'oulik') return se === 'winter' ? { at: [150, 150], fx: 'straw' } : { at: [640, 140], fx: 'grass' };
     if (id === 'slim') return se === 'winter' ? { at: [POND.x - 40, POND.y + 20], fx: 'sweep' } : se === 'fall' ? { at: [560, 440], fx: 'rake' } : { at: [560, 440], fx: 'mud' };
     if (id === 'efikas') return se === 'winter' && M.iceCover(S) > 0 ? { at: [AER.x - 40, AER.y + 30], fx: 'ice' } : { at: [POND.x + 60, POND.y + 40], fx: 'stir' };
-    return { at: [610, 150], fx: 'sack' };   // Kwaai's sack of pellets, left by the feed plot
+    return { at: [610, 150], fx: 'none' };   // Kwaai drops off pellets at the feed plot
   }
+  if (DEBUG) window.livingPondDebug = { kreosPos: function () { return kreosPos(); }, angels: function () { return angelsToday().length; } };
   function startHelper(id, msg) {
     var f = M.FRIENDS.filter(function (x) { return x.id === id; })[0], job = helperJob(id);
-    HELPER = { id: id, at: performance.now() / 1000, msg: msg, job: job, done: false };
+    // friends come in from the nearer side of the farm and walk at an easy pace (about Kreos's)
+    var from = [job.at[0] < 400 ? -70 : 870, job.at[1] + 30], walk = Math.max(3, Math.hypot(job.at[0] - from[0], job.at[1] - from[1]) / 75);
+    HELPER = { id: id, at: performance.now() / 1000, msg: msg, job: job, done: false, from: from, T: { walkIn: walk, work: HELP_T.work, walkOut: walk } };
     toast(f.name + ' is on the way to help…');
   }
   function drawHelper(c, t, nowS) {
     if (!HELPER) return;
-    var H = HELPER, e = nowS - H.at, T = HELP_T, to = H.job.at, from = [870, to[1] + 30], x, y, walk, flip = -1, working = false;
+    var H = HELPER, e = nowS - H.at, T = H.T, to = H.job.at, from = H.from, x, y, walk, flip = -1, working = false;
     var ease = function (q) { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
     if (e < T.walkIn) { var q = ease(e / T.walkIn); x = from[0] + (to[0] - from[0]) * q; y = from[1] + (to[1] - from[1]) * q; walk = t * 7; flip = to[0] < from[0] ? -1 : 1; }
     else if (e < T.walkIn + T.work) { x = to[0]; y = to[1]; working = true; }
-    else if (e < T.walkIn + T.work + T.walkOut) { var q2 = ease((e - T.walkIn - T.work) / T.walkOut); x = to[0] + (from[0] - to[0]) * q2; y = to[1] + (from[1] - to[1]) * q2; walk = t * 7; flip = 1; }
+    else if (e < T.walkIn + T.work + T.walkOut) { var q2 = ease((e - T.walkIn - T.work) / T.walkOut); x = to[0] + (from[0] - to[0]) * q2; y = to[1] + (from[1] - to[1]) * q2; walk = t * 7; flip = from[0] > to[0] ? 1 : -1; }
     else { HELPER = null; return; }
     if (working && !H.done) { H.done = true; toast(H.msg); }   // the result shows once the job is done
     var we = e - T.walkIn, k = kAt(y) * 1.05;
@@ -2115,9 +2118,6 @@
     if (fx === 'grass' || fx === 'straw') {   // bundles appear one by one
       var col = fx === 'grass' ? ['#5fa83a', '#3f7d24'] : ['#e2c45a', '#b8963a'];
       for (var b = 0; b < (working ? Math.ceil(A * 3) : 3); b++) { var bx = x + 26 + b * 13, by = y + 4 - (b % 2) * 4; c.fillStyle = col[0]; c.beginPath(); c.ellipse(bx, by, 7, 4, 0.3, 0, 7); c.fill(); c.strokeStyle = col[1]; c.lineWidth = 1.5; c.beginPath(); c.moveTo(bx - 3, by - 3); c.lineTo(bx + 3, by + 3); c.stroke(); }
-    } else if (fx === 'sack') {   // a sack of pellets set down
-      c.fillStyle = '#b08850'; c.strokeStyle = '#6b4a26'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 22, y + 6); c.quadraticCurveTo(x + 20, y - 18, x + 30, y - 22); c.lineTo(x + 40, y - 22); c.quadraticCurveTo(x + 50, y - 18, x + 48, y + 6); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = '#6b4a26'; c.font = '700 9px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('5', x + 35, y - 4);
     } else if (fx === 'mud' || fx === 'rake') {   // mud flung up from the bank, or a pile of raked leaves
       if (fx === 'rake') { for (var l = 0; l < 10 * A; l++) { mulberryLeaf(c, x + 22 + (l % 4) * 7, y + 2 - Math.floor(l / 4) * 4, 6, l, AUTUMN[l % 4], 'rgba(90,40,10,.35)'); } }
       else { c.fillStyle = '#6b4a2a'; c.beginPath(); c.ellipse(x + 30, y + 4, 14 * A, 6 * A, 0, 0, 7); c.fill(); if (working) for (var m = 0; m < 4; m++) { var ph = (we * 1.8 + m / 4) % 1; c.globalAlpha = 1 - ph; c.beginPath(); c.arc(x + 14 + m * 6, y - 10 - ph * 22, 3, 0, 7); c.fill(); } }
@@ -2143,8 +2143,8 @@
   function skateRoute(x0, y0, te) {
     var S2 = SKATE, seat = skateSeat(), tree = { x: seat[0], y: seat[1] };   // laces up on the bridge
     var ang = Math.atan2(tree.y - POND.y, tree.x - POND.x), edge = [POND.x + Math.cos(ang) * POND.rx * 0.86, POND.y + Math.sin(ang) * POND.ry * 0.86];
-    var C = [POND.x, POND.y - 6], A = POND.rx * 0.45, Bh = POND.ry * 0.42;
-    var fig = function (th) { return [C[0] + A * Math.sin(th), C[1] + Bh * Math.sin(2 * th)]; };   // a figure-eight on its side
+    var C = [POND.x, POND.y - 6], A = POND.rx * 0.24, Bh = A * 0.5;
+    var fig = function (th) { return skateFig(C, A, Bh, th); };   // a figure-eight seen on the ice
     var lerp = function (a, b, q) { q = Math.max(0, Math.min(1, q)); q = q * q * (3 - 2 * q); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; };
     var pos, walking = false, sitting = false, trail = null, prev;
     if (te < S2.walkTo) { pos = lerp([x0, y0], [tree.x, tree.y], te / S2.walkTo); prev = lerp([x0, y0], [tree.x, tree.y], (te - 0.05) / S2.walkTo); walking = true; }
@@ -2175,7 +2175,14 @@
   }
   function drawSkated(c) {
     var f = skatedFade(); if (f <= 0 || (KW.trick && KW.trick.skate)) return;
-    var K = SKATED; skateTrail(c, { trail: { upto: Math.PI * 2, fig: function (th) { return [K.C[0] + K.A * Math.sin(th), K.C[1] + K.B * Math.sin(2 * th)]; } } }, f);
+    var K = SKATED; skateTrail(c, { trail: { upto: Math.PI * 2, fig: function (th) { return skateFig(K.C, K.A, K.B, th); } } }, f);
+  }
+  // A skater's figure eight: two circles that touch in the middle, drawn flat on the ice the way the
+  // pond is seen (twice as wide as deep). th runs 0..2π: the first half is the left circle (clockwise),
+  // the second half the right one (the other way), passing smoothly through the middle.
+  function skateFig(C, r, ry, th) {
+    var q = ((th / (Math.PI * 2)) % 1 + 1) % 1, phi = (q < 0.5 ? q : q - 0.5) * 2 * Math.PI * 2;
+    return q < 0.5 ? [C[0] - r + r * Math.cos(phi), C[1] + ry * Math.sin(phi)] : [C[0] + r - r * Math.cos(phi), C[1] + ry * Math.sin(phi)];
   }
   function skateTrail(c, R, alpha) {
     c.save(); c.globalAlpha = alpha === undefined ? 1 : alpha; c.strokeStyle = 'rgba(150,180,205,.55)'; c.lineWidth = 1.4; c.beginPath();
@@ -2184,9 +2191,13 @@
   }
   // Snow angel: Kreos walks over beside the record player, falls back into the snow, sweeps his arms,
   // gets up and walks back. The angel stays in the snow and slowly fills in.
-  var ANGEL_SPOT = [RP.x - 60, RP.y + 16], ANGEL_T = { there: 2.4, up: 7.6, back: 10 };
+  // each snow angel that day goes in a fresh patch of snow beside the last one, so they all stay
+  var ANGEL_SPOTS = [[0, 0], [-82, 8], [-164, 2], [-41, 44], [-123, 48]];
+  function angelSpot(n) { var o = ANGEL_SPOTS[n % ANGEL_SPOTS.length]; return [RP.x - 60 + o[0], RP.y + 16 + o[1]]; }
+  function angelsToday() { return ANGELS.filter(function (a) { return a.day === S.day; }); }
+  var ANGEL_SPOT = angelSpot(0), ANGEL_T = { there: 2.4, up: 7.6, back: 10 };
   function angelRoute(x0, y0, te) {
-    var A = ANGEL_SPOT, T = ANGEL_T, ease = function (q) { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }, pos, walking = false, dir = 0;
+    var A = (KW.trick && KW.trick.spot) || ANGEL_SPOT, T = ANGEL_T, ease = function (q) { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }, pos, walking = false, dir = 0;
     if (te < T.there) { var q = ease(te / T.there); pos = [x0 + (A[0] - x0) * q, y0 + (A[1] - y0) * q]; walking = true; dir = A[0] - x0; }
     else if (te < T.up) pos = A;
     else { var q2 = ease((te - T.up) / (T.back - T.up)); pos = [A[0] + (x0 - A[0]) * q2, A[1] + (y0 - A[1]) * q2]; walking = true; dir = x0 - A[0]; }
@@ -2198,21 +2209,23 @@
     var lie = te < 0.7 ? te / 0.7 : te < 4.2 ? 1 : te < 5 ? 1 - (te - 4.2) / 0.8 : 0;
     // the arms sweep the whole way, from down at the sides up over the head and back
     var sweep = te > 0.7 && te < 4.2 ? 0.5 - 0.5 * Math.cos((te - 0.7) * 3.6) : 0;
-    return { lie: lie, armR: 1.3 - sweep * 2.9, armL: Math.PI - 1.3 + sweep * 2.9, printed: te > 1.2 };
+    return { lie: lie, armR: 1.3 - sweep * 2.9, armL: Math.PI - 1.3 + sweep * 2.9, printed: te > 0.75 };
   }
-  var ANGEL = null;   // the last snow angel stays in the snow for the rest of that day
+  // how far the arms have swept so far (0 = at his sides, 1 = over his head): the print follows them
+  function angelReach(te) { if (te < 0.7) return 0; var half = Math.PI / 3.6; return te - 0.7 >= half ? 1 : 0.5 - 0.5 * Math.cos((te - 0.7) * 3.6); }
+  var ANGELS = [];   // the day's snow angels stay in the snow, each filling in on its own
   // The print is Kreos's own shape lying on his back: round head with both ears, his pear-shaped
   // body, two feet, and the two "wings" his arms swept from his sides up over his head.
   function angelPrint(c, te, fade) {
     if (!angelPhase(te).printed) return;
-    var p = KP, TAU = Math.PI * 2, grow = Math.min(1, (te - 1.2) / 3);   // the wings deepen as he sweeps
-    c.save(); c.globalAlpha = Math.min(1, (te - 1.2) / 0.6) * (fade === undefined ? 1 : fade);
+    var p = KP, TAU = Math.PI * 2, grow = angelReach(te);   // the wings reach as far as his arms have swept
+    c.save(); c.globalAlpha = Math.min(1, (te - 0.75) / 0.3) * (fade === undefined ? 1 : fade);
     c.translate(0, -12); c.rotate(-Math.PI / 2);                         // the same lying-down turn as Kreos
     // a classic snow angel with Kreos's round head and ears: two fan-shaped wings where the arms
     // swept (from down at the sides up toward the head) and a flared skirt where the legs swept
     var sil = new Path2D(), hy = p.headY;
     [-1, 1].forEach(function (s) {
-      var ox = s * (p.shX + 4), oy = p.shY + 2, R = p.armLen + 12, a0 = 1.25, a1 = 1.25 - 2.55 * grow, N = 18;
+      var ox = s * (p.shX + 4), oy = p.shY + 2, R = p.armLen + 12, a0 = 1.25, a1 = 1.25 - 2.55 * grow, N = 18;   // grows with his arm; stops beside the head
       var pt = function (a) { return [ox + s * Math.cos(a) * R, oy + Math.sin(a) * R]; };
       sil.moveTo(ox, oy);
       for (var i = 0; i <= N; i++) { var q = pt(a0 + (a1 - a0) * i / N); sil.lineTo(q[0], q[1]); }
@@ -2281,7 +2294,7 @@
     else if (tk && tk.id === 'dance') { var dn = te * 5; tilt = 0.18 * Math.sin(dn); bob = -Math.abs(Math.sin(dn)) * 5; armR = -0.85 + 0.45 * Math.sin(dn); armL = Math.PI + 0.85 - 0.45 * Math.sin(dn + Math.PI); }
     if (skate) { var SR = skateRoute(x, y, te); x = SR.x; y = SR.y; k = SR.k; flipNow = SR.flip; step = SR.step; lift = SR.lift; if (SR.walking) { armR = 1.25 + step * 0.45; armL = Math.PI - 1.25 + step * 0.45; bob = -Math.abs(step) * 1.6; } if (SR.sitting) { var tug = Math.sin(te * 11); bob = 9; armR = 1.75 + tug * 0.18; armL = Math.PI - 1.75 + tug * 0.18; tilt = 0.22; /* bent over, tugging the laces */ } if (SR.trail) skateTrail(c, SR); }
     c.save(); c.translate(x, y); c.scale(k * (flipNow || pose.flip || 1), k); if (pose.work) c.rotate(0.08);
-    if (angel && !AR.walking) { angelPrint(c, angelTe); if (angelPhase(angelTe).printed && !(ANGEL && ANGEL.day === S.day && ANGEL.made > (S.time || 0) - 0.02)) ANGEL = { x: x, y: y, k: k, flip: flipNow || 1, day: S.day, made: S.time || 0 }; }   // drawn with Kreos while he's there; after that it stays put (below)
+    if (angel && !AR.walking) { angelPrint(c, angelTe); if (angelPhase(angelTe).printed && !ANGELS.some(function (a) { return a.at === KW.trick.at; })) ANGELS = angelsToday().concat([{ x: x, y: y, k: k, flip: flipNow || 1, day: S.day, made: S.time || 0, at: KW.trick.at }]); }   // drawn with Kreos while he's there; after that it stays put (below)
     if (spinA || hop) { c.translate(0, -50 - hop); c.rotate(spinA); c.translate(0, 50); } if (pose.sleep) { c.translate(0, -12); c.rotate(-Math.PI / 2); }
     if (angel) { var lie = angelPhase(angelTe).lie; c.translate(0, -12 * lie); c.rotate(-Math.PI / 2 * lie); }
     // round shadow under the feet, shrinking a little as the feet lift
@@ -2460,11 +2473,12 @@
     // across the water in front of Kreos instead of over Kreos
     var look = trickLook(tr);
     // snow angel and skating: Kreos walks round the bank to the spot first, never across the pond
-    var bankTo = !there && look.len ? (look.name === 'Snow angel' ? ANGEL_SPOT : look.name === 'Ice skate' ? skateSeat() : null) : null;
+    var bankTo = !there && look.len ? (look.name === 'Snow angel' ? angelSpot(angelsToday().length) : look.name === 'Ice skate' ? skateSeat() : null) : null;
     if (bankTo) { var ga = angleTo(bankTo[0], bankTo[1]), gap = Math.atan2(Math.sin(ga - KW.a), Math.cos(ga - KW.a));
       if (Math.abs(gap) > 0.15) { KW.pending = id; KW.trick = null; KW.wave = 0; KW.goal = KW.a + gap; KW.mode = 'stroll'; return; } }
     if (id === 'skip' && !look.len && !there && Math.sin(KW.a) > -0.8) { KW.pending = 'skip'; KW.trick = null; KW.wave = 0; KW.goal = -Math.PI / 2 + (Math.cos(KW.a) >= 0 ? 0.25 : -0.25); KW.mode = 'stroll'; return; }
-    KW.mode = 'idle'; KW.goal = KW.a; KW.wave = 0; KW.trick = { id: id, at: t + 0.3, skate: id === 'skip' && look.name === 'Ice skate', angel: id === 'dance' && look.name === 'Snow angel' }; KW.until = t + 0.3 + (look.len || tr.len);
+    KW.mode = 'idle'; KW.goal = KW.a; KW.wave = 0; KW.trick = { id: id, at: t + 0.3, skate: id === 'skip' && look.name === 'Ice skate', angel: id === 'dance' && look.name === 'Snow angel' };
+    if (KW.trick.angel) KW.trick.spot = angelSpot(angelsToday().length); KW.until = t + 0.3 + (look.len || tr.len);
     if (id === 'skip' && !KW.trick.skate) { var kp = kreosPos(), dx = POND.x - kp[0], dy = POND.y - kp[1], dl = Math.hypot(dx, dy) || 1; KW.flip = dx >= 0 ? 1 : -1; KW.trick.dir = [Math.abs(dx) / dl, dy / dl]; KW.trick.reach = Math.min(170, dl * 0.75); }
   }
   // once a trick is known, Kreos tries it once alone; after that it waits for a tap
@@ -2665,8 +2679,7 @@
   // the morning and the evening are shifted so dawn and dusk land at the season's sunrise
   // and sunset. Only the light changes: Kreos's working day and visitor hours stay the same.
   function sun() {
-    var f = Math.cos((M.dayOfYear(S) - 92) / 365 * Math.PI * 2);   // +1 midsummer, -1 midwinter
-    return { rise: 0.085 - 0.04 * f, set: 0.591 + 0.084 * f };     // as times of day (0 = 5 AM)
+    return M.daylight(S);   // as times of day (0 = 5 AM); the model also uses it for friends' hours
   }
   function skyTime(tm) {
     if (tm >= 0.95) return tm;                                      // the last of the night, same all year
@@ -2739,11 +2752,12 @@
     bedPlants(c, t, green > 0.5);
     if (green > 0.5) groundLeaves(c);
     var angelHere = KW.trick && KW.trick.angel && typeof KW.trick.at === 'number' && (t - KW.trick.at) < ANGEL_T.up;
-    if (ANGEL && ANGEL.day === S.day && !angelHere && LOOK && LOOK.snow > 0.5) {
-      // it fills in with snow over about half a day, twice as fast while snow is falling
-      var wxA = M.weather(S), fillIn = ((S.time || 0) - ANGEL.made) / (wxA && wxA.id === 'snow' ? 0.25 : 0.5), fadeA = Math.max(0, 1 - fillIn);
-      if (fadeA > 0) { c.save(); c.translate(ANGEL.x, ANGEL.y); c.scale(ANGEL.k * ANGEL.flip, ANGEL.k); angelPrint(c, 99, fadeA); c.restore(); }
-    }
+    if (LOOK && LOOK.snow > 0.5) angelsToday().forEach(function (A) {
+      if (angelHere && A.at === KW.trick.at) return;   // the one being made is drawn with Kreos
+      // each fills in with snow over about half a day, twice as fast while snow is falling
+      var wxA = M.weather(S), fillIn = ((S.time || 0) - A.made) / (wxA && wxA.id === 'snow' ? 0.25 : 0.5), fadeA = Math.max(0, 1 - fillIn);
+      if (fadeA > 0) { c.save(); c.translate(A.x, A.y); c.scale(A.k * A.flip, A.k); angelPrint(c, 99, fadeA); c.restore(); }
+    });
     litter(c);
     if (V.ducks.built && !building() && V.ducks.nest > 0) {   // straw nest by the door, with today's eggs
       var nx = 136, ny = 174; c.fillStyle = 'rgba(30,60,10,.25)'; c.beginPath(); c.ellipse(nx + 2, ny + 4, 19, 6, 0, 0, 7); c.fill();

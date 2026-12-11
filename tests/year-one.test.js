@@ -3,6 +3,8 @@
 var assert = require('assert');
 var M = require('../model.js');
 var passed = 0;
+// friends only come between 9 AM and sunset; tests that don't set a time ask at mid-morning
+var act0 = M.act; M.act = function (s, name) { if (name === 'friendHelp' && (s.time || 0) < M.FRIENDS_FROM) s.time = 0.3; return act0.apply(M, arguments); };
 function test(name, fn) { fn(); passed++; console.log('ok - ' + name); }
 function at(day, place) { var s = M.demo(); s.day = day; if (place) s.place = place; return s; }
 
@@ -504,6 +506,22 @@ test('winter advice never asks for frozen jobs (top up, recover or spread mud)',
 test('a friend’s help message matches the season’s help', function () {
   var w = at(314); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { w.friends[k] = true; });
   var r = M.act(w, 'friendHelp', 'efikas'); assert.ok(r.ok && /hole in the ice/.test(r.msg), r.msg);
+});
+
+test('friends come by only between 9 AM and sunset, and sunset is earlier in winter', function () {
+  var w = at(140); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { w.friends[k] = true; });
+  var other = ['oulik', 'slim', 'efikas', 'kwaai'].filter(function (k) { var vd = M.visitorOfDay(w); return !vd || vd.id !== k; })[0];
+  w.time = 0.1; assert.ok(/before 9 AM/.test(act0(w, 'friendHelp', other).msg));
+  w.time = M.daylight(w).set + 0.01; assert.ok(/sun has set/.test(act0(w, 'friendHelp', other).msg));
+  var sum = M.daylight(at(92)), win = M.daylight(at(275));
+  assert.ok(sum.set > win.set + 0.1 && sum.rise < win.rise, 'longer days in summer');
+  assert.ok(M.visitorLeaves(at(275)) < M.visitorLeaves(at(92)), 'winter visitors leave at sunset');
+});
+
+test('debug snow makes it snow today and the snow piles up', function () {
+  var s = at(300), before = M.snowDepth(s);
+  var r = M.debugJump(s, 'snow'); assert.ok(r.ok, r.msg);
+  assert.strictEqual(M.weather(s).id, 'snow'); assert.ok(M.snowDepth(s) >= before + 3 - 1e-9);
 });
 
 console.log(passed + ' tests passed');
