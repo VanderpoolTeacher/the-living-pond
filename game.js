@@ -750,7 +750,7 @@
       var inner = lv * (1 - ic), sn = V.today.cleared ? 0 : LOOK.snow;
       c.beginPath(); shorePath(c, lv + 0.02, POND.y + 4, 0);
       if (inner > 0.02) shorePathInto(c, inner, POND.y + 4);   // leave open water in the middle
-      var hole = V.today.aerated && ic > 0.42; if (hole) { c.moveTo(AER.x + 34, AER.y + 8); c.ellipse(AER.x, AER.y + 8, 34, 20, 0, 0, Math.PI * 2, true); }
+      var hole = V.today.aerated && ic > 0.42; if (hole) holePath(c, 1);
       var ig = c.createLinearGradient(0, POND.y - POND.ry, 0, POND.y + POND.ry); ig.addColorStop(0, sn > 0.3 ? 'rgba(246,250,253,.94)' : 'rgba(236,245,252,.9)'); ig.addColorStop(1, sn > 0.3 ? 'rgba(222,235,245,.92)' : 'rgba(196,220,238,.88)');
       c.fillStyle = ig; c.fill('evenodd');
       if (inner > 0.02) {   // the thin, glassy inner edge of the ice
@@ -761,7 +761,15 @@
         c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2;
         [[-150, -40, -60, 10, 20, -20], [40, 50, 120, 20, 180, 60], [-80, 70, 0, 40, 60, 90], [120, -70, 60, -30, -10, -60]].forEach(function (k) { c.beginPath(); c.moveTo(POND.x + k[0], POND.y + k[1]); c.lineTo(POND.x + k[2], POND.y + k[3]); c.lineTo(POND.x + k[4], POND.y + k[5]); c.stroke(); });
       }
-      if (hole) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(AER.x, AER.y + 8, 34, 20, 0, 0, Math.PI * 2); c.stroke(); }
+      if (hole) {   // a slushy white rim, a thinner glassy edge, and a few chunks of broken ice bobbing in the open water
+        c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 3; c.beginPath(); holePath(c, 1); c.stroke();
+        c.strokeStyle = 'rgba(190,220,240,.55)'; c.lineWidth = 5; c.beginPath(); holePath(c, 1.12); c.stroke();
+        c.fillStyle = 'rgba(232,244,252,.9)'; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1;
+        [[-17, -4, 5, 0.4], [14, 6, 4, 2.1], [-4, 9, 3, 1.2]].forEach(function (k, n) {
+          var bx = AER.x + k[0] + (prefs.reducedMotion ? 0 : Math.sin(t * 0.7 + n * 2) * 1.5), by = AER.y + 8 + k[1] + (prefs.reducedMotion ? 0 : Math.cos(t * 0.6 + n) * 1);
+          c.beginPath(); for (var q = 0; q < 5; q++) { var qa = k[3] + q / 5 * Math.PI * 2, qr = k[2] * (0.7 + ((q * 7 + n * 3) % 5) / 8); c.lineTo(bx + Math.cos(qa) * qr, by + Math.sin(qa) * qr * 0.6); } c.closePath(); c.fill(); c.stroke();
+        });
+      }
     }
     c.restore();
     // summer shade cloth: a green cloth on four stakes over the near end of the pond
@@ -1149,6 +1157,17 @@
   function shorePath(c, k, cy, dx) {
     c.beginPath();
     for (var i = 0; i <= 120; i++) { var a = i / 120 * Math.PI * 2, f = wobble(a); c.lineTo(POND.x + Math.cos(a) * (POND.rx * k * f + (dx || 0)), cy + Math.sin(a) * (POND.ry * k * f + (dx || 0) * 0.6)); }
+    c.closePath();
+  }
+  // the open hole the aerator keeps in the ice: a lopsided, bumpy shape that shifts a little each day
+  function holePath(c, k) {
+    var seed = (S.day % 7) * 0.9, n = 40;
+    for (var i = 0; i <= n; i++) {
+      var a = -i / n * Math.PI * 2;
+      var r = 1 + 0.2 * Math.sin(3 * a + 1.1 + seed) + 0.12 * Math.sin(5 * a + 0.4 - seed * 0.7) + 0.09 * Math.sin(9 * a + 2.3 + seed * 1.3) + 0.05 * Math.sin(17 * a + seed);
+      var px = AER.x + 5 + Math.cos(a) * 34 * r * k, py = AER.y + 8 + Math.sin(a) * 20 * r * k + Math.cos(a) * 3;
+      if (i) c.lineTo(px, py); else c.moveTo(px, py);
+    }
     c.closePath();
   }
   // adds a smaller shore-shaped loop to the current path, wound the other way (for rings)
