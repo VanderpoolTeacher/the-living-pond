@@ -444,12 +444,13 @@ test('visitors ask for what the season has, and eggs pay more in winter', functi
 });
 
 test('friends help in seasonal ways', function () {
-  function friendly(d) { var s = at(d); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { s.friends[k] = true; }); return s; }
-  var f = friendly(241), sed0 = 0, m0 = f.inv.mud; assert.ok(M.act(f, 'friendHelp', 'slim').ok); assert.ok(f.today.skimmed && f.inv.mud === m0 + 2, 'Slim rakes leaves in fall');
-  var w = friendly(290); assert.ok(M.act(w, 'friendHelp', 'efikas').ok); assert.ok(w.today.aerated, 'Efikas breaks the ice');
-  var w2 = friendly(290); assert.ok(M.act(w2, 'friendHelp', 'slim').ok); assert.ok(w2.today.cleared, 'Slim sweeps the ice');
-  var w3 = friendly(301); w3.ducks.nest = 0; w3.inv.pellets = 99; assert.ok(M.act(w3, 'friendHelp', 'oulik').ok); M.nextDay(w3); assert.strictEqual(w3.ducks.nest, 1, 'straw: the ducks lay tonight');
-  var sp = friendly(140); var g = sp.inv.grass; assert.ok(M.act(sp, 'friendHelp', 'oulik').ok); assert.strictEqual(sp.inv.grass, g + 6, 'Oulik gathers grass in summer');
+  // a day near d when the friend being asked is not today's visitor (visitors can't help as friends that day)
+  function friendly(d, id) { var s = at(d); while (id && M.visitorOfDay(s) && M.visitorOfDay(s).id === id) s = at(++d); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { s.friends[k] = true; }); return s; }
+  var f = friendly(241, 'slim'), sed0 = 0, m0 = f.inv.mud; assert.ok(M.act(f, 'friendHelp', 'slim').ok); assert.ok(f.today.skimmed && f.inv.mud === m0 + 2, 'Slim rakes leaves in fall');
+  var w = friendly(290, 'efikas'); assert.ok(M.act(w, 'friendHelp', 'efikas').ok); assert.ok(w.today.aerated, 'Efikas breaks the ice');
+  var w2 = friendly(290, 'slim'); assert.ok(M.act(w2, 'friendHelp', 'slim').ok); assert.ok(w2.today.cleared, 'Slim sweeps the ice');
+  var w3 = friendly(301, 'oulik'); w3.ducks.nest = 0; w3.inv.pellets = 99; assert.ok(M.act(w3, 'friendHelp', 'oulik').ok); M.nextDay(w3); assert.strictEqual(w3.ducks.nest, 1, 'straw: the ducks lay tonight');
+  var sp = friendly(140, 'oulik'); var g = sp.inv.grass; assert.ok(M.act(sp, 'friendHelp', 'oulik').ok); assert.strictEqual(sp.inv.grass, g + 6, 'Oulik gathers grass in summer');
   assert.strictEqual(M.friendHelpFor(at(290), 'efikas').label, 'Break the ice'); assert.strictEqual(M.friendHelpFor(at(140), 'efikas').label, 'Stir the water');
 });
 
@@ -470,11 +471,14 @@ test('the frozen ground: no spreading mud or planting trees in winter', function
   var sp = at(140); sp.inv.mud = 5; assert.ok(M.act(sp, 'fertilize', 0).ok, 'fine in summer');
 });
 
-test('a friend who is visiting cannot also be asked for help', function () {
-  var s = at(140); s.time = 0.5; ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { s.friends[k] = true; });
-  var v = M.visitor(s); assert.ok(v);
-  if (v.friend.id !== 'cogi') assert.ok(/visiting right now/.test(M.act(s, 'friendHelp', v.friend.id).msg));
-  var other = ['oulik', 'slim', 'efikas', 'kwaai'].filter(function (k) { return k !== v.friend.id; })[0];
+test('today’s visitor cannot help as a friend at any time that day', function () {
+  var s = at(140); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { s.friends[k] = true; });
+  while (M.visitorOfDay(s).id === 'cogi') { s.day++; }
+  var id = M.visitorOfDay(s).id;
+  [0.1, 0.5, 0.95].forEach(function (tm) { s.time = tm; assert.ok(/today’s visitor/.test(M.act(s, 'friendHelp', id).msg), 'time ' + tm); });
+  s.time = 0.5; var helped = M.visitor(s); if (helped) { s.inv[helped.req.inv] = 99; M.act(s, 'helpVisitor'); }
+  assert.ok(/today’s visitor/.test(M.act(s, 'friendHelp', id).msg), 'even after the visit');
+  var other = ['oulik', 'slim', 'efikas', 'kwaai'].filter(function (k) { return k !== id; })[0];
   assert.ok(M.act(s, 'friendHelp', other).ok, 'other friends still help');
 });
 

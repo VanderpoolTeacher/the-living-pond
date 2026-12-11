@@ -326,12 +326,12 @@
       var have = Math.floor(S.inv[v.req.inv]);
       h += '<div class="friend"><img src="' + furl(v.friend.id) + '" alt=""><p>' + (v.greet ? '<span class="greet">“' + esc(v.greet) + '”</span><br>' : '') + '<b>' + v.friend.name + '</b> the ' + v.friend.animal + ' needs <b>' + v.req.qty + ' ' + v.req.label + '</b>. You have ' + have + '.</p></div>' +
         (helping ? '<p>Kreos is on the way with the ' + v.req.label + '…</p>' : '<div class="row">' + btn('Give ' + v.req.qty + ' ' + v.req.label + '  +' + v.req.reward + ' {coin}', 'helpVisitor', [], 'go') + '</div>');
-    } else h += '<p>' + (S.today.helped ? 'You helped today’s visitor. Someone new comes tomorrow.' : (!S.milestones.residents ? 'Visitors come once your first fish settle in.' : 'Today’s visitor comes at ' + (S.day % 2 ? 'noon' : '9 AM') + '.')) + '</p>';
+    } else h += '<p>' + (S.today.helped ? 'You helped today’s visitor. Someone new comes tomorrow.' : (!S.milestones.residents ? 'Visitors come once your first fish settle in.' : (S.time || 0) >= M.VISITOR_LEAVES ? M.visitorOfDay(S).name + ' has gone home. Someone new comes tomorrow.' : M.visitorOfDay(S).name + ' is coming by at ' + (S.day % 2 ? 'noon' : '9 AM') + '.')) + '</p>';
     h += '</div><div class="card" id="sec-friends"><h3>Friends <small>one friend can help each day</small></h3>';
     var unmet = M.FRIENDS.filter(function (f) { return !S.friends[f.id]; });
     M.FRIENDS.forEach(function (f) {
       var met = S.friends[f.id]; if (!met) return;
-      if (v && v.friend.id === f.id) return;   // visiting right now: shown above as the visitor, not as a helper
+      var vd = M.visitorOfDay(S); if (vd && vd.id === f.id) return;   // today's visitor spends the whole day as a visitor, not as a helper
       h += '<div class="friend' + (met ? '' : ' unmet') + '"><img src="' + furl(f.id) + '" alt=""><p><b>' + f.name + '</b> <span class="trait">' + f.trait + '</span><br>' +
         (!met ? 'Not met yet. Help ' + f.name + ' on a visit.' : f.id === 'cogi' ? esc(S.flags.filled ? forecast() : 'Cogi will forecast once the pond has water.') : M.friendHelpFor(S, f.id).text) + '</p>' +
         (met && f.id !== 'cogi' ? btn(M.friendHelpFor(S, f.id).label, 'friendHelp', [f.id]) : '') + '</div>';

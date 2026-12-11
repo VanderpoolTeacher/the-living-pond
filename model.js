@@ -400,10 +400,16 @@
     var f = FRIENDS.filter(function (x) { return x.id === id; })[0];
     return f ? { label: f.help, text: f.helpText } : null;
   }
-  function visitor(s) {
-    if (!has(s, 'residents') || s.today.helped || (s.time || 0) < visitorTime(s) || (s.time || 0) >= VISITOR_LEAVES) return null;
+  // who visits today, whatever the time: they spend the day as a visitor, not as a helper
+  function visitorOfDay(s) {
+    if (!has(s, 'residents')) return null;
     var f = FRIENDS[s.day % FRIENDS.length];
     if (f.id === 'efikas' && s.today.stirred) f = FRIENDS[(s.day + 1) % FRIENDS.length];   // Efikas is busy swimming in the pond, so the next friend visits instead
+    return f;
+  }
+  function visitor(s) {
+    if (!has(s, 'residents') || s.today.helped || (s.time || 0) < visitorTime(s) || (s.time || 0) >= VISITOR_LEAVES) return null;
+    var f = visitorOfDay(s);
     var k = requestKinds(s)[Math.floor(s.day / FRIENDS.length + s.day) % requestKinds(s).length];
     var req = JSON.parse(JSON.stringify(REQUESTS[k]));
     if (season(s).id === 'winter' && k === 'eggs') req.reward += 5;   // eggs are scarce in winter, so they pay more
@@ -657,7 +663,7 @@
     if (!f) return no('Unknown friend.');
     if (!s.friends[id]) return no('Help ' + f.name + ' first, when ' + f.name + ' visits.');
     if (id === 'cogi') return no('Cogi’s forecast is shown on the Friends tab.');
-    var here = visitor(s); if (here && here.friend.id === id) return no(f.name + ' is visiting right now. Help with what ' + f.name + ' needs first.');
+    var vd = visitorOfDay(s); if (vd && vd.id === id) return no(f.name + ' is today’s visitor, so ' + f.name + ' can’t help as a friend today. Ask again tomorrow.');
     if (s.today.friendUsed) return no('One friend can help each day. Ask again tomorrow.');
     if (!s.flags.filled) return no('Restore the pond first.');
     var se = season(s).id, H = friendHelpFor(s, id);
@@ -1048,7 +1054,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
