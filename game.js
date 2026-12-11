@@ -773,9 +773,11 @@
         c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); shorePathInto(c, inner, POND.y + 4); c.stroke();
         c.strokeStyle = 'rgba(200,225,240,.5)'; c.lineWidth = 6; c.beginPath(); shorePathInto(c, inner * 1.04, POND.y + 4); c.stroke();
       }
-      if (ic > 0.6) {
+      if (ic > 0.6) {   // cracks only on the ice itself, not over open water or the aerator's hole
+        c.save(); c.beginPath(); shorePath(c, lv + 0.02, POND.y + 4, 0); if (inner > 0.02) shorePathInto(c, inner, POND.y + 4); if (hole) holePath(c, hk * 1.08); c.clip('evenodd');
         c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2;
         [[-150, -40, -60, 10, 20, -20], [40, 50, 120, 20, 180, 60], [-80, 70, 0, 40, 60, 90], [120, -70, 60, -30, -10, -60]].forEach(function (k) { c.beginPath(); c.moveTo(POND.x + k[0], POND.y + k[1]); c.lineTo(POND.x + k[2], POND.y + k[3]); c.lineTo(POND.x + k[4], POND.y + k[5]); c.stroke(); });
+        c.restore();
       }
       if (hole) {   // a slushy white rim, a thinner glassy edge, and a few chunks of broken ice bobbing in the open water
         c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 3; c.beginPath(); holePath(c, hk); c.stroke();
