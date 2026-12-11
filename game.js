@@ -100,11 +100,7 @@
     return '<div class="card"><h3>Pond condition <span class="temp ' + wt.level + '" title="Water temperature" aria-label="Water temperature ' + wt.f + ' degrees Fahrenheit, ' + wt.label + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2.6" fill="currentColor"/><path d="M12 15V8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><b>' + wt.f + '°F</b> ' + wt.label + '</span></h3><div class="meters">' +
       meter('water', 'Water') + meter('oxygen', 'Oxygen') + meter('phyto', 'Plant plankton') + meter('zoo', 'Animal plankton') +
       meter('sediment', 'Sediment') + meter('welfare', 'Welfare') + '</div></div>' +
-      '<div class="card" id="sec-care"><h3>Care <small>free, once a day each · mud ' + S.inv.mud + '</small></h3><div class="row">' +
-      btn(SV().today.topped ? 'Topped up' : 'Top up water', 'topUp') +
-      btn(SV().today.aerated ? 'Aerator on' : 'Aerate', 'aerate') +
-      btn(SV().today.mud ? 'Mud recovered' : 'Recover mud', 'recoverMud') +
-      '</div></div>' + deadCard();
+      careCard() + deadCard();
   }
   function deadCard() {
     var netting = JQ.some(function (j) { return j.name === 'netDead' || j.name === 'buryDead'; });
@@ -730,20 +726,27 @@
     if (w.winter > 0) { c.fillStyle = 'rgba(200,214,228,' + (0.22 * w.winter).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
     if (w.summer > 0) { c.fillStyle = 'rgba(110,150,50,' + (0.1 * w.summer).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
     if (w.fall > 0) { c.fillStyle = 'rgba(120,85,40,' + (0.1 * w.fall).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
-    var nf = Math.round(LEAFSPOTS.water.length * LOOK.floating);
+    var nf = V.today.skimmed ? 0 : Math.round(LEAFSPOTS.water.length * LOOK.floating);
     LEAFSPOTS.water.slice(0, nf).forEach(function (p, i) { var a = p.a + (prefs.reducedMotion ? 0 : t * 0.01 * (i % 2 ? 1 : -1)); mulberryLeaf(c, POND.x + Math.cos(a) * POND.rx * p.k, POND.y + Math.sin(a) * POND.ry * p.k, 7, p.r + (prefs.reducedMotion ? 0 : Math.sin(t * 0.5 + i) * 0.2), AUTUMN[p.c], 'rgba(90,40,10,.3)'); });
     // ice on a freezing day; the running aerator keeps a hole open
     var wx = M.weather(S);
     if (wx && wx.id === 'ice') {
       c.beginPath(); shorePath(c, lv + 0.02, POND.y + 4, 0);
       var hole = V.today.aerated; if (hole) { c.moveTo(AER.x + 34, AER.y + 8); c.ellipse(AER.x, AER.y + 8, 34, 20, 0, 0, Math.PI * 2, true); }
-      var ig = c.createLinearGradient(0, POND.y - POND.ry, 0, POND.y + POND.ry); var sn = LOOK.snow; ig.addColorStop(0, sn > 0.3 ? 'rgba(246,250,253,.94)' : 'rgba(236,245,252,.9)'); ig.addColorStop(1, sn > 0.3 ? 'rgba(222,235,245,.92)' : 'rgba(196,220,238,.88)');
+      var ig = c.createLinearGradient(0, POND.y - POND.ry, 0, POND.y + POND.ry); var sn = V.today.cleared ? 0 : LOOK.snow; ig.addColorStop(0, sn > 0.3 ? 'rgba(246,250,253,.94)' : 'rgba(236,245,252,.9)'); ig.addColorStop(1, sn > 0.3 ? 'rgba(222,235,245,.92)' : 'rgba(196,220,238,.88)');
       c.fillStyle = ig; c.fill('evenodd');
       c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2;
       [[-150, -40, -60, 10, 20, -20], [40, 50, 120, 20, 180, 60], [-80, 70, 0, 40, 60, 90], [120, -70, 60, -30, -10, -60]].forEach(function (k) { c.beginPath(); c.moveTo(POND.x + k[0], POND.y + k[1]); c.lineTo(POND.x + k[2], POND.y + k[3]); c.lineTo(POND.x + k[4], POND.y + k[5]); c.stroke(); });
       if (hole) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(AER.x, AER.y + 8, 34, 20, 0, 0, Math.PI * 2); c.stroke(); }
     }
     c.restore();
+    // summer shade cloth: a green cloth on four stakes over the near end of the pond
+    if (V.today.shaded) {
+      var sx = POND.x - 90, sy = POND.y + 40;
+      c.fillStyle = 'rgba(40,70,40,.32)'; c.strokeStyle = 'rgba(30,50,30,.7)'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(sx - 110, sy - 40); c.lineTo(sx + 110, sy - 50); c.lineTo(sx + 130, sy + 50); c.lineTo(sx - 120, sy + 60); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#6b4a26'; c.lineWidth = 3; [[sx - 110, sy - 40], [sx + 110, sy - 50], [sx + 130, sy + 50], [sx - 120, sy + 60]].forEach(function (k) { c.beginPath(); c.moveTo(k[0], k[1]); c.lineTo(k[0], k[1] + 14); c.stroke(); });
+    }
   }
   // rain and heat haze over the whole scene, on those days
   function weatherFx(c, t) {
@@ -1175,7 +1178,7 @@
   // Jobs wait in line for Kreos. Each job's change appears when Kreos gets there, and
   // Kreos finishes it (including its animation) before starting the next one.
   var DOING = { clearInlet: 'Clearing the inlet', repairBank: 'Repairing the bank', fillPond: 'Opening the gate', topUp: 'Topping up the water', aerate: 'Starting the aerator',
-    recoverMud: 'Recovering mud', stock: 'Adding fish', sellFish: 'Catching fish to sell', buyPellets: 'Buying pellets', gatherGrass: 'Gathering grass', buildDucks: 'Building the duck house',
+    recoverMud: 'Recovering mud', shade: 'Shading the pond', skimLeaves: 'Skimming leaves', clearSnow: 'Clearing snow off the ice', stock: 'Adding fish', sellFish: 'Catching fish to sell', buyPellets: 'Buying pellets', gatherGrass: 'Gathering grass', buildDucks: 'Building the duck house',
     sellEggs: 'Selling eggs', collectEggs: 'Collecting eggs', plantTree: 'Planting a mulberry', fertilize: 'Spreading mud', harvestTree: 'Picking leaves', pickBerries: 'Picking mulberries', sellLeaves: 'Selling leaves', helpVisitor: 'Helping the visitor', friendHelp: 'Getting help from a friend', netDead: 'Netting the dead fish', pickUp: 'Tidying up', buryDead: 'Burying the fish' };
   function doing(name, args) { if (name === 'duckAccess') return args && args[0] ? 'Letting the ducks onto the pond' : 'Bringing the ducks off the pond'; return DOING[name] || 'Working'; }
   var PLANT = [-99, -99, -99];
@@ -1883,6 +1886,25 @@
       c.globalAlpha = 1;
     }
   }
+  // winter clothes: a knitted scarf at the neck and a woolly hat with a bobble (design section 31)
+  var WRAP = { kreos: ['#d8344a', '#f5f0e6'], cogi: ['#2f8fd8', '#ffd23f'], oulik: ['#8c52ff', '#f5f0e6'], slim: ['#2fa36b', '#f5f0e6'], efikas: ['#ff9a3c', '#ffffff'], kwaai: ['#1f6fb5', '#f5f0e6'] };
+  function wintry() { return LOOK && LOOK.w.winter > 0.5; }
+  function scarf(c, p, bob, col) {
+    var y0 = p.bodyTop + bob * 0.4 + 3, w = p.bodyW * 0.72;
+    c.save(); c.fillStyle = col[0];
+    c.beginPath(); c.moveTo(-w, y0 - 4); c.quadraticCurveTo(0, y0 + 5, w, y0 - 4); c.lineTo(w, y0 + 4); c.quadraticCurveTo(0, y0 + 13, -w, y0 + 4); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(w * 0.35, y0 + 4); c.lineTo(w * 0.75, y0 + 4); c.lineTo(w * 0.85, y0 + 24); c.lineTo(w * 0.45, y0 + 26); c.closePath(); c.fill();   // the hanging end
+    c.strokeStyle = col[1]; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.5, y0 + 14); c.lineTo(w * 0.8, y0 + 13); c.moveTo(w * 0.53, y0 + 20); c.lineTo(w * 0.83, y0 + 19); c.stroke();
+    c.restore();
+  }
+  function woollyHat(c, hrx, hry, col) {
+    var top = -hry - 6, w = hrx * 0.86;
+    c.save(); c.fillStyle = col[0];
+    c.beginPath(); c.moveTo(-w, -hry * 0.45); c.bezierCurveTo(-w, top - 4, w, top - 4, w, -hry * 0.45); c.closePath(); c.fill();
+    c.fillStyle = col[1]; c.beginPath(); c.moveTo(-w - 2, -hry * 0.45); c.lineTo(w + 2, -hry * 0.45); c.lineTo(w + 2, -hry * 0.45 + 7); c.lineTo(-w - 2, -hry * 0.45 + 7); c.closePath(); c.fill();   // turned-up brim
+    c.beginPath(); c.arc(0, top - 3, 6, 0, Math.PI * 2); c.fill();   // bobble
+    c.restore();
+  }
   function drawKreos(c, x, y, t, k, pose) {
     pose = pose || {};
     var p = KP, rm = prefs.reducedMotion, TAU = Math.PI * 2;
@@ -1920,6 +1942,7 @@
     c.beginPath(); c.moveTo(-bw * 0.8, bt0); c.bezierCurveTo(-bw * 1.3, bt0 + (bb - bt0) * 0.4, -bw, bb, 0, bb); c.bezierCurveTo(bw, bb, bw * 1.3, bt0 + (bb - bt0) * 0.4, bw * 0.8, bt0); c.quadraticCurveTo(0, bt0 - 3, -bw * 0.8, bt0); c.closePath(); fill(KC.belly);
     arm(-1, armL); if (!waving) arm(1, armR);
     c.restore();
+    if (wintry()) scarf(c, p, bob, WRAP.kreos);
     c.save(); c.translate(0, p.headY + bob); c.rotate(tilt);
     [-1, 1].forEach(function (s) {
       c.beginPath(); c.arc(s * p.earDx, p.earDy, p.earR, 0, TAU); fill(KC.fur);
@@ -1933,6 +1956,7 @@
     [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * 3, -12); c.lineTo(s * 22, -13); c.quadraticCurveTo(s * 23, -2, s * 16, 0); c.quadraticCurveTo(s * 6, 1, s * 4, -6); c.closePath(); fill(KC.lens); });
     c.beginPath(); c.moveTo(-4, -10); c.lineTo(4, -10); c.strokeStyle = KC.lens; c.lineWidth = 2.2; c.stroke();
     c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(-18, -12); c.lineTo(-12, -12); c.lineTo(-16, -2); c.lineTo(-20, -2); c.fill(); c.beginPath(); c.moveTo(8, -12); c.lineTo(14, -12); c.lineTo(10, -2); c.lineTo(6, -2); c.fill();
+    if (wintry()) woollyHat(c, 27, 24, WRAP.kreos);
     c.restore();
     if (waving) { c.save(); c.translate(0, bob * 0.4); arm(1, armR); c.restore(); }
     if (tk) trickProps(c, tk.id, te, p, bob, armR, armL, TAU, tk);
@@ -1991,6 +2015,7 @@
     if (id === 'kwaai' || id === 'oulik') { c.strokeStyle = C.stripe; c.lineWidth = 2.5; [-1, 1].forEach(function (s) { [tp + 12, tp + 24].forEach(function (yy) { c.beginPath(); c.moveTo(s * w * 0.95, yy); c.quadraticCurveTo(s * w * 0.75, yy + 3, s * w * 0.6, yy + 2); c.stroke(); }); }); }
     arm(-1, armL); if (!wave) arm(1, armR);
     c.restore();
+    if (wintry()) scarf(c, p, bob, WRAP[id] || WRAP.kreos);
     // head
     c.save(); c.translate(0, p.headY + bob + (id === 'efikas' ? 10 : 0)); c.rotate(rm ? 0 : Math.sin(t * 0.8 + 2) * 0.04);
     if (C.ears === 'cat') [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * 10, -20); c.lineTo(s * 24, -34); c.lineTo(s * 27, -10); fill(C.fur); c.beginPath(); c.moveTo(s * 14, -18); c.lineTo(s * 23, -28); c.lineTo(s * 24, -13); fill(C.inner); });
@@ -2011,6 +2036,7 @@
     else if (id === 'slim') { c.moveTo(-4, 14); c.quadraticCurveTo(0, 16, 4, 14); }
     else { c.moveTo(-6, 8); c.quadraticCurveTo(0, 14, 6, 8); }
     c.stroke();
+    if (wintry() && id !== 'efikas') woollyHat(c, hrx, hry, WRAP[id] || WRAP.kreos);   // Efikas's horn stays out in the cold
     c.restore();
     if (wave) { c.save(); c.translate(0, bob * 0.4); arm(1, armR); c.restore(); }
     c.restore();
@@ -2078,7 +2104,21 @@
   // Kreos walks the path around the pond. When the player does a job, Kreos walks to that
   // spot and works there for a moment; otherwise Kreos strolls, pauses, and sometimes waves.
   var KW = { a: -1.8, goal: -1.8, mode: 'idle', until: 0, phase: 0, flip: 1, last: 0, wave: 0 };
-  var ACT_SPOT = { netDead: 'pond', buryDead: 'plot', clearInlet: 'inlet', fillPond: 'inlet', topUp: 'inlet', repairBank: 'bank', aerate: 'aerator', recoverMud: 'pond', stock: 'pond', sellFish: 'pond',
+  // the Care card's jobs change with the season (design section 33)
+  function careCard() {
+    var se = M.season(S).id, T = SV().today, winter = se === 'winter';
+    var h = '<div class="card" id="sec-care"><h3>Care <small>' + M.season(S).name.toLowerCase() + ' jobs · free, once a day each · mud ' + S.inv.mud + '</small></h3><div class="row">';
+    if (!winter) h += btn(T.topped ? 'Topped up' : 'Top up water', 'topUp');
+    h += btn(T.aerated ? 'Aerator on' : winter ? 'Aerate (keeps a hole in the ice)' : 'Aerate', 'aerate');
+    if (!winter) h += btn(T.mud ? 'Mud recovered' : 'Recover mud', 'recoverMud');
+    if (se === 'summer') h += btn(T.shaded ? 'Pond shaded' : 'Shade the pond', 'shade');
+    if (se === 'fall') h += btn(T.skimmed ? 'Leaves skimmed' : 'Skim leaves', 'skimLeaves');
+    if (winter) h += btn(T.cleared ? 'Snow cleared' : 'Clear snow off the ice', 'clearSnow');
+    h += '</div>';
+    if (winter) h += '<p class="care-note">The stream and the pond bottom are frozen: topping up and recovering mud wait for spring.</p>';
+    return h + '</div>';
+  }
+  var ACT_SPOT = { netDead: 'pond', buryDead: 'plot', clearInlet: 'inlet', fillPond: 'inlet', topUp: 'inlet', repairBank: 'bank', aerate: 'aerator', recoverMud: 'pond', shade: 'pond', skimLeaves: 'pond', clearSnow: 'pond', stock: 'pond', sellFish: 'pond',
     setFeed: 'plot', buyPellets: 'plot', gatherGrass: 'plot', buildDucks: 'ducks', duckAccess: 'ducks', sellEggs: 'ducks', collectEggs: 'ducks', sellLeaves: 'tree0', helpVisitor: 'visitor', friendHelp: 'pond', rescue: 'visitor' };
   var PATH_SCALE = null;   // average ground covered per unit of path angle
   function pathScale() {

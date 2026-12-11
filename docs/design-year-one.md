@@ -1,6 +1,6 @@
 # The Living Pond: Year One design
 
-Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0. Sections 30–32 were added to Phase 1 later, for the seasonal look.
+Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0. Sections 30–33 were added to Phase 1 later, for the seasonal look and seasonal care.
 
 ## The big picture
 
@@ -102,29 +102,42 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Problem:** The pond scene looks the same all year. In winter Kreos talks about ice while the grass is summer green.
 **Change:** The scene's colours come from a palette per season: fresh green spring, golden summer, orange and red fall, and pale winter with snow and grey-blue water. Grass, trees, reeds, the bank, the water and the light all take their colour from the palette.
 **Done when:**
-- [ ] Each season has its own palette for grass, trees, reeds, bank, water and light
-- [ ] The House and Market scenes follow the season too
-- [ ] Reduced-motion players see the same colours
+- [x] Each season has its own palette for grass, trees, reeds, bank, water and light
+- [x] The House and Market scenes follow the season too
+- [x] Reduced-motion players see the same colours
 
 ### 31. Seasonal changes you can see
 **Problem:** The season rules change the pond, but nothing on screen shows it.
-**Change:** Physical changes appear in the scene: ice on the pond on icy days, with an open hole where the aerator runs; snow on the ground and banks in winter; fallen leaves on the grass and floating on the water in fall; bare mulberry trees in winter; ripe mulberries on the trees in berry season; rain falling on rainy days; and heat shimmer on hot days. The water line already drops as water evaporates.
+**Change:** Physical changes appear in the scene: winter clothes on Kreos and the visitors; ice on the pond on icy days, with an open hole where the aerator runs; snow on the ground and banks in winter; fallen leaves on the grass and floating on the water in fall; bare mulberry trees in winter; ripe mulberries on the trees in berry season; rain falling on rainy days; and heat shimmer on hot days. The water line already drops as water evaporates.
 **Done when:**
-- [ ] Icy days show ice on the pond, with a hole when the aerator is on
-- [ ] Winter shows snow; fall shows fallen and floating leaves
-- [ ] Mulberry trees are bare in winter and show fruit when it is ripe
-- [ ] Rainy, snowy and hot days show rain, falling snow and shimmer
-- [ ] Snow piles up on the ground from each snowy day, thaws a little on calm days, and melts in early spring
-- [ ] All drawn from game state (no randomness in the model); reduced motion turns off falling rain and shimmer
+- [x] Icy days show ice on the pond, with a hole when the aerator is on
+- [x] Winter shows snow; fall shows fallen and floating leaves
+- [x] Mulberry trees are bare in winter and show fruit when it is ripe
+- [x] Rainy, snowy and hot days show rain, falling snow and shimmer
+- [x] Snow piles up on the ground from each snowy day, thaws a little on calm days, and melts in early spring
+- [x] In winter Kreos and the visitors wear scarves and woolly hats (Efikas keeps the horn out)
+- [x] All drawn from game state (no randomness in the model); reduced motion turns off falling rain and shimmer
 
 ### 32. Gradual season changes
 **Problem:** Changing the whole look on the first day of a season would feel like a switch, not a year.
 **Change:** Seasons blend over about ten days on each side of a season change. Trees turn colour through fall and drop their leaves toward winter, snow builds up over the first weeks of winter and melts in early spring, and spring green comes in slowly.
 **Done when:**
-- [ ] The palette blends between seasons over about ten days
-- [ ] Tree colour and leaf cover change gradually through fall
-- [ ] Snow cover grows through early winter and melts in early spring
-- [ ] Jumping seasons with the "/" debug box shows the right in-between look
+- [x] The palette blends between seasons over about ten days
+- [x] Tree colour and leaf cover change gradually through fall
+- [x] Snow cover grows through early winter and melts in early spring
+- [x] Jumping seasons with the "/" debug box shows the right in-between look
+
+### 33. Care tasks change with the season
+**Problem:** The Care card has the same three jobs all year (top up, aerate, recover mud), so the seasons change the pond but not what Kreos does about it.
+**Change:** Each season has its own care jobs, once a day each like today:
+- Spring: top up water, aerate, recover mud (as now)
+- Summer: those three, plus **Shade the pond**: less evaporation, more oxygen and slower plankton that night
+- Fall: those three, plus **Skim leaves**: falling leaves don't add sediment that day, and the skimmed leaves go on the compost as mud
+- Winter: the stream and the pond bottom are frozen, so topping up and recovering mud wait for spring (the rain barrel and mud pump rest too). **Aerate** keeps a hole in the ice, and **Clear snow off the ice** on icy or snowy days lets light in, so oxygen and plankton hold up
+**Done when:**
+- [x] The Care card shows that season's jobs; jobs that rest in winter say why
+- [x] Each new job changes that night's pond in `nextDay`, and Kreos's tips point to it on the right days
+- [x] Tests cover each job and the winter rests
 
 ---
 

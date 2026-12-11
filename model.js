@@ -43,14 +43,14 @@
       spring: { evaporation: 3, phyto: 0, zoo: 0, sediment: 0, oxygen: 0, growth: 1, food: 1,
         weather: { id: 'rain', chance: 25, water: 6, today: 'Spring rain today: it will top up the pond a little.', after: 'Spring rain topped up the pond.' } },
       summer: { evaporation: 5, phyto: 3, zoo: 1, sediment: 0, oxygen: -4, growth: 1.15, food: 1,
-        weather: { id: 'hot', chance: 30, evaporation: 4, oxygen: -8, phyto: 3, today: 'Hot day: the water will evaporate faster and hold less oxygen. Top up and aerate.', after: 'Hot day: the water evaporated faster and held less oxygen.' } },
+        weather: { id: 'hot', chance: 30, evaporation: 4, oxygen: -8, phyto: 3, today: 'Hot day: the water will evaporate faster and hold less oxygen. Top up, aerate, or shade the pond.', after: 'Hot day: the water evaporated faster and held less oxygen.' } },
       fall: { evaporation: 2, phyto: -2, zoo: 0, sediment: 1.5, oxygen: 0, growth: 0.8, food: 1,
-        weather: { id: 'leaves', chance: 40, sediment: 3, today: 'Windy day: falling leaves will blow into the pond and add sediment.', after: 'Falling leaves blew into the pond and added sediment.' } },
-      winter: { evaporation: 1, phyto: -6, zoo: -2, sediment: 0, oxygen: 0, growth: 0.3, food: 0.5,
+        weather: { id: 'leaves', chance: 40, sediment: 3, today: 'Windy day: falling leaves will blow into the pond. Skim them off before they rot into sediment.', after: 'Falling leaves blew into the pond and added sediment.' } },
+      winter: { evaporation: 1, phyto: -6, zoo: -2, sediment: 0, oxygen: 0, growth: 0.3, food: 0.5, load: 0.25,   // cold water: waste builds up slowly
         // winter days can be icy or snowy (chances are out of 100 and stack: 0-34 ice, 35-59 snow)
         weather: [
           { id: 'ice', chance: 35, oxygen: -14, today: 'Freezing cold: ice will cover the pond tonight. Aerate to keep a hole open, or the oxygen drops.', after: 'Ice covered the pond and cut off fresh air.', afterOpen: 'Ice covered the pond, but the aerator kept a hole open for air.' },
-          { id: 'snow', chance: 25, oxygen: -4, water: 2, today: 'Snow is falling. It will pile up around the pond.', after: 'Snow fell and piled up around the pond.' }
+          { id: 'snow', chance: 25, oxygen: -4, water: 2, today: 'Snow is falling. It will pile up around the pond. Clear it off the ice so light gets in.', after: 'Snow fell and piled up around the pond.' }
         ] }
     }
   };
@@ -274,7 +274,7 @@
     };
   }
   function freshToday() {
-    return { feedCommon: true, feedGrass: true, feedDucks: true, aerated: false, mud: false, grass: false, topped: false, helped: false, friendUsed: false, stirred: false };
+    return { feedCommon: true, feedGrass: true, feedDucks: true, aerated: false, mud: false, grass: false, topped: false, helped: false, friendUsed: false, stirred: false, shaded: false, skimmed: false, cleared: false };
   }
 
   function totalFish(s) { return ORDER.reduce(function (t, k) { return t + s.fish[k].n; }, 0); }
@@ -423,6 +423,7 @@
     if (s.flags.filling) return no('The gate is already open. The pond is still filling.');
     if (!s.flags.filled) return no('Fill the pond first.');
     if (s.today.topped) return no('Already topped up today.');
+    if (season(s).id === 'winter') return no('The stream is frozen. Snow keeps the water up in winter; top up again in spring.');
     s.today.topped = true; s.pond.water = clamp(s.pond.water + B.topUp, 0, 100);
     return ok('Topped up the water.');
   };
@@ -432,9 +433,34 @@
     s.today.aerated = true;
     return ok('The aerator paddle will run through the next day.');
   };
+  // seasonal care (design section 33)
+  A.shade = function (s) {
+    if (!s.flags.full) return no('Wait until the pond is full.');
+    if (season(s).id !== 'summer') return no('Shade cloth is for summer heat.');
+    if (s.today.shaded) return no('The pond is already shaded today.');
+    s.today.shaded = true;
+    return ok('Kreos stretched shade cloth over part of the pond. Tonight it loses less water and holds more oxygen.');
+  };
+  A.skimLeaves = function (s) {
+    if (!s.flags.full) return no('Wait until the pond is full.');
+    if (season(s).id !== 'fall') return no('There are only leaves to skim in fall.');
+    if (dayOfYear(s) < LOOK.fallFrom) return no('No leaves on the water yet. They start falling around day ' + LOOK.fallFrom + '.');
+    if (s.today.skimmed) return no('Already skimmed the leaves today.');
+    s.today.skimmed = true; s.inv.mud += 1;
+    return ok('Skimmed the leaves off the water, so they won\u2019t rot into sediment. They go on the compost: +1 mud.');
+  };
+  A.clearSnow = function (s) {
+    if (!s.flags.full) return no('Wait until the pond is full.');
+    if (season(s).id !== 'winter') return no('There is no ice or snow on the pond.');
+    var w = weather(s); if (!w || (w.id !== 'ice' && w.id !== 'snow')) return no('No ice or snow on the pond today.');
+    if (s.today.cleared) return no('Already cleared the snow today.');
+    s.today.cleared = true;
+    return ok('Swept the snow off the ice. Light gets in, so the tiny plants keep making oxygen.');
+  };
   A.recoverMud = function (s) {
     if (!s.flags.full) return no('Wait until the pond is full to recover mud.');
     if (s.today.mud) return no('One mud recovery per day.');
+    if (season(s).id === 'winter') return no('The pond bottom is frozen hard. Recover mud again in spring.');
     if (s.pond.sediment < B.mud.minSediment) return no('Not enough sediment to recover yet.');
     s.today.mud = true;
     s.pond.sediment = clamp(s.pond.sediment - B.mud.sedimentRemoved, 0, 100);
@@ -653,8 +679,9 @@
       // 0 upgrades do the chores Kreos has not done by hand today
       if (U.cart && !t.grass) { s.inv.grass += B.grassGather; auto.push('the grass cart gathered grass'); }
       if (U.solar && !t.aerated && s.flags.full) { t.aerated = true; auto.push('the solar aerator ran'); }
-      if (U.barrel && !t.topped && !s.flags.filling && p.water < 70) { p.water = clamp(p.water + B.topUp, 0, 100); auto.push('the rain barrel topped up the water'); }
-      if (U.pump && !t.mud && s.flags.full && p.sediment > 30) { p.sediment = clamp(p.sediment - B.mud.sedimentRemoved, 0, 100); s.inv.mud += B.mud.mudGained; auto.push('the mud pump recovered mud'); }
+      var winter = season(s).id === 'winter';
+      if (U.barrel && !winter && !t.topped && !s.flags.filling && p.water < 70) { p.water = clamp(p.water + B.topUp, 0, 100); auto.push('the rain barrel topped up the water'); }
+      if (U.pump && !winter && !t.mud && s.flags.full && p.sediment > 30) { p.sediment = clamp(p.sediment - B.mud.sedimentRemoved, 0, 100); s.inv.mud += B.mud.mudGained; auto.push('the mud pump recovered mud'); }
       // 1 feed
       var pel = 0, commonRatio = 0.4, grassRatio = 0.2;
       if (f.common.n && t.feedCommon) {
@@ -677,7 +704,7 @@
       }
       var access = s.ducks.built && s.ducks.access;
       // 2 natural food
-      p.phyto = clamp(p.phyto + 8 + p.sediment * 0.05 + (access ? 4 : 0) + SR.phyto + wx('phyto'), 0, 100);
+      p.phyto = clamp(p.phyto + 8 + p.sediment * 0.05 + (access ? 4 : 0) + SR.phyto + wx('phyto') - (t.shaded ? 3 : 0) + (t.cleared ? 3 : 0), 0, 100);
       p.zoo = clamp(p.zoo + 4 + p.phyto * 0.04 + SR.zoo, 0, 100);
       // 3 eating
       var ratio = { common: commonRatio, grass: grassRatio };
@@ -704,14 +731,14 @@
       // 4 organic load
       var load = n * 0.6 + pel * 1.0 + (access ? 4 : 0) + rot * B.rot.sediment;
       p.phyto = clamp(p.phyto + rot * B.rot.phyto, 0, 100);
-      p.sediment = clamp(p.sediment + load * 0.5 - 2 + SR.sediment + wx('sediment'), 0, 100);
+      p.sediment = clamp(p.sediment + load * 0.5 * (SR.load || 1) - 2 + (t.skimmed ? 0 : SR.sediment + wx('sediment')), 0, 100);
       // 5 oxygen and water
-      var target = 75 - n * 1.2 - p.sediment * 0.35 - Math.max(0, p.phyto - 70) * 0.5 - (access ? 5 : 0) + (t.aerated ? B.aerateBonus : 0) + (t.stirred ? 10 : 0) - rot * B.rot.oxygen + SR.oxygen;
+      var target = 75 - n * 1.2 - p.sediment * 0.35 - Math.max(0, p.phyto - 70) * 0.5 - (access ? 5 : 0) + (t.aerated ? B.aerateBonus : 0) + (t.stirred ? 10 : 0) - rot * B.rot.oxygen + SR.oxygen + (t.shaded ? 5 : 0) + (t.cleared ? 4 : 0);
       // weather: a hot day holds less oxygen; ice cuts off fresh air unless the aerator keeps a hole open
       var iceOpen = WX && WX.id === 'ice' && t.aerated;
       if (WX) { if (!iceOpen) target += wx('oxygen'); notes.push(iceOpen ? WX.afterOpen : WX.after); }
       p.oxygen = clamp(p.oxygen + (target - p.oxygen) * 0.6, 0, 100);
-      if (!s.flags.filling) p.water = clamp(p.water - SR.evaporation - wx('evaporation') + wx('water'), 0, 100);
+      if (!s.flags.filling) p.water = clamp(p.water - Math.max(0, SR.evaporation + wx('evaporation') - (t.shaded ? 3 : 0)) + wx('water'), 0, 100);
       // 6 welfare
       var wt = 100 - Math.max(0, 60 - p.water) - Math.max(0, 50 - p.oxygen) * 1.5 - Math.max(0, p.sediment - 50) * 0.8 - Math.max(0, p.phyto - 80) * 0.5 - rot * B.rot.ammonia;
       p.welfare = clamp(p.welfare + (clamp(wt, 0, 100) - p.welfare) * 0.7, 0, 100);

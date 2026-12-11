@@ -328,4 +328,33 @@ test('trees turn colour, drop their leaves and bud again', function () {
   assert.strictEqual(L(150).fallen, 0);
 });
 
+// ---- care changes with the season (design section 33) ----
+test('summer: shading the pond saves water and oxygen on a hot day', function () {
+  var d = dayWith('summer', 'hot');
+  var plain = after(d), shaded = after(d, function (s) { assert.ok(M.act(s, 'shade').ok); });
+  assert.ok(shaded.pond.water > plain.pond.water && shaded.pond.oxygen > plain.pond.oxygen);
+  assert.strictEqual(M.act(at(dayWith('spring', null)), 'shade').ok, false, 'only in summer');
+});
+
+test('fall: skimming leaves keeps them out of the sediment and makes mud', function () {
+  var d = dayWith('fall', 'leaves'); if (M.dayOfYear(at(d)) < 200) d = 241;
+  var plain = after(d), skim = after(d, function (s) { var m = s.inv.mud; assert.ok(M.act(s, 'skimLeaves').ok); assert.strictEqual(s.inv.mud, m + 1); });
+  assert.ok(skim.pond.sediment < plain.pond.sediment);
+  assert.strictEqual(M.act(at(186), 'skimLeaves').ok, false, 'no leaves yet early in fall');
+});
+
+test('winter: topping up and recovering mud rest; clearing snow off the ice helps', function () {
+  var s = at(dayWith('winter', null));
+  assert.ok(/frozen/.test(M.act(s, 'topUp').msg)); assert.ok(/frozen/.test(M.act(s, 'recoverMud').msg));
+  assert.strictEqual(M.act(s, 'clearSnow').ok, false, 'nothing to clear on a calm day');
+  var d = dayWith('winter', 'snow');
+  var plain = after(d), clear = after(d, function (x) { assert.ok(M.act(x, 'clearSnow').ok); });
+  assert.ok(clear.pond.oxygen > plain.pond.oxygen);
+});
+
+test('the rain barrel and mud pump rest in winter', function () {
+  var s = at(dayWith('winter', null)); s.upgrades.barrel = 1; s.upgrades.pump = 1; s.pond.water = 50; s.pond.sediment = 60;
+  M.nextDay(s); assert.ok(!/rain barrel|mud pump/.test(s.journal[0].text), s.journal[0].text);
+});
+
 console.log(passed + ' tests passed');
