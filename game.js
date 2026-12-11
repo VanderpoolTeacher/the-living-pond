@@ -626,9 +626,9 @@
   });
 
   // ---------- debug: jump to a season ----------
-  // Press "/" (outside a text box), type a season name and press Enter. For testing seasonal content.
+  // Press "/" (outside a text box), type a season name or a day of the year (1-365) and press Enter. For testing seasonal content.
   var dbg = document.createElement('form'); dbg.className = 'debug-box'; dbg.hidden = true;
-  dbg.innerHTML = '<label for="debug-input">Jump to season</label><input id="debug-input" autocomplete="off" spellcheck="false" placeholder="spring, summer, fall, winter">';
+  dbg.innerHTML = '<label for="debug-input">Jump to</label><input id="debug-input" autocomplete="off" spellcheck="false" placeholder="a season, or a day like 120">';
   document.body.appendChild(dbg);
   var dbgIn = dbg.querySelector('input');
   function debugBox(open) { dbg.hidden = !open; if (open) { dbgIn.value = ''; dbgIn.focus(); } }
@@ -639,7 +639,7 @@
   dbgIn.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); debugBox(false); } });
   dbg.addEventListener('submit', function (e) {
     e.preventDefault();
-    var r = M.jumpToSeason(S, dbgIn.value);
+    var r = M.debugJump(S, dbgIn.value);
     toast(r.msg);
     if (r.ok) { SLEEP.start = 0; release(); clockText = ''; save(); render(); debugBox(false); }
     else dbgIn.select();

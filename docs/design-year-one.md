@@ -36,7 +36,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Done when:**
 - [x] `model.js` exposes `season(s)` and `dayOfYear(s)` and `year(s)`
 - [x] Header shows the season, e.g. "Spring"; its tooltip shows the day, e.g. "Day 12 of 365" (the Day badge already shows the game day)
-- [x] Debug: press "/" and type a season name to jump to the first morning of that season
+- [x] Debug: press "/" and type a season name, or a day of the year (e.g. 240 or "day 240"), to jump there
 - [x] Season change writes a journal line and shows a toast
 - [x] Unit tests cover season boundaries and year rollover
 

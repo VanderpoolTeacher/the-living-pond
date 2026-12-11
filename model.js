@@ -121,7 +121,7 @@
   function jumpToSeason(s, name) {
     var id = String(name || '').trim().toLowerCase(); id = SEASON_ALIAS[id] || id;
     var se = SEASONS.filter(function (x) { return x.id === id; })[0];
-    if (!se) return no('Unknown season "' + name + '". Try spring, summer, fall or winter.');
+    if (!se) return no('Unknown season or day "' + name + '". Try spring, summer, fall, winter, or a day like 120.');
     var keep = s.today;
     s.day = (year(s) - 1) * YEAR + se.start; s.time = 0;
     s.today = freshToday(); s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
@@ -192,6 +192,21 @@
     var G = GOODS[g]; if (!G) return 0;
     if (G.fish) return Math.floor(s.fish[G.fish].each.filter(function (m) { return m >= 100; }).length / 2);
     return Math.floor(s.inv[G.inv]);
+  }
+  // Debug only: jump to a day of the current year (1 to 365), first thing in the morning.
+  function jumpToDay(s, n) {
+    var d = Math.floor(Number(n));
+    if (!(d >= 1 && d <= YEAR)) return no('Pick a day from 1 to ' + YEAR + '.');
+    var keep = s.today;
+    s.day = (year(s) - 1) * YEAR + d; s.time = 0;
+    s.today = freshToday(); s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
+    log(s, 'Debug: jumped to day ' + d + ' of ' + YEAR + ' (' + season(s).name + ').');
+    return ok('Jumped to day ' + d + ' of ' + YEAR + ': ' + season(s).name + '.');
+  }
+  // the "/" box: a number (or "day 120") jumps to that day, a season name to that season
+  function debugJump(s, text) {
+    var m = String(text || '').trim().toLowerCase().match(/^(?:day\s*)?(\d+)$/);
+    return m ? jumpToDay(s, m[1]) : jumpToSeason(s, text);
   }
   function marketDay(s) { return dayOfYear(s) % 7 === 0; }   // every seventh day is market day: more shoppers
   function townOpen(s) { return !!s.milestones.living; }   // the market and house open once the pond is alive
@@ -946,7 +961,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, snowCover: snowCover, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, snowCover: snowCover, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

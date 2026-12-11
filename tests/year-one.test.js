@@ -359,4 +359,13 @@ test('the rain barrel and mud pump rest in winter', function () {
   M.nextDay(s); assert.ok(!/rain barrel|mud pump/.test(s.journal[0].text), s.journal[0].text);
 });
 
+test('debug jump to a day of the year', function () {
+  var s = at(30);
+  assert.ok(M.debugJump(s, '235').ok); assert.strictEqual(M.dayOfYear(s), 235); assert.strictEqual(s.time, 0);
+  assert.ok(M.debugJump(s, 'Day 12').ok); assert.strictEqual(M.dayOfYear(s), 12);
+  assert.ok(M.debugJump(s, 'winter').ok); assert.strictEqual(M.dayOfYear(s), 275);
+  var y2 = at(400); M.debugJump(y2, '100'); assert.strictEqual(y2.day, 365 + 100);
+  var before = s.day; assert.strictEqual(M.debugJump(s, '0').ok, false); assert.strictEqual(M.debugJump(s, '366').ok, false); assert.strictEqual(s.day, before);
+});
+
 console.log(passed + ' tests passed');
