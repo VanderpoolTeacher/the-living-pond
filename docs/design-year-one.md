@@ -174,6 +174,19 @@ Later, the world grows outward from the market (new adventures introduced by cha
 
 ---
 
+### 37. Winter balance (from a playtest through the end of winter)
+
+A simulated winter (days 250 to 372) showed that winter had no stakes: an untended pond lost no fish. These changes give it some, and make it more true to life.
+
+- [x] Snow on the ice blocks the light, so plants under it stop making oxygen; a pond sealed under ice with no hole keeps losing oxygen. An untended winter pond now loses fish after about ten days; aerating and clearing snow keeps them all.
+- [x] Grass carp live on grass stored before winter. Without it they lose condition (they get thinner) each night.
+- [x] Under a solid lid of ice the deep water reads 39°F, with a tooltip saying why fish make it through.
+- [x] Two midwinter thaws (around days 318 and 347) soften the snow and thin the ice. Melting is slower, so spring melt takes a couple of weeks.
+- [x] Winter visitors ask for one egg (ducks lay one every other night), paying 8 coins.
+- [x] Kreos's working day follows the daylight: out around sunrise, home about three hours after sunset. Sleeping wakes the game just before he heads out.
+- [x] Debug jumps land at 9 AM.
+- [x] At most one fish dies a night, so a slide into bad water gives the player time to act (an untended pond still empties, but over two to three weeks instead of about ten days).
+
 ## Phase 2: the workshop and the entrepreneurship hub
 
 ### 8. Garage toy workshop: build your own toy

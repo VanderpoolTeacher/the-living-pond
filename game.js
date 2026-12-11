@@ -97,7 +97,7 @@
         btn(SV().flags.filling ? 'Filling… ' + Math.round(S.pond.water) + '% (fish at 50%)' : 'Open the gate and fill the pond', 'fillPond', [], 'go') + '</div>' + yardCard();
     }
     var wt = M.waterTemp(S);
-    return '<div class="card"><h3>Pond condition <span class="temp ' + wt.level + '" title="' + wt.label + ': air ' + wt.air + '°F, water ' + wt.f + '°F' + (M.snowDepth(S) >= 0.5 ? ', snow ' + Math.round(M.snowDepth(S)) + ' in on the ground' : '') + '" aria-label="Air ' + wt.air + ' degrees, water ' + wt.f + ' degrees Fahrenheit, ' + wt.label + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2.6" fill="currentColor"/><path d="M12 15V8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Air <b>' + wt.air + '°F</b> · Water <b>' + wt.f + '°F</b></span></h3><div class="meters">' +
+    return '<div class="card"><h3>Pond condition <span class="temp ' + wt.level + '" title="' + wt.label + ': air ' + wt.air + '°F, water ' + wt.f + '°F' + (wt.underIce ? ' under the ice (deep water stays near 39°F, so fish make it through winter)' : '') + (M.snowDepth(S) >= 0.5 ? ', snow ' + Math.round(M.snowDepth(S)) + ' in on the ground' : '') + '" aria-label="Air ' + wt.air + ' degrees, water ' + wt.f + ' degrees Fahrenheit, ' + wt.label + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2.6" fill="currentColor"/><path d="M12 15V8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Air <b>' + wt.air + '°F</b> · Water <b>' + wt.f + '°F</b></span></h3><div class="meters">' +
       meter('water', 'Water') + meter('oxygen', 'Oxygen') + meter('phyto', 'Plant plankton') + meter('zoo', 'Animal plankton') +
       meter('sediment', 'Sediment') + meter('welfare', 'Welfare') + '</div></div>' +
       careCard() + deadCard();
@@ -585,7 +585,9 @@
   var LASTK = null;
   function endDay() {
     var before = {}; M.ORDER.forEach(function (k) { before[k] = S.fish[k].n; });
-    release(); var r = M.nextDay(S); save(); render();
+    release(); var r = M.nextDay(S);
+    S.time = Math.max(S.time || 0, kreosOut() - 0.01);   // wake just before Kreos heads out: no long dark winter mornings to wait through
+    save(); render();
     var died = M.ORDER.filter(function (k) { return S.fish[k].n < before[k]; });
     if (died.length) { toast('A sick ' + M.SPECIES[died[0]].name.toLowerCase() + ' died overnight and sank. Net it out before it rots and fouls the water. Tap it, or use the Pond tab.'); maybeComplete(); return; }
     toast(r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' : r.news && r.news.length ? r.news.join(' ') : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
@@ -635,7 +637,7 @@
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
   function tickClock(nowMs) {
     var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs;
-    var night = (S.time || 0) >= 0.7 && !SLEEP.start; if ($('next-day').hidden === night) $('next-day').hidden = !night;
+    var night = (S.time || 0) >= kreosHome() - 0.02 && !SLEEP.start; if ($('next-day').hidden === night) $('next-day').hidden = !night;
     if (!document.hidden && $('dialog').hidden && !SLEEP.start) {
       advance(dt / DAY_SECONDS);
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
@@ -2626,7 +2628,11 @@
   var DK = { access: null, start: -99, len: function (n) { return 5 + n * 0.8; } };
   // Night: everyone goes to bed. Ducks walk into the duck house at nightfall and come out
   // at dawn (to the pond again if they're allowed on it); Kreos walks off the farm.
-  function isNight(tm) { return tm >= 0.72 || tm < 0.03; }
+  // Kreos's working day follows the daylight: out around sunrise, home about three hours after
+  // sunset (never later than about 10 PM). Winter days are short; summer evenings are long.
+  function kreosOut() { return Math.max(0.03, sun().rise - 0.03); }
+  function kreosHome() { return Math.min(0.72, sun().set + 0.125); }
+  function isNight(tm) { return tm >= kreosHome() || tm < kreosOut(); }
   var DN = { inside: null, start: -99, len: function (n) { return 5 + n * 0.7; } }, DOOR = [112, 150];
   function ducksBedtime(c, t, nowS, acc) {
     var a = angleTo(110, 190), w = wobble(a), E = [POND.x + Math.cos(a) * POND.rx * w * 0.93, POND.y + Math.sin(a) * POND.ry * w * 0.93], list = [];

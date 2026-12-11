@@ -44,8 +44,8 @@
         weather: { id: 'rain', chance: 25, water: 6, today: 'Spring rain today: it will top up the pond a little.', after: 'Spring rain topped up the pond.' } },
       summer: { evaporation: 5, phyto: 3, zoo: 1, sediment: 0, oxygen: -4, growth: 1.15, food: 1,
         weather: { id: 'hot', chance: 30, evaporation: 4, oxygen: -8, phyto: 3, today: 'Hot day: the water will evaporate faster and hold less oxygen. Top up, aerate, or shade the pond.', after: 'Hot day: the water evaporated faster and held less oxygen.' } },
-      fall: { evaporation: 2, phyto: -2, zoo: 0, sediment: 1.5, oxygen: 0, growth: 0.8, food: 1,
-        weather: { id: 'leaves', chance: 40, sediment: 3, today: 'Windy day: falling leaves will blow into the pond. Skim them off before they rot into sediment.', after: 'Falling leaves blew into the pond and added sediment.' } },
+      fall: { evaporation: 2, phyto: -2, zoo: 0, sediment: 1, oxygen: 0, growth: 0.8, food: 1,
+        weather: { id: 'leaves', chance: 40, sediment: 2, today: 'Windy day: falling leaves will blow into the pond. Skim them off before they rot into sediment.', after: 'Falling leaves blew into the pond and added sediment.' } },
       winter: { evaporation: 1, phyto: -6, zoo: -2, sediment: 0, oxygen: 0, growth: 0.3, food: 0.5, load: 0.25,   // cold water: waste builds up slowly
         // winter days can be icy or snowy (chances are out of 100 and stack: 0-34 ice, 35-59 snow)
         weather: [
@@ -123,7 +123,7 @@
     var se = SEASONS.filter(function (x) { return x.id === id; })[0];
     if (!se) return no('Unknown season or day "' + name + '". Try spring, summer, fall, winter, or a day like 120.');
     var keep = s.today;
-    s.day = (year(s) - 1) * YEAR + se.start; s.time = 0;
+    s.day = (year(s) - 1) * YEAR + se.start; s.time = 4 / 24;   // 9 AM, when Kreos is out and friends can come
     s.today = freshToday(); s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
     log(s, 'Debug: jumped to ' + se.name + ' (day ' + se.start + ' of ' + YEAR + ').');
     return ok('Jumped to ' + se.name + ': day ' + se.start + ' of ' + YEAR + '.');
@@ -134,10 +134,12 @@
   // Air temperature in °F for any day (design section 2): a smooth curve over the year, warmest in
   // midsummer and coldest in late winter, plus slow waves that make cold snaps and mild spells last
   // several days. No randomness: the same day always has the same temperature.
-  var CLIMATE = { mean: 52, swing: 31, warmest: 130, waves: [[7, 9.3, 0.7], [3, 4.7, 2.3], [5, 17.5, 4.1]] };
+  // thaws: a few mild days in the middle of winter (day of year, extra °F at the peak, days either side)
+  var CLIMATE = { mean: 52, swing: 31, warmest: 130, waves: [[7, 9.3, 0.7], [3, 4.7, 2.3], [5, 17.5, 4.1]], thaws: [[318, 17, 2.6], [347, 9, 2]] };
   function airTemp(day) {
     var d = ((day - 1) % YEAR) + 1, f = CLIMATE.mean + CLIMATE.swing * Math.cos(2 * Math.PI * (d - CLIMATE.warmest) / YEAR);
     CLIMATE.waves.forEach(function (w) { f += w[0] * Math.sin(2 * Math.PI * day / w[1] + w[2]); });
+    CLIMATE.thaws.forEach(function (th) { var x = (d - th[0]) / th[2]; f += th[1] * Math.exp(-x * x); });
     return f;
   }
   // Weather. In winter it comes from the temperature: bitter cold days (20°F or below) freeze more
@@ -162,9 +164,12 @@
     var sum = 0; for (var k = 0; k < 5; k++) sum += airTemp(Math.max(1, s.day - k));
     var air = Math.round(airTemp(s.day)), w = 0.85 * sum / 5 + 8, ic = iceCover(s);
     if (ic > 0) w = Math.min(w, 32 + (1 - ic) * 3); w = Math.round(Math.max(ic > 0 ? 32 : 33, w));
+    // under a solid lid of ice the deep water stays near 39°F: water is heaviest at 39°F, so it sinks
+    // and stays there. That's why fish make it through the winter.
+    var under = ic >= 0.6; if (under) w = 39;
     var label = ic >= 0.95 ? 'Iced over' : ic > 0 ? 'Icy edges' : air <= 20 ? 'Bitter' : air < 32 ? 'Freezing' : air < 45 ? 'Cold' : air < 58 ? 'Cool' : air < 70 ? 'Mild' : air < 82 ? 'Warm' : 'Hot';
     var level = ic > 0 || air < 32 ? 'ice' : air < 45 ? 'cold' : air < 58 ? 'cool' : air < 70 ? 'mild' : air < 82 ? 'warm' : 'hot';
-    return { f: w, air: air, label: label, level: level };
+    return { f: w, air: air, label: label, level: level, underIce: under };
   }
   // How the scene should look today (design sections 30 to 32): how much of each season's palette,
   // snow cover, tree colour and leaf cover, and fallen leaves. Everything blends over about ten days,
@@ -175,7 +180,7 @@
   // it stays above; snow piles up on snowy days and melts in warm spells. The pond only freezes in
   // winter, and what is left melts in early spring. Worked out from past days, so always the same.
   // snow is kept as a depth in inches: each snowy day adds 1 to 3, and it only melts on days above freezing
-  var ICE = { freezeDiv: 90, meltDiv: 22, fullCover: 6, meltPerDegree: 0.45 };
+  var ICE = { freezeDiv: 90, meltDiv: 34, fullCover: 6, meltPerDegree: 0.28 };   // slow melts: a thaw softens things, spring takes a couple of weeks
   var WINTER_MEMO = {};
   function winterState(day) {
     if (WINTER_MEMO[day]) return WINTER_MEMO[day];
@@ -224,12 +229,12 @@
     if (G.fish) return Math.floor(s.fish[G.fish].each.filter(function (m) { return m >= 100; }).length / 2);
     return Math.floor(s.inv[G.inv]);
   }
-  // Debug only: jump to a day of the current year (1 to 365), first thing in the morning.
+  // Debug only: jump to a day of the current year (1 to 365), at 9 AM.
   function jumpToDay(s, n) {
     var d = Math.floor(Number(n));
     if (!(d >= 1 && d <= YEAR)) return no('Pick a day from 1 to ' + YEAR + '.');
     var keep = s.today;
-    s.day = (year(s) - 1) * YEAR + d; s.time = 0;
+    s.day = (year(s) - 1) * YEAR + d; s.time = 4 / 24;
     s.today = freshToday(); s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
     log(s, 'Debug: jumped to day ' + d + ' of ' + YEAR + ' (' + season(s).name + ').');
     return ok('Jumped to day ' + d + ' of ' + YEAR + ': ' + season(s).name + '.');
@@ -428,7 +433,7 @@
     var f = visitorOfDay(s);
     var k = requestKinds(s)[Math.floor(s.day / FRIENDS.length + s.day) % requestKinds(s).length];
     var req = JSON.parse(JSON.stringify(REQUESTS[k]));
-    if (season(s).id === 'winter' && k === 'eggs') req.reward += 5;   // eggs are scarce in winter, so they pay more
+    if (season(s).id === 'winter' && k === 'eggs') { req.qty = 1; req.reward = 8; }   // eggs are scarce in winter: one is enough, and it pays well
     return { friend: f, kind: k, req: req, greet: greeting(s, f.id) };
   }
 
@@ -806,12 +811,15 @@
         if (give < need) notes.push('Not enough pellets for the common carp.');
         if (give > 0) s.flags.everFedFish = true;
       }
+      var gneed = 0, ggive = 0;
       if (f.grass.n && t.feedGrass) {
-        var gneed = grassNeed(s), ggive = Math.min(gneed, s.inv.grass);
+        gneed = grassNeed(s); ggive = Math.min(gneed, s.inv.grass);
         s.inv.grass -= ggive;
         grassRatio = 0.2 + 0.8 * (ggive / gneed);
-        if (ggive < gneed) notes.push('The grass carp need more grass. Gather some at the bank plot.');
+        if (ggive < gneed) notes.push(season(s).id === 'winter' ? 'The grass carp are hungry and losing condition: they live on grass stored before winter.' : 'The grass carp need more grass. Gather some at the bank plot.');
       }
+      // in winter, grass carp that get less than half their stored grass (or none) lose condition
+      if (f.grass.n && season(s).id === 'winter' && (!t.feedGrass || ggive < gneed * 0.5)) { f.grass.each = f.grass.each.map(function (m) { return clamp(m - 1.5, 5, 100); }); f.grass.mat = avgMat(f.grass); }
       var duckFed = false;
       if (s.ducks.built && t.feedDucks) {
         var df = duckFeed(s); if (s.inv.pellets >= df) { s.inv.pellets -= df; duckFed = true; }
@@ -855,6 +863,10 @@
       var iceNow = iceCover(s), iceOpen = iceNow > 0 && t.aerated;
       if (WX && WX.id !== 'ice') target += wx('oxygen');
       if (iceNow > 0 && !iceOpen) target -= 16 * iceNow;
+      // snow on the ice shuts out the light, so water plants stop making oxygen; clearing it lets light back in
+      var dark = iceNow * snowCover(s); if (dark > 0 && !t.cleared) { target -= 14 * dark; if (dark > 0.5) notes.push('Snow on the ice is blocking the light, so the plants underneath stopped making oxygen.'); }
+      // a pond sealed under ice with no hole keeps losing oxygen as the bottom muck uses it up
+      if (iceNow >= 0.95 && !iceOpen) target -= 6;
       if (WX && WX.id !== 'ice') notes.push(WX.after);
       if (iceNow > 0) notes.push(iceNow >= 0.95 ? (iceOpen ? 'Ice covers the pond, but the aerator kept a hole open for air.' : 'Ice covers the whole pond and cut off fresh air.') : iceNow > 0.5 ? 'Ice reaches well out from the banks' + (iceOpen ? '; the aerator kept a hole open.' : ' and is cutting off fresh air.') : 'A rim of ice formed along the banks.');
       p.oxygen = clamp(p.oxygen + (target - p.oxygen) * 0.6, 0, 100);
@@ -864,12 +876,14 @@
       p.welfare = clamp(p.welfare + (clamp(wt, 0, 100) - p.welfare) * 0.7, 0, 100);
       // 7 sickness: a bad day makes the most crowded kind sick; if it stays bad, a sick fish dies
       var SK = B.sickness, bad = p.welfare < SK.badWelfare || p.oxygen < SK.badOxygen, okDay = p.welfare >= SK.okWelfare && p.oxygen >= SK.okOxygen;
+      var diedTonight = false;   // at most one fish dies a night, so a slide gives the player time to act
       ORDER.forEach(function (k) {
         var fk = f[k]; if (!fk.n) { fk.sick = 0; fk.sickDays = 0; return; }
         if (fk.sick && okDay && germs[k] === undefined) { notes.push('Your ' + SPECIES[k].name.toLowerCase() + ' are feeling better.'); fk.sick = 0; fk.sickDays = 0; }
         else if (fk.sick && bad) {
           fk.sickDays++;
-          if (fk.sickDays >= 2) {   // the smallest sick fish dies
+          if (fk.sickDays >= 2 && !diedTonight) {   // the smallest sick fish dies
+            diedTonight = true;
             fk.each.sort(function (a, b) { return a - b; }); fk.each.shift(); fk.n--; s.dead.push({ k: k, day: s.day, sick: true }); fk.sick = Math.min(fk.sick - 1, fk.n); fk.sickDays = 1; fk.mat = avgMat(fk);
             log(s, 'A sick ' + SPECIES[k].name.toLowerCase() + ' died.');
             notes.push('A sick ' + SPECIES[k].name.toLowerCase() + ' died and sank. Net it out before it rots. The water is still bad: ' + waterFixes(s) + '.');

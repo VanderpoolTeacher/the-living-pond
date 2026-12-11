@@ -170,7 +170,7 @@ test('place survives a save, but not for a farm where town is closed', function 
 test('debug jump goes to the first morning of a season in the current year', function () {
   var s = at(30);
   assert.ok(M.jumpToSeason(s, 'Summer').ok);
-  assert.strictEqual(M.dayOfYear(s), 92); assert.strictEqual(M.season(s).id, 'summer'); assert.strictEqual(s.time, 0);
+  assert.strictEqual(M.dayOfYear(s), 92); assert.strictEqual(M.season(s).id, 'summer'); assert.strictEqual(s.time, 4 / 24);
   assert.ok(M.jumpToSeason(s, 'autumn').ok); assert.strictEqual(M.season(s).id, 'fall');
   var y2 = at(400); M.jumpToSeason(y2, 'winter'); assert.strictEqual(M.year(y2), 2); assert.strictEqual(M.dayOfYear(y2), 275);
   M.jumpToSeason(y2, 'spring'); assert.strictEqual(y2.day, 366);
@@ -248,7 +248,17 @@ test('midwinter air gets well below freezing, and the water stays just above it'
   var coldest = 99; for (var d = 290; d <= 350; d++) coldest = Math.min(coldest, M.airTemp(d));
   assert.ok(coldest < 15, 'cold snaps reach the low teens or below: ' + coldest.toFixed(1));
   var hottest = 0; for (var h = 100; h <= 160; h++) hottest = Math.max(hottest, M.airTemp(h)); assert.ok(hottest > 84, 'summer heat: ' + hottest.toFixed(1));
-  var w = M.waterTemp(at(320)); assert.ok(w.f >= 32 && w.f <= 35 && w.air < w.f, JSON.stringify(w));
+  var w = M.waterTemp(at(305)); assert.ok(w.underIce && w.f === 39 && w.air < w.f, 'under the ice the deep water sits at 39°F: ' + JSON.stringify(w));
+  var open = M.waterTemp(at(276)); assert.ok(!open.underIce && open.f >= 32 && open.f <= 36, JSON.stringify(open));
+});
+
+test('a midwinter thaw softens the snow, and spring melt takes more than a few days', function () {
+  var thaw = false; for (var d = 310; d <= 355; d++) if (M.airTemp(d) > 40) thaw = true;
+  assert.ok(thaw, 'there is at least one mild spell in midwinter');
+  var s = at(300), before = M.snowDepth(s), drop = false; for (var e = 300; e <= 352; e++) { s.day = e; var x = M.snowDepth(s); if (x < before - 2) drop = true; before = x; }
+  assert.ok(drop, 'snow sinks during a thaw');
+  var melting = 0; for (var g = 350; g <= 400; g++) { s.day = g; if (M.snowDepth(s) > 0.5 || M.iceCover(s) > 0) melting = g; }
+  assert.ok(melting >= 368, 'ice or snow hangs on into early spring: last day ' + melting);
 });
 
 test('the pond report explains the season and the weather', function () {
@@ -280,7 +290,7 @@ test('water temperature follows the year and the weather', function () {
   var hot = dayWith('summer', 'hot'); var s = at(hot); assert.strictEqual(M.weather(s).id, 'hot');
   assert.strictEqual(M.waterTemp(at(dayWith('winter', 'ice'))).label, 'Icy edges', 'the first freezing night');
   var fd = 275; while (M.iceCover(at(fd)) < 0.95) fd++;
-  assert.strictEqual(M.waterTemp(at(fd)).label, 'Iced over'); assert.ok(M.waterTemp(at(fd)).f <= 33);
+  assert.strictEqual(M.waterTemp(at(fd)).label, 'Iced over'); assert.strictEqual(M.waterTemp(at(fd)).f, 39, 'the deep water under the ice');
   assert.ok(calm('winter') < calm('fall') && calm('spring') < calm('summer'));
 });
 
@@ -388,7 +398,7 @@ test('the rain barrel and mud pump rest in winter', function () {
 
 test('debug jump to a day of the year', function () {
   var s = at(30);
-  assert.ok(M.debugJump(s, '235').ok); assert.strictEqual(M.dayOfYear(s), 235); assert.strictEqual(s.time, 0);
+  assert.ok(M.debugJump(s, '235').ok); assert.strictEqual(M.dayOfYear(s), 235); assert.strictEqual(s.time, 4 / 24);
   assert.ok(M.debugJump(s, 'Day 12').ok); assert.strictEqual(M.dayOfYear(s), 12);
   assert.ok(M.debugJump(s, 'winter').ok); assert.strictEqual(M.dayOfYear(s), 275);
   var y2 = at(400); M.debugJump(y2, '100'); assert.strictEqual(y2.day, 365 + 100);
@@ -441,7 +451,7 @@ test('visitors ask for what the season has, and eggs pay more in winter', functi
   assert.ok(kinds(200).indexOf('leaves') >= 0, 'early fall: leaves'); assert.ok(kinds(265).indexOf('leaves') < 0, 'late fall: trees bare');
   assert.deepStrictEqual(kinds(320).sort(), ['eggs', 'pellets'], 'winter: pellets and eggs');
   var egg = null; for (var d = 300; d < 365 && !egg; d++) { var x = at(d); x.time = 0.5; var vv = M.visitor(x); if (vv && vv.kind === 'eggs') egg = vv; }
-  assert.ok(egg && egg.req.reward > 9, 'winter eggs pay more');
+  assert.ok(egg && egg.req.reward / egg.req.qty > 9 / 2, 'winter eggs pay more per egg');
   var sx = at(140); sx.time = 0.5; var vs = M.visitor(sx); assert.ok(typeof vs.greet === 'string' && vs.greet.length > 5);
 });
 
@@ -522,6 +532,29 @@ test('debug snow makes it snow today and the snow piles up', function () {
   var s = at(300), before = M.snowDepth(s);
   var r = M.debugJump(s, 'snow'); assert.ok(r.ok, r.msg);
   assert.strictEqual(M.weather(s).id, 'snow'); assert.ok(M.snowDepth(s) >= before + 3 - 1e-9);
+});
+
+test('winter neglect costs fish; clearing snow and aerating keeps them alive', function () {
+  function run(care) {
+    var s = at(276); s.inv.pellets = 400; s.inv.grass = 200; var lost = 0;
+    for (var d = 0; d < 80; d++) { s.time = 0.3; if (care) { M.act(s, 'aerate'); if (M.iceCover(s) > 0 || M.snowCover(s) > 0) M.act(s, 'clearSnow'); if (s.dead.length) { M.act(s, 'netDead'); M.act(s, 'buryDead'); } }
+      var n0 = 0, n1 = 0, k; for (k in s.fish) n0 += s.fish[k].n; M.nextDay(s); for (k in s.fish) n1 += s.fish[k].n; lost += n0 - n1; }
+    return lost;
+  }
+  assert.ok(run(false) >= 3, 'an untended winter pond loses fish');
+  assert.strictEqual(run(true), 0, 'a tended one loses none');
+});
+
+test('grass carp lose condition in winter without stored grass', function () {
+  var s = at(300); s.inv.grass = 0; var m0 = s.fish.grass.mat; M.nextDay(s); M.nextDay(s);
+  assert.ok(s.fish.grass.mat < m0, 'thinner: ' + m0 + ' -> ' + s.fish.grass.mat);
+  var t = at(300); t.inv.grass = 99; var t0 = t.fish.grass.mat; M.nextDay(t); assert.ok(t.fish.grass.mat >= t0);
+});
+
+test('winter visitors ask for one egg', function () {
+  var s = at(276), found = false;
+  for (var d = 276; d < 366; d++) { s.day = d; s.time = 0.45; s.today.helped = false; var v = M.visitor(s); if (v && v.kind === 'eggs') { found = true; assert.strictEqual(v.req.qty, 1); } }
+  assert.ok(found);
 });
 
 console.log(passed + ' tests passed');
