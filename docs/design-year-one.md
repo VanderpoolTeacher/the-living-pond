@@ -43,7 +43,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 ### 2. Seasons change the pond
 **Problem:** The pond behaves the same every day of the year.
 **Change:** Small seasonal effects in `nextDay`: summer heat raises evaporation and plankton growth and lowers oxygen; fall leaf drop adds sediment; winter slows growth and food needs, and ice forms on cold days (oxygen drops unless a hole is kept open; for now the aerator keeps the hole open, and section 16 adds a hand-cut hole).
-**Weather:** some days bring weather, picked from the day number so the same day always has the same weather: spring rain (tops up the pond), summer hot days (more evaporation, less oxygen), fall windy days (more leaves and sediment) and winter ice. Spring keeps the old rules, so the 21-day restoration is unchanged. Cogi's forecast already shows tomorrow's weather.
+**Weather:** some days bring weather, picked from the day number so the same day always has the same weather: spring rain (tops up the pond), summer hot days (more evaporation, less oxygen), fall windy days (more leaves and sediment), and winter ice or snow. Spring keeps the old rules, so the 21-day restoration is unchanged. Cogi's forecast already shows tomorrow's weather.
 **Water temperature:** the Pond condition card shows a thermometer with the water temperature in °F and a word for it (Cold, Cool, Mild, Warm, Hot, Iced over). It follows the year (mid-40s at the start of spring, high 70s in midsummer, mid-30s in deep winter) and today's weather. For now it is shown only; the season rules do the work.
 **Done when:**
 - [x] Seasonal modifiers live in `BALANCE.seasons`
@@ -113,7 +113,8 @@ Later, the world grows outward from the market (new adventures introduced by cha
 - [ ] Icy days show ice on the pond, with a hole when the aerator is on
 - [ ] Winter shows snow; fall shows fallen and floating leaves
 - [ ] Mulberry trees are bare in winter and show fruit when it is ripe
-- [ ] Rainy and hot days show rain and shimmer
+- [ ] Rainy, snowy and hot days show rain, falling snow and shimmer
+- [ ] Snow piles up on the ground from each snowy day, thaws a little on calm days, and melts in early spring
 - [ ] All drawn from game state (no randomness in the model); reduced motion turns off falling rain and shimmer
 
 ### 32. Gradual season changes

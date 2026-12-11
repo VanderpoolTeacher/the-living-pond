@@ -682,6 +682,92 @@
   // ---------- the scene ----------
   var cv = $('scene'), cx = cv.getContext('2d'), W = 800, H = 560;
   var POND = { x: 410, y: 300, rx: 250, ry: 140 };
+  // ---- the seasonal look (design sections 30 to 32): the model says how far each season has come
+  // in (LOOK); here that becomes colours, snow, leaves, ice and weather on screen.
+  var LOOK = null;
+  function seasonParams(L) {
+    var w = L ? L.w : { summer: 0, fall: 0, winter: 0 };
+    return { dh: -12 * w.summer - 40 * w.fall - 16 * w.winter, sat: 1 - 0.06 * w.summer - 0.1 * w.fall - 0.5 * w.winter, lit: 0.02 * w.summer + 0.07 * w.winter, snow: L ? L.snow : 0 };
+  }
+  function lookKey(L) { if (!L) return ''; var q = function (v) { return Math.round(v * 20); }; return [q(L.w.summer), q(L.w.fall), q(L.w.winter), q(L.snow)].join('.'); }
+  // repaint only the green parts of the cached land (grass, leaves, the vegetable bed), so the path,
+  // fence and duck house keep their colours; snow settles on the grass
+  function recolor(cv2, L) {
+    var P = seasonParams(L); if (!P.dh && P.sat === 1 && !P.lit && !P.snow) return;
+    var c = cv2.getContext('2d'), im = c.getImageData(0, 0, cv2.width, cv2.height), a = im.data;
+    for (var i = 0; i < a.length; i += 4) {
+      var r = a[i] / 255, gg = a[i + 1] / 255, b = a[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
+      if (d < 0.05 || mx !== gg && !(mx === r && gg > b && r - gg < 0.12)) continue;
+      var h = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; h *= 60; if (h < 0) h += 360;
+      if (h < 48 || h > 178) continue;
+      var wt = h < 66 ? (h - 48) / 18 : h > 160 ? (178 - h) / 18 : 1;
+      var l = (mx + mn) / 2, s = d / (1 - Math.abs(2 * l - 1));
+      h += P.dh * wt; s = Math.min(1, s * (1 + (P.sat - 1) * wt)); l = Math.min(1, l + P.lit * wt);
+      var C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m0 = l - C / 2, hh = ((h % 360) + 360) % 360, R, G, Bb;
+      if (hh < 60) { R = C; G = X; Bb = 0; } else if (hh < 120) { R = X; G = C; Bb = 0; } else if (hh < 180) { R = 0; G = C; Bb = X; } else { R = 0; G = X; Bb = C; }
+      R = (R + m0) * 255; G = (G + m0) * 255; Bb = (Bb + m0) * 255;
+      if (P.snow) { var k = P.snow * 0.86 * wt; R += (242 - R) * k; G += (247 - G) * k; Bb += (252 - Bb) * k; }
+      a[i] = R; a[i + 1] = G; a[i + 2] = Bb;
+    }
+    c.putImageData(im, 0, 0);
+  }
+  // mix two #rrggbb colours
+  function mix(a, b, k) { if (k <= 0) return a; var p = function (h, i) { return parseInt(h.slice(i, i + 2), 16); }; var o = '#'; for (var i = 1; i < 7; i += 2) { var v = Math.round(p(a, i) + (p(b, i) - p(a, i)) * Math.min(1, k)); o += (v < 16 ? '0' : '') + v.toString(16); } return o; }
+  var AUTUMN = ['#b8452a', '#d0702a', '#e0a038', '#ecc24a'];
+  // fallen leaves on the grass and floating on the pond: fixed spots, so they don't jump around
+  var LEAFSPOTS = (function () { var seed = 11, out = [], fl = []; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    while (out.length < 70) { var x = 20 + rnd() * 760, y = 70 + rnd() * 480, e = Math.pow((x - POND.x) / (POND.rx + 40), 2) + Math.pow((y - POND.y) / (POND.ry + 34), 2); if (e > 1 && !(y > 500 && x > 380 && x < 620)) out.push({ x: x, y: y, r: rnd() * 6.3, c: Math.floor(rnd() * 4), o: rnd() }); }
+    while (fl.length < 14) { var a = rnd() * 6.3, k = Math.sqrt(rnd()) * 0.8; fl.push({ a: a, k: k, r: rnd() * 6.3, c: Math.floor(rnd() * 4), o: rnd() }); }
+    return { ground: out, water: fl }; })();
+  function groundLeaves(c) {
+    var n = Math.round(LEAFSPOTS.ground.length * LOOK.fallen * (1 - LOOK.snow * 0.9)); if (!n) return;
+    LEAFSPOTS.ground.slice(0, n).forEach(function (p) { mulberryLeaf(c, p.x, p.y, 6.5, p.r, AUTUMN[p.c], 'rgba(90,40,10,.35)'); });
+  }
+  function seasonWater(c, t, on) {
+    if (!LOOK) return;
+    var w = LOOK.w, lv = 0.9 + 0.1 * shownWater() / 100;
+    c.save(); shorePath(c, lv, POND.y + 4, 0); c.clip();
+    if (w.winter > 0) { c.fillStyle = 'rgba(200,214,228,' + (0.22 * w.winter).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
+    if (w.summer > 0) { c.fillStyle = 'rgba(110,150,50,' + (0.1 * w.summer).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
+    if (w.fall > 0) { c.fillStyle = 'rgba(120,85,40,' + (0.1 * w.fall).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
+    var nf = Math.round(LEAFSPOTS.water.length * LOOK.floating);
+    LEAFSPOTS.water.slice(0, nf).forEach(function (p, i) { var a = p.a + (prefs.reducedMotion ? 0 : t * 0.01 * (i % 2 ? 1 : -1)); mulberryLeaf(c, POND.x + Math.cos(a) * POND.rx * p.k, POND.y + Math.sin(a) * POND.ry * p.k, 7, p.r + (prefs.reducedMotion ? 0 : Math.sin(t * 0.5 + i) * 0.2), AUTUMN[p.c], 'rgba(90,40,10,.3)'); });
+    // ice on a freezing day; the running aerator keeps a hole open
+    var wx = M.weather(S);
+    if (wx && wx.id === 'ice') {
+      c.beginPath(); shorePath(c, lv + 0.02, POND.y + 4, 0);
+      var hole = V.today.aerated; if (hole) { c.moveTo(AER.x + 34, AER.y + 8); c.ellipse(AER.x, AER.y + 8, 34, 20, 0, 0, Math.PI * 2, true); }
+      var ig = c.createLinearGradient(0, POND.y - POND.ry, 0, POND.y + POND.ry); var sn = LOOK.snow; ig.addColorStop(0, sn > 0.3 ? 'rgba(246,250,253,.94)' : 'rgba(236,245,252,.9)'); ig.addColorStop(1, sn > 0.3 ? 'rgba(222,235,245,.92)' : 'rgba(196,220,238,.88)');
+      c.fillStyle = ig; c.fill('evenodd');
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2;
+      [[-150, -40, -60, 10, 20, -20], [40, 50, 120, 20, 180, 60], [-80, 70, 0, 40, 60, 90], [120, -70, 60, -30, -10, -60]].forEach(function (k) { c.beginPath(); c.moveTo(POND.x + k[0], POND.y + k[1]); c.lineTo(POND.x + k[2], POND.y + k[3]); c.lineTo(POND.x + k[4], POND.y + k[5]); c.stroke(); });
+      if (hole) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(AER.x, AER.y + 8, 34, 20, 0, 0, Math.PI * 2); c.stroke(); }
+    }
+    c.restore();
+  }
+  // rain and heat haze over the whole scene, on those days
+  function weatherFx(c, t) {
+    var wx = M.weather(S); if (!wx || isNight(S.time || 0)) return;
+    if (wx.id === 'rain') {
+      c.fillStyle = 'rgba(70,90,120,.12)'; c.fillRect(0, 0, W, H);
+      if (prefs.reducedMotion) return;
+      c.strokeStyle = 'rgba(220,235,250,.55)'; c.lineWidth = 1.2; c.beginPath();
+      for (var i = 0; i < 90; i++) { var x = (i * 97 + t * 60) % (W + 60) - 30, y = (i * 53 + t * 420) % (H + 40) - 20; c.moveTo(x, y); c.lineTo(x - 5, y + 16); }
+      c.stroke();
+    } else if (wx.id === 'snow') {
+      c.fillStyle = 'rgba(150,165,185,.12)'; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(255,255,255,.9)';
+      for (var f = 0; f < 120; f++) {   // flakes drift down and sway; with reduced motion they hang still
+        var sp = 18 + (f % 5) * 6, fx = (f * 131 + (prefs.reducedMotion ? 0 : Math.sin(t * 0.8 + f) * 12 + t * 8)) % W, fy = (f * 71 + (prefs.reducedMotion ? 0 : t * sp)) % H, fr = 1.2 + (f % 3) * 0.7;
+        c.beginPath(); c.arc(fx, fy, fr, 0, 7); c.fill();
+      }
+    } else if (wx.id === 'hot') {
+      c.fillStyle = 'rgba(255,190,80,.08)'; c.fillRect(0, 0, W, H);
+      if (prefs.reducedMotion) return;
+      c.strokeStyle = 'rgba(255,250,235,.16)'; c.lineWidth = 2;
+      for (var j = 0; j < 6; j++) { var yy = 140 + j * 60; c.beginPath(); for (var xx = 0; xx <= W; xx += 20) c.lineTo(xx, yy + Math.sin(xx / 40 + t * 2 + j) * 3); c.stroke(); }
+    }
+  }
   var SPOTS = [
     { id: 'inlet', x: 115, y: 262, r: 55, tab: 'pond', sec: 'sec-restore' },
     { id: 'bank', x: 590, y: 420, r: 55, tab: 'pond', sec: 'sec-restore' },
@@ -1153,7 +1239,7 @@
   var sceneCache = {}, sceneKey = {};
   function scenery(wet) {
     var up = V.ducks.built && !building();
-    var key = [cv.width, cv.height, wet, up, V.flags.bankRepaired].concat(V.trees.map(function (t) { return t.planted + '' + t.fert; })).join('|');
+    var key = [cv.width, cv.height, wet, up, V.flags.bankRepaired, wet ? lookKey(LOOK) : ''].concat(V.trees.map(function (t) { return t.planted + '' + t.fert; })).join('|');
     if (key === sceneKey[wet]) return sceneCache[wet];
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.drawImage(ground(wet), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -1165,6 +1251,7 @@
     hay(c, 186, 92);
     steppingStones(c);
     [[90, 446], [260, 495], [735, 324]].forEach(function (p, i) { treeSite(c, p[0], p[1], V.trees[i].planted && V.trees[i].fert); });
+    if (wet) recolor(g, LOOK);
     sceneCache[wet] = g; sceneKey[wet] = key; return g;
   }
 
@@ -1620,29 +1707,35 @@
     }
     var cr = crown(i), cx0 = x + sway, cy0 = y + 18 - trunkH - R * 0.55;
     var full = t.growth < 100 ? 1 : 0.55 + 0.45 * (t.leaf === undefined ? 1 : t.leaf) / 100, gp = Math.min(1, t.growth / 100), young = t.growth < 100;
+    // the season: leaves turn in fall and drop toward winter, then bud again in spring
+    var cover = LOOK ? LOOK.leafCover : 1, turn = LOOK ? LOOK.leafTurn : 0;
     // a sapling is a thin stem with a few leaves on short twigs; past that the crown fills in leaf by leaf
     var LS2 = young ? Math.max(g, 0.75) : g;
     if (sapling) {
       var nT = Math.min(cr.twigs.length, 3 + Math.round(gp / 0.3 * 6)), topY = y + 18 - trunkH;
       cr.twigs.slice(0, nT).forEach(function (tw, n) {
+        var keep = (n * 0.618) % 1 < cover;
         var by = y + 18 - trunkH * tw.h - 6, bx = x + sway * tw.h, ex = bx + tw.side * Math.cos(tw.ang) * tw.len, ey = by - Math.sin(tw.ang) * tw.len;
         c.strokeStyle = '#6b4a26'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke();
-        mulberryLeaf(c, ex, ey, 11, tw.side * (Math.PI / 2 - tw.ang + 0.4) + Math.sin(time * 1.3 + n) * 0.12, n % 3 ? '#3f9435' : '#56a944', '#245a20');
+        if (keep) mulberryLeaf(c, ex, ey, 11, tw.side * (Math.PI / 2 - tw.ang + 0.4) + Math.sin(time * 1.3 + n) * 0.12, mix(n % 3 ? '#3f9435' : '#56a944', AUTUMN[n % 4], turn), '#245a20');
       });
-      mulberryLeaf(c, x + sway, topY - 10, 10, Math.sin(time * 1.1) * 0.1, '#6dbb4c', '#245a20');   // the leading shoot
+      if (cover > 0.2) mulberryLeaf(c, x + sway, topY - 10, 10, Math.sin(time * 1.1) * 0.1, mix('#6dbb4c', AUTUMN[2], turn), '#245a20');   // the leading shoot
     } else {
-      var vis = young ? Math.min(1, 0.25 + (gp - 0.3) / 0.7 * 0.75) : full;
+      var vis = (young ? Math.min(1, 0.25 + (gp - 0.3) / 0.7 * 0.75) : full) * cover;
       // dark inner leaves first, so the crown reads as solid without gaps
-      cr.list.forEach(function (p, n) { if ((n * 0.618) % 1 > vis + 0.05) return; c.fillStyle = '#2f6f2a'; c.beginPath(); c.arc(cx0 + p.x * R, cy0 + p.y * R, p.s * R * 1.05, 0, 7); c.fill(); });
+      cr.list.forEach(function (p, n) { if (vis < 0.05 || (n * 0.618) % 1 > vis + 0.05) return; c.fillStyle = mix('#2f6f2a', '#7a3a18', turn); c.beginPath(); c.arc(cx0 + p.x * R, cy0 + p.y * R, p.s * R * 1.05, 0, 7); c.fill(); });
       cr.leaves.forEach(function (l) {
         if (l.ord > vis) return;
-        var col = l.shade < 0.3 ? '#3b8c35' : l.shade < 0.55 ? '#4f9f40' : l.shade < 0.8 ? '#66b84c' : '#86cf62';
+        var col = mix(l.shade < 0.3 ? '#3b8c35' : l.shade < 0.55 ? '#4f9f40' : l.shade < 0.8 ? '#66b84c' : '#86cf62', AUTUMN[Math.floor(l.shade * 3.99)], turn);
         mulberryLeaf(c, cx0 + l.x * R, cy0 + l.y * R, (5.5 + 2.5 * l.s) * Math.max(LS2, 0.7), l.rot + Math.sin(time * 1.2 + l.rot * 3) * 0.08, col);
       });
     }
     // ripe mulberries hang singly: long, bumpy berries from red to deep purple
-    if (t.growth >= 100 && full >= 1) cr.berries.forEach(function (bb) {
-      var bx = cx0 + bb.x * R, by = cy0 + bb.y * R, col = bb.ripe < 0.6 ? '#3d0f30' : bb.ripe < 0.85 ? '#7a1f4f' : '#c0394f';
+    // they show only while fruit is ripening in berry season, and darken as it ripens
+    var fr = (t.fruit || 0) / 100;
+    if (t.growth >= 100 && fr > 0 && cover > 0.5) cr.berries.forEach(function (bb, bi) {
+      if (bi / cr.berries.length > 0.2 + fr * 0.8) return;
+      var bx = cx0 + bb.x * R, by = cy0 + bb.y * R, rp = bb.ripe * 0.5 + fr * 0.5, col = rp > 0.75 ? '#3d0f30' : rp > 0.5 ? '#7a1f4f' : rp > 0.3 ? '#c0394f' : '#e8e2a8';
       c.strokeStyle = '#4c6b2a'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(bx, by - 5); c.lineTo(bx, by - 2.6); c.stroke();
       c.fillStyle = col; c.beginPath(); c.ellipse(bx, by, 1.9, 3.2, 0, 0, 7); c.fill();
       c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(bx - 0.6, by - 1.2, 0.6, 0, 7); c.fill(); c.beginPath(); c.arc(bx + 0.5, by + 0.6, 0.45, 0, 7); c.fill();
@@ -2182,7 +2275,7 @@
   }
   function frame(now) {
     var t = prefs.reducedMotion ? 0 : now / 1000, c = cx, s = cv.width / W;
-    V = VS || S; stepWater(); LASTSWIM = SWIM; SWIM = [];
+    V = VS || S; stepWater(); LASTSWIM = SWIM; SWIM = []; LOOK = M.seasonLook(S);
     var nowS = performance.now() / 1000;
     // first fill: water runs down the stream once the gate is open, and the pond fills from
     // the stream mouth over about two days; the land greens outward over about three
@@ -2212,6 +2305,7 @@
     }
     c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     bedPlants(c, t, green > 0.5);
+    if (green > 0.5) groundLeaves(c);
     litter(c);
     if (V.ducks.built && !building() && V.ducks.nest > 0) {   // straw nest by the door, with today's eggs
       var nx = 136, ny = 174; c.fillStyle = 'rgba(30,60,10,.25)'; c.beginPath(); c.ellipse(nx + 2, ny + 4, 19, 6, 0, 0, 7); c.fill();
@@ -2240,6 +2334,7 @@
       surface(c, t, wv); algae(c, t); floaters(c, t);
       // water plants come in one by one as the pond settles
       [[POND.x - 170, POND.y + 50, 0.3, true], [POND.x + 190, POND.y + 30, 2.2, false], [POND.x - 120, POND.y + 95, 4, false], [POND.x + 60, POND.y + 105, 1.2, true]].forEach(function (L, i) { if (green >= 0.35 + i * 0.15 && pondP > 0.6) lily(c, L[0], L[1], L[2], t, i, L[3]); });
+      seasonWater(c, t);   // seasonal water colour, floating leaves and ice go over the water plants
       if (part) {
         c.restore();
         // soften the water's leading edge: a shallow, half-clear fringe instead of a hard line
@@ -2266,6 +2361,7 @@
     // trees and Kreos drawn back to front, so Kreos passes behind the trees in front
     var kz = placeOf() === 'pond' ? updateKreos(prefs.reducedMotion ? now / 1000 : t) : null; LASTK = kz;
     var pvn = $('place-view'), nightNow = isNight(S.time || 0); if (pvn.classList.contains('night') !== nightNow) pvn.classList.toggle('night', nightNow);
+    var sid = 'season-' + M.season(S).id; if (!pvn.classList.contains(sid)) { pvn.classList.remove('season-spring', 'season-summer', 'season-fall', 'season-winter'); pvn.classList.add(sid); }
     [{ y: 464, d: function () { tree(c, 90, 446, V.trees[0], 0, t); } }, { y: 513, d: function () { tree(c, 260, 495, V.trees[1], 1, t); } }, { y: 342, d: function () { tree(c, 735, 324, V.trees[2], 2, t); } },
      { y: kz ? kz.y : -1, d: function () { if (!kz) return; drawKreos(c, kz.x, kz.y, t, kz.k, kz.pose); if (kz.pose.work) workBits(c, kz, t); if (kz.pose.sleep) zzz(c, kz, nowS); } }]
       .sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
@@ -2288,6 +2384,7 @@
     showObjective(false);
     var target = !nextReady() || introOn ? null : !S.flags.inletClear ? 'inlet' : !S.flags.bankRepaired ? 'bank' : !S.flags.filling && !S.flags.filled ? 'inlet' : null;
     // (no purple ring: players find the next job themselves — Michael, 0.52)
+    weatherFx(c, t);
     tint(c, lightTime(), t);
     stepSleep(c);
     tickClock(now);

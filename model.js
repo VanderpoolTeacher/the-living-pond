@@ -47,7 +47,11 @@
       fall: { evaporation: 2, phyto: -2, zoo: 0, sediment: 1.5, oxygen: 0, growth: 0.8, food: 1,
         weather: { id: 'leaves', chance: 40, sediment: 3, today: 'Windy day: falling leaves will blow into the pond and add sediment.', after: 'Falling leaves blew into the pond and added sediment.' } },
       winter: { evaporation: 1, phyto: -6, zoo: -2, sediment: 0, oxygen: 0, growth: 0.3, food: 0.5,
-        weather: { id: 'ice', chance: 55, oxygen: -14, today: 'Freezing cold: ice will cover the pond tonight. Aerate to keep a hole open, or the oxygen drops.', after: 'Ice covered the pond and cut off fresh air.', afterOpen: 'Ice covered the pond, but the aerator kept a hole open for air.' } }
+        // winter days can be icy or snowy (chances are out of 100 and stack: 0-34 ice, 35-59 snow)
+        weather: [
+          { id: 'ice', chance: 35, oxygen: -14, today: 'Freezing cold: ice will cover the pond tonight. Aerate to keep a hole open, or the oxygen drops.', after: 'Ice covered the pond and cut off fresh air.', afterOpen: 'Ice covered the pond, but the aerator kept a hole open for air.' },
+          { id: 'snow', chance: 25, oxygen: -4, water: 2, today: 'Snow is falling. It will pile up around the pond.', after: 'Snow fell and piled up around the pond.' }
+        ] }
     }
   };
 
@@ -126,10 +130,11 @@
   }
   // the season's daily rules, and today's weather if the day has any (same day, same weather)
   function seasonRules(s) { return B.seasons[season(s).id]; }
-  function weather(s) {
-    var w = seasonRules(s).weather;
-    var h = ((s.day * 2654435761) >>> 0) % 100;
-    return w && h < w.chance ? w : null;
+  function weather(s) { return weatherOn(s.day, season(s).id); }
+  function weatherOn(day, sid) {
+    var list = [].concat(B.seasons[sid].weather || []), h = ((day * 2654435761) >>> 0) % 100, at = 0;
+    for (var i = 0; i < list.length; i++) { at += list[i].chance; if (h < at) return list[i]; }
+    return null;
   }
   // Water temperature in °F, for show (design section 2): a smooth curve over the year, warmest
   // in midsummer (day 130) and coldest in deep winter (day 312), nudged by today's weather.
@@ -144,6 +149,42 @@
     var label = w && w.id === 'ice' ? 'Iced over' : f < 45 ? 'Cold' : f < 58 ? 'Cool' : f < 68 ? 'Mild' : f < 76 ? 'Warm' : 'Hot';
     var level = w && w.id === 'ice' ? 'ice' : f < 45 ? 'cold' : f < 58 ? 'cool' : f < 68 ? 'mild' : f < 76 ? 'warm' : 'hot';
     return { f: f, label: label, level: level };
+  }
+  // How the scene should look today (design sections 30 to 32): how much of each season's palette,
+  // snow cover, tree colour and leaf cover, and fallen leaves. Everything blends over about ten days,
+  // so the year changes gradually. Year 1 starts after a dry spell: no snow or bare trees in its spring.
+  var LOOK = { blend: 10, snowFall: 0.16, thaw: 0.05, melt: 0.12, turnFrom: 190, turnFull: 240, dropFrom: 235, bareBy: 280, budFrom: 15, leafBy: 45, fallFrom: 200, fallFull: 260, fallGone: 305 };
+  // snow on the ground: each snowy day since winter began adds a layer, other days thaw a little,
+  // and in spring it melts. Worked out from the weather of past days, so it is always the same.
+  function snowCover(s) {
+    var d = dayOfYear(s), y = year(s), winterStart = SEASONS[3].start;
+    var from = d >= winterStart ? s.day - (d - winterStart) : y > 1 ? s.day - d - (YEAR - winterStart) : null;
+    if (from === null) return 0;
+    var depth = 0;
+    for (var k = from; k <= s.day; k++) {
+      var dk = ((k - 1) % YEAR) + 1, w = dk >= winterStart ? weatherOn(k, 'winter') : null;
+      if (dk < winterStart) depth -= LOOK.melt;
+      else if (w && w.id === 'snow') depth += k === s.day ? LOOK.snowFall / 2 : LOOK.snowFall;
+      else if (!w) depth -= LOOK.thaw;
+      depth = clamp(depth, 0, 1);
+      if (dk < winterStart && depth === 0) break;
+    }
+    return depth;
+  }
+  function ramp(d, a, b) { return d <= a ? 0 : d >= b ? 1 : (d - a) / (b - a); }
+  function seasonLook(s) {
+    var d = dayOfYear(s), y = year(s), L = LOOK, ids = ['spring', 'summer', 'fall', 'winter'];
+    var i = ids.indexOf(season(s).id), start = SEASONS[i].start, end = i < 3 ? SEASONS[i + 1].start : YEAR + 1;
+    var w = { spring: 0, summer: 0, fall: 0, winter: 0 }; w[ids[i]] = 1;
+    var toEnd = end - d, fromStart = d - start;
+    if (toEnd <= L.blend) { var k1 = (L.blend + 1 - toEnd) / (2 * L.blend + 1); w[ids[i]] -= k1; w[ids[(i + 1) % 4]] += k1; }
+    if (fromStart < L.blend && !(y === 1 && i === 0)) { var k2 = (L.blend - fromStart) / (2 * L.blend + 1); w[ids[i]] -= k2; w[ids[(i + 3) % 4]] += k2; }
+    var snow = snowCover(s);
+    var cover = d >= L.dropFrom ? 1 - ramp(d, L.dropFrom, L.bareBy) : y > 1 ? ramp(d, L.budFrom, L.leafBy) : 1;
+    var turn = d >= L.turnFrom && cover > 0 ? ramp(d, L.turnFrom, L.turnFull) : 0;
+    var fallen = d < L.fallFrom ? 0 : d <= L.fallFull ? ramp(d, L.fallFrom, L.fallFull) : d < L.bareBy + 10 ? 1 : 1 - ramp(d, L.bareBy + 10, L.fallGone);
+    var floating = d >= L.fallFrom && d < L.bareBy ? Math.min(1, (d - L.fallFrom) / 40) : 0;
+    return { w: w, snow: snow, leafTurn: turn, leafCover: cover, fallen: fallen, floating: floating };
   }
   function berrySeason(s) { var d = dayOfYear(s); return d >= BERRY.from && d <= BERRY.to; }
   // how many of a good Kreos can sell now: inventory, or grown pairs still in the pond
@@ -878,7 +919,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, snowCover: snowCover, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

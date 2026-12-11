@@ -294,4 +294,38 @@ test('older saves without fruit or mulberries still load', function () {
   var v = M.validate(old); assert.ok(v.ok, v.msg); assert.strictEqual(v.state.inv.berries, 0); assert.strictEqual(v.state.trees[0].fruit, 0);
 });
 
+// ---- the seasonal look (design sections 30 to 32) ----
+test('the look blends between seasons over about ten days', function () {
+  var w = function (d) { return M.seasonLook(at(d)).w; };
+  assert.strictEqual(w(140).summer, 1, 'mid-summer is all summer');
+  var edge = w(91); assert.ok(edge.spring > 0.4 && edge.summer > 0.4, 'the last day of spring is half summer');
+  var a = w(80).summer, b = w(88).summer, c = w(100).summer, e = w(110).summer;
+  assert.ok(a < b && b < c && c < e, 'summer comes in step by step');
+  [1, 50, 91, 92, 200, 300, 365].forEach(function (d) { var x = w(d); assert.ok(Math.abs(x.spring + x.summer + x.fall + x.winter - 1) < 1e-9, 'weights add to 1 on day ' + d); });
+  var y1 = w(3); assert.strictEqual(y1.winter, 0, 'year 1 starts in plain spring');
+  var y2 = M.seasonLook(at(365 + 3)).w; assert.ok(y2.winter > 0, 'year 2 spring starts with a bit of winter');
+});
+
+test('snow falls on snowy winter days, piles up, and melts in spring', function () {
+  var snow = function (d) { return M.seasonLook(at(d)).snow; };
+  var snowy = []; for (var d = 275; d <= 365; d++) { var w = M.weather(at(d)); if (w && w.id === 'snow') snowy.push(d); }
+  assert.ok(snowy.length > 10, 'snow days in winter: ' + snowy.length);
+  assert.strictEqual(snow(250), 0, 'no snow before winter'); assert.strictEqual(snow(5), 0, 'no snow at the start of year 1');
+  var sd = snowy[2]; assert.ok(snow(sd + 1) > snow(sd - 1) || snow(sd) > snow(sd - 1), 'a snowfall adds to the cover');
+  var peak = 0; for (var e = 275; e <= 365; e++) peak = Math.max(peak, snow(e)); assert.ok(peak > 0.6, 'deep snow by midwinter: ' + peak);
+  var y2 = snow(365 + 2), y2later = snow(365 + 20); assert.ok(y2 > 0, 'year 2 begins with snow'); assert.strictEqual(y2later, 0, 'melted by day 20 of spring');
+});
+
+test('trees turn colour, drop their leaves and bud again', function () {
+  var L = function (d) { return M.seasonLook(at(d)); };
+  assert.strictEqual(L(150).leafTurn, 0); assert.strictEqual(L(150).leafCover, 1);
+  assert.ok(L(215).leafTurn > 0 && L(215).leafTurn < 1, 'turning in fall');
+  assert.ok(L(260).leafCover > 0 && L(260).leafCover < 1, 'dropping leaves');
+  assert.strictEqual(L(300).leafCover, 0, 'bare in winter');
+  assert.strictEqual(L(10).leafCover, 1, 'year 1 trees start leafy');
+  assert.ok(L(365 + 30).leafCover > 0 && L(365 + 30).leafCover < 1, 'year 2: budding');
+  assert.ok(L(240).fallen > 0.5 && L(240).floating > 0, 'leaves on the ground and the water');
+  assert.strictEqual(L(150).fallen, 0);
+});
+
 console.log(passed + ' tests passed');
