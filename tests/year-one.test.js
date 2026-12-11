@@ -501,4 +501,9 @@ test('winter advice never asks for frozen jobs (top up, recover or spread mud)',
   var obj = M.objective(o); assert.ok(!/^Recover mud|^Spread the pond mud/.test(obj), obj);
 });
 
+test('a friend’s help message matches the season’s help', function () {
+  var w = at(314); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { w.friends[k] = true; });
+  var r = M.act(w, 'friendHelp', 'efikas'); assert.ok(r.ok && /hole in the ice/.test(r.msg), r.msg);
+});
+
 console.log(passed + ' tests passed');

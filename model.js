@@ -682,8 +682,8 @@
     }
     if (id === 'efikas') { if (se === 'winter' && iceCover(s) > 0) { s.today.aerated = true; s.today.aeratedAt = s.time || 0; } else s.today.stirred = true; }
     if (id === 'kwaai') s.inv.pellets += 5;
-    log(s, f.name + ' helped: ' + f.helpText.replace(/^[A-Z][a-z]+ /, '').replace(/^./, function (c) { return c; }));
-    return ok(f.helpText);
+    log(s, f.name + ' helped: ' + H.text.replace(/^[A-Z][a-z]+ /, ''));   // the season's version of the help
+    return ok(H.text);
   };
 
   A.travel = function (s, to) {
