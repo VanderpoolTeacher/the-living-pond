@@ -1,6 +1,6 @@
 # The Living Pond: Year One design
 
-Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–30) holds fixes from a playtest of version 1.0.
+Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0.
 
 ## The big picture
 
@@ -205,10 +205,11 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 
 ### 20. Show why buttons are locked
 **Problem:** Locked buttons (fish before their day, duck house before day 7, Give with too few items) look greyed out but still take a click, and the reason only appears in a toast after clicking. The FISH tab says nothing about why everything is grey before the pond is half full.
-**Change:** Each locked button shows its reason under it, or a small lock and "Day 4" label, without needing a click. Give buttons show "You have 0 eggs" in the button itself.
+**Change:** Each locked button shows its reason under it, or a small lock and "Day 4" label, without needing a click. Give buttons are disabled when you're short and show "You have 0 eggs" in the button itself.
 **Done when:**
 - [ ] Every locked action shows its reason without a click
 - [ ] Locked buttons use `aria-disabled` and explain themselves to screen readers
+- [ ] Give can't be pressed without enough items
 
 ### 21. Make Sleep findable
 **Problem:** Kreos says "let a day pass (or Sleep)", but the Sleep button is hidden until about 10 PM. A new player looks for it in the tabs and the Guide.
@@ -217,47 +218,42 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - [ ] A first-time player can find Sleep before night falls
 - [ ] The Guide mentions Sleep
 
-### 22. Say what each price is paid in
-**Problem:** "Build the duck house (25)" and "Plant (10)" don't say whether they cost coins or building materials. The materials count disappears after the pond is restored, so the player can't tell whether they can afford the duck house.
-**Change:** Prices show a coin or stick icon. The materials count stays visible in the header or on the Farm tab.
+### 22. Prices and resource counts are clear and current
+**Problem:** "Build the duck house (25)" and "Plant (10)" don't say whether they cost coins or building materials. The materials count disappears after the pond is restored, so the player can't tell whether they can afford the duck house. Counters also lag: after a pickup, "Materials: 1" and "11 left" stay the same until a later refresh, though the toast says "+1 building material."
+**Change:** Prices show a coin or stick icon. The materials count stays visible in the header or on the Farm tab. Re-render the panel when a queued job finishes, not only when it starts.
 **Done when:**
 - [ ] Every price shows its currency
 - [ ] Materials stay visible all game
-
-### 23. Counters update straight away
-**Problem:** After a pickup, "Materials: 1" and "11 left" stay the same until a later refresh, though the toast says "+1 building material."
-**Change:** Re-render the panel when a queued job finishes, not only when it starts.
-**Done when:**
 - [ ] Yard count, materials and coins change the moment the toast appears
 
-### 24. Visitor dialogs don't swallow clicks
+### 23. Visitor dialogs don't swallow clicks
 **Problem:** Oulik's five-page intro pops up while the player is pressing "Pick up the next piece", so the clicks are lost, and five pages is long for a first visit.
 **Change:** Wait until Kreos is idle and the player hasn't clicked for a moment before opening a dialog. Cut the intro to two pages; the rest can go in the Guide.
 **Done when:**
 - [ ] No dialog opens within a second of a player click
 - [ ] Oulik's intro is two pages or fewer
 
-### 25. Feeding is visibly happening
+### 24. Feeding is visibly happening
 **Problem:** Daily feeding is checkboxes with no "Feed now" action, so a new player isn't sure the fish ate.
 **Change:** Each morning report says what was fed ("Fed 2 pellets to common carp, 2 grass to grass carp, 1 pellet to ducks"). The Feed tab shows how many days the supplies will last.
 **Done when:**
 - [ ] The morning report lists what was fed
 - [ ] The Feed tab shows days of pellets and grass left
 
-### 26. Explain the welfare heart and the record player
+### 25. Explain the welfare heart and the record player
 **Problem:** The heart in the header appears mid-game with no explanation, and the "Tap to play" box in the yard turns out to be a record player.
 **Change:** First-time toasts for both: "This heart is your fish's welfare" and "Kreos's record player: tap to change the song."
 **Done when:**
 - [ ] Each shows a one-time explanation the first time it appears or is tapped
 
-### 27. Recovering mud is reachable without Slim
+### 26. Recovering mud is reachable without Slim
 **Problem:** Sediment stayed between 0 and 10 for the whole game, so Recover mud always said "Not enough sediment to recover yet." The "Nothing wasted" milestone only worked because Slim the bear can haul mud. A player who hasn't met Slim is stuck and isn't told why.
 **Change:** Lower `B.mud.minSediment`, or let more waste build up, and tell the player how to raise sediment ("Common carp leftovers build sediment. Come back in a few days.").
 **Done when:**
 - [ ] A balance test reaches "Nothing wasted" without Slim by about day 10
 - [ ] The refusal message says how to build sediment
 
-### 28. The healthy streak explains itself
+### 27. The healthy streak explains itself
 **Problem:** The goal hides its thresholds (welfare 65+, oxygen 45+) until the streak starts. Buying new fish silently resets the streak: `farmComplete` needs every fish half grown, so a new pair sets it to 0 with no note. In the playtest, silver carp bought on day 14 reset the streak from 2 to 0 overnight.
 **Change:** Put the thresholds in the Guide milestone text. Explain a reset with the reason ("New silver carp are still growing, so the streak starts again when they're half grown"), or don't count new fish against the streak.
 **Done when:**
@@ -265,14 +261,14 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - [ ] Every reset has a note naming its cause
 - [ ] Test: buying fish mid-streak gives a clear note, or keeps the streak
 
-### 29. Visitor requests and selling don't clash
-**Problem:** Kwaai asked for 2 eggs right after the player sold them all. Give stays clickable with 0 eggs, and pressing it only repeats "You have 0."
-**Change:** Cogi's forecast or the Friends tab mentions tomorrow's request. Sell eggs keeps back enough for today's visitor, or warns first. Give is disabled with a reason when you're short.
+### 28. Visitor requests and selling don't clash
+**Problem:** Kwaai asked for 2 eggs right after the player sold them all, so the request couldn't be met. (Disabling Give when you're short is covered in 20.)
+**Change:** Cogi's forecast or the Friends tab mentions tomorrow's request. Sell eggs keeps back enough for today's visitor, or warns first.
 **Done when:**
-- [ ] Give can't be pressed without enough items
+- [ ] Tomorrow's request is visible the day before
 - [ ] Selling warns when it would leave too little for today's visitor
 
-### 30. Celebrate finishing, and quiet old warnings
+### 29. Celebrate finishing, and quiet old warnings
 **Problem:** When the last milestone lands, the tip line just changes to "Your pond is alive. Keep growing, or start a new pond." There's no celebration. The "Plant plankton is blooming" warning stayed for about 10 days while the farm stayed healthy.
 **Change:** A finish dialog with Kreos, the day count and the milestones, with options to keep playing or start a new pond. Downgrade the bloom warning to a tip once the streak shows the farm is healthy.
 **Done when:**
