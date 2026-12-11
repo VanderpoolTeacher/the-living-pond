@@ -653,6 +653,7 @@
     if (!f) return no('Unknown friend.');
     if (!s.friends[id]) return no('Help ' + f.name + ' first, when ' + f.name + ' visits.');
     if (id === 'cogi') return no('Cogi’s forecast is shown on the Friends tab.');
+    var here = visitor(s); if (here && here.friend.id === id) return no(f.name + ' is visiting right now. Help with what ' + f.name + ' needs first.');
     if (s.today.friendUsed) return no('One friend can help each day. Ask again tomorrow.');
     if (!s.flags.filled) return no('Restore the pond first.');
     var se = season(s).id, H = friendHelpFor(s, id);

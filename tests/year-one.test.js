@@ -470,4 +470,12 @@ test('the frozen ground: no spreading mud or planting trees in winter', function
   var sp = at(140); sp.inv.mud = 5; assert.ok(M.act(sp, 'fertilize', 0).ok, 'fine in summer');
 });
 
+test('a friend who is visiting cannot also be asked for help', function () {
+  var s = at(140); s.time = 0.5; ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { s.friends[k] = true; });
+  var v = M.visitor(s); assert.ok(v);
+  if (v.friend.id !== 'cogi') assert.ok(/visiting right now/.test(M.act(s, 'friendHelp', v.friend.id).msg));
+  var other = ['oulik', 'slim', 'efikas', 'kwaai'].filter(function (k) { return k !== v.friend.id; })[0];
+  assert.ok(M.act(s, 'friendHelp', other).ok, 'other friends still help');
+});
+
 console.log(passed + ' tests passed');

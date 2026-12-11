@@ -331,6 +331,7 @@
     var unmet = M.FRIENDS.filter(function (f) { return !S.friends[f.id]; });
     M.FRIENDS.forEach(function (f) {
       var met = S.friends[f.id]; if (!met) return;
+      if (v && v.friend.id === f.id) return;   // visiting right now: shown above as the visitor, not as a helper
       h += '<div class="friend' + (met ? '' : ' unmet') + '"><img src="' + furl(f.id) + '" alt=""><p><b>' + f.name + '</b> <span class="trait">' + f.trait + '</span><br>' +
         (!met ? 'Not met yet. Help ' + f.name + ' on a visit.' : f.id === 'cogi' ? esc(S.flags.filled ? forecast() : 'Cogi will forecast once the pond has water.') : M.friendHelpFor(S, f.id).text) + '</p>' +
         (met && f.id !== 'cogi' ? btn(M.friendHelpFor(S, f.id).label, 'friendHelp', [f.id]) : '') + '</div>';
