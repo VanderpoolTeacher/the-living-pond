@@ -34,11 +34,11 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Problem:** The game counts days but has no year or seasons, so nothing changes over time after restoration.
 **Change:** Add a 365-day year starting on the first day of spring. Spring is days 1–91, summer 92–183, fall 184–274, winter 275–365, then year 2 begins in spring. Show the season and day of the year in the header. The 21-day restoration happens in spring.
 **Done when:**
-- [ ] `model.js` exposes `season(s)` and `dayOfYear(s)` and `year(s)`
-- [ ] Header shows the season, e.g. "Spring"; its tooltip shows the day, e.g. "Day 12 of 365" (the Day badge already shows the game day)
-- [ ] Debug: press "/" and type a season name to jump to the first morning of that season
-- [ ] Season change writes a journal line and shows a toast
-- [ ] Unit tests cover season boundaries and year rollover
+- [x] `model.js` exposes `season(s)` and `dayOfYear(s)` and `year(s)`
+- [x] Header shows the season, e.g. "Spring"; its tooltip shows the day, e.g. "Day 12 of 365" (the Day badge already shows the game day)
+- [x] Debug: press "/" and type a season name to jump to the first morning of that season
+- [x] Season change writes a journal line and shows a toast
+- [x] Unit tests cover season boundaries and year rollover
 
 ### 2. Seasons change the pond
 **Problem:** The pond behaves the same every day of the year.
@@ -46,27 +46,27 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Weather:** some days bring weather, picked from the day number so the same day always has the same weather: spring rain (tops up the pond), summer hot days (more evaporation, less oxygen), fall windy days (more leaves and sediment) and winter ice. Spring keeps the old rules, so the 21-day restoration is unchanged. Cogi's forecast already shows tomorrow's weather.
 **Water temperature:** the Pond condition card shows a thermometer with the water temperature in °F and a word for it (Cold, Cool, Mild, Warm, Hot, Iced over). It follows the year (mid-40s at the start of spring, high 70s in midsummer, mid-30s in deep winter) and today's weather. For now it is shown only; the season rules do the work.
 **Done when:**
-- [ ] Seasonal modifiers live in `BALANCE.seasons`
-- [ ] Pond report explains seasonal causes ("Hot day: water is evaporating faster")
-- [ ] A careful player can keep the pond healthy all year
-- [ ] Tests run a full simulated year without the pond collapsing under steady care
+- [x] Seasonal modifiers live in `BALANCE.seasons`
+- [x] Pond report explains seasonal causes ("Hot day: water is evaporating faster")
+- [x] A careful player can keep the pond healthy all year
+- [x] Tests run a full simulated year without the pond collapsing under steady care
 
 ### 3. Places: Pond, House and Market
 **Problem:** Everything happens on one screen with farm tabs.
 **Change:** The pond, the house and the market are separate places. A Map button opens an illustrated map; walking between places takes an hour of game time. Each place has its own scene in the main window and only its own tabs. Jobs only work where Kreos is, and each morning starts at the pond.
 **Done when:**
-- [ ] Map opens from the scene header; home and market are locked until "A living pond"
-- [ ] Home shows Kreos's room; the market shows the stalls; each has only its own tabs
-- [ ] Travel costs an hour; pond jobs are refused away from the pond with a clear reason
-- [ ] Map works by keyboard (Tab, Enter, Escape) and on phones
+- [x] Map opens from the scene header; home and market are locked until "A living pond"
+- [x] Home shows Kreos's room; the market shows the stalls; each has only its own tabs
+- [x] Travel costs an hour; pond jobs are refused away from the pond with a clear reason
+- [x] Map works by keyboard (Tab, Enter, Escape) and on phones
 
 ### 4. Market stall: selling pond goods
 **Problem:** Selling eggs and leaves is a button on the farm tab with fixed prices, so it teaches nothing about markets.
-**Change:** The market stall sells eggs, mulberry leaves, mulberries and mature fish. Prices follow simple demand: each sale of the same good on the same day lowers its price a little, and it recovers overnight. Market days are busier (more customers, better prices).
+**Change:** The market stall sells eggs, mulberry leaves, mulberries (ripe on full-grown trees, days 60–183) and grown fish pairs (more than the gate pays; the price drops faster per pair). Prices follow simple demand: each sale of the same good on the same day lowers its price a little, and it recovers overnight. Market days are busier (more customers, better prices).
 **Done when:**
-- [ ] Stall shows goods, stock and today's price
-- [ ] Selling lowers that day's price; price recovers by the next day
-- [ ] Journal records daily sales and earnings
+- [x] Stall shows goods, stock and today's price
+- [x] Selling lowers that day's price; price recovers by the next day
+- [x] Journal records daily sales and earnings
 
 ### 5. Pond automation upgrades
 **Problem:** Pond care is all manual: top up, aerate, recover mud, gather grass, collect eggs. After restoration this becomes a chore.
@@ -77,26 +77,26 @@ Later, the world grows outward from the market (new adventures introduced by cha
 - Roll-away nest: collects eggs every morning
 - Mud pump: recovers mud when sediment is above 30
 **Done when:**
-- [ ] Each upgrade costs coins, is bought once, and shows as owned
-- [ ] Each runs in `nextDay` and writes what it did to the journal
-- [ ] Manual buttons stay available (a player can still do the chore by hand)
-- [ ] Tests confirm each upgrade does its chore
+- [x] Each upgrade costs coins, is bought once, and shows as owned
+- [x] Each runs in `nextDay` and writes what it did to the journal
+- [x] Manual buttons stay available (a player can still do the chore by hand)
+- [x] Tests confirm each upgrade does its chore
 
 ### 6. Kreos's house: plain to personal
 **Problem:** Kreos has no home in the game.
 **Change:** The house starts plain and nondescript. Kreos buys decorations at the market and places them (rug, lamp, bookshelf, plant, painting, curtains, armchair, and seasonal items such as carved pumpkins and lights). The house is mostly about making it his own; it has a simple "cozy" score that rises with decorations.
 **Done when:**
-- [ ] Home tab shows the room and what is placed in it
-- [ ] Decorations are bought once and can be placed or stored
-- [ ] Cozy score shown; first decoration gets a journal line
+- [x] Home tab shows the room and what is placed in it
+- [x] Decorations are bought once and can be placed or stored
+- [x] Cozy score shown; first decoration gets a journal line
 
 ### 7. Seasonal house repairs
 **Problem:** Repairs would make the house feel lived-in and tie it to the year.
 **Change:** One repair arrives each season: a leaky roof in spring rain, a torn screen door in summer, gutters clogged with leaves in fall, a frozen pipe in winter. A repair costs materials (sticks) and coins. Ignoring it lowers the cozy score until fixed.
 **Done when:**
-- [ ] Each season's repair appears on a set day and shows on the Home tab
-- [ ] Fixing it uses materials and coins and restores the cozy score
-- [ ] Tests cover arrival, the penalty, and fixing
+- [x] Each season's repair appears on a set day and shows on the Home tab
+- [x] Fixing it uses materials and coins and restores the cozy score
+- [x] Tests cover arrival, the penalty, and fixing
 
 ---
 
