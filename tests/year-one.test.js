@@ -447,4 +447,9 @@ test('season talks are remembered in the save', function () {
   var old = JSON.parse(JSON.stringify(at(300))); delete old.seasonTalks; old.winterTalkSeen = true; assert.strictEqual(M.validate(old).state.seasonTalks.winter, true);
 });
 
+test('the time the aerator started is kept, so the ice hole can open slowly', function () {
+  var s = at(290); s.time = 0.4; assert.ok(M.act(s, 'aerate').ok); assert.strictEqual(s.today.aeratedAt, 0.4);
+  var v = M.validate(JSON.parse(JSON.stringify(s))); assert.strictEqual(v.state.today.aeratedAt, 0.4); assert.strictEqual(v.state.today.aerated, true);
+});
+
 console.log(passed + ' tests passed');

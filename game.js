@@ -766,7 +766,7 @@
       var inner = lv * (1 - ic), sn = V.today.cleared ? 0 : LOOK.snow;
       c.beginPath(); shorePath(c, lv + 0.02, POND.y + 4, 0);
       if (inner > 0.02) shorePathInto(c, inner, POND.y + 4);   // leave open water in the middle
-      var hole = V.today.aerated && ic > 0.42; if (hole) holePath(c, 1);
+      var hole = V.today.aerated && ic > 0.42, hk = hole ? holeGrowth() : 0; if (hole) holePath(c, hk);
       var ig = c.createLinearGradient(0, POND.y - POND.ry, 0, POND.y + POND.ry); ig.addColorStop(0, sn > 0.3 ? 'rgba(246,250,253,.94)' : 'rgba(236,245,252,.9)'); ig.addColorStop(1, sn > 0.3 ? 'rgba(222,235,245,.92)' : 'rgba(196,220,238,.88)');
       c.fillStyle = ig; c.fill('evenodd');
       if (inner > 0.02) {   // the thin, glassy inner edge of the ice
@@ -778,16 +778,25 @@
         [[-150, -40, -60, 10, 20, -20], [40, 50, 120, 20, 180, 60], [-80, 70, 0, 40, 60, 90], [120, -70, 60, -30, -10, -60]].forEach(function (k) { c.beginPath(); c.moveTo(POND.x + k[0], POND.y + k[1]); c.lineTo(POND.x + k[2], POND.y + k[3]); c.lineTo(POND.x + k[4], POND.y + k[5]); c.stroke(); });
       }
       if (hole) {   // a slushy white rim, a thinner glassy edge, and a few chunks of broken ice bobbing in the open water
-        c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 3; c.beginPath(); holePath(c, 1); c.stroke();
-        c.strokeStyle = 'rgba(190,220,240,.55)'; c.lineWidth = 5; c.beginPath(); holePath(c, 1.12); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 3; c.beginPath(); holePath(c, hk); c.stroke();
+        c.strokeStyle = 'rgba(190,220,240,.55)'; c.lineWidth = 5; c.beginPath(); holePath(c, hk * 1.12); c.stroke();
         c.fillStyle = 'rgba(232,244,252,.9)'; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1;
         [[-17, -4, 5, 0.4], [14, 6, 4, 2.1], [-4, 9, 3, 1.2]].forEach(function (k, n) {
-          var bx = AER.x + k[0] + (prefs.reducedMotion ? 0 : Math.sin(t * 0.7 + n * 2) * 1.5), by = AER.y + 8 + k[1] + (prefs.reducedMotion ? 0 : Math.cos(t * 0.6 + n) * 1);
+          if (hk < 0.5 && n) return;   // a small new hole has room for one chunk
+          var bx = AER.x + k[0] * hk + (prefs.reducedMotion ? 0 : Math.sin(t * 0.7 + n * 2) * 1.5), by = AER.y + 8 + k[1] * hk + (prefs.reducedMotion ? 0 : Math.cos(t * 0.6 + n) * 1);
           c.beginPath(); for (var q = 0; q < 5; q++) { var qa = k[3] + q / 5 * Math.PI * 2, qr = k[2] * (0.7 + ((q * 7 + n * 3) % 5) / 8); c.lineTo(bx + Math.cos(qa) * qr, by + Math.sin(qa) * qr * 0.6); } c.closePath(); c.fill(); c.stroke();
         });
       }
     }
     c.restore();
+    // ice across the stream mouth, so the stream's ice and the pond's ice meet without a gap
+    var fz = streamFrozen(), pts = stream();
+    if (fz > 0) {   // ice across the stream mouth too, so stream ice and pond ice meet without a gap
+      var mo2 = pts[pts.length - 1], mg = c.createRadialGradient(mo2.x - 6, mo2.y, 4, mo2.x - 6, mo2.y, 40);
+      var ic2 = LOOK.snow > 0.3 ? '244,249,253' : '214,234,248';
+      mg.addColorStop(0, 'rgba(' + ic2 + ',' + (0.92 * fz).toFixed(3) + ')'); mg.addColorStop(0.7, 'rgba(' + ic2 + ',' + (0.85 * fz).toFixed(3) + ')'); mg.addColorStop(1, 'rgba(' + ic2 + ',0)');
+      c.fillStyle = mg; c.beginPath(); c.ellipse(mo2.x - 4, mo2.y, 42, 26, 0, 0, Math.PI * 2); c.fill();
+    }
     // summer shade cloth: a green cloth on four stakes over the near end of the pond
     if (V.today.shaded) {
       var sx = POND.x - 90, sy = POND.y + 40;
@@ -1175,6 +1184,8 @@
     for (var i = 0; i <= 120; i++) { var a = i / 120 * Math.PI * 2, f = wobble(a); c.lineTo(POND.x + Math.cos(a) * (POND.rx * k * f + (dx || 0)), cy + Math.sin(a) * (POND.ry * k * f + (dx || 0) * 0.6)); }
     c.closePath();
   }
+  // the hole starts small when the aerator starts and slowly widens over about six hours of game time
+  function holeGrowth() { var since = Math.max(0, (S.time || 0) - (V.today.aeratedAt || 0)); return 0.22 + 0.78 * Math.min(1, since / 0.25); }
   // the open hole the aerator keeps in the ice: a lopsided, bumpy shape that shifts a little each day
   function holePath(c, k) {
     var seed = (S.day % 7) * 0.9, n = 40;
@@ -1704,8 +1715,13 @@
       c.strokeStyle = '#8a5a2e'; c.lineWidth = 3; c.stroke();
     });
   }
+  // how frozen the stream is: it ices up as winter sets in and with the pond's ice, and thaws with it in spring
+  function streamFrozen() {
+    if (!LOOK) return 0;
+    return Math.max(0, Math.min(1, Math.max(M.iceCover(S) * 1.3, (LOOK.w.winter - 0.5) * 2.2)));
+  }
   function inlet(c, t, wet, clear) {
-    var pts = stream(), r = rng(17);
+    var pts = stream(), r = rng(17), fz = wet ? streamFrozen() : 0, flowA = 1 - fz;
     if (wet) {
       c.save(); band(c, 0.88, 0); c.clip(); c.beginPath(); c.rect(-40, 0, STREAMX + 40, 600); c.clip();
       // the stream's water fades out where it runs into the pond, so the pond's own color (blue, or green in a bloom) takes over smoothly
@@ -1717,20 +1733,29 @@
         var u = ((t * 0.05 + k * 0.137) % 1), idx = Math.floor(u * (pts.length - 2)), p = pts[idx], lane = ((k * 0.37) % 1 - 0.5) * 1.4 * p.w;
         if (idx > GATE_I && GATE.g < 0.4) continue;
         var x = p.x + p.nx * lane, y = p.y + p.ny * lane * 0.8, len = 6 + (k % 3) * 3;
-        c.strokeStyle = 'rgba(255,255,255,' + (0.18 + 0.2 * Math.sin(u * Math.PI)) + ')'; c.lineWidth = 1;
+        if (flowA <= 0.02) break;
+        c.strokeStyle = 'rgba(255,255,255,' + ((0.18 + 0.2 * Math.sin(u * Math.PI)) * flowA).toFixed(3) + ')'; c.lineWidth = 1;
         c.beginPath(); c.moveTo(x - p.tx * len, y - p.ty * len); c.quadraticCurveTo(x, y - 1.5, x + p.tx * len, y + p.ty * len); c.stroke();
+      }
+      // ice over the stream: bluish-white with cracks, snowy on top in deep winter
+      if (fz > 0) {
+        var sn2 = LOOK.snow;
+        c.fillStyle = sn2 > 0.3 ? 'rgba(244,249,253,' + (0.92 * fz).toFixed(3) + ')' : 'rgba(214,234,248,' + (0.88 * fz).toFixed(3) + ')';
+        c.fillRect(-20, 150, 300, 200);   // the whole stream band, right out to where it meets the pond
+        c.strokeStyle = 'rgba(255,255,255,' + (0.8 * fz).toFixed(3) + ')'; c.lineWidth = 1.1;
+        [[6, 0.3, 14, -0.2], [18, -0.4, 26, 0.3], [33, 0.2, 41, -0.35], [47, -0.2, 55, 0.25]].forEach(function (k) { var a = pts[k[0]], b = pts[k[2]]; c.beginPath(); c.moveTo(a.x + a.nx * a.w * k[1], a.y + a.ny * a.w * k[1] * 0.8); c.lineTo((a.x + b.x) / 2 + 4, (a.y + b.y) / 2 - 3); c.lineTo(b.x + b.nx * b.w * k[3], b.y + b.ny * b.w * k[3] * 0.8); c.stroke(); });
       }
       c.restore();
       var rr = rng(7);
       midRocks().forEach(function (k, i) {
         var curl = Math.sin(t * 0.8 + i) * 0.5;
-        c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1;
+        c.strokeStyle = 'rgba(255,255,255,' + (0.45 * flowA).toFixed(3) + ')'; c.lineWidth = 1;
         c.beginPath(); c.ellipse(k.x + k.p.tx * 3, k.y + k.p.ty * 3 + 1, k.rx + 3, k.ry + 2, 0, -0.6 + curl * 0.2, Math.PI + 0.6); c.stroke();
         stone(c, k.x, k.y, k.rx, k.ry, rng(500 + i), true);
       });
       // ripples spreading where it meets the pond
       var m = pts[pts.length - 1];
-      for (var q = (STREAMX < 1e4 ? 2 : 0); q < 2; q++) { var ph = (t * 0.25 + q / 2) % 1; c.globalAlpha = 0.5 * (1 - ph); c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(m.x + 10 + ph * 20, m.y, 8 + ph * 26, 3 + ph * 9, 0, -1.3, 1.3); c.stroke(); }
+      for (var q = (STREAMX < 1e4 ? 2 : 0); q < 2; q++) { var ph = (t * 0.25 + q / 2) % 1; c.globalAlpha = 0.5 * (1 - ph) * flowA; c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(m.x + 10 + ph * 20, m.y, 8 + ph * 26, 3 + ph * 9, 0, -1.3, 1.3); c.stroke(); }
       c.globalAlpha = 1;
     }
     // reeds along the banks
@@ -2519,7 +2544,8 @@
       }
       var wv = water(c, t);
       // where the stream runs in: a soft plume of stream-colored water that spreads and fades into the pond (no hard edges)
-      if (V.flags.inletClear) { var lvM = 0.9 + 0.1 * shownWater() / 100; c.save(); shorePath(c, lvM, POND.y + 4, 0); c.clip(); var mg = c.createRadialGradient(176, 298, 0, 176, 298, 115); mg.addColorStop(0, 'rgba(42,155,200,.9)'); mg.addColorStop(0.3, 'rgba(42,155,200,.55)'); mg.addColorStop(0.65, 'rgba(42,155,200,.18)'); mg.addColorStop(1, 'rgba(42,155,200,0)'); c.fillStyle = mg; c.beginPath(); c.ellipse(176, 298, 115, 80, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
+      var inflowA = 1 - Math.max(streamFrozen(), M.iceCover(S));   // fresh water flowing in: none once the stream freezes
+      if (V.flags.inletClear && inflowA > 0.02) { var lvM = 0.9 + 0.1 * shownWater() / 100; c.save(); c.globalAlpha = inflowA; shorePath(c, lvM, POND.y + 4, 0); c.clip(); var mg = c.createRadialGradient(176, 298, 0, 176, 298, 115); mg.addColorStop(0, 'rgba(42,155,200,.9)'); mg.addColorStop(0.3, 'rgba(42,155,200,.55)'); mg.addColorStop(0.65, 'rgba(42,155,200,.18)'); mg.addColorStop(1, 'rgba(42,155,200,0)'); c.fillStyle = mg; c.beginPath(); c.ellipse(176, 298, 115, 80, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
       drawSchool(c, t, prefs.reducedMotion);
       surface(c, t, wv); algae(c, t); floaters(c, t);
       // water plants come in one by one as the pond settles
@@ -2534,8 +2560,11 @@
       }
       // where the stream meets the pond water: a soft wash across the bank edge so there is no straight seam
       if (V.flags.inletClear && (wet || part)) {
+        var smA = 1 - streamFrozen(), smIce = 1 - smA;   // frozen: the seam is ice too
         var sm = c.createRadialGradient(176, 299, 0, 176, 299, 34); sm.addColorStop(0, 'rgba(48,150,196,.75)'); sm.addColorStop(0.6, 'rgba(48,150,196,.35)'); sm.addColorStop(1, 'rgba(48,150,196,0)');
-        c.save(); band(c, 1.0, 4); c.clip(); c.fillStyle = sm; c.beginPath(); c.ellipse(176, 299, 34, 26, 0, 0, Math.PI * 2); c.fill(); c.restore();
+        c.save(); band(c, 1.0, 4); c.clip(); c.globalAlpha = smA; c.fillStyle = sm; c.beginPath(); c.ellipse(176, 299, 34, 26, 0, 0, Math.PI * 2); c.fill();
+        if (smIce > 0) { c.globalAlpha = smIce; c.fillStyle = LOOK.snow > 0.3 ? 'rgba(244,249,253,.92)' : 'rgba(214,234,248,.88)'; c.beginPath(); c.ellipse(176, 299, 34, 26, 0, 0, Math.PI * 2); c.fill(); }
+        c.restore();
       }
       if (V.ducks.built && V.ducks.access && !frozen && !duckMoving && !duckNight) for (var u = 0; u < V.ducks.n; u++) { var da = duckDa(t, u); duck(c, duckSwimX(da), duckSwimY(da), duckSwimX(da + 0.02) >= duckSwimX(da) ? 1 : -1, true, t, u); }
       aerator(c, t, V.today.aerated, V.today.stirred, pondP > 0.7);

@@ -314,7 +314,7 @@
     };
   }
   function freshToday() {
-    return { feedCommon: true, feedGrass: true, feedDucks: true, aerated: false, mud: false, grass: false, topped: false, helped: false, friendUsed: false, stirred: false, shaded: false, skimmed: false, cleared: false, straw: false };
+    return { feedCommon: true, feedGrass: true, feedDucks: true, aerated: false, mud: false, grass: false, topped: false, helped: false, friendUsed: false, stirred: false, shaded: false, skimmed: false, cleared: false, straw: false, aeratedAt: 0 };
   }
 
   function totalFish(s) { return ORDER.reduce(function (t, k) { return t + s.fish[k].n; }, 0); }
@@ -507,7 +507,7 @@
   A.aerate = function (s) {
     if (!s.flags.full) return no('Wait until the pond is full to aerate it.');
     if (s.today.aerated) return no('The paddle is already running today.');
-    s.today.aerated = true;
+    s.today.aerated = true; s.today.aeratedAt = s.time || 0;   // when it started: the hole in the ice opens slowly from then
     return ok('The aerator paddle will run through the next day.');
   };
   // seasonal care (design section 33)
@@ -667,7 +667,7 @@
       else if (se === 'winter') s.today.cleared = true;
       else { s.pond.sediment = clamp(s.pond.sediment - 12, 0, 100); s.inv.mud += 2; }
     }
-    if (id === 'efikas') { if (se === 'winter' && iceCover(s) > 0) s.today.aerated = true; else s.today.stirred = true; }
+    if (id === 'efikas') { if (se === 'winter' && iceCover(s) > 0) { s.today.aerated = true; s.today.aeratedAt = s.time || 0; } else s.today.stirred = true; }
     if (id === 'kwaai') s.inv.pellets += 5;
     log(s, f.name + ' helped: ' + f.helpText.replace(/^[A-Z][a-z]+ /, '').replace(/^./, function (c) { return c; }));
     return ok(f.helpText);
@@ -983,7 +983,7 @@
       s.ducks = { built: obj.ducks.built === true, n: obj.ducks.built === true ? B.duckHouse.flock : 0, access: obj.ducks.access === true, nest: typeof obj.ducks.nest === 'number' && isFinite(obj.ducks.nest) ? clamp(Math.floor(obj.ducks.nest), 0, B.nestMax) : 0 };
       if (!Array.isArray(obj.trees) || obj.trees.length !== 3) return no('That save’s trees are damaged.');
       s.trees = obj.trees.map(function (t) { var g = clamp(t.growth, 0, 100); return { planted: t.planted === true, growth: g, leaf: typeof t.leaf === 'number' ? clamp(t.leaf, 0, 100) : (g >= 100 ? 100 : 0), fruit: typeof t.fruit === 'number' ? clamp(t.fruit, 0, 100) : 0, fert: t.fert === true }; });
-      Object.keys(s.today).forEach(function (k) { s.today[k] = obj.today[k] === true; });
+      Object.keys(s.today).forEach(function (k) { s.today[k] = k === 'aeratedAt' ? clamp(Number(obj.today[k]) || 0, 0, 1) : obj.today[k] === true; });
       FRIENDS.forEach(function (f) { if (obj.friends && obj.friends[f.id] === true) s.friends[f.id] = true; });
       MILESTONES.forEach(function (m) { if (obj.milestones[m.id]) s.milestones[m.id] = clamp(obj.milestones[m.id], 1, 1e6); });
       s.streak = clamp(Math.floor(obj.streak), 0, 1e6);
