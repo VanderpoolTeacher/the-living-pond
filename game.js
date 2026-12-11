@@ -7,6 +7,8 @@
   var M = window.LivingPond;
   // #preview starts a restored farm on day 22 in its own save slot, for playtesting Year One
   var PREVIEW = location.hash === '#preview';
+  // the "/" season-jump box is for testing: only in the preview or with #debug in the address
+  var DEBUG = PREVIEW || location.hash === '#debug';
   var KEY = PREVIEW ? 'living-pond-preview-v1' : 'living-pond-save-v1', PREFS = 'living-pond-prefs-v1';
   var S, tab = 'pond', saveMode = 'none';
   var prefs = { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, music: false };
@@ -74,7 +76,7 @@
 
   // ---------- panels (compact: everything should fit beside the pond on one screen) ----------
   var LS = null;   // farm as of the last finished job, for labels
-  function SV() { return LS ? { flags: LS.flags, today: LS.today, ducks: LS.ducks, trees: LS.trees, pond: S.pond, litter: LS.litter } : S; }
+  function SV() { return LS ? { flags: LS.flags, today: LS.today, ducks: LS.ducks, trees: LS.trees, pond: S.pond, litter: LS.litter, inv: LS.inv || S.inv, coins: LS.coins === undefined ? S.coins : LS.coins } : S; }
   // The next suggestion waits until the current job is nearly done.
   var objShown = null;
   function nextReady() {
@@ -89,7 +91,7 @@
   }
   function pondPanel() {
     if (!S.flags.filled) {
-      return '<div class="card" id="sec-restore"><h3>Restore the pond</h3><p>The basin is dry. The inlet is blocked and the bank has a gap. Materials: ' + S.inv.materials + '</p>' +
+      return '<div class="card" id="sec-restore"><h3>Restore the pond</h3><p>The basin is dry. The inlet is blocked and the bank has a gap. Materials: ' + SV().inv.materials + '</p>' +
         btn(SV().flags.inletClear ? 'Inlet cleared' : 'Clear the blocked inlet', 'clearInlet', [], 'go') +
         btn(SV().flags.bankRepaired ? 'Bank repaired' : 'Repair the bank (' + M.BALANCE.bankCost + ' materials)', 'repairBank', [], 'go') +
         btn(SV().flags.filling ? 'Filling… ' + Math.round(S.pond.water) + '% (fish at 50%)' : 'Open the gate and fill the pond', 'fillPond', [], 'go') + '</div>' + yardCard();
@@ -98,7 +100,7 @@
     return '<div class="card"><h3>Pond condition <span class="temp ' + wt.level + '" title="Water temperature" aria-label="Water temperature ' + wt.f + ' degrees Fahrenheit, ' + wt.label + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2.6" fill="currentColor"/><path d="M12 15V8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><b>' + wt.f + '°F</b> ' + wt.label + '</span></h3><div class="meters">' +
       meter('water', 'Water') + meter('oxygen', 'Oxygen') + meter('phyto', 'Plant plankton') + meter('zoo', 'Animal plankton') +
       meter('sediment', 'Sediment') + meter('welfare', 'Welfare') + '</div></div>' +
-      '<div class="card" id="sec-care"><h3>Care <small>free, once a day each · mud ' + S.inv.mud + '</small></h3><div class="row">' +
+      '<div class="card" id="sec-care"><h3>Care <small>free, once a day each · mud ' + SV().inv.mud + '</small></h3><div class="row">' +
       btn(SV().today.topped ? 'Topped up' : 'Top up water', 'topUp') +
       btn(SV().today.aerated ? 'Aerator on' : 'Aerate', 'aerate') +
       btn(SV().today.mud ? 'Mud recovered' : 'Recover mud', 'recoverMud') +
@@ -142,7 +144,7 @@
       toggle('Pellets for common carp (' + M.pelletNeed(S) + ' a day)', 'setFeed', 'common', S.today.feedCommon) +
       toggle('Grass for grass carp (' + M.grassNeed(S) + ' a day)', 'setFeed', 'grass', S.today.feedGrass) +
       (S.ducks.built ? toggle('Pellets for ducks (' + B.duckHouse.feed + ' a day)', 'setFeed', 'ducks', S.today.feedDucks) : '') + '</div>';
-    h += '<div class="card" id="sec-plot"><h3>Supplies <small>pellets ' + S.inv.pellets + ' · grass ' + S.inv.grass + '</small></h3><div class="row">' +
+    h += '<div class="card" id="sec-plot"><h3>Supplies <small>pellets ' + SV().inv.pellets + ' · grass ' + SV().inv.grass + '</small></h3><div class="row">' +
       btn(SV().today.grass ? 'Grass gathered' : 'Gather grass (free)', 'gatherGrass') +
       btn('Buy ' + B.pelletPack.amount + ' pellets (' + B.pelletPack.cost + ')', 'buyPellets') +
       (M.canRescue(S) ? btn('Ask a neighbor', 'rescue') : '') + '</div></div>';
@@ -162,7 +164,7 @@
     var h = '<div class="card" id="sec-ducks"><h3>Duck house' + (d.built ? ' <small>' + d.n + ' ducks · ' + SV().ducks.nest + ' in the nest · ' + Math.max(0, S.inv.eggs - Math.max(0, SV().ducks.nest - S.ducks.nest)) + ' collected</small>' : '') + '</h3><div class="row">';
     if (!d.built) h += btn('Build the duck house (' + B.duckHouse.cost + ')', 'buildDucks', [], 'go');
     else h += toggle('Ducks on the pond', 'duckAccess', 'x', d.access) + btn('Collect eggs', 'collectEggs') + btn('Sell eggs (' + B.sell.eggs + ' each)', 'sellEggs');
-    h += '</div></div><div class="card" id="sec-trees"><h3>Mulberry <small>mud ' + S.inv.mud + ' · leaves ' + S.inv.leaves + '</small></h3>';
+    h += '</div></div><div class="card" id="sec-trees"><h3>Mulberry <small>mud ' + SV().inv.mud + ' · leaves ' + SV().inv.leaves + '</small></h3>';
     SV().trees.forEach(function (t, i) {
       h += '<div class="tree-row"><span class="tree-name"><b>Site ' + (i + 1) + '</b> ' + (!t.planted && S.trees[i].planted ? 'planting…' : t.planted ? (t.growth < 100 ? treeIcon(t.growth) + ' growing' : t.leaf >= 100 ? treeIcon(100) + ' leaves ready' : treeIcon(100) + ' leaves growing back') + (t.fert ? ' · mud' : S.trees[i].fert ? ' · spreading mud…' : '') : 'empty') + '</span><div class="row">' +
         (t.planted ? btn('Spread mud', 'fertilize', [i]) + btn('Pick leaves', 'harvestTree', [i]) : btn('Plant (' + B.tree.cost + ')', 'plantTree', [i], 'go')) + '</div></div>';
@@ -302,7 +304,7 @@
     if (!M.townOpen(S)) return lockedCard('Kreos’s house');
     if (placeOf() !== 'home') return '<div class="card"><h3>Kreos’s house</h3><p>Open the map and walk home.</p></div>';
     var reps = M.openRepairs(S), owned = M.DECOR_ORDER.filter(function (k) { return S.house.owned[k]; });
-    var h = '<div class="card" id="sec-house"><h3>Kreos’s house <small>cozy ' + M.cozy(S) + ' · materials ' + S.inv.materials + '</small></h3>' +
+    var h = '<div class="card" id="sec-house"><h3>Kreos’s house <small>cozy ' + M.cozy(S) + ' · materials ' + SV().inv.materials + '</small></h3>' +
       '<p>' + (owned.length ? 'Tap an item to put it out or store it.' : 'Plain and nondescript for now. Buy home goods at the market to make it Kreos’s own.') + '</p>';
     if (owned.length) h += '<div class="row">' + owned.map(function (k) { var on = S.house.placed[k]; return toggle(M.DECOR[k].name, 'placeDecor', k, on); }).join('') + '</div>';
     h += '</div>';
@@ -376,7 +378,7 @@
   function render(focusId) {
     tricksTray();
     var active = focusId || (document.activeElement && document.activeElement.id);
-    coinFly(S.coins); $('r-coins').textContent = S.coins;
+    coinFly(SV().coins); $('r-coins').textContent = SV().coins;
     $('r-day').textContent = M.dayOfYear(S);
     var se = M.season(S); $('r-season').innerHTML = '<b>' + se.name + '</b>' + (M.year(S) > 1 ? ' · year ' + M.year(S) : ''); $('r-season').className = 'season-badge ' + se.id; $('r-season').title = 'Day ' + M.dayOfYear(S) + ' of ' + M.YEAR;
     $('r-fish').textContent = M.totalFish(S) + '/' + M.CAPACITY;
@@ -634,7 +636,7 @@
   function debugBox(open) { dbg.hidden = !open; if (open) { dbgIn.value = ''; dbgIn.focus(); } }
   document.addEventListener('keydown', function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
-    if (e.key === '/' && !typing && dbg.hidden) { e.preventDefault(); debugBox(true); }
+    if (e.key === '/' && DEBUG && !typing && dbg.hidden) { e.preventDefault(); debugBox(true); }
   });
   dbgIn.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); debugBox(false); } });
   dbg.addEventListener('submit', function (e) {
@@ -1071,7 +1073,7 @@
   var FV = null, LITV = null;   // LITV: litter shown, so a piece stays until Kreos has finished picking it up
   function fishCounts() { var o = {}; M.ORDER.forEach(function (k) { o[k] = S.fish[k].n; }); return o; }
   function fishN(k) { return FV ? FV[k] : S.fish[k].n; }
-  function snapshot() { return JSON.parse(JSON.stringify({ flags: S.flags, today: S.today, ducks: S.ducks, trees: S.trees, pond: { water: S.pond.water }, dead: S.dead, litter: S.litter, fishN: fishCounts() })); }
+  function snapshot() { return JSON.parse(JSON.stringify({ flags: S.flags, today: S.today, ducks: S.ducks, trees: S.trees, pond: { water: S.pond.water }, dead: S.dead, litter: S.litter, fishN: fishCounts(), inv: S.inv, coins: S.coins })); }
   // The water line shown on screen. A top-up raises it slowly, and only while the gate is
   // open; drops (evaporation overnight) show at once.
   var WL = { v: null, last: 0 };
@@ -1126,7 +1128,8 @@
     if (j.name === 'pickUp') LITV = rest.some(function (q) { return q.name === 'pickUp'; }) ? j.after.litter : null;
     if (/^(stock|sellFish)$/.test(j.name)) FV = rest.some(function (q) { return /^(stock|sellFish)$/.test(q.name); }) ? j.after.fishN : null;
     LS = rest.length ? j.after : null;
-    if (!SHOW_ON_ARRIVAL.test(j.name)) reveal(rest.length ? j.after : null); else render();
+    if (!SHOW_ON_ARRIVAL.test(j.name)) reveal(rest.length ? j.after : null);
+    render();   // counters change the moment the result toast appears
     if (j.msg) toast(j.msg + (rest.length ? ' Now: ' + doing(rest[0].name, rest[0].args).toLowerCase() + '…' : ''));
   }
   function nextJob() {
