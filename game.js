@@ -683,14 +683,14 @@
   var LOOK = null;
   function seasonParams(L) {
     var w = L ? L.w : { summer: 0, fall: 0, winter: 0 };
-    return { dh: -12 * w.summer - 40 * w.fall - 16 * w.winter, sat: 1 - 0.06 * w.summer - 0.1 * w.fall - 0.5 * w.winter, lit: 0.02 * w.summer + 0.07 * w.winter, snow: L ? L.snow : 0 };
+    return { dh: -12 * w.summer - 40 * w.fall - 46 * w.winter, sat: 1 - 0.06 * w.summer - 0.1 * w.fall - 0.55 * w.winter, lit: 0.02 * w.summer - 0.04 * w.winter, snow: L ? L.snow : 0 };
   }
   function lookKey(L) { if (!L) return ''; var q = function (v) { return Math.round(v * 20); }; return [q(L.w.summer), q(L.w.fall), q(L.w.winter), q(L.snow)].join('.'); }
   // repaint only the green parts of the cached land (grass, leaves, the vegetable bed), so the path,
   // fence and duck house keep their colours; snow settles on the grass
   function recolor(cv2, L) {
     var P = seasonParams(L); if (!P.dh && P.sat === 1 && !P.lit && !P.snow) return;
-    var c = cv2.getContext('2d'), im = c.getImageData(0, 0, cv2.width, cv2.height), a = im.data;
+    var c = cv2.getContext('2d'), im = c.getImageData(0, 0, cv2.width, cv2.height), a = im.data, sc = cv2.width / W;
     for (var i = 0; i < a.length; i += 4) {
       var r = a[i] / 255, gg = a[i + 1] / 255, b = a[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
       if (d < 0.05 || mx !== gg && !(mx === r && gg > b && r - gg < 0.12)) continue;
@@ -702,7 +702,12 @@
       var C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m0 = l - C / 2, hh = ((h % 360) + 360) % 360, R, G, Bb;
       if (hh < 60) { R = C; G = X; Bb = 0; } else if (hh < 120) { R = X; G = C; Bb = 0; } else if (hh < 180) { R = 0; G = C; Bb = X; } else { R = 0; G = X; Bb = C; }
       R = (R + m0) * 255; G = (G + m0) * 255; Bb = (Bb + m0) * 255;
-      if (P.snow) { var k = P.snow * 0.86 * wt; R += (242 - R) * k; G += (247 - G) * k; Bb += (252 - Bb) * k; }
+      if (P.snow) {
+        var px = (i / 4) % cv2.width / sc, py = Math.floor(i / 4 / cv2.width) / sc;
+        var n = 0.5 + 0.22 * Math.sin(px * 0.011 + Math.sin(py * 0.019) * 2.2) + 0.16 * Math.sin(py * 0.023 + px * 0.006 + 1.3) + 0.12 * Math.sin((px - py) * 0.031 + 0.7);
+        var cover = Math.max(0, Math.min(1, (P.snow * 1.25 - n) / 0.06 + 0.5)) * wt;
+        if (cover > 0) { var sh = 236 + 16 * Math.max(0, Math.min(1, (n - 0.3) * 1.6)); R += (sh - 6 - R) * cover; G += (sh - 2 - G) * cover; Bb += (Math.min(255, sh + 6) - Bb) * cover; }
+      }
       a[i] = R; a[i + 1] = G; a[i + 2] = Bb;
     }
     c.putImageData(im, 0, 0);
@@ -1082,6 +1087,7 @@
     plank(c, 739, 60, 7, 88, '#c99a63', '#7e532a', r, true);
   }
   function bedPlants(c, t, wet) {
+    if (wet && LOOK && LOOK.w.winter > 0.5) { if (LOOK.snow > 0.2) for (var r2 = 0; r2 < 4; r2++) { c.fillStyle = 'rgba(248,251,255,' + Math.min(1, LOOK.snow * 1.3).toFixed(2) + ')'; c.beginPath(); c.ellipse(666, 84 + r2 * 17, 66, 5, 0, 0, 7); c.fill(); } return; }   // the garden rests in winter
     for (var row = 0; row < 4; row++) for (var q = 0; q < 7; q++) {
       var px = 606 + q * 19 + (row % 2) * 4, py = 82 + row * 17, sway = Math.sin(t * 1.4 + q * 0.7 + row) * 1.6;
       if (!wet) { c.fillStyle = '#9a7a4a'; c.beginPath(); c.ellipse(px, py, 2.2, 1.4, 0, 0, 7); c.fill(); continue; }
@@ -1242,11 +1248,16 @@
   var sceneCache = {}, sceneKey = {};
   function scenery(wet) {
     var up = V.ducks.built && !building();
-    var key = [cv.width, cv.height, wet, up, V.flags.bankRepaired, wet ? lookKey(LOOK) : ''].concat(V.trees.map(function (t) { return t.planted + '' + t.fert; })).join('|');
+    var key = [cv.width, cv.height, wet, up, V.flags.bankRepaired, wet ? lookKey(LOOK) : '', LOOK && LOOK.w.winter < 0.2 && LOOK.leafCover > 0.6].concat(V.trees.map(function (t) { return t.planted + '' + t.fert; })).join('|');
     if (key === sceneKey[wet]) return sceneCache[wet];
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.drawImage(ground(wet), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     fence(c, 14, 786, 44, 16);
+    if (wet && LOOK && LOOK.snow > 0.3) {   // snow along the top rail and on each post
+      c.fillStyle = 'rgba(250,252,255,' + Math.min(1, LOOK.snow * 1.2).toFixed(2) + ')';
+      c.beginPath(); c.roundRect ? c.roundRect(14, 44 - 25, 772, 3.5, 2) : c.rect(14, 44 - 25, 772, 3.5); c.fill();
+      for (var fp = 0; fp <= 16; fp++) { var fx = 14 + 772 * fp / 16 - 4; c.beginPath(); c.ellipse(fx + 4, 44 - 31, 5.5, 2.6, 0, 0, Math.PI * 2); c.fill(); }
+    }
     bedBase(c, wet);
     streamBed(c, wet);
     rim(c, wet, V.flags.bankRepaired);
@@ -1373,7 +1384,7 @@
   // flowers by day and roost out of sight at night.
   var MONARCH_HOME = [[90, 380], [260, 430], [735, 260], [655, 130], [480, 470], [150, 200]];
   function monarchs(c, t) {
-    if (!S.milestones.living || isNight(S.time || 0)) return;
+    if (!S.milestones.living || isNight(S.time || 0) || (LOOK && LOOK.w.spring + LOOK.w.summer < 0.5)) return;   // monarchs leave in fall
     for (var i = 0; i < 6; i++) {
       var h = MONARCH_HOME[i], tt = prefs.reducedMotion ? i : t * (0.35 + i * 0.04) + i * 2.1;
       var x = h[0] + Math.sin(tt) * 46 + Math.sin(tt * 2.3 + i) * 14, y = h[1] + Math.sin(tt * 1.7 + 1) * 22 + Math.cos(tt * 3.1) * 6 - 20;
@@ -1734,6 +1745,18 @@
       });
     }
     // ripe mulberries hang singly: long, bumpy berries from red to deep purple
+    // a bare tree shows its branches; in deep winter snow sits on top of them
+    if (!sapling && cover < 0.6) {
+      var ba = 1 - cover / 0.6, top0 = y + 18 - trunkH, BR = [[-0.9, -0.55], [-0.55, -1.05], [-0.15, -1.25], [0.25, -1.2], [0.65, -0.95], [0.95, -0.45], [0.05, -0.75]];
+      c.save(); c.globalAlpha = Math.min(1, ba * 1.4); c.strokeStyle = '#6b4a2a'; c.lineCap = 'round';
+      BR.forEach(function (b, n) {
+        var ex = cx0 + b[0] * R, ey = cy0 + b[1] * R * 0.75 + R * 0.25, mx = (x + ex) / 2 + b[0] * 4, my = (top0 + ey) / 2;
+        c.lineWidth = 2.6 * g; c.beginPath(); c.moveTo(x, top0 + 6); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+        c.lineWidth = 1.2 * g; c.beginPath(); c.moveTo((mx + ex) / 2, (my + ey) / 2); c.lineTo((mx + ex) / 2 + (n % 2 ? 7 : -7) * g, (my + ey) / 2 - 8 * g); c.moveTo(ex, ey); c.lineTo(ex + (n % 2 ? -5 : 5) * g, ey - 7 * g); c.stroke();
+        if (LOOK && LOOK.snow > 0.3) { c.strokeStyle = 'rgba(250,252,255,' + Math.min(1, LOOK.snow).toFixed(2) + ')'; c.lineWidth = 1.6 * g; c.beginPath(); c.moveTo((mx * 2 + ex) / 3, (my * 2 + ey) / 3 - 1.5); c.quadraticCurveTo((mx + ex * 2) / 3, (my + ey * 2) / 3 - 2.5, ex, ey - 1.5); c.stroke(); c.strokeStyle = '#6b4a2a'; }
+      });
+      c.restore();
+    }
     // they show only while fruit is ripening in berry season, and darken as it ripens
     var fr = (t.fruit || 0) / 100;
     if (t.growth >= 100 && fr > 0 && cover > 0.5) cr.berries.forEach(function (bb, bi) {
@@ -1781,7 +1804,8 @@
   // grass with mowed stripes, tufts and flowers: drawn once per size, then reused
   var groundCache = null, groundKey = '';
   function ground(wet) {
-    var key = cv.width + 'x' + cv.height + (wet ? 'w' : 'd');
+    var bloom = !LOOK || (LOOK.w.winter < 0.2 && LOOK.leafCover > 0.6);   // wildflowers come and go with the season
+    var key = cv.width + 'x' + cv.height + (wet ? 'w' : 'd') + (bloom ? 'b' : '');
     if (groundKey === key) return groundCache;
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0);
@@ -1795,7 +1819,7 @@
       c.strokeStyle = wet ? '#4f9a28' : '#8f8448'; c.lineWidth = 2;
       for (var j = -1; j <= 1; j++) { c.beginPath(); c.moveTo(x + j * 3, y); c.quadraticCurveTo(x + j * 4, y - 5, x + j * 6, y - 9); c.stroke(); }
     }
-    if (wet) for (var f = 0; f < 26; f++) {
+    if (wet && bloom) for (var f = 0; f < 26; f++) {
       var fx = rnd() * W, fy = rnd() * H, col = ['#fff6a8', '#ffffff', '#ff9ec7', '#ffd23f'][f % 4];
       for (var p = 0; p < 5; p++) { c.beginPath(); c.arc(fx + Math.cos(p * 1.26) * 3, fy + Math.sin(p * 1.26) * 3, 2.4, 0, Math.PI * 2); c.fillStyle = col; c.fill(); }
       c.beginPath(); c.arc(fx, fy, 1.8, 0, Math.PI * 2); c.fillStyle = '#f0a020'; c.fill();
@@ -2295,7 +2319,10 @@
     if (!SLEEP.start) fireflies(c, t, fireflyCount(tm), 1);
   }
   function fireflyCount(tm) { return tm >= 0.62 ? Math.min(1, (tm - 0.62) / 0.22) * 18 : 0; }
+  // fireflies are a warm-weather thing: late spring through summer, fading out in early fall
+  function fireflySeason() { var d = M.dayOfYear(S); return d < 50 || d > 215 ? 0 : d < 60 ? (d - 50) / 10 : d > 200 ? (215 - d) / 15 : 1; }
   function fireflies(c, t, nf, alpha) {
+    nf *= fireflySeason(); if (nf <= 0) return;
     for (var k = 0; k < Math.ceil(nf); k++) {
       var fade = Math.min(1, nf - k) * alpha;
       var fx = (k * 137 + Math.sin(t * 0.3 + k) * 40) % W, fy = 120 + (k * 89) % 420 + Math.sin(t * 0.5 + k * 2) * 14, glow = 0.5 + 0.5 * Math.sin(t * 2 + k * 1.7);
@@ -2373,7 +2400,7 @@
       drawSchool(c, t, prefs.reducedMotion);
       surface(c, t, wv); algae(c, t); floaters(c, t);
       // water plants come in one by one as the pond settles
-      [[POND.x - 170, POND.y + 50, 0.3, true], [POND.x + 190, POND.y + 30, 2.2, false], [POND.x - 120, POND.y + 95, 4, false], [POND.x + 60, POND.y + 105, 1.2, true]].forEach(function (L, i) { if (green >= 0.35 + i * 0.15 && pondP > 0.6) lily(c, L[0], L[1], L[2], t, i, L[3]); });
+      [[POND.x - 170, POND.y + 50, 0.3, true], [POND.x + 190, POND.y + 30, 2.2, false], [POND.x - 120, POND.y + 95, 4, false], [POND.x + 60, POND.y + 105, 1.2, true]].forEach(function (L, i) { if (green >= 0.35 + i * 0.15 && pondP > 0.6 && !(LOOK && (LOOK.w.winter > 0.5 || (LOOK.w.fall > 0.5 && LOOK.leafCover < 0.5) || (i > 1 && LOOK.w.winter + LOOK.w.fall > 0.6)))) lily(c, L[0], L[1], L[2], t, i, L[3] && LOOK && LOOK.w.spring + LOOK.w.summer >= 0.5); });   // lilies die back in late fall and flower only in spring and summer
       seasonWater(c, t);   // seasonal water colour, floating leaves and ice go over the water plants
       if (part) {
         c.restore();

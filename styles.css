@@ -60,7 +60,7 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .place-view svg, .map svg { display: block; width: 100%; height: 100%; }
 .place-view svg { filter: var(--season-look, none); }
 .place-view.season-summer { --season-look: saturate(1.05) sepia(.08); } .place-view.season-fall { --season-look: sepia(.25) saturate(1.1) hue-rotate(-12deg); } .place-view.season-winter { --season-look: saturate(.42) brightness(1.1) contrast(.95); }
-.place-view.season-winter::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(250,252,255,.92) 0, rgba(250,252,255,.85) 6%, rgba(250,252,255,0) 11%), radial-gradient(circle, rgba(255,255,255,.9) 1.4px, transparent 1.8px) 0 0 / 46px 46px, radial-gradient(circle, rgba(255,255,255,.75) 1px, transparent 1.4px) 23px 17px / 38px 38px; }
+.place-view.season-winter::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(250,252,255,.95) 0, rgba(250,252,255,.9) 5%, rgba(250,252,255,0) 9%); }
 .place-view.night svg { filter: brightness(.55) saturate(.8); }
 .place-view.night.season-fall svg { filter: brightness(.55) sepia(.25) saturate(.85) hue-rotate(-12deg); } .place-view.night.season-winter svg { filter: brightness(.58) saturate(.45); }
 .map { background: #e9dcb8; z-index: 3; }

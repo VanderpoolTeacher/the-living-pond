@@ -108,7 +108,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 
 ### 31. Seasonal changes you can see
 **Problem:** The season rules change the pond, but nothing on screen shows it.
-**Change:** Physical changes appear in the scene: winter clothes on Kreos and the visitors; ice on the pond on icy days, with an open hole where the aerator runs; snow on the ground and banks in winter; fallen leaves on the grass and floating on the water in fall; bare mulberry trees in winter; ripe mulberries on the trees in berry season; rain falling on rainy days; and heat shimmer on hot days. The water line already drops as water evaporates.
+**Change:** Physical changes appear in the scene: winter clothes on Kreos and the visitors; ice on the pond on icy days, with an open hole where the aerator runs; snow drifts that spread over the ground in winter, with snow on the fence and bare branches; fallen leaves on the grass and floating on the water in fall; bare mulberry trees in winter; ripe mulberries on the trees in berry season; rain falling on rainy days; and heat shimmer on hot days. The water line already drops as water evaporates.
 **Done when:**
 - [x] Icy days show ice on the pond, with a hole when the aerator is on
 - [x] Winter shows snow; fall shows fallen and floating leaves
@@ -116,6 +116,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 - [x] Rainy, snowy and hot days show rain, falling snow and shimmer
 - [x] Snow piles up on the ground from each snowy day, thaws a little on calm days, and melts in early spring
 - [x] In winter Kreos and the visitors wear scarves and woolly hats (Efikas keeps the horn out)
+- [x] Wildflowers, monarch butterflies, lily flowers and fireflies come and go with the season; the garden rests under snow in winter
 - [x] All drawn from game state (no randomness in the model); reduced motion turns off falling rain and shimmer
 
 ### 32. Gradual season changes
