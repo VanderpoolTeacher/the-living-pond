@@ -206,6 +206,10 @@
     var floating = d >= L.fallFrom && d < L.bareBy ? Math.min(1, (d - L.fallFrom) / 40) : 0;
     return { w: w, snow: snow, leafTurn: turn, leafCover: cover, fallen: fallen, floating: floating };
   }
+  // ducks in winter (design section 35): off a mostly frozen pond, fewer eggs, more food
+  var DUCK_WINTER = { offIce: 0.6, feed: 2 };
+  function ducksOffIce(s) { return iceCover(s) >= DUCK_WINTER.offIce; }
+  function duckFeed(s) { return season(s).id === 'winter' ? DUCK_WINTER.feed : B.duckHouse.feed; }
   function berrySeason(s) { var d = dayOfYear(s); return d >= BERRY.from && d <= BERRY.to; }
   // how many of a good Kreos can sell now: inventory, or grown pairs still in the pond
   function stock(s, g) {
@@ -734,10 +738,11 @@
       }
       var duckFed = false;
       if (s.ducks.built && t.feedDucks) {
-        if (s.inv.pellets >= B.duckHouse.feed) { s.inv.pellets -= B.duckHouse.feed; duckFed = true; }
+        var df = duckFeed(s); if (s.inv.pellets >= df) { s.inv.pellets -= df; duckFed = true; }
         else notes.push('No pellets left for the ducks.');
       }
-      var access = s.ducks.built && s.ducks.access;
+      var access = s.ducks.built && s.ducks.access && !ducksOffIce(s);
+      if (s.ducks.built && s.ducks.access && !access) notes.push('The pond is frozen, so the ducks stayed on the bank.');
       // 2 natural food
       p.phyto = clamp(p.phyto + 8 + p.sediment * 0.05 + (access ? 4 : 0) + SR.phyto + wx('phyto') - (t.shaded ? 3 : 0) + (t.cleared ? 3 : 0), 0, 100);
       p.zoo = clamp(p.zoo + 4 + p.phyto * 0.04 + SR.zoo, 0, 100);
@@ -811,7 +816,8 @@
       });
       // 8 eggs
       if (duckFed && U.nest && s.ducks.nest) { s.inv.eggs += s.ducks.nest; auto.push('the roll-away nest collected ' + s.ducks.nest + ' egg' + (s.ducks.nest > 1 ? 's' : '')); s.ducks.nest = 0; }
-      if (duckFed) { var laid = p.welfare >= 50 || !access ? 2 : 1, room = B.nestMax - s.ducks.nest; s.ducks.nest += Math.min(laid, room); if (laid > room) notes.push('The nest is full. Collect the eggs so the ducks keep laying.'); else if (laid) notes.push('The ducks laid ' + laid + ' egg' + (laid > 1 ? 's' : '') + '. Collect them from the duck house.'); }
+      // short winter days: one egg every other night
+      if (duckFed) { var laid = season(s).id === 'winter' ? (s.day % 2 ? 0 : 1) : p.welfare >= 50 || !access ? 2 : 1, room = B.nestMax - s.ducks.nest; s.ducks.nest += Math.min(laid, room); if (laid > room) notes.push('The nest is full. Collect the eggs so the ducks keep laying.'); else if (laid) notes.push('The ducks laid ' + laid + ' egg' + (laid > 1 ? 's' : '') + '. Collect them from the duck house.'); }
     }
     s.trees.forEach(function (tr) {
       if (!tr.planted) return;
@@ -986,7 +992,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, snowCover: snowCover, iceCover: iceCover, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

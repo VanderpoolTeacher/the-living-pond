@@ -139,7 +139,7 @@
     var B = M.BALANCE, h = '<div class="card" id="sec-feed"><h3>Daily feeding <small>set once, carries over</small></h3>' +
       toggle('Pellets for common carp (' + M.pelletNeed(S) + ' a day)', 'setFeed', 'common', S.today.feedCommon) +
       toggle('Grass for grass carp (' + M.grassNeed(S) + ' a day)', 'setFeed', 'grass', S.today.feedGrass) +
-      (S.ducks.built ? toggle('Pellets for ducks (' + B.duckHouse.feed + ' a day)', 'setFeed', 'ducks', S.today.feedDucks) : '') + '</div>';
+      (S.ducks.built ? toggle('Pellets for ducks (' + M.duckFeed(S) + ' a day' + (M.season(S).id === 'winter' ? ': more in winter, to keep warm' : '') + ')', 'setFeed', 'ducks', S.today.feedDucks) : '') + '</div>';
     h += '<div class="card" id="sec-plot"><h3>Supplies <small>pellets ' + S.inv.pellets + ' · grass ' + S.inv.grass + '</small></h3><div class="row">' +
       btn(SV().today.grass ? 'Grass gathered' : 'Gather grass (free)', 'gatherGrass') +
       btn('Buy ' + B.pelletPack.amount + ' pellets (' + B.pelletPack.cost + ')', 'buyPellets') +
@@ -1037,6 +1037,30 @@
   }
 
   // --- barn duck house: plank walls, shaded side, shingled roof, braced door, round window
+  // snow on the fence: a lumpy line along each rail and a mound on each post, deeper as the snow builds
+  function fenceSnow(c, sn) {
+    var d = Math.min(1, (sn - 0.12) / 0.6), th = 1.5 + 3.5 * d;
+    c.save(); c.fillStyle = '#fbfdff'; c.strokeStyle = 'rgba(170,190,215,.6)'; c.lineWidth = 0.8;
+    [22, 33].forEach(function (ry, k) {
+      if (k && d < 0.5) return;   // the lower rail only catches snow once it is deep
+      c.beginPath(); c.moveTo(14, ry + 0.5);
+      for (var x = 14; x <= 786; x += 8) c.lineTo(x, ry - th * (k ? 0.6 : 1) - Math.sin(x * 0.37) * 0.9 * d);
+      c.lineTo(786, ry + 0.5); c.closePath(); c.fill(); c.stroke();
+    });
+    for (var fp = 0; fp <= 16; fp++) { var px = 14 + 772 * fp / 16; c.beginPath(); c.ellipse(px, 12 - 1.5 * d, 5 + 1.5 * d, 1.8 + 2.6 * d, 0, Math.PI, 0); c.lineTo(px + 5, 13); c.lineTo(px - 5, 13); c.closePath(); c.fill(); c.stroke(); }
+    c.restore();
+  }
+  // snow on the duck house's sloped roof, coming further down as it builds, with an icicle or two
+  function roofSnow(c, x, y, sn) {
+    var f = 0.25 + 0.6 * Math.min(1, sn), ax = x + 40, ay = y - 14, bx = x + 64, by = y - 26, dx = 48 * f, dy = 34 * f;
+    c.save(); c.fillStyle = '#fbfdff'; c.strokeStyle = 'rgba(170,190,215,.7)'; c.lineWidth = 0.8;
+    // a band of snow from the ridge down the slope
+    c.beginPath(); c.moveTo(ax - 2, ay + 1); c.lineTo(bx + 1, by - 2); c.quadraticCurveTo(bx + dx + 4, by + dy - 2, bx + dx, by + dy + 2); c.lineTo(ax + dx, ay + dy + 2); c.quadraticCurveTo(ax + dx * 0.5, ay + dy * 0.5 + 3, ax - 2, ay + 1); c.closePath(); c.fill(); c.stroke();
+    // a cap of snow on the front gable
+    c.beginPath(); c.moveTo(x - 8, y + 21); c.lineTo(x + 40, y - 17); c.lineTo(x + 88, y + 21); c.lineTo(x + 84, y + 22); c.lineTo(x + 40, y - 11); c.lineTo(x - 4, y + 22); c.closePath(); c.fill(); c.stroke();
+    if (sn > 0.5) { c.fillStyle = 'rgba(220,238,250,.95)'; [[x + 8, y + 22], [x + 72, y + 22], [x + 100, y + 14]].forEach(function (p, i) { c.beginPath(); c.moveTo(p[0] - 2, p[1]); c.lineTo(p[0] + 2, p[1]); c.lineTo(p[0], p[1] + 6 + i * 2); c.closePath(); c.fill(); }); }
+    c.restore();
+  }
   function duckHouse(c, x, y) {
     var r = rng(23);
     c.fillStyle = 'rgba(30,60,10,.3)'; c.beginPath(); c.ellipse(x + 52, y + 64, 66, 11, 0, 0, Math.PI * 2); c.fill();
@@ -1277,15 +1301,11 @@
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.drawImage(ground(wet), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     fence(c, 14, 786, 44, 16);
-    if (wet && LOOK && LOOK.snow > 0.3) {   // snow along the top rail and on each post
-      c.fillStyle = 'rgba(250,252,255,' + Math.min(1, LOOK.snow * 1.2).toFixed(2) + ')';
-      c.beginPath(); c.roundRect ? c.roundRect(14, 44 - 25, 772, 3.5, 2) : c.rect(14, 44 - 25, 772, 3.5); c.fill();
-      for (var fp = 0; fp <= 16; fp++) { var fx = 14 + 772 * fp / 16 - 4; c.beginPath(); c.ellipse(fx + 4, 44 - 31, 5.5, 2.6, 0, 0, Math.PI * 2); c.fill(); }
-    }
+    if (wet && LOOK && LOOK.snow > 0.12) fenceSnow(c, LOOK.snow);
     bedBase(c, wet);
     streamBed(c, wet);
     rim(c, wet, V.flags.bankRepaired);
-    if (up) duckHouse(c, 72, 84); else buildSite(c);
+    if (up) { duckHouse(c, 72, 84); if (wet && LOOK && LOOK.snow > 0.12) roofSnow(c, 72, 84, LOOK.snow); } else buildSite(c);
     hay(c, 186, 92);
     steppingStones(c);
     [[90, 446], [260, 495], [735, 324]].forEach(function (p, i) { treeSite(c, p[0], p[1], V.trees[i].planted && V.trees[i].fert); });
@@ -2418,7 +2438,7 @@
     var streamP = part ? Math.min(1, GATE.g * 1.3) : 1, pondP = part ? Math.max(0, Math.min(1, shownWater() / 100)) : 1;
     var wet = hasW && pondP > 0.02, green = hasW ? M.greenness(S) : 0;
     STREAMX = part ? -14 + 230 * streamP : 1e4;
-    var acc = !!(V.ducks.built && V.ducks.access && wet);
+    var frozen = M.ducksOffIce(S), acc = !!(V.ducks.built && V.ducks.access && wet && !frozen);
     if (DK.access === null || prefs.reducedMotion) DK.access = acc;
     if (acc !== DK.access) { DK.access = acc; DK.start = nowS; }
     var duckMoving = nowS - DK.start < DK.len(V.ducks.n);
@@ -2482,13 +2502,14 @@
         var sm = c.createRadialGradient(176, 299, 0, 176, 299, 34); sm.addColorStop(0, 'rgba(48,150,196,.75)'); sm.addColorStop(0.6, 'rgba(48,150,196,.35)'); sm.addColorStop(1, 'rgba(48,150,196,0)');
         c.save(); band(c, 1.0, 4); c.clip(); c.fillStyle = sm; c.beginPath(); c.ellipse(176, 299, 34, 26, 0, 0, Math.PI * 2); c.fill(); c.restore();
       }
-      if (V.ducks.built && V.ducks.access && !duckMoving && !duckNight) for (var u = 0; u < V.ducks.n; u++) { var da = duckDa(t, u); duck(c, duckSwimX(da), duckSwimY(da), duckSwimX(da + 0.02) >= duckSwimX(da) ? 1 : -1, true, t, u); }
+      if (V.ducks.built && V.ducks.access && !frozen && !duckMoving && !duckNight) for (var u = 0; u < V.ducks.n; u++) { var da = duckDa(t, u); duck(c, duckSwimX(da), duckSwimY(da), duckSwimX(da + 0.02) >= duckSwimX(da) ? 1 : -1, true, t, u); }
       aerator(c, t, V.today.aerated, V.today.stirred, pondP > 0.7);
     } else aerator(c, t, false, false, false);
     // the cattail by the stream mouth is there from the start; the others come up as the land greens
     [[POND.x - 238, POND.y - 22, 0, 0], [POND.x + 236, POND.y - 48, 1, 0.4], [POND.x - 180, POND.y + 118, 2, 0.7]].forEach(function (p) { if (p[3] === 0 || green >= p[3]) cattails(c, p[0], p[1], t, p[2]); });
-    if (V.ducks.built && !building() && !(V.ducks.access && wet) && !duckMoving && !duckNight) for (var v = 0; v < V.ducks.n; v++) {
-      var wx = 64 + v * 30 + Math.sin(t * 0.35 + v * 1.9) * 10;
+    if (V.ducks.built && !building() && !(V.ducks.access && wet && !frozen) && !duckMoving && !duckNight) for (var v = 0; v < V.ducks.n; v++) {
+      // in winter they huddle close together by the duck house and barely move
+      var huddle = LOOK && LOOK.w.winter > 0.5, wx = huddle ? 92 + v * 17 + Math.sin(t * 0.2 + v * 1.9) * 2 : 64 + v * 30 + Math.sin(t * 0.35 + v * 1.9) * 10;
       duck(c, wx, 178 + (v % 2) * 9, Math.cos(t * 0.35 + v * 1.9) > 0 ? 1 : -1, false, t, v);
     }
     if (duckMoving && !duckNight) ducksMoving(c, t, nowS);

@@ -1,6 +1,6 @@
 # The Living Pond: Year One design
 
-Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0. Sections 30–33 were added to Phase 1 later, for the seasonal look and seasonal care.
+Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0. Sections 30–33 and 35 were added to Phase 1 later, for the seasonal look, seasonal care and ducks in winter.
 
 ## The big picture
 
@@ -108,7 +108,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 
 ### 31. Seasonal changes you can see
 **Problem:** The season rules change the pond, but nothing on screen shows it.
-**Change:** Physical changes appear in the scene: winter clothes on Kreos and the visitors; ice on the pond on icy days, with an open hole where the aerator runs; snow drifts that spread over the ground in winter, with snow on the fence and bare branches; fallen leaves on the grass and floating on the water in fall; bare mulberry trees in winter; ripe mulberries on the trees in berry season; rain falling on rainy days; and heat shimmer on hot days. The water line already drops as water evaporates.
+**Change:** Physical changes appear in the scene: winter clothes on Kreos and the visitors; ice on the pond on icy days, with an open hole where the aerator runs; snow drifts that spread over the ground in winter, with snow building up on the fence rails and posts, the duck house roof and bare branches; fallen leaves on the grass and floating on the water in fall; bare mulberry trees in winter; ripe mulberries on the trees in berry season; rain falling on rainy days; and heat shimmer on hot days. The water line already drops as water evaporates.
 **Done when:**
 - [x] Ice builds up over cold nights: a rim along the banks that closes in toward the middle, thawing a little on calm days; the oxygen penalty grows with the ice, and the aerator keeps a hole open once the ice reaches it
 - [x] Winter shows snow; fall shows fallen and floating leaves
@@ -140,6 +140,19 @@ Later, the world grows outward from the market (new adventures introduced by cha
 - [x] Each new job changes that night's pond in `nextDay`, and Kreos's tips point to it on the right days
 - [x] The first winter morning, Cogi stops by (once per pond) to explain what winter brings: the frozen stream and bottom, ice and aerating, sweeping snow, slower fish, and snow that melts in spring
 - [x] Tests cover each job and the winter rests
+
+### 35. Ducks in winter
+**Problem:** Ducks behave the same all year: they lay two eggs a night, eat one pellet, and swim on the pond even when it is frozen (drawn paddling on the ice).
+**Change:**
+- Once the pond is mostly frozen, the ducks stay on the bank, even with "Ducks on the pond" on, so they stop adding plankton and dirt to the water; Kreos says why
+- Short winter days mean fewer eggs: one egg every other night in winter, back to normal in spring
+- They eat more to keep warm: 2 pellets a day in winter
+- The duck house gets snow on its roof, and the ducks huddle close together on the bank
+**Done when:**
+- [x] Ducks leave the pond when the ice covers most of it, and go back when it thaws
+- [x] Winter laying and feeding follow the rules above, and the Feed tab shows the winter pellet need
+- [x] Snow on the duck house roof; ducks huddle in winter
+- [x] Tests cover frozen-pond access, winter laying and feeding
 
 ---
 

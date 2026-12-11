@@ -388,4 +388,21 @@ test('the winter talk is remembered in the save', function () {
   var old = JSON.parse(JSON.stringify(at(280))); delete old.winterTalkSeen; assert.strictEqual(M.validate(old).state.winterTalkSeen, false);
 });
 
+// ---- ducks in winter (design section 35) ----
+test('ducks stay off a mostly frozen pond', function () {
+  var d = 275; while (M.iceCover(at(d)) < 0.6) d++;
+  var s = at(d); s.ducks.access = true; var before = s.pond.phyto;
+  assert.ok(M.ducksOffIce(s));
+  M.nextDay(s); assert.ok(/ducks stayed on the bank/.test(s.journal[0].text));
+  assert.strictEqual(M.ducksOffIce(at(150)), false);
+});
+
+test('in winter ducks lay every other night and eat more', function () {
+  var w = at(dayWith('winter', null)); assert.strictEqual(M.duckFeed(w), 2); assert.strictEqual(M.duckFeed(at(150)), 1);
+  var laid = 0; var s = at(300); s.ducks.nest = 0; s.inv.pellets = 99;
+  for (var i = 0; i < 6; i++) { M.nextDay(s); laid += s.ducks.nest; s.ducks.nest = 0; }
+  assert.strictEqual(laid, 3, 'three eggs in six winter nights');
+  var p = at(150); p.ducks.nest = 0; p.inv.pellets = 99; M.nextDay(p); assert.strictEqual(p.ducks.nest, 2, 'two a night in summer');
+});
+
 console.log(passed + ' tests passed');
