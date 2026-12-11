@@ -324,7 +324,7 @@
     var v = shownVisitor(), helping = JQ.some(function (j) { return j.name === 'helpVisitor'; }), h = '<div class="card" id="sec-visitor"><h3>Visitor</h3>';
     if (v) {
       var have = Math.floor(S.inv[v.req.inv]);
-      h += '<div class="friend"><img src="' + furl(v.friend.id) + '" alt=""><p><b>' + v.friend.name + '</b> the ' + v.friend.animal + ' needs <b>' + v.req.qty + ' ' + v.req.label + '</b>. You have ' + have + '.</p></div>' +
+      h += '<div class="friend"><img src="' + furl(v.friend.id) + '" alt=""><p>' + (v.greet ? '<span class="greet">“' + esc(v.greet) + '”</span><br>' : '') + '<b>' + v.friend.name + '</b> the ' + v.friend.animal + ' needs <b>' + v.req.qty + ' ' + v.req.label + '</b>. You have ' + have + '.</p></div>' +
         (helping ? '<p>Kreos is on the way with the ' + v.req.label + '…</p>' : '<div class="row">' + btn('Give ' + v.req.qty + ' ' + v.req.label + '  +' + v.req.reward + ' {coin}', 'helpVisitor', [], 'go') + '</div>');
     } else h += '<p>' + (S.today.helped ? 'You helped today’s visitor. Someone new comes tomorrow.' : (!S.milestones.residents ? 'Visitors come once your first fish settle in.' : 'Today’s visitor comes at ' + (S.day % 2 ? 'noon' : '9 AM') + '.')) + '</p>';
     h += '</div><div class="card" id="sec-friends"><h3>Friends <small>one friend can help each day</small></h3>';
@@ -332,8 +332,8 @@
     M.FRIENDS.forEach(function (f) {
       var met = S.friends[f.id]; if (!met) return;
       h += '<div class="friend' + (met ? '' : ' unmet') + '"><img src="' + furl(f.id) + '" alt=""><p><b>' + f.name + '</b> <span class="trait">' + f.trait + '</span><br>' +
-        (!met ? 'Not met yet. Help ' + f.name + ' on a visit.' : f.id === 'cogi' ? esc(S.flags.filled ? forecast() : 'Cogi will forecast once the pond has water.') : f.helpText) + '</p>' +
-        (met && f.id !== 'cogi' ? btn(f.help, 'friendHelp', [f.id]) : '') + '</div>';
+        (!met ? 'Not met yet. Help ' + f.name + ' on a visit.' : f.id === 'cogi' ? esc(S.flags.filled ? forecast() : 'Cogi will forecast once the pond has water.') : M.friendHelpFor(S, f.id).text) + '</p>' +
+        (met && f.id !== 'cogi' ? btn(M.friendHelpFor(S, f.id).label, 'friendHelp', [f.id]) : '') + '</div>';
     });
     if (unmet.length) h += '<div class="friends-unmet">' + unmet.map(function (f) { return '<img src="' + furl(f.id) + '" alt="' + f.name + '">'; }).join('') + '<span>' + (unmet.length === 5 ? 'Help visitors to make friends.' : 'Not met yet.') + '</span></div>';
     return h + '</div>';
@@ -462,16 +462,32 @@
     'Around the pond, ducks lay eggs and mulberry trees grow leaves. Mud from the pond bottom feeds the trees. On a good farm, nothing goes to waste.',
     'Watch the water, though. Too many fish and it runs low on air. See you around!'
   ];
-  // the first winter morning, Cogi comes by to say what winter brings (once per pond)
-  var WINTER_LINES = [
-    'Brr! Winter is here, Kreos. I can feel it in my shell. Let me tell you what’s coming.',
-    'The stream and the pond bottom freeze, so topping up and digging mud wait for spring. Falling snow keeps the water up. The bank grass sleeps under the snow too, so your grass carp live on the grass you stored. Fish eat less and hardly grow until it warms up.',
-    'On freezing nights, ice covers the pond and cuts off fresh air. Run the aerator to keep a hole open. On snowy days, sweep the snow off the ice so light gets in.',
-    'Snow piles up with every snowfall and melts when spring comes. Bundle up, and I’ll see you around!'
-  ];
-  function maybeWinterTalk() {
-    if (S.winterTalkSeen || INTRO.on || !S.flags.filled || M.season(S).id !== 'winter' || placeOf() !== 'pond' || SLEEP.start || JQ.length || !$('dialog').hidden || isNight(S.time || 0) || (S.time || 0) < 0.04) return;
-    startTalk('cogi', WINTER_LINES, 'Cogi stops by: winter is here', function () { S.winterTalkSeen = true; }, 'Thanks, Cogi!');
+  // the first morning of each season, a friend comes by to say what it brings (once per pond; spring from year 2)
+  var SEASON_TALKS = {
+    summer: { id: 'efikas', title: 'Efikas stops by: summer is here', end: 'Thanks, Efikas!', lines: [
+      'Splash! Summer’s here, Kreos. The water gets warm, and warm water holds less air.',
+      'On hot days the pond dries out faster and the oxygen drops. Top up, run the aerator, and shade the pond.',
+      'Plankton grows fast in the heat, and your mulberries ripen. Pick them and sell them at the market.',
+      'And watch for fireflies at night. See you in the water!'] },
+    fall: { id: 'slim', title: 'Slim stops by: fall is here', end: 'Thanks, Slim!', lines: [
+      'Hey, Kreos. Fall is here. Feel that chill in the air?',
+      'Your mulberry leaves will turn orange and red, then fall. Leaves in the pond rot into sediment, so skim them off.',
+      'Winter is coming, and the bank grass goes to sleep under the snow. Store plenty of grass for your grass carp now.',
+      'The fish grow a bit slower as it cools. I’m off to eat everything in sight before my long nap!'] },
+    winter: { id: 'cogi', title: 'Cogi stops by: winter is here', end: 'Thanks, Cogi!', lines: [
+      'Brr! Winter is here, Kreos. I can feel it in my shell. Let me tell you what’s coming.',
+      'The stream and the pond bottom freeze, so topping up and digging mud wait for spring. Falling snow keeps the water up. The bank grass sleeps under the snow too, so your grass carp live on the grass you stored. Fish eat less and hardly grow until it warms up.',
+      'On freezing nights, ice covers the pond and cuts off fresh air. Run the aerator to keep a hole open. On snowy days, sweep the snow off the ice so light gets in.',
+      'Snow piles up with every snowfall and melts when spring comes. Bundle up, and I’ll see you around!'] },
+    spring: { id: 'oulik', title: 'Oulik stops by: spring is here', end: 'Thanks, Oulik!', lines: [
+      'Spring! The ice is melting, and the frogs are back.',
+      'The stream runs again, so you can top up and dig mud. The bank grass and the mulberry leaves grow back.',
+      'The ducks lay more as the days get longer. A whole new year on the farm, Kreos!'] }
+  };
+  function maybeSeasonTalk() {
+    var se = M.season(S).id, T = SEASON_TALKS[se];
+    if (!T || S.seasonTalks[se] || (se === 'spring' && M.year(S) < 2) || INTRO.on || !S.flags.filled || placeOf() !== 'pond' || SLEEP.start || JQ.length || !$('dialog').hidden || isNight(S.time || 0) || (S.time || 0) < 0.04) return;
+    startTalk(T.id, T.lines, T.title, function () { S.seasonTalks[se] = true; if (se === 'winter') S.winterTalkSeen = true; }, T.end);
   }
   function startTalk(id, lines, title, done, endLabel) {
     INTRO.on = true; INTRO.id = id; INTRO.at = performance.now() / 1000; INTRO.out = -1;
@@ -615,7 +631,7 @@
       advance(dt / DAY_SECONDS);
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
     }
-    maybeFishTalk(); maybeWinterTalk();
+    maybeFishTalk(); maybeSeasonTalk();
     // 7 PM: the visitor heads home. A help Kreos hasn't finished is called off and nothing is traded.
     if ((S.time || 0) >= M.VISITOR_LEAVES) for (var qi = JQ.length - 1; qi >= 0; qi--) if (JQ[qi].name === 'helpVisitor' && JQ[qi].undo && !JQ[qi].finished) {
       var gone = JQ.splice(qi, 1)[0]; M.undoHelp(S, gone.undo); toast('It’s getting late, so the visitor headed home before Kreos could help.');
@@ -623,7 +639,7 @@
       save(); render();
     }
     var sv = shownVisitor(), vNow = !!sv; if (vNow !== VIS.here) { var first = VIS.here === null; VIS.here = vNow;
-      if (vNow) { VIS.last = sv.friend.id; if (!first) { VIS.at = performance.now() / 1000; toast(sv.friend.name + ' is walking over for a visit.'); } }
+      if (vNow) { VIS.last = sv.friend.id; if (!first) { VIS.at = performance.now() / 1000; toast(sv.friend.name + ' is walking over: “' + sv.greet + '”'); } }
       else if (!first && VIS.last) VIS.out = performance.now() / 1000;
       render(); }
     // the visitor changed while one was here (Efikas went off to swim in the pond): the next friend walks over

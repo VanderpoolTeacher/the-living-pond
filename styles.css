@@ -230,3 +230,4 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 
 .stall-sub { margin: 10px 0 2px; font-size: 13px; }
 .care-note { margin-top: 8px; font-size: 13px; color: var(--soft); }
+.friend .greet { font-style: italic; color: var(--soft); }

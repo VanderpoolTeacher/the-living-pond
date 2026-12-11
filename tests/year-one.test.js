@@ -408,7 +408,7 @@ test('in winter ducks lay every other night and eat more', function () {
 test('no grass gathering or leaf picking in winter; visitors ask for what the season has', function () {
   var w = at(dayWith('winter', null)), f = at(150);
   assert.ok(/dormant/.test(M.act(w, 'gatherGrass').msg)); assert.ok(M.act(f, 'gatherGrass').ok);
-  w.friends.oulik = true; assert.ok(/dormant/.test(M.act(w, 'friendHelp', 'oulik').msg));
+  w.friends.oulik = true; var g1 = w.inv.grass; assert.ok(M.act(w, 'friendHelp', 'oulik').ok); assert.strictEqual(w.inv.grass, g1, 'no grass in winter: straw instead'); assert.strictEqual(w.today.straw, true);
   assert.ok(/dropped its leaves/.test(M.act(w, 'harvestTree', 0).msg));
   w.upgrades.cart = 1; var g0 = w.inv.grass; w.today.feedGrass = false; M.nextDay(w); assert.ok(w.inv.grass <= g0, 'the grass cart rests');
   assert.ok(M.grassNeed(at(300)) < M.grassNeed(at(150)), 'grass carp eat less in winter');
@@ -418,6 +418,33 @@ test('no grass gathering or leaf picking in winter; visitors ask for what the se
 test('late fall warns to store grass for the winter', function () {
   var s = at(250); s.inv.grass = 2; assert.ok(/Store about \d+ grass/.test(M.report(s).text), M.report(s).text);
   s.inv.grass = 999; assert.ok(!/Store about/.test(M.report(s).text));
+});
+
+// ---- friends follow the seasons (design section 36) ----
+test('visitors ask for what the season has, and eggs pay more in winter', function () {
+  var kinds = function (d) { return M.requestKinds(at(d)); };
+  assert.ok(kinds(40).indexOf('grass') >= 0 && kinds(40).indexOf('leaves') < 0, 'spring: grass, no leaves');
+  assert.ok(kinds(140).indexOf('berries') >= 0, 'summer: mulberries from a grown tree');
+  assert.ok(kinds(200).indexOf('leaves') >= 0, 'early fall: leaves'); assert.ok(kinds(265).indexOf('leaves') < 0, 'late fall: trees bare');
+  assert.deepStrictEqual(kinds(320).sort(), ['eggs', 'pellets'], 'winter: pellets and eggs');
+  var egg = null; for (var d = 300; d < 365 && !egg; d++) { var x = at(d); x.time = 0.5; var vv = M.visitor(x); if (vv && vv.kind === 'eggs') egg = vv; }
+  assert.ok(egg && egg.req.reward > 9, 'winter eggs pay more');
+  var sx = at(140); sx.time = 0.5; var vs = M.visitor(sx); assert.ok(typeof vs.greet === 'string' && vs.greet.length > 5);
+});
+
+test('friends help in seasonal ways', function () {
+  function friendly(d) { var s = at(d); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { s.friends[k] = true; }); return s; }
+  var f = friendly(241), sed0 = 0, m0 = f.inv.mud; assert.ok(M.act(f, 'friendHelp', 'slim').ok); assert.ok(f.today.skimmed && f.inv.mud === m0 + 2, 'Slim rakes leaves in fall');
+  var w = friendly(290); assert.ok(M.act(w, 'friendHelp', 'efikas').ok); assert.ok(w.today.aerated, 'Efikas breaks the ice');
+  var w2 = friendly(290); assert.ok(M.act(w2, 'friendHelp', 'slim').ok); assert.ok(w2.today.cleared, 'Slim sweeps the ice');
+  var w3 = friendly(301); w3.ducks.nest = 0; w3.inv.pellets = 99; assert.ok(M.act(w3, 'friendHelp', 'oulik').ok); M.nextDay(w3); assert.strictEqual(w3.ducks.nest, 1, 'straw: the ducks lay tonight');
+  var sp = friendly(140); var g = sp.inv.grass; assert.ok(M.act(sp, 'friendHelp', 'oulik').ok); assert.strictEqual(sp.inv.grass, g + 6, 'Oulik gathers grass in summer');
+  assert.strictEqual(M.friendHelpFor(at(290), 'efikas').label, 'Break the ice'); assert.strictEqual(M.friendHelpFor(at(140), 'efikas').label, 'Stir the water');
+});
+
+test('season talks are remembered in the save', function () {
+  var s = at(150); s.seasonTalks.summer = true; var v = M.validate(JSON.parse(JSON.stringify(s))); assert.strictEqual(v.state.seasonTalks.summer, true);
+  var old = JSON.parse(JSON.stringify(at(300))); delete old.seasonTalks; old.winterTalkSeen = true; assert.strictEqual(M.validate(old).state.seasonTalks.winter, true);
 });
 
 console.log(passed + ' tests passed');

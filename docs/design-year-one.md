@@ -1,6 +1,6 @@
 # The Living Pond: Year One design
 
-Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0. Sections 30–33 and 35 were added to Phase 1 later, for the seasonal look, seasonal care and ducks in winter.
+Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0. Sections 30–33, 35 and 36 were added to Phase 1 later, for the seasonal look, seasonal care, ducks in winter and seasonal friends.
 
 ## The big picture
 
@@ -153,6 +153,20 @@ Later, the world grows outward from the market (new adventures introduced by cha
 - [x] Winter laying and feeding follow the rules above, and the Feed tab shows the winter pellet need
 - [x] Snow on the duck house roof; ducks huddle in winter
 - [x] Tests cover frozen-pond access, winter laying and feeding
+
+### 36. Friends follow the seasons
+**Problem:** Apart from Cogi's winter talk and their winter clothes, the friends act the same all year: the same requests, the same help, the same greetings.
+**Change:**
+- **A talk to open each season**, the first time it comes: Efikas for summer (heat, shade, oxygen, fireflies), Slim for fall (leaves turning and falling, skimming, storing grass for winter), Cogi for winter (as now), and Oulik for spring from year 2 (the thaw, grass and leaves coming back)
+- **Requests follow the season:** spring grass, eggs and pellets; summer mulberries (once a tree bears fruit), grass, eggs and pellets; fall leaves (while the trees still have them), grass, eggs and pellets; winter pellets and eggs. Eggs pay more in winter, when the ducks lay less
+- **Friend help follows the season:** Oulik gathers grass, but in winter brings straw for the duck house so the ducks lay that night; Slim hauls mud, but in fall rakes leaves out of the pond (no leaf sediment that day, +2 mud) and in winter sweeps snow off the ice; Efikas stirs the water, but in winter breaks a hole in the ice; Kwaai brings pellets all year
+- **Seasonal small talk:** each visitor greets Kreos with a line about the season or the day's weather
+**Done when:**
+- [x] Each season's opening talk shows once per pond (spring from year 2), saved with the game
+- [x] Visitor requests and rewards follow the season, and nobody asks for something the season can't give
+- [x] The Friends tab shows each friend's help for the current season, and it works in `nextDay`
+- [x] Visitors greet with a seasonal or weather line
+- [x] Tests cover the seasonal requests and each seasonal help
 
 ---
 

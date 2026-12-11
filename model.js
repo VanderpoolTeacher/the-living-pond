@@ -277,7 +277,8 @@
     grass: { label: 'grass', qty: 4, reward: 10, inv: 'grass' },
     eggs: { label: 'eggs', qty: 2, reward: 9, inv: 'eggs' },
     leaves: { label: 'mulberry leaves', qty: 2, reward: 12, inv: 'leaves' },
-    pellets: { label: 'pellets', qty: 3, reward: 9, inv: 'pellets' }
+    pellets: { label: 'pellets', qty: 3, reward: 9, inv: 'pellets' },
+    berries: { label: 'cups of mulberries', qty: 2, reward: 12, inv: 'berries' }
   };
 
   var MILESTONES = [
@@ -306,14 +307,14 @@
       ducks: { built: false, n: 0, access: false, nest: 0 },
       trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fruit: 0, fert: false }; }),
       today: freshToday(), friends: {},
-      milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, tricksSeen: {},
+      milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
       place: 'pond', market: { sold: {}, earned: 0 }, upgrades: {}, house: { owned: {}, placed: {}, fixed: {} },
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
   }
   function freshToday() {
-    return { feedCommon: true, feedGrass: true, feedDucks: true, aerated: false, mud: false, grass: false, topped: false, helped: false, friendUsed: false, stirred: false, shaded: false, skimmed: false, cleared: false };
+    return { feedCommon: true, feedGrass: true, feedDucks: true, aerated: false, mud: false, grass: false, topped: false, helped: false, friendUsed: false, stirred: false, shaded: false, skimmed: false, cleared: false, straw: false };
   }
 
   function totalFish(s) { return ORDER.reduce(function (t, k) { return t + s.fish[k].n; }, 0); }
@@ -362,17 +363,49 @@
   // visitors arrive mid-morning: 9 AM on even days, noon on odd days (time 0 is 5 AM)
   function visitorTime(s) { return (s.day % 2 ? 7 : 4) / 24; }
   var VISITOR_LEAVES = 14 / 24;   // 7 PM: visitors head home
+  // what visitors ask for follows the season (design section 36): nobody asks for what the season can't give
+  function requestKinds(s) {
+    var se = season(s).id, leafy = seasonLook(s).leafCover >= 0.5, planted = s.trees.some(function (t) { return t.planted; });
+    var kinds = se === 'winter' ? ['pellets'] : ['grass', 'pellets'];
+    if (s.ducks.built) kinds.push('eggs');
+    if (se === 'summer' && s.trees.some(function (t) { return t.growth >= 100; })) kinds.push('berries');
+    if ((se === 'summer' || se === 'fall') && leafy && planted) kinds.push('leaves');
+    return kinds;
+  }
+  // a visitor's hello: about today's weather if there is any, otherwise about the season
+  var GREET = {
+    hot: ['Phew! It’s a scorcher today.', 'Hot one! Your fish must love the shade.', 'Even the dragonflies are resting in this heat.'],
+    rain: ['Listen to that rain on the pond!', 'Puddles everywhere! Good day for a frog.', 'A little rain never hurt a pond.'],
+    leaves: ['Whoa, hold onto your hat. The wind is blowing leaves everywhere!', 'Windy! Leaves are flying all over.'],
+    snow: ['Snowflakes! I caught one on my tongue.', 'Look at it come down. Everything’s white!'],
+    ice: ['Brr! The pond is freezing over.', 'Careful on the ice, Kreos!'],
+    spring: ['The frogs are singing again!', 'Smell that? Everything’s growing.', 'Spring is my favorite. Everything wakes up.'],
+    summer: ['Did you see the fireflies last night?', 'Long days, warm water. Summer!', 'The mulberries look ready soon.'],
+    fall: ['Look at those leaves. Crunch, crunch!', 'The air smells like fall.', 'The days are getting shorter.'],
+    winter: ['My paws are freezing! Nice scarf, Kreos.', 'Everything is so quiet in the snow.', 'Hot cocoa weather.']
+  };
+  function greeting(s, id) {
+    var w = weather(s), list = GREET[w ? w.id : season(s).id] || GREET[season(s).id];
+    return list[(s.day + id.length) % list.length];
+  }
+  // what each friend can do follows the season too
+  function friendHelpFor(s, id) {
+    var se = season(s).id;
+    if (id === 'oulik' && se === 'winter') return { label: 'Bring straw', text: 'Oulik brings straw for the duck house: the ducks stay warm and lay an egg tonight.' };
+    if (id === 'slim' && se === 'fall') return { label: 'Rake leaves', text: 'Slim rakes the leaves out of the pond: no leaf sediment today, and 2 mud from the pile.' };
+    if (id === 'slim' && se === 'winter') return { label: 'Sweep the ice', text: 'Slim sweeps the snow off the ice so light gets in.' };
+    if (id === 'efikas' && se === 'winter') return { label: 'Break the ice', text: 'Efikas pokes a hole in the ice with that horn: fresh air gets in tonight.' };
+    var f = FRIENDS.filter(function (x) { return x.id === id; })[0];
+    return f ? { label: f.help, text: f.helpText } : null;
+  }
   function visitor(s) {
     if (!has(s, 'residents') || s.today.helped || (s.time || 0) < visitorTime(s) || (s.time || 0) >= VISITOR_LEAVES) return null;
     var f = FRIENDS[s.day % FRIENDS.length];
     if (f.id === 'efikas' && s.today.stirred) f = FRIENDS[(s.day + 1) % FRIENDS.length];   // Efikas is busy swimming in the pond, so the next friend visits instead
-    // nobody asks for what the season can't give: no grass in winter, no leaves on bare trees
-    var bare = seasonLook(s).leafCover < 0.5, wint = season(s).id === 'winter';
-    var kinds = wint ? ['pellets'] : ['grass', 'pellets'];
-    if (s.ducks.built) kinds.push('eggs');
-    if (!bare && s.trees.some(function (t) { return t.planted; })) kinds.push('leaves');
-    var k = kinds[Math.floor(s.day / FRIENDS.length + s.day) % kinds.length];
-    return { friend: f, kind: k, req: REQUESTS[k] };
+    var k = requestKinds(s)[Math.floor(s.day / FRIENDS.length + s.day) % requestKinds(s).length];
+    var req = JSON.parse(JSON.stringify(REQUESTS[k]));
+    if (season(s).id === 'winter' && k === 'eggs') req.reward += 5;   // eggs are scarce in winter, so they pay more
+    return { friend: f, kind: k, req: req, greet: greeting(s, f.id) };
   }
 
   // ---- actions ----
@@ -622,12 +655,19 @@
     if (id === 'cogi') return no('Cogi’s forecast is shown on the Friends tab.');
     if (s.today.friendUsed) return no('One friend can help each day. Ask again tomorrow.');
     if (!s.flags.filled) return no('Restore the pond first.');
-    if (id === 'slim' && s.pond.sediment < 4) return no('There is no mud left to haul.');
-    if (id === 'oulik' && season(s).id === 'winter') return no('The bank grass is dormant under the snow. Oulik can gather grass again in spring.');
+    var se = season(s).id, H = friendHelpFor(s, id);
+    if (id === 'slim' && se !== 'fall' && se !== 'winter' && s.pond.sediment < 4) return no('There is no mud left to haul.');
+    if (id === 'slim' && se === 'fall' && dayOfYear(s) < LOOK.fallFrom) return no('No leaves in the pond yet. They start falling around day ' + LOOK.fallFrom + '.');
+    if (id === 'slim' && se === 'winter' && iceCover(s) <= 0 && !(weather(s) && weather(s).id === 'snow')) return no('No ice or snow to sweep today.');
+    if (id === 'oulik' && se === 'winter' && !s.ducks.built) return no('Oulik’s straw is for the duck house. Build it first.');
     s.today.friendUsed = true;
-    if (id === 'oulik') s.inv.grass += 6;
-    if (id === 'slim') { s.pond.sediment = clamp(s.pond.sediment - 12, 0, 100); s.inv.mud += 2; }
-    if (id === 'efikas') s.today.stirred = true;
+    if (id === 'oulik') { if (se === 'winter') s.today.straw = true; else s.inv.grass += 6; }
+    if (id === 'slim') {
+      if (se === 'fall') { s.today.skimmed = true; s.inv.mud += 2; }
+      else if (se === 'winter') s.today.cleared = true;
+      else { s.pond.sediment = clamp(s.pond.sediment - 12, 0, 100); s.inv.mud += 2; }
+    }
+    if (id === 'efikas') { if (se === 'winter' && iceCover(s) > 0) s.today.aerated = true; else s.today.stirred = true; }
     if (id === 'kwaai') s.inv.pellets += 5;
     log(s, f.name + ' helped: ' + f.helpText.replace(/^[A-Z][a-z]+ /, '').replace(/^./, function (c) { return c; }));
     return ok(f.helpText);
@@ -824,7 +864,7 @@
       // 8 eggs
       if (duckFed && U.nest && s.ducks.nest) { s.inv.eggs += s.ducks.nest; auto.push('the roll-away nest collected ' + s.ducks.nest + ' egg' + (s.ducks.nest > 1 ? 's' : '')); s.ducks.nest = 0; }
       // short winter days: one egg every other night
-      if (duckFed) { var laid = season(s).id === 'winter' ? (s.day % 2 ? 0 : 1) : p.welfare >= 50 || !access ? 2 : 1, room = B.nestMax - s.ducks.nest; s.ducks.nest += Math.min(laid, room); if (laid > room) notes.push('The nest is full. Collect the eggs so the ducks keep laying.'); else if (laid) notes.push('The ducks laid ' + laid + ' egg' + (laid > 1 ? 's' : '') + '. Collect them from the duck house.'); }
+      if (duckFed) { var laid = season(s).id === 'winter' ? (t.straw ? 1 : s.day % 2 ? 0 : 1) : p.welfare >= 50 || !access ? 2 : 1, room = B.nestMax - s.ducks.nest; s.ducks.nest += Math.min(laid, room); if (laid > room) notes.push('The nest is full. Collect the eggs so the ducks keep laying.'); else if (laid) notes.push('The ducks laid ' + laid + ' egg' + (laid > 1 ? 's' : '') + '. Collect them from the duck house.'); }
     }
     s.trees.forEach(function (tr) {
       if (!tr.planted) return;
@@ -963,6 +1003,8 @@
       s.introSeen = obj.introSeen === true || s.day > 1 || s.flags.inletClear;   // older saves skip the welcome
       s.fishTalkSeen = obj.fishTalkSeen === true || (obj.fishTalkSeen === undefined && s.flags.filled);
       s.winterTalkSeen = obj.winterTalkSeen === true;
+      s.seasonTalks = {}; ['spring', 'summer', 'fall', 'winter'].forEach(function (k) { if (obj.seasonTalks && obj.seasonTalks[k] === true) s.seasonTalks[k] = true; });
+      if (s.winterTalkSeen) s.seasonTalks.winter = true;
       s.journal = (Array.isArray(obj.journal) ? obj.journal : []).slice(0, 40)
         .filter(function (j) { return j && typeof j.text === 'string'; })
         .map(function (j) { return { day: clamp(Math.floor(j.day), 1, 1e6), text: j.text.slice(0, 400) }; });
@@ -1001,7 +1043,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
