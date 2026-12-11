@@ -494,4 +494,11 @@ test('snow piles up on every snowy day and only melts above freezing', function 
   assert.ok(checked > 5);
 });
 
+test('winter advice never asks for frozen jobs (top up, recover or spread mud)', function () {
+  var s = at(320); s.pond.oxygen = 30; assert.ok(!/recover mud|top up/i.test(M.report(s).text), M.report(s).text);
+  s.pond.oxygen = 80; s.pond.sediment = 70; assert.ok(!/Recover mud for/.test(M.report(s).text) && /spring/.test(M.report(s).text), M.report(s).text);
+  var o = at(320); o.milestones.wasted = false; o.milestones.living = false;
+  var obj = M.objective(o); assert.ok(!/^Recover mud|^Spread the pond mud/.test(obj), obj);
+});
+
 console.log(passed + ' tests passed');

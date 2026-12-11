@@ -212,6 +212,8 @@
   var DUCK_WINTER = { offIce: 0.6, feed: 2 };
   function ducksOffIce(s) { return iceCover(s) >= DUCK_WINTER.offIce; }
   function duckFeed(s) { return season(s).id === 'winter' ? DUCK_WINTER.feed : B.duckHouse.feed; }
+  // what can fix bad water, by season (in winter the stream and the pond bottom are frozen)
+  function waterFixes(s) { return season(s).id === 'winter' ? 'aerate, sweep the snow off the ice, or sell fish to make room' : 'aerate, top up, recover mud, or sell fish to make room'; }
   function berrySeason(s) { var d = dayOfYear(s); return d >= BERRY.from && d <= BERRY.to; }
   // how many of a good Kreos can sell now: inventory, or grown pairs still in the pond
   function stock(s, g) {
@@ -854,14 +856,14 @@
           if (fk.sickDays >= 2) {   // the smallest sick fish dies
             fk.each.sort(function (a, b) { return a - b; }); fk.each.shift(); fk.n--; s.dead.push({ k: k, day: s.day, sick: true }); fk.sick = Math.min(fk.sick - 1, fk.n); fk.sickDays = 1; fk.mat = avgMat(fk);
             log(s, 'A sick ' + SPECIES[k].name.toLowerCase() + ' died.');
-            notes.push('A sick ' + SPECIES[k].name.toLowerCase() + ' died and sank. Net it out before it rots. The water is still bad: aerate, top up, recover mud, or sell fish to make room.');
+            notes.push('A sick ' + SPECIES[k].name.toLowerCase() + ' died and sank. Net it out before it rots. The water is still bad: ' + waterFixes(s) + '.');
             if (!fk.n) { fk.sick = 0; fk.sickDays = 0; }
           } else notes.push('Your ' + SPECIES[k].name.toLowerCase() + ' are still sick. Fix the water today or one may die.');
         }
       });
       if (bad && !ORDER.some(function (k) { return f[k].sick; })) {
         var worst = ORDER.filter(function (k) { return f[k].n; }).sort(function (a, b) { return f[b].n - f[a].n; })[0];
-        if (worst) { f[worst].sick = Math.min(f[worst].n, p.oxygen < 20 ? 2 : 1); f[worst].sickDays = 0; notes.push('Some ' + SPECIES[worst].name.toLowerCase() + ' are sick, gasping at the surface. Fix the water today (aerate, top up, recover mud or sell fish) or they may die.'); }
+        if (worst) { f[worst].sick = Math.min(f[worst].n, p.oxygen < 20 ? 2 : 1); f[worst].sickDays = 0; notes.push('Some ' + SPECIES[worst].name.toLowerCase() + ' are sick, gasping at the surface. Fix the water today (' + waterFixes(s) + ') or they may die.'); }
       }
       // germs from a fish that died sick: its own kind catches it, then other kinds after a few days
       Object.keys(germs).forEach(function (k) {
@@ -926,9 +928,9 @@
     if (s.dead.length) { var dk = SPECIES[s.dead[0].k].name.toLowerCase(); return { level: 'bad', text: (s.dead.length > 1 ? s.dead.length + ' dead fish are' : 'A dead ' + dk + ' is') + ' in the pond. ' + (s.dead.length > 1 ? 'Net them out before they rot and foul the water.' : 'Net it out before it rots and fouls the water.') }; }
     var sickK = ORDER.filter(function (k) { return s.fish[k].sick; });
     if (sickK.length) return { level: 'bad', text: 'Sick fish: ' + sickK.map(function (k) { return SPECIES[k].name.toLowerCase(); }).join(', ') + '. Fix the water today or one may die.' };
-    if (p.oxygen < 45) return { level: 'bad', text: 'Oxygen is low. Try aerating before the next day, or recover mud.' };
+    if (p.oxygen < 45) return { level: 'bad', text: season(s).id === 'winter' ? 'Oxygen is low. Run the aerator to keep a hole in the ice, and sweep the snow off so light gets in.' : 'Oxygen is low. Try aerating before the next day, or recover mud.' };
     if (p.water < 60) return { level: 'warn', text: 'The water is getting low. Top it up.' };
-    if (p.sediment > 50) return { level: 'warn', text: 'Sediment is piling up. Recover mud for the trees.' };
+    if (p.sediment > 50) return { level: 'warn', text: season(s).id === 'winter' ? 'Sediment is building up under the ice. Recover mud when it thaws in spring, and aerate meanwhile.' : 'Sediment is piling up. Recover mud for the trees.' };
     // late fall: store grass for the grass carp before the bank grass goes dormant
     if (season(s).id === 'fall' && dayOfYear(s) >= 245 && s.fish.grass.n && s.inv.grass < winterGrassStore(s)) return { level: 'warn', text: 'Winter is coming: the bank grass goes dormant under the snow. Store about ' + winterGrassStore(s) + ' grass for your grass carp (you have ' + Math.floor(s.inv.grass) + ').' };
     if (s.fish.grass.n && s.inv.grass < grassNeed(s)) return { level: 'warn', text: season(s).id === 'winter' ? 'Your grass carp have eaten all the stored grass. They will go hungry until the grass grows back in spring.' : 'Your grass carp need grass. Gather some at the bank plot.' };
@@ -953,6 +955,7 @@
     if (!s.ducks.built) return 'Build the duck house on the bank.';
     if (!has(s, 'wasted')) {
       if (!s.trees.some(function (t) { return t.planted; })) return 'Plant a mulberry tree.';
+      if (season(s).id === 'winter') return 'Nothing wasted: once the ground thaws in spring, recover pond mud and spread it around a mulberry.';
       if (s.inv.mud < 1) return 'Recover mud from the pond bottom.';
       return 'Spread the pond mud around your mulberry.';
     }
