@@ -7,6 +7,8 @@
   var M = window.LivingPond;
   // #preview starts a restored farm on day 22 in its own save slot, for playtesting Year One
   var PREVIEW = location.hash === '#preview';
+  // the "/" season-jump box is for testing: only in the preview or with #debug in the address
+  var DEBUG = PREVIEW || location.hash === '#debug';
   var KEY = PREVIEW ? 'living-pond-preview-v1' : 'living-pond-save-v1', PREFS = 'living-pond-prefs-v1';
   var S, tab = 'pond', saveMode = 'none';
   var prefs = { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, music: false };
@@ -634,7 +636,7 @@
   function debugBox(open) { dbg.hidden = !open; if (open) { dbgIn.value = ''; dbgIn.focus(); } }
   document.addEventListener('keydown', function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
-    if (e.key === '/' && !typing && dbg.hidden) { e.preventDefault(); debugBox(true); }
+    if (e.key === '/' && DEBUG && !typing && dbg.hidden) { e.preventDefault(); debugBox(true); }
   });
   dbgIn.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); debugBox(false); } });
   dbg.addEventListener('submit', function (e) {
