@@ -35,7 +35,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Change:** Add a 365-day year starting on the first day of spring. Spring is days 1–91, summer 92–183, fall 184–274, winter 275–365, then year 2 begins in spring. Show the season and day of the year in the header. The 21-day restoration happens in spring.
 **Done when:**
 - [ ] `model.js` exposes `season(s)` and `dayOfYear(s)` and `year(s)`
-- [ ] Header shows season and day, e.g. "Spring · day 12" (the tooltip says "Day 12 of 365"; phones show the season only)
+- [ ] Header shows the season, e.g. "Spring"; its tooltip shows the day, e.g. "Day 12 of 365" (the Day badge already shows the game day)
 - [ ] Debug: press "/" and type a season name to jump to the first morning of that season
 - [ ] Season change writes a journal line and shows a toast
 - [ ] Unit tests cover season boundaries and year rollover

@@ -63,13 +63,13 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .map .mp { cursor: pointer; }
 .map .mp:focus, .map .mp:focus-visible { outline: none; }
 .map .mp:focus .ring { stroke: var(--purple); stroke-width: 6; }
-@media (max-width: 440px) { .scene-head h2 { font-size: 11px; letter-spacing: .1em; line-height: 1; } .map-btn { margin-left: 6px; padding: 0 6px; } .map-btn span { display: none; } .season-badge { font-size: 10px; padding: 0 6px; margin-right: 4px; } .season-day { display: none; } .day-badge { min-width: 0; padding: 0 7px; } .day-badge > span:first-child { display: none; } }
+@media (max-width: 440px) { .scene-head h2 { font-size: 11px; letter-spacing: .1em; line-height: 1; } .map-btn { margin-left: 6px; padding: 0 6px; } .map-btn span { display: none; } .season-badge { font-size: 10px; padding: 0 6px; margin-right: 4px; } .day-badge { min-width: 0; padding: 0 7px; } .day-badge > span:first-child { display: none; } }
 .map .mp:focus-visible .ring, .map .mp:hover .ring { stroke: var(--purple); stroke-width: 6; }
 .map .mp.locked { cursor: help; }
 .map-close { position: absolute; right: 8px; top: 8px; min-height: 38px; padding: 4px 14px; border-radius: 20px; border: 3px solid var(--line); background: #fff; font: 800 13px var(--font); text-transform: uppercase; letter-spacing: .08em; cursor: pointer; z-index: 1; }
 .scene .primary, .scene .save { z-index: 2; }
 .season-badge { margin: 0 6px 0 auto; height: 28px; padding: 0 10px; border-radius: 16px; border: 2.5px solid var(--line); display: flex; align-items: center; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: #2a1d10; background: #9be37a; }
-.season-badge b { font-weight: 800; } .season-day { margin-left: 5px; text-transform: none; letter-spacing: 0; font-weight: 700; }
+.season-badge b { font-weight: 800; }
 .debug-box { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #1f2433; color: #fff; border: 2.5px solid var(--line); border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.3); font-size: 13px; font-weight: 800; }
 .debug-box[hidden] { display: none; }
 .debug-box input { width: 230px; font: inherit; font-weight: 600; padding: 5px 8px; border-radius: 8px; border: 2px solid #6c7a99; }

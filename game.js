@@ -377,7 +377,7 @@
     var active = focusId || (document.activeElement && document.activeElement.id);
     coinFly(S.coins); $('r-coins').textContent = S.coins;
     $('r-day').textContent = M.dayOfYear(S);
-    var se = M.season(S); $('r-season').innerHTML = '<b>' + se.name + '</b><span class="season-day">· day ' + M.dayOfYear(S) + '</span>' + (M.year(S) > 1 ? ' · year ' + M.year(S) : ''); $('r-season').className = 'season-badge ' + se.id; $('r-season').title = 'Day ' + M.dayOfYear(S) + ' of ' + M.YEAR;
+    var se = M.season(S); $('r-season').innerHTML = '<b>' + se.name + '</b>' + (M.year(S) > 1 ? ' · year ' + M.year(S) : ''); $('r-season').className = 'season-badge ' + se.id; $('r-season').title = 'Day ' + M.dayOfYear(S) + ' of ' + M.YEAR;
     $('r-fish').textContent = M.totalFish(S) + '/' + M.CAPACITY;
     $('r-welfare').textContent = S.flags.filled ? Math.round(S.pond.welfare) : '—';
     $('r-welfare').className = 'badge ' + (S.flags.filled ? word('welfare', Math.round(S.pond.welfare))[1] : 'green');   // same color as the Pond condition dot
