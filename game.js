@@ -2127,11 +2127,12 @@
   // ---- winter tricks ----
   // Ice skating, worked out from where Kreos started: walk to the nearest mulberry, sit and lace up
   // the skates, walk to the pond's edge, glide out, skate a figure-eight, and glide back.
+  // Kreos sits on the footbridge over the stream to lace up his skates
+  function skateSeat() { var b = stream()[37]; return [b.x, b.y + 4]; }
   var SKATE = { walkTo: 3, laced: 5, toEdge: 7, outOn: 7.8, figEnd: 14.2, back: 16 };
   function kAt(y) { return 0.95 + 0.22 * Math.max(0, Math.min(1, (y - (POND.y - POND.ry - 40)) / ((POND.ry + 40) * 2))); }   // a little bigger nearer the front
   function skateRoute(x0, y0, te) {
-    var S2 = SKATE, trees = [0, 1, 2].filter(function (i) { return S.trees[i] && S.trees[i].planted; }), spots = (trees.length ? trees : [0, 1, 2]).map(function (i) { return SPOTS.filter(function (s) { return s.id === 'tree' + i; })[0]; });
-    var tree = spots.sort(function (a, b) { return Math.hypot(a.x - x0, a.y - y0) - Math.hypot(b.x - x0, b.y - y0); })[0];
+    var S2 = SKATE, seat = skateSeat(), tree = { x: seat[0], y: seat[1] };   // laces up on the bridge
     var ang = Math.atan2(tree.y - POND.y, tree.x - POND.x), edge = [POND.x + Math.cos(ang) * POND.rx * 0.86, POND.y + Math.sin(ang) * POND.ry * 0.86];
     var C = [POND.x, POND.y - 6], A = POND.rx * 0.45, Bh = POND.ry * 0.42;
     var fig = function (th) { return [C[0] + A * Math.sin(th), C[1] + Bh * Math.sin(2 * th)]; };   // a figure-eight on its side
@@ -2184,15 +2185,33 @@
     return { lie: lie, armR: 1.3 - sweep * 2.9, armL: Math.PI - 1.3 + sweep * 2.9, printed: te > 1.2 };
   }
   var ANGEL = null;   // the last snow angel stays in the snow for the rest of that day
+  // The print is Kreos's own shape lying on his back: round head with both ears, his pear-shaped
+  // body, two feet, and the two "wings" his arms swept from his sides up over his head.
   function angelPrint(c, te, fade) {
     if (!angelPhase(te).printed) return;
+    var p = KP, TAU = Math.PI * 2, grow = Math.min(1, (te - 1.2) / 3);   // the wings deepen as he sweeps
     c.save(); c.globalAlpha = Math.min(1, (te - 1.2) / 0.6) * (fade === undefined ? 1 : fade);
-    c.fillStyle = 'rgba(196,212,232,.7)'; c.strokeStyle = 'rgba(140,165,195,.35)'; c.lineWidth = 1;   // a soft hollow in the snow
-    // wings (the arm sweeps), body, legs and head, lying out to the side where Kreos fell back
-    [[-44, -34, 30, 15, -0.35], [-44, 10, 30, 15, 0.35]].forEach(function (w) { c.beginPath(); c.ellipse(w[0], w[1], w[2], w[3], w[4], 0, Math.PI * 2); c.fill(); c.stroke(); });
-    c.beginPath(); c.ellipse(-40, -12, 30, 14, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(-14, -20); c.lineTo(6, -28); c.lineTo(8, -16); c.lineTo(6, 4); c.lineTo(-14, -4); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.arc(-78, -12, 14, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.translate(0, -12); c.rotate(-Math.PI / 2);                         // the same lying-down turn as Kreos
+    var sil = new Path2D(), w = p.bodyW + 3, tp = p.bodyTop - 2, bt = p.bodyBot + 3;
+    // wings: the area each arm swept, from down at the side (1.3) to over the head (-1.6)
+    [-1, 1].forEach(function (s) {
+      var a0 = 1.3, a1 = 1.3 - 2.9 * grow, R = p.armLen + p.armW + 2, sx = s * p.shX, sy = p.shY, N = 14;
+      var pt = function (a) { return [sx + s * Math.cos(a) * R, sy + Math.sin(a) * R]; };
+      var q = pt(a0); sil.moveTo(sx, sy); sil.lineTo(q[0], q[1]);
+      for (var i = 1; i <= N; i++) { var a = a0 + (a1 - a0) * i / N, r = pt(a); sil.lineTo(r[0], r[1]); }
+      sil.closePath();
+    });
+    // body
+    sil.moveTo(-w * 0.57, tp + 2); sil.bezierCurveTo(-w * 1.07, tp + (bt - tp) * 0.25, -w * 1.1, bt - 8, -w * 0.53, bt - 1);
+    sil.quadraticCurveTo(0, bt + 4, w * 0.53, bt - 1); sil.bezierCurveTo(w * 1.1, bt - 8, w * 1.07, tp + (bt - tp) * 0.25, w * 0.57, tp + 2);
+    sil.quadraticCurveTo(0, tp - 6, -w * 0.57, tp + 2); sil.closePath();
+    // feet, head and ears
+    [-1, 1].forEach(function (s) { sil.moveTo(s * p.footDx + p.frx + 2, -p.fry + 2.5); sil.ellipse(s * p.footDx, -p.fry + 2.5, p.frx + 2, p.fry + 2, 0, 0, TAU); });
+    sil.moveTo(p.hrx + 2, p.headY); sil.ellipse(0, p.headY, p.hrx + 2, p.hry + 2, 0, 0, TAU);
+    [-1, 1].forEach(function (s) { sil.moveTo(s * p.earDx + p.earR + 2, p.headY + p.earDy); sil.arc(s * p.earDx, p.headY + p.earDy, p.earR + 2, 0, TAU); });
+    // one soft hollow: fill all the parts together, then a faint rim drawn only on the outside
+    c.fillStyle = 'rgb(208,221,238)'; c.fill(sil, 'nonzero');
+    c.globalCompositeOperation = 'destination-over'; c.strokeStyle = 'rgba(130,155,190,.5)'; c.lineWidth = 2.4; c.stroke(sil);
     c.restore();
   }
   // winter clothes: a knitted scarf at the neck and a woolly hat with a bobble (design section 31)
@@ -2424,6 +2443,10 @@
     // to skip stones Kreos first walks round to the far (back) side of the pond, so the stones fly out
     // across the water in front of Kreos instead of over Kreos
     var look = trickLook(tr);
+    // snow angel and skating: Kreos walks round the bank to the spot first, never across the pond
+    var bankTo = !there && look.len ? (look.name === 'Snow angel' ? ANGEL_SPOT : look.name === 'Ice skate' ? skateSeat() : null) : null;
+    if (bankTo) { var ga = angleTo(bankTo[0], bankTo[1]), gap = Math.atan2(Math.sin(ga - KW.a), Math.cos(ga - KW.a));
+      if (Math.abs(gap) > 0.15) { KW.pending = id; KW.trick = null; KW.wave = 0; KW.goal = KW.a + gap; KW.mode = 'stroll'; return; } }
     if (id === 'skip' && !look.len && !there && Math.sin(KW.a) > -0.8) { KW.pending = 'skip'; KW.trick = null; KW.wave = 0; KW.goal = -Math.PI / 2 + (Math.cos(KW.a) >= 0 ? 0.25 : -0.25); KW.mode = 'stroll'; return; }
     KW.mode = 'idle'; KW.goal = KW.a; KW.wave = 0; KW.trick = { id: id, at: t + 0.3, skate: id === 'skip' && look.name === 'Ice skate', angel: id === 'dance' && look.name === 'Snow angel' }; KW.until = t + 0.3 + (look.len || tr.len);
     if (id === 'skip' && !KW.trick.skate) { var kp = kreosPos(), dx = POND.x - kp[0], dy = POND.y - kp[1], dl = Math.hypot(dx, dy) || 1; KW.flip = dx >= 0 ? 1 : -1; KW.trick.dir = [Math.abs(dx) / dl, dy / dl]; KW.trick.reach = Math.min(170, dl * 0.75); }
