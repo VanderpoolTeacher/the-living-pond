@@ -121,6 +121,20 @@
     var h = ((s.day * 2654435761) >>> 0) % 100;
     return w && h < w.chance ? w : null;
   }
+  // Water temperature in °F, for show (design section 2): a smooth curve over the year, warmest
+  // in midsummer (day 130) and coldest in deep winter (day 312), nudged by today's weather.
+  var TEMP = { mean: 57, swing: 21, warmest: 130, hot: 5, rain: -2, ice: 33 };
+  function waterTemp(s) {
+    var d = dayOfYear(s), f = TEMP.mean + TEMP.swing * Math.cos(2 * Math.PI * (d - TEMP.warmest) / YEAR);
+    var w = weather(s);
+    if (w && w.id === 'hot') f += TEMP.hot;
+    if (w && w.id === 'rain') f += TEMP.rain;
+    if (w && w.id === 'ice') f = Math.min(f, TEMP.ice);
+    f = Math.round(f);
+    var label = w && w.id === 'ice' ? 'Iced over' : f < 45 ? 'Cold' : f < 58 ? 'Cool' : f < 68 ? 'Mild' : f < 76 ? 'Warm' : 'Hot';
+    var level = w && w.id === 'ice' ? 'ice' : f < 45 ? 'cold' : f < 58 ? 'cool' : f < 68 ? 'mild' : f < 76 ? 'warm' : 'hot';
+    return { f: f, label: label, level: level };
+  }
   function marketDay(s) { return dayOfYear(s) % 7 === 0; }   // every seventh day is market day: more shoppers
   function townOpen(s) { return !!s.milestones.living; }   // the market and house open once the pond is alive
   function price(s, g) {
@@ -832,7 +846,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, jumpToSeason: jumpToSeason, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, waterTemp: waterTemp, jumpToSeason: jumpToSeason, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

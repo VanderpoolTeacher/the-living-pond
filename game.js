@@ -94,7 +94,8 @@
         btn(SV().flags.bankRepaired ? 'Bank repaired' : 'Repair the bank (' + M.BALANCE.bankCost + ' materials)', 'repairBank', [], 'go') +
         btn(SV().flags.filling ? 'Filling… ' + Math.round(S.pond.water) + '% (fish at 50%)' : 'Open the gate and fill the pond', 'fillPond', [], 'go') + '</div>' + yardCard();
     }
-    return '<div class="card"><h3>Pond condition</h3><div class="meters">' +
+    var wt = M.waterTemp(S);
+    return '<div class="card"><h3>Pond condition <span class="temp ' + wt.level + '" title="Water temperature" aria-label="Water temperature ' + wt.f + ' degrees Fahrenheit, ' + wt.label + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2.6" fill="currentColor"/><path d="M12 15V8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><b>' + wt.f + '°F</b> ' + wt.label + '</span></h3><div class="meters">' +
       meter('water', 'Water') + meter('oxygen', 'Oxygen') + meter('phyto', 'Plant plankton') + meter('zoo', 'Animal plankton') +
       meter('sediment', 'Sediment') + meter('welfare', 'Welfare') + '</div></div>' +
       '<div class="card" id="sec-care"><h3>Care <small>free, once a day each · mud ' + S.inv.mud + '</small></h3><div class="row">' +

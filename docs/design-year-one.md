@@ -44,6 +44,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Problem:** The pond behaves the same every day of the year.
 **Change:** Small seasonal effects in `nextDay`: summer heat raises evaporation and plankton growth and lowers oxygen; fall leaf drop adds sediment; winter slows growth and food needs, and ice forms on cold days (oxygen drops unless a hole is kept open; for now the aerator keeps the hole open, and section 16 adds a hand-cut hole).
 **Weather:** some days bring weather, picked from the day number so the same day always has the same weather: spring rain (tops up the pond), summer hot days (more evaporation, less oxygen), fall windy days (more leaves and sediment) and winter ice. Spring keeps the old rules, so the 21-day restoration is unchanged. Cogi's forecast already shows tomorrow's weather.
+**Water temperature:** the Pond condition card shows a thermometer with the water temperature in °F and a word for it (Cold, Cool, Mild, Warm, Hot, Iced over). It follows the year (mid-40s at the start of spring, high 70s in midsummer, mid-30s in deep winter) and today's weather. For now it is shown only; the season rules do the work.
 **Done when:**
 - [ ] Seasonal modifiers live in `BALANCE.seasons`
 - [ ] Pond report explains seasonal causes ("Hot day: water is evaporating faster")

@@ -248,4 +248,15 @@ test('a careful player keeps the pond healthy all year without upgrades', functi
   assert.ok(low.oxygen >= 45 && low.welfare >= 65, 'lowest oxygen ' + low.oxygen.toFixed(1) + ', welfare ' + low.welfare.toFixed(1));
 });
 
+test('water temperature follows the year and the weather', function () {
+  var t = function (d) { return M.waterTemp(at(d)).f; };
+  var calm = function (se) { return t(dayWith(se, null)); };
+  assert.ok(t(dayWith('summer', null)) > t(1), 'summer is warmer than early spring');
+  for (var d = 1; d <= 365; d++) { var x = M.waterTemp(at(d)); assert.ok(x.f >= 30 && x.f <= 90, 'day ' + d + ': ' + x.f); }
+  var hot = dayWith('summer', 'hot'); var s = at(hot); assert.strictEqual(M.weather(s).id, 'hot');
+  assert.ok(M.waterTemp(at(dayWith('winter', 'ice'))).label === 'Iced over');
+  assert.ok(M.waterTemp(at(dayWith('winter', 'ice'))).f <= 33);
+  assert.ok(calm('winter') < calm('fall') && calm('spring') < calm('summer'));
+});
+
 console.log(passed + ' tests passed');
