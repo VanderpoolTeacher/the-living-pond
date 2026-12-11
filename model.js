@@ -153,7 +153,7 @@
   // How the scene should look today (design sections 30 to 32): how much of each season's palette,
   // snow cover, tree colour and leaf cover, and fallen leaves. Everything blends over about ten days,
   // so the year changes gradually. Year 1 starts after a dry spell: no snow or bare trees in its spring.
-  var LOOK = { blend: 10, snowFall: 0.16, thaw: 0.05, melt: 0.12, turnFrom: 190, turnFull: 240, dropFrom: 235, bareBy: 280, budFrom: 15, leafBy: 45, fallFrom: 200, fallFull: 260, fallGone: 305 };
+  var LOOK = { blend: 10, snowFall: 0.16, thaw: 0.05, melt: 0.12, turnFrom: 186, turnFull: 225, dropFrom: 222, bareBy: 268, budFrom: 15, leafBy: 45, fallFrom: 200, fallFull: 255, fallGone: 305 };   // leaves turn and fall within fall (days 184-274)
   // snow on the ground: each snowy day since winter began adds a layer, other days thaw a little,
   // and in spring it melts. Worked out from the weather of past days, so it is always the same.
   function snowCover(s) {

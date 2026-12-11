@@ -322,6 +322,8 @@ test('trees turn colour, drop their leaves and bud again', function () {
   assert.ok(L(215).leafTurn > 0 && L(215).leafTurn < 1, 'turning in fall');
   assert.ok(L(260).leafCover > 0 && L(260).leafCover < 1, 'dropping leaves');
   assert.strictEqual(L(300).leafCover, 0, 'bare in winter');
+  assert.strictEqual(L(272).leafCover, 0, 'bare before winter starts on day 275');
+  assert.strictEqual(L(186).leafCover, 1, 'still leafy at the start of fall');
   assert.strictEqual(L(10).leafCover, 1, 'year 1 trees start leafy');
   assert.ok(L(365 + 30).leafCover > 0 && L(365 + 30).leafCover < 1, 'year 2: budding');
   assert.ok(L(240).fallen > 0.5 && L(240).floating > 0, 'leaves on the ground and the water');

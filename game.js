@@ -1745,6 +1745,15 @@
       });
     }
     // ripe mulberries hang singly: long, bumpy berries from red to deep purple
+    // while a grown tree drops its leaves, a few drift down from the crown, swaying as they fall
+    if (!sapling && t.growth >= 100 && turn > 0.3 && cover > 0.02 && cover < 0.98 && !prefs.reducedMotion) {
+      var nfall = 3 + Math.round(5 * Math.min(1, (1 - cover) * 2)), gy = y + 18;
+      for (var fl = 0; fl < nfall; fl++) {
+        var ph = (time * 0.12 + fl / nfall + i * 0.37) % 1, sx0 = cx0 + (((fl * 0.618 + i * 0.3) % 1) - 0.5) * R * 1.6, sy0 = cy0 + (((fl * 0.414) % 1) - 0.3) * R;
+        var lx = sx0 + Math.sin(ph * 9 + fl) * 10 + ph * 18, ly = sy0 + (gy - sy0 + 6) * ph;
+        c.save(); c.globalAlpha = ph > 0.85 ? (1 - ph) / 0.15 : 1; mulberryLeaf(c, lx, ly, 6, Math.sin(ph * 12 + fl) * 1.4, AUTUMN[fl % 4], 'rgba(90,40,10,.35)'); c.restore();
+      }
+    }
     // a bare tree shows its branches; in deep winter snow sits on top of them
     if (!sapling && cover < 0.6) {
       var ba = 1 - cover / 0.6, top0 = y + 18 - trunkH, BR = [[-0.9, -0.55], [-0.55, -1.05], [-0.15, -1.25], [0.25, -1.2], [0.65, -0.95], [0.95, -0.45], [0.05, -0.75]];

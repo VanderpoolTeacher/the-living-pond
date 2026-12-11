@@ -124,7 +124,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Change:** Seasons blend over about ten days on each side of a season change. Trees turn colour through fall and drop their leaves toward winter, snow builds up over the first weeks of winter and melts in early spring, and spring green comes in slowly.
 **Done when:**
 - [x] The palette blends between seasons over about ten days
-- [x] Tree colour and leaf cover change gradually through fall
+- [x] Tree colour and leaf cover change gradually through fall: turning from about day 186, dropping from day 222 (leaves drift down from the crown), bare by day 268
 - [x] Snow cover grows through early winter and melts in early spring
 - [x] Jumping seasons with the "/" debug box shows the right in-between look
 
