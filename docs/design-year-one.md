@@ -118,6 +118,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 - [x] Rainy, snowy and hot days show rain, falling snow and shimmer
 - [x] Snow piles up on the ground from each snowy day, thaws a little on calm days, and melts in early spring
 - [x] In winter Kreos and the visitors wear scarves and woolly hats (Efikas keeps the horn out)
+- [x] On a completely frozen pond, Kwaai's dance trick becomes ice skating: Kreos glides out on the ice with skates on, arms out for balance
 - [x] Wildflowers, monarch butterflies, lily flowers and fireflies come and go with the season; the garden rests under snow in winter
 - [x] All drawn from game state (no randomness in the model); reduced motion turns off falling rain and shimmer
 

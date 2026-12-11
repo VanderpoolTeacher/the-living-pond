@@ -2049,6 +2049,15 @@
         for (var r = 1; r <= Math.min(3, h); r++) { var rp = along(r / 3), age = fl - r / 3; c.strokeStyle = 'rgba(255,255,255,' + Math.max(0, 0.9 - age * 2.4).toFixed(2) + ')'; c.lineWidth = 2; c.beginPath(); c.ellipse(rp[0], rp[1], 7 + age * 40, 2.5 + age * 12, 0, 0, TAU); c.stroke(); }
       } else { var hx = p.shX + Math.cos(armR) * (p.armLen + 2), hy = p.shY + bob * 0.4 + Math.sin(armR) * (p.armLen + 2); c.fillStyle = '#9aa2ad'; c.beginPath(); c.ellipse(hx, hy, 5, 2.4, 0, 0, TAU); c.fill(); }
     }
+    if (id === 'dance' && skating()) {   // skate blades under the feet, and ice spray at the turns
+      c.strokeStyle = '#5d6b7a'; c.lineWidth = 3; c.lineCap = 'round';
+      [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * p.footDx - p.frx - 2, 1.5); c.lineTo(s * p.footDx + p.frx + 3, 1.5); c.stroke(); });
+      var turn = Math.abs(Math.cos(te * 1.3));
+      c.fillStyle = 'rgba(255,255,255,.9)';
+      for (var sp2 = 0; sp2 < 6; sp2++) { var a2 = sp2 * 1.1 + te * 3; c.globalAlpha = Math.max(0, 1 - turn * 1.6); c.beginPath(); c.arc(Math.cos(a2) * 18, -2 - Math.abs(Math.sin(a2)) * 8, 1.6, 0, TAU); c.fill(); }
+      c.globalAlpha = 1;
+      return;
+    }
     if (id === 'dance') {   // music notes floating up
       c.fillStyle = '#8c52ff'; c.font = '700 16px system-ui, sans-serif'; c.textAlign = 'center';
       for (var n = 0; n < 3; n++) { var nf = (te * 0.5 + n / 3) % 1; c.globalAlpha = 1 - nf; c.fillText(n % 2 ? '♫' : '♪', (n - 1) * 24 + Math.sin(te * 2 + n) * 6, p.headY - 30 - nf * 40); }
@@ -2100,8 +2109,10 @@
     if (tk && tk.id === 'cartwheel') { var cw = Math.min(1, te / 3); spinA = TAU * 2 * (cw * cw * (3 - 2 * cw)); hop = Math.sin(cw * Math.PI * 2) * 10; armR = -0.05; armL = Math.PI + 0.05; tilt = 0; }
     if (tk && tk.id === 'juggle') { armR = -0.75 + 0.3 * Math.sin(te * 7); armL = Math.PI + 0.75 - 0.3 * Math.sin(te * 7 + Math.PI); tilt = 0; }
     if (tk && tk.id === 'skip') { var sw = (te % 2.6) / 2.6; armR = sw < 0.25 ? -1.3 + sw * 4 * 0.4 : sw < 0.35 ? -0.9 + (sw - 0.25) * 10 * 2.2 : 1.25; tilt = sw < 0.35 ? -0.08 : 0; }
-    if (tk && tk.id === 'dance') { var dn = te * 5; tilt = 0.18 * Math.sin(dn); bob = -Math.abs(Math.sin(dn)) * 5; armR = -0.85 + 0.45 * Math.sin(dn); armL = Math.PI + 0.85 - 0.45 * Math.sin(dn + Math.PI); }
-    c.save(); c.translate(x, y); c.scale(k * (pose.flip || 1), k); if (pose.work) c.rotate(0.08);
+    var skate = tk && tk.id === 'dance' && skating(), glide = 0, onIce = 0;
+    if (skate) { var sk = te * 1.3; onIce = 62 * Math.min(1, te / 0.8); glide = 58 * Math.sin(sk) * Math.min(1, te / 0.8); tilt = 0.2 * Math.cos(sk); bob = -1.5 * Math.abs(Math.cos(sk)); armR = -0.2 + 0.15 * Math.sin(sk); armL = Math.PI + 0.2 + 0.15 * Math.sin(sk); }   // long gliding strokes, arms out for balance
+    else if (tk && tk.id === 'dance') { var dn = te * 5; tilt = 0.18 * Math.sin(dn); bob = -Math.abs(Math.sin(dn)) * 5; armR = -0.85 + 0.45 * Math.sin(dn); armL = Math.PI + 0.85 - 0.45 * Math.sin(dn + Math.PI); }
+    c.save(); c.translate(x + glide * k, y + onIce * k); c.scale(k * (pose.flip || 1), k);   // skating: out on the ice if (pose.work) c.rotate(0.08);
     if (spinA || hop) { c.translate(0, -50 - hop); c.rotate(spinA); c.translate(0, 50); } if (pose.sleep) { c.translate(0, -12); c.rotate(-Math.PI / 2); }
     // round shadow under the feet, shrinking a little as the feet lift
     c.fillStyle = 'rgba(20,60,10,.28)'; c.beginPath(); c.ellipse(0, 1, 27 - Math.max(lift[0], lift[1]) * 0.6, 7, 0, 0, TAU); c.fill();
@@ -2237,6 +2248,9 @@
     { id: 'dance', name: 'Dance', icon: '💃', len: 6, from: 'kwaai' }
   ];
   function trickKnown(tr) { return !tr.from || !!S.friends[tr.from]; }
+  // on a completely frozen pond, Kwaai's dance becomes ice skating
+  function skating() { return !!LOOK && M.iceCover(S) >= 0.95; }
+  function trickLook(tr) { return tr.id === 'dance' && skating() ? { id: tr.id, name: 'Ice skate', icon: '⛸️' } : tr; }
   function friendName(id) { return M.FRIENDS.filter(function (f) { return f.id === id; })[0].name; }
   var TRAY = { open: false, timer: 0 };
   function toggleTray(open) {
@@ -2246,10 +2260,10 @@
   function tricksTray() {
     var box = $('tricks'), seen = TRICKS.filter(function (tr) { return S.tricksSeen[tr.id]; });
     box.hidden = !seen.length || !TRAY.open; if (box.hidden) return;
-    var key = TRICKS.map(function (tr) { return S.tricksSeen[tr.id] ? 1 : trickKnown(tr) ? 2 : 0; }).join('');
+    var key = TRICKS.map(function (tr) { return S.tricksSeen[tr.id] ? 1 : trickKnown(tr) ? 2 : 0; }).join('') + (skating() ? 's' : '');
     if (box.dataset.key === key) return; box.dataset.key = key;
     box.innerHTML = '<span>Tricks</span>' + TRICKS.map(function (tr) {
-      if (S.tricksSeen[tr.id]) return '<button class="trick" data-trick="' + tr.id + '" title="' + tr.name + '" aria-label="' + tr.name + '">' + tr.icon + '</button>';
+      var tl = trickLook(tr); if (S.tricksSeen[tr.id]) return '<button class="trick" data-trick="' + tr.id + '" title="' + tl.name + '" aria-label="' + tl.name + '">' + tl.icon + '</button>';
       return '<button class="trick" aria-disabled="true" title="' + (trickKnown(tr) ? 'Kreos will try this soon' : 'Help ' + friendName(tr.from) + ' to learn this') + '" aria-label="Locked trick">?</button>';
     }).join('');
   }
@@ -2276,7 +2290,7 @@
     if (prefs.reducedMotion) return null;
     var tr = TRICKS.filter(function (x) { return trickKnown(x) && !S.tricksSeen[x.id]; })[0]; if (!tr) return null;
     S.tricksSeen[tr.id] = true; save(); tricksTray();
-    toast(tr.from ? friendName(tr.from) + ' taught Kreos a new trick: ' + tr.name.toLowerCase() + '! Tap Kreos to pick a trick any time.' : 'Kreos is passing the time with a ' + tr.name.toLowerCase() + '. Tap Kreos to play it again.');
+    toast(tr.from ? friendName(tr.from) + ' taught Kreos a new trick: ' + trickLook(tr).name.toLowerCase() + '! Tap Kreos to pick a trick any time.' : 'Kreos is passing the time with a ' + tr.name.toLowerCase() + '. Tap Kreos to play it again.');
     return tr.id;
   }
   // Kreos walks the path around the pond. When the player does a job, Kreos walks to that
