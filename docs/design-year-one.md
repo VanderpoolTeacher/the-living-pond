@@ -1,6 +1,6 @@
 # The Living Pond: Year One design
 
-Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0.
+Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0. Sections 30–32 were added to Phase 1 later, for the seasonal look.
 
 ## The big picture
 
@@ -98,6 +98,33 @@ Later, the world grows outward from the market (new adventures introduced by cha
 - [x] Fixing it uses materials and coins and restores the cozy score
 - [x] Tests cover arrival, the penalty, and fixing
 
+### 30. Seasonal look: the scene follows the season
+**Problem:** The pond scene looks the same all year. In winter Kreos talks about ice while the grass is summer green.
+**Change:** The scene's colours come from a palette per season: fresh green spring, golden summer, orange and red fall, and pale winter with snow and grey-blue water. Grass, trees, reeds, the bank, the water and the light all take their colour from the palette.
+**Done when:**
+- [ ] Each season has its own palette for grass, trees, reeds, bank, water and light
+- [ ] The House and Market scenes follow the season too
+- [ ] Reduced-motion players see the same colours
+
+### 31. Seasonal changes you can see
+**Problem:** The season rules change the pond, but nothing on screen shows it.
+**Change:** Physical changes appear in the scene: ice on the pond on icy days, with an open hole where the aerator runs; snow on the ground and banks in winter; fallen leaves on the grass and floating on the water in fall; bare mulberry trees in winter; ripe mulberries on the trees in berry season; rain falling on rainy days; and heat shimmer on hot days. The water line already drops as water evaporates.
+**Done when:**
+- [ ] Icy days show ice on the pond, with a hole when the aerator is on
+- [ ] Winter shows snow; fall shows fallen and floating leaves
+- [ ] Mulberry trees are bare in winter and show fruit when it is ripe
+- [ ] Rainy and hot days show rain and shimmer
+- [ ] All drawn from game state (no randomness in the model); reduced motion turns off falling rain and shimmer
+
+### 32. Gradual season changes
+**Problem:** Changing the whole look on the first day of a season would feel like a switch, not a year.
+**Change:** Seasons blend over about ten days on each side of a season change. Trees turn colour through fall and drop their leaves toward winter, snow builds up over the first weeks of winter and melts in early spring, and spring green comes in slowly.
+**Done when:**
+- [ ] The palette blends between seasons over about ten days
+- [ ] Tree colour and leaf cover change gradually through fall
+- [ ] Snow cover grows through early winter and melts in early spring
+- [ ] Jumping seasons with the "/" debug box shows the right in-between look
+
 ---
 
 ## Phase 2: the workshop and the entrepreneurship hub
@@ -183,9 +210,8 @@ Summer is market-heavy, so pond activities stay light.
 - [ ] Decorate the house with lights
 - [ ] Buy presents for friends, or give toys from the workshop
 
-### 17. Seasonal art and music
-- [ ] Scene palettes for each season (spring green, summer gold, fall orange and red, winter snow and ice)
-- [ ] One music track per season
+### 17. Seasonal music
+- [ ] One music track per season (the seasonal look is now in Phase 1, sections 30 to 32)
 
 ### 18. Save migration to schema 3
 - [ ] New state (calendar, market, house, workshop, research) loads from and migrates schema 1 and 2 saves
