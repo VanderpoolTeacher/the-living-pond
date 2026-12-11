@@ -462,6 +462,17 @@
     'Around the pond, ducks lay eggs and mulberry trees grow leaves. Mud from the pond bottom feeds the trees. On a good farm, nothing goes to waste.',
     'Watch the water, though. Too many fish and it runs low on air. See you around!'
   ];
+  // the first winter morning, Cogi comes by to say what winter brings (once per pond)
+  var WINTER_LINES = [
+    'Brr! Winter is here, Kreos. I can feel it in my shell. Let me tell you what’s coming.',
+    'The stream and the pond bottom freeze, so topping up and digging mud wait for spring. Falling snow keeps the water up. Your fish eat half as much and hardly grow until it warms up.',
+    'On freezing nights, ice covers the pond and cuts off fresh air. Run the aerator to keep a hole open. On snowy days, sweep the snow off the ice so light gets in.',
+    'Snow piles up with every snowfall and melts when spring comes. Bundle up, and I’ll see you around!'
+  ];
+  function maybeWinterTalk() {
+    if (S.winterTalkSeen || INTRO.on || !S.flags.filled || M.season(S).id !== 'winter' || placeOf() !== 'pond' || SLEEP.start || JQ.length || !$('dialog').hidden || isNight(S.time || 0) || (S.time || 0) < 0.04) return;
+    startTalk('cogi', WINTER_LINES, 'Cogi stops by: winter is here', function () { S.winterTalkSeen = true; }, 'Thanks, Cogi!');
+  }
   function startTalk(id, lines, title, done, endLabel) {
     INTRO.on = true; INTRO.id = id; INTRO.at = performance.now() / 1000; INTRO.out = -1;
     setTimeout(function () { talkPage(0); }, prefs.reducedMotion ? 0 : 2600);
@@ -604,7 +615,7 @@
       advance(dt / DAY_SECONDS);
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
     }
-    maybeFishTalk();
+    maybeFishTalk(); maybeWinterTalk();
     // 7 PM: the visitor heads home. A help Kreos hasn't finished is called off and nothing is traded.
     if ((S.time || 0) >= M.VISITOR_LEAVES) for (var qi = JQ.length - 1; qi >= 0; qi--) if (JQ[qi].name === 'helpVisitor' && JQ[qi].undo && !JQ[qi].finished) {
       var gone = JQ.splice(qi, 1)[0]; M.undoHelp(S, gone.undo); toast('It’s getting late, so the visitor headed home before Kreos could help.');

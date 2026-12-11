@@ -368,4 +368,10 @@ test('debug jump to a day of the year', function () {
   var before = s.day; assert.strictEqual(M.debugJump(s, '0').ok, false); assert.strictEqual(M.debugJump(s, '366').ok, false); assert.strictEqual(s.day, before);
 });
 
+test('the winter talk is remembered in the save', function () {
+  var s = at(280); assert.strictEqual(s.winterTalkSeen, false);
+  s.winterTalkSeen = true; var v = M.validate(JSON.parse(JSON.stringify(s))); assert.ok(v.ok); assert.strictEqual(v.state.winterTalkSeen, true);
+  var old = JSON.parse(JSON.stringify(at(280))); delete old.winterTalkSeen; assert.strictEqual(M.validate(old).state.winterTalkSeen, false);
+});
+
 console.log(passed + ' tests passed');

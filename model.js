@@ -282,7 +282,7 @@
       ducks: { built: false, n: 0, access: false, nest: 0 },
       trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fruit: 0, fert: false }; }),
       today: freshToday(), friends: {},
-      milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, tricksSeen: {},
+      milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, tricksSeen: {},
       place: 'pond', market: { sold: {}, earned: 0 }, upgrades: {}, house: { owned: {}, placed: {}, fixed: {} },
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
@@ -923,6 +923,7 @@
       s.litter = LITTER.map(function (L, i) { return Array.isArray(obj.litter) ? obj.litter[i] === true : s.day > 3; });   // older saves: a tidy yard
       s.introSeen = obj.introSeen === true || s.day > 1 || s.flags.inletClear;   // older saves skip the welcome
       s.fishTalkSeen = obj.fishTalkSeen === true || (obj.fishTalkSeen === undefined && s.flags.filled);
+      s.winterTalkSeen = obj.winterTalkSeen === true;
       s.journal = (Array.isArray(obj.journal) ? obj.journal : []).slice(0, 40)
         .filter(function (j) { return j && typeof j.text === 'string'; })
         .map(function (j) { return { day: clamp(Math.floor(j.day), 1, 1e6), text: j.text.slice(0, 400) }; });

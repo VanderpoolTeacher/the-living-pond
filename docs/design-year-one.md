@@ -138,6 +138,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Done when:**
 - [x] The Care card shows that season's jobs; jobs that rest in winter say why
 - [x] Each new job changes that night's pond in `nextDay`, and Kreos's tips point to it on the right days
+- [x] The first winter morning, Cogi stops by (once per pond) to explain what winter brings: the frozen stream and bottom, ice and aerating, sweeping snow, slower fish, and snow that melts in spring
 - [x] Tests cover each job and the winter rests
 
 ---
