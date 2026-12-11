@@ -134,7 +134,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 - Spring: top up water, aerate, recover mud (as now)
 - Summer: those three, plus **Shade the pond**: less evaporation, more oxygen and slower plankton that night
 - Fall: those three, plus **Skim leaves**: falling leaves don't add sediment that day, and the skimmed leaves go on the compost as mud
-- Winter: the stream and the pond bottom are frozen, so topping up and recovering mud wait for spring (the rain barrel and mud pump rest too). **Aerate** keeps a hole in the ice, and **Clear snow off the ice** on icy or snowy days lets light in, so oxygen and plankton hold up
+- Winter: the stream and the pond bottom are frozen, so topping up and recovering mud wait for spring (the rain barrel and mud pump rest too). The bank grass is dormant under the snow: no gathering grass (by hand, by Oulik or by the grass cart), and grass carp eat a quarter of their usual grass from what was stored; from day 245 Kreos warns if the store is short. Bare mulberries can't be picked, and visitors don't ask for grass or leaves. **Aerate** keeps a hole in the ice, and **Clear snow off the ice** on icy or snowy days lets light in, so oxygen and plankton hold up
 **Done when:**
 - [x] The Care card shows that season's jobs; jobs that rest in winter say why
 - [x] Each new job changes that night's pond in `nextDay`, and Kreos's tips point to it on the right days

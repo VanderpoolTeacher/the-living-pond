@@ -465,7 +465,7 @@
   // the first winter morning, Cogi comes by to say what winter brings (once per pond)
   var WINTER_LINES = [
     'Brr! Winter is here, Kreos. I can feel it in my shell. Let me tell you what’s coming.',
-    'The stream and the pond bottom freeze, so topping up and digging mud wait for spring. Falling snow keeps the water up. Your fish eat half as much and hardly grow until it warms up.',
+    'The stream and the pond bottom freeze, so topping up and digging mud wait for spring. Falling snow keeps the water up. The bank grass sleeps under the snow too, so your grass carp live on the grass you stored. Fish eat less and hardly grow until it warms up.',
     'On freezing nights, ice covers the pond and cuts off fresh air. Run the aerator to keep a hole open. On snowy days, sweep the snow off the ice so light gets in.',
     'Snow piles up with every snowfall and melts when spring comes. Bundle up, and I’ll see you around!'
   ];

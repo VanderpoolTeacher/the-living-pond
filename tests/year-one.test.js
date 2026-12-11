@@ -405,4 +405,19 @@ test('in winter ducks lay every other night and eat more', function () {
   var p = at(150); p.ducks.nest = 0; p.inv.pellets = 99; M.nextDay(p); assert.strictEqual(p.ducks.nest, 2, 'two a night in summer');
 });
 
+test('no grass gathering or leaf picking in winter; visitors ask for what the season has', function () {
+  var w = at(dayWith('winter', null)), f = at(150);
+  assert.ok(/dormant/.test(M.act(w, 'gatherGrass').msg)); assert.ok(M.act(f, 'gatherGrass').ok);
+  w.friends.oulik = true; assert.ok(/dormant/.test(M.act(w, 'friendHelp', 'oulik').msg));
+  assert.ok(/dropped its leaves/.test(M.act(w, 'harvestTree', 0).msg));
+  w.upgrades.cart = 1; var g0 = w.inv.grass; w.today.feedGrass = false; M.nextDay(w); assert.ok(w.inv.grass <= g0, 'the grass cart rests');
+  assert.ok(M.grassNeed(at(300)) < M.grassNeed(at(150)), 'grass carp eat less in winter');
+  for (var d = 275; d <= 365; d++) { var x = at(d); x.time = 0.5; var v = M.visitor(x); if (v) assert.ok(v.kind !== 'grass' && v.kind !== 'leaves', 'day ' + d + ' asks for ' + v.kind); }
+});
+
+test('late fall warns to store grass for the winter', function () {
+  var s = at(250); s.inv.grass = 2; assert.ok(/Store about \d+ grass/.test(M.report(s).text), M.report(s).text);
+  s.inv.grass = 999; assert.ok(!/Store about/.test(M.report(s).text));
+});
+
 console.log(passed + ' tests passed');

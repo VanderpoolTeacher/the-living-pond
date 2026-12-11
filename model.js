@@ -320,7 +320,9 @@
   function has(s, id) { return !!s.milestones[id]; }
   // winter halves what the fish eat (cold fish are slow)
   function pelletNeed(s) { return Math.ceil(s.fish.common.n / 2 * seasonRules(s).food); }
-  function grassNeed(s) { return Math.ceil(s.fish.grass.n * seasonRules(s).food); }
+  // grass carp barely feed in cold water: a quarter of their grass in winter, from what was stored in fall
+  function grassNeed(s) { return Math.ceil(s.fish.grass.n * (season(s).id === 'winter' ? 0.25 : seasonRules(s).food)); }
+  function winterGrassStore(s) { return Math.ceil(s.fish.grass.n * 0.25) * (YEAR - SEASONS[3].start + 1); }
 
   function log(s, text) {
     s.journal.unshift({ day: s.day, text: text });
@@ -364,9 +366,11 @@
     if (!has(s, 'residents') || s.today.helped || (s.time || 0) < visitorTime(s) || (s.time || 0) >= VISITOR_LEAVES) return null;
     var f = FRIENDS[s.day % FRIENDS.length];
     if (f.id === 'efikas' && s.today.stirred) f = FRIENDS[(s.day + 1) % FRIENDS.length];   // Efikas is busy swimming in the pond, so the next friend visits instead
-    var kinds = ['grass', 'pellets'];
+    // nobody asks for what the season can't give: no grass in winter, no leaves on bare trees
+    var bare = seasonLook(s).leafCover < 0.5, wint = season(s).id === 'winter';
+    var kinds = wint ? ['pellets'] : ['grass', 'pellets'];
     if (s.ducks.built) kinds.push('eggs');
-    if (s.trees.some(function (t) { return t.planted; })) kinds.push('leaves');
+    if (!bare && s.trees.some(function (t) { return t.planted; })) kinds.push('leaves');
     var k = kinds[Math.floor(s.day / FRIENDS.length + s.day) % kinds.length];
     return { friend: f, kind: k, req: REQUESTS[k] };
   }
@@ -455,6 +459,7 @@
   A.gatherGrass = function (s) {
     if (!s.flags.filled) return no('The fodder plot needs the pond’s water first.');
     if (s.today.grass) return no('You already gathered grass today.');
+    if (season(s).id === 'winter') return no('The bank grass is dormant under the snow. Grass carp live on the grass you stored; you can gather again in spring.');
     s.today.grass = true; s.inv.grass += B.grassGather;
     return ok('Gathered ' + B.grassGather + ' bundles of grass.');
   };
@@ -561,6 +566,7 @@
     if (!t || !t.planted) return no('No tree here.');
     // a grown tree keeps its size; picking takes its leaves, which grow back over a few days
     if (t.growth < 100) return no('This mulberry is ' + Math.floor(t.growth) + '% grown.');
+    if (seasonLook(s).leafCover < 0.5) return no('The mulberry has dropped its leaves for winter. New leaves come in spring.');
     if (t.leaf < 100) return no('The leaves are growing back: ' + Math.floor(t.leaf) + '% ready.');
     t.leaf = 0; s.inv.leaves += B.tree.leaves;
     return ok('Picked ' + B.tree.leaves + ' bundles of leaves.');
@@ -617,6 +623,7 @@
     if (s.today.friendUsed) return no('One friend can help each day. Ask again tomorrow.');
     if (!s.flags.filled) return no('Restore the pond first.');
     if (id === 'slim' && s.pond.sediment < 4) return no('There is no mud left to haul.');
+    if (id === 'oulik' && season(s).id === 'winter') return no('The bank grass is dormant under the snow. Oulik can gather grass again in spring.');
     s.today.friendUsed = true;
     if (id === 'oulik') s.inv.grass += 6;
     if (id === 'slim') { s.pond.sediment = clamp(s.pond.sediment - 12, 0, 100); s.inv.mud += 2; }
@@ -716,7 +723,7 @@
     var SR = seasonRules(s), WX = weather(s), wx = function (k) { return WX && WX[k] || 0; };
     if (s.flags.filled) {
       // 0 upgrades do the chores Kreos has not done by hand today
-      if (U.cart && !t.grass) { s.inv.grass += B.grassGather; auto.push('the grass cart gathered grass'); }
+      if (U.cart && !t.grass && season(s).id !== 'winter') { s.inv.grass += B.grassGather; auto.push('the grass cart gathered grass'); }
       if (U.solar && !t.aerated && s.flags.full) { t.aerated = true; auto.push('the solar aerator ran'); }
       var winter = season(s).id === 'winter';
       if (U.barrel && !winter && !t.topped && !s.flags.filling && p.water < 70) { p.water = clamp(p.water + B.topUp, 0, 100); auto.push('the rain barrel topped up the water'); }
@@ -871,7 +878,9 @@
     if (p.oxygen < 45) return { level: 'bad', text: 'Oxygen is low. Try aerating before the next day, or recover mud.' };
     if (p.water < 60) return { level: 'warn', text: 'The water is getting low. Top it up.' };
     if (p.sediment > 50) return { level: 'warn', text: 'Sediment is piling up. Recover mud for the trees.' };
-    if (s.fish.grass.n && s.inv.grass < grassNeed(s)) return { level: 'warn', text: 'Your grass carp need grass. Gather some at the bank plot.' };
+    // late fall: store grass for the grass carp before the bank grass goes dormant
+    if (season(s).id === 'fall' && dayOfYear(s) >= 245 && s.fish.grass.n && s.inv.grass < winterGrassStore(s)) return { level: 'warn', text: 'Winter is coming: the bank grass goes dormant under the snow. Store about ' + winterGrassStore(s) + ' grass for your grass carp (you have ' + Math.floor(s.inv.grass) + ').' };
+    if (s.fish.grass.n && s.inv.grass < grassNeed(s)) return { level: 'warn', text: season(s).id === 'winter' ? 'Your grass carp have eaten all the stored grass. They will go hungry until the grass grows back in spring.' : 'Your grass carp need grass. Gather some at the bank plot.' };
     if (s.fish.common.n && s.inv.pellets < pelletNeed(s)) return { level: 'warn', text: 'Pellets are running out. Buy more at the market.' };
     if (p.phyto > 80) return { level: 'warn', text: 'Plant plankton is blooming. Silver carp eat it; ducks on the pond add to it.' };
     var wxr = weather(s);
@@ -990,7 +999,7 @@
       return A[name].apply(null, [s].concat([].slice.call(arguments, 2)));
     },
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
-    canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, validate: validate, clamp: clamp,
+    canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
