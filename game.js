@@ -2067,11 +2067,12 @@
     c.strokeStyle = col[1]; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.5, y0 + 14); c.lineTo(w * 0.8, y0 + 13); c.moveTo(w * 0.53, y0 + 20); c.lineTo(w * 0.83, y0 + 19); c.stroke();
     c.restore();
   }
-  function woollyHat(c, hrx, hry, col) {
-    var top = -hry - 6, w = hrx * 0.86;
+  // brimY: where the brim sits (default: just above the brow); Kreos's sits higher, above his sunglasses
+  function woollyHat(c, hrx, hry, col, brimY) {
+    var by = brimY === undefined ? -hry * 0.45 : brimY, top = Math.min(-hry - 6, by - 16), w = hrx * 0.86;
     c.save(); c.fillStyle = col[0];
-    c.beginPath(); c.moveTo(-w, -hry * 0.45); c.bezierCurveTo(-w, top - 4, w, top - 4, w, -hry * 0.45); c.closePath(); c.fill();
-    c.fillStyle = col[1]; c.beginPath(); c.moveTo(-w - 2, -hry * 0.45); c.lineTo(w + 2, -hry * 0.45); c.lineTo(w + 2, -hry * 0.45 + 7); c.lineTo(-w - 2, -hry * 0.45 + 7); c.closePath(); c.fill();   // turned-up brim
+    c.beginPath(); c.moveTo(-w, by); c.bezierCurveTo(-w, top - 4, w, top - 4, w, by); c.closePath(); c.fill();
+    c.fillStyle = col[1]; c.beginPath(); c.moveTo(-w - 2, by); c.lineTo(w + 2, by); c.lineTo(w + 2, by + 7); c.lineTo(-w - 2, by + 7); c.closePath(); c.fill();   // turned-up brim
     c.beginPath(); c.arc(0, top - 3, 6, 0, Math.PI * 2); c.fill();   // bobble
     c.restore();
   }
@@ -2126,7 +2127,7 @@
     [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * 3, -12); c.lineTo(s * 22, -13); c.quadraticCurveTo(s * 23, -2, s * 16, 0); c.quadraticCurveTo(s * 6, 1, s * 4, -6); c.closePath(); fill(KC.lens); });
     c.beginPath(); c.moveTo(-4, -10); c.lineTo(4, -10); c.strokeStyle = KC.lens; c.lineWidth = 2.2; c.stroke();
     c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(-18, -12); c.lineTo(-12, -12); c.lineTo(-16, -2); c.lineTo(-20, -2); c.fill(); c.beginPath(); c.moveTo(8, -12); c.lineTo(14, -12); c.lineTo(10, -2); c.lineTo(6, -2); c.fill();
-    if (wintry()) woollyHat(c, 27, 24, WRAP.kreos);
+    if (wintry()) woollyHat(c, 25, 24, WRAP.kreos, -22);   // brim above the sunglasses (their top edge is at -13)
     c.restore();
     if (waving) { c.save(); c.translate(0, bob * 0.4); arm(1, armR); c.restore(); }
     if (tk) trickProps(c, tk.id, te, p, bob, armR, armL, TAU, tk);
