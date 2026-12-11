@@ -478,4 +478,16 @@ test('a friend who is visiting cannot also be asked for help', function () {
   assert.ok(M.act(s, 'friendHelp', other).ok, 'other friends still help');
 });
 
+test('snow piles up on every snowy day and only melts above freezing', function () {
+  var depth = function (d) { return M.snowDepth(at(d)); };
+  var checked = 0;
+  for (var d = 276; d <= 365; d++) {
+    var w = M.weather(at(d)), T = M.airTemp(d), a = depth(d - 1), b = depth(d);
+    if (w && w.id === 'snow') { assert.ok(b > a, 'day ' + d + ': a snowy day adds snow'); checked++; }
+    else if (T <= 32) assert.strictEqual(b, a, 'day ' + d + ': at or below freezing the snow stays');
+    else assert.ok(b <= a, 'day ' + d + ': it only melts above freezing');
+  }
+  assert.ok(checked > 5);
+});
+
 console.log(passed + ' tests passed');

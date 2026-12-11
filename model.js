@@ -171,23 +171,27 @@
   // flip-flopping. Ice grows while it stays below freezing (faster the colder it is) and melts while
   // it stays above; snow piles up on snowy days and melts in warm spells. The pond only freezes in
   // winter, and what is left melts in early spring. Worked out from past days, so always the same.
-  var ICE = { freezeDiv: 90, meltDiv: 22, snowFall: 0.16, snowMeltDiv: 30 };
+  // snow is kept as a depth in inches: each snowy day adds 1 to 3, and it only melts on days above freezing
+  var ICE = { freezeDiv: 90, meltDiv: 22, fullCover: 6, meltPerDegree: 0.45 };
   var WINTER_MEMO = {};
   function winterState(day) {
     if (WINTER_MEMO[day]) return WINTER_MEMO[day];
     var d = ((day - 1) % YEAR) + 1, y = Math.floor((day - 1) / YEAR) + 1, ws = SEASONS[3].start;
-    var from = d >= ws ? day - (d - ws) : y > 1 ? day - d - (YEAR - ws) : null, ice = 0, snow = 0;
+    var from = d >= ws ? day - (d - ws) : y > 1 ? day - d - (YEAR - ws) : null, ice = 0, snow = 0;   // snow: inches
     if (from !== null) for (var k = from; k <= day; k++) {
       // ice answers to the last three days, not just today, so it doesn't flip-flop
       var dk = ((k - 1) % YEAR) + 1, T = airTemp(k), T3 = (T + airTemp(k - 1) + airTemp(k - 2)) / 3, w = dk >= ws ? weatherOn(k, 'winter') : null;
       if (T3 < 32 && dk >= ws) ice += (32 - T3) / ICE.freezeDiv; else if (T3 > 33) ice -= (T3 - 33) / ICE.meltDiv;
-      if (w && w.id === 'snow') snow += k === day ? ICE.snowFall / 2 : ICE.snowFall; else if (T > 32) snow -= (T - 32) / ICE.snowMeltDiv;
-      ice = clamp(ice, 0, 1); snow = clamp(snow, 0, 1);
+      if (w && w.id === 'snow') snow += snowfallOn(k);
+      else if (T > 32) snow -= (T - 32) * ICE.meltPerDegree;   // at or below freezing, snow on the ground stays put
+      ice = clamp(ice, 0, 1); snow = Math.max(0, snow);
       if (dk < ws && ice === 0 && snow === 0) break;
     }
     var r = { ice: ice, snow: snow }; WINTER_MEMO[day] = r; return r;
   }
-  function snowCover(s) { return winterState(s.day).snow; }
+  function snowfallOn(day) { return 1 + (((day * 40503) >>> 3) % 3); }   // 1 to 3 inches on a snowy day
+  function snowDepth(s) { return winterState(s.day).snow; }
+  function snowCover(s) { return Math.min(1, winterState(s.day).snow / ICE.fullCover); }
   function iceCover(s) { return winterState(s.day).ice; }
   function ramp(d, a, b) { return d <= a ? 0 : d >= b ? 1 : (d - a) / (b - a); }
   function seasonLook(s) {
@@ -1044,7 +1048,7 @@
     nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, airTemp: airTemp, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
+    dayOfYear: dayOfYear, year: year, season: season, weather: weather, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
