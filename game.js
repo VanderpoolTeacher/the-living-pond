@@ -639,7 +639,11 @@
     else if (S.flags.filling && Math.floor(S.pond.water / 5) !== lastPct) { lastPct = Math.floor(S.pond.water / 5); render(); }
     S.time = (S.time || 0) + dt;
     if (S.time >= 1) { S.time = 0.999; endDay(); }
-    var closed = M.closeMarket(S);   // closing time: Kreos walks home from the market
+    var closed = null;   // closing time: the stallholders walk off, then Kreos goes home
+    if (placeOf() === 'market' && !M.marketOpen(S) && M.townOpen(S)) {
+      if (prefs.reducedMotion || CLOSE.done) { closed = M.closeMarket(S); CLOSE.at = 0; CLOSE.done = false; }
+      else if (!CLOSE.at) CLOSE.at = performance.now() / 1000;
+    }
     if (closed) { toast(closed); MAP.open = false; tab = TABS_AT[placeOf()][0]; save(); render('tab-' + tab); }
   }
   var VIS = { here: null, at: -99, out: -99, last: null };
@@ -3048,6 +3052,9 @@
   // --- the market: a cobbled square in front of the shops, three stalls, friends keeping shop and shopping
   var STALLS = [{ x: 42, cols: ['#e04e40', '#b7372d'], label: 'Kreos’s stall' }, { x: 300, cols: ['#3fa7c9', '#1f7a9c'], label: 'Pond supply' }, { x: 558, cols: ['#f0a020', '#c07810'], label: 'Home goods' }];
   var STALL_Y = 318;
+  var MKT = { lit: null, at: -99 };
+  var SHOP = {}, SHOP_SPOTS = [[146, 440], [404, 446], [662, 440], [260, 500], [540, 506], [400, 480], [120, 500], [700, 500]];   // shoppers: where they are, and places to stop and look
+  var CLOSE = { at: 0, done: false };   // closing time: everyone walks off before Kreos goes home   // when the market lights came on, for the shoppers heading home
   // the market's lights: lantern posts at the front of the square and strings of bulbs from post to post
   var POSTS = [[22, 520], [286, 540], [514, 540], [778, 520]];
   var STRINGS = [[[22, 404], [286, 424], 34], [[286, 424], [514, 424], 40], [[514, 424], [778, 404], 34], [[150, 152], [420, 150], 22], [[530, 150], [790, 152], 22]];
@@ -3116,17 +3123,53 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('market-back', marketBack), 0, 0); GLOWS = PLACE_CACHE['market-back'].glows; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     if (LOOK && LOOK.fallen) groundLeaves(c);
     townTree(c, 196, 170, 10, t); townTree(c, 762, 176, 11, t);
-    drawKreos(c, STALLS[0].x + 104, STALL_Y + 22, t, 1, { wave: (t % 11) < 1.3 });
-    drawFriend(c, 'cogi', STALLS[1].x + 104, STALL_Y + 26, t, 0.95, { flip: -1 });
-    drawFriend(c, 'oulik', STALLS[2].x + 104, STALL_Y + 22, t, 0.95, {});
+    // at closing time the vendors pack up and walk off behind the counters, Oulik then Cogi, and Kreos last
+    var ce = CLOSE.at ? (prefs.reducedMotion ? 99 : nowS - CLOSE.at) : -1;
+    function leaving(order, x, out) {   // where a stallholder is while leaving: null once gone
+      if (ce < 0) return { x: x, pose: null };
+      var e = ce - order * 1.4; if (e < 0) return { x: x, pose: null };
+      if (e < 1.1) return { x: x, pose: { flip: out, wave: true } };
+      var nx = x + out * (e - 1.1) * 130; return nx < -70 || nx > W + 70 ? null : { x: nx, pose: { flip: out, walk: t * 7 } };
+    }
+    var kr = leaving(2, STALLS[0].x + 104, -1), cg = leaving(1, STALLS[1].x + 104, 1), ou = leaving(0, STALLS[2].x + 104, 1);
+    if (kr) drawKreos(c, kr.x, STALL_Y + 22, t, 1, kr.pose || { wave: (t % 11) < 1.3 }); else if (CLOSE.at) CLOSE.done = true;
+    if (cg) drawFriend(c, 'cogi', cg.x, STALL_Y + 26, t, 0.95, cg.pose || { flip: -1 });
+    if (ou) drawFriend(c, 'oulik', ou.x, STALL_Y + 22, t, 0.95, ou.pose || {});
     c.drawImage(placeLayer('market-front', function (cc) { marketFront(cc); }), 0, 0, W, H);
     var eggs = Math.min(8, Math.floor(S.inv.eggs)), leaves = Math.min(5, Math.floor(S.inv.leaves)), kx = STALLS[0].x, ky = STALL_Y - 6;
     if (eggs) { basket(c, kx + 46, ky, 46); for (var e = 0; e < eggs; e++) egg(c, kx + 30 + (e % 4) * 10, ky - 13 - Math.floor(e / 4) * 4); }
     for (var l = 0; l < leaves; l++) mulberryLeaf(c, kx + 130 + l * 12, ky - 2, 11, -0.3 + l * 0.15, mix('#4f9f40', AUTUMN[1], LOOK ? LOOK.leafTurn : 0), '#245a20');
     // shoppers in the square; more of them on market day, and they head home after dark
-    var shop = lit ? [] : [{ id: 'kwaai', x: 232, y: 470, f: 1 }, { id: 'slim', x: 560, y: 488, f: -1 }];
-    if (md && !lit) shop.push({ id: 'efikas', x: 712, y: 462, f: -1 });
-    shop.forEach(function (p, i) { drawFriend(c, p.id, p.x, p.y, t, 1, { flip: p.f, wave: (t + i * 4) % 13 < 1 }); });
+    // shoppers browse the square: each strolls to a spot in front of a stall or across the square, stops to
+    // look (sometimes waving), then moves on. More of them on market day. When the lights come on they head
+    // home one by one from wherever they are: a wave goodbye, then a walk off the nearest side.
+    if (MKT.lit === null) { MKT.lit = lit; MKT.at = -99; }
+    if (lit !== MKT.lit) { MKT.lit = lit; MKT.at = lit ? nowS : -99; }
+    var ids = ['kwaai', 'slim'].concat(md ? ['efikas'] : []), dt = Math.min(0.1, Math.max(0, nowS - (MKT.last || nowS))); MKT.last = nowS;
+    var people = ids.map(function (id, i) {
+      var P = SHOP[id] || (SHOP[id] = { x: [232, 560, 712][i], y: [470, 488, 462][i], tx: null, ty: null, wait: 1 + i * 1.5, dir: i ? -1 : 1, wave: false });
+      if (!lit && !prefs.reducedMotion) {
+        if (P.tx === null) {
+          P.wait -= dt;
+          if (P.wait <= 0) { var sp = SHOP_SPOTS[Math.floor(Math.random() * SHOP_SPOTS.length)]; P.tx = sp[0] + (Math.random() - 0.5) * 40; P.ty = sp[1] + (Math.random() - 0.5) * 16; }
+        } else {
+          var dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy), st = 62 * dt;
+          if (Math.abs(dx) > 1) P.dir = dx < 0 ? -1 : 1;
+          if (d <= st) { P.x = P.tx; P.y = P.ty; P.tx = null; P.wait = 2 + Math.random() * 4; P.wave = Math.random() < 0.3; }
+          else { P.x += dx / d * st; P.y += dy / d * st; }
+        }
+      }
+      return { id: id, P: P, i: i };
+    }).sort(function (a2, b2) { return a2.P.y - b2.P.y; });
+    people.forEach(function (o) {
+      var P = o.P;
+      if (!lit) return drawFriend(c, o.id, P.x, P.y, t, 1, P.tx !== null ? { flip: P.dir, walk: t * 7 } : { flip: P.dir, wave: P.wave && (t + o.i * 3) % 6 < 1.2 });
+      var e = prefs.reducedMotion ? 99 : nowS - MKT.at - o.i * 1.4, out = P.x < 400 ? -1 : 1;
+      if (e < 0) return drawFriend(c, o.id, P.x, P.y, t, 1, { flip: P.dir });
+      if (e < 1.1) return drawFriend(c, o.id, P.x, P.y, t, 1, { flip: out, wave: true });   // bye!
+      var x = P.x + out * (e - 1.1) * 130; if (x < -70 || x > W + 70) return;
+      drawFriend(c, o.id, x, P.y, t, 1, { flip: out, walk: t * 7 });
+    });
     stringLights(c, t, lit);
     POSTS.forEach(function (p) { lanternPost(c, p[0], p[1], lit); });
     if (md) {
@@ -3589,6 +3632,7 @@
     if (SCN.key !== null && key !== SCN.key && !prefs.reducedMotion) {
       SCN.img.width = cv.width; SCN.img.height = cv.height; SCN.img.getContext('2d').drawImage(cv, 0, 0); SCN.at = performance.now() / 1000;
     }
+    if (key !== SCN.key) { MKT.lit = null; CLOSE.at = 0; CLOSE.done = false; SHOP = {}; }   // a fresh look at the market each time you arrive
     SCN.key = key;
   }
   function sceneFade(c) {
