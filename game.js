@@ -3123,11 +3123,16 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('market-back', marketBack), 0, 0); GLOWS = PLACE_CACHE['market-back'].glows; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     if (LOOK && LOOK.fallen) groundLeaves(c);
     townTree(c, 196, 170, 10, t); townTree(c, 762, 176, 11, t);
-    // at closing time the vendors pack up and walk off behind the counters, Oulik then Cogi, and Kreos last
-    var ce = CLOSE.at ? (prefs.reducedMotion ? 99 : nowS - CLOSE.at) : -1;
+    // When the lights come on the shoppers head home first, then Oulik and Cogi close their stalls and follow.
+    // Kreos keeps his stall open until closing time, then walks off last.
+    if (MKT.lit === null) { MKT.lit = lit; MKT.at = -99; }
+    if (lit !== MKT.lit) { MKT.lit = lit; MKT.at = lit ? nowS : -99; }
+    var nShop = md ? 3 : 2, vendorsAt = lit ? MKT.at + nShop * 1.4 + 2.5 : 0;
     function leaving(order, x, out) {   // where a stallholder is while leaving: null once gone
+      var ce = order === 2 ? (CLOSE.at ? nowS - CLOSE.at : -1) : (lit ? nowS - vendorsAt : -1);
+      if (prefs.reducedMotion && ce >= 0) ce = 99;
       if (ce < 0) return { x: x, pose: null };
-      var e = ce - order * 1.4; if (e < 0) return { x: x, pose: null };
+      var e = ce - (order === 2 ? 0 : order * 1.4); if (e < 0) return { x: x, pose: null };
       if (e < 1.1) return { x: x, pose: { flip: out, wave: true } };
       var nx = x + out * (e - 1.1) * 130; return nx < -70 || nx > W + 70 ? null : { x: nx, pose: { flip: out, walk: t * 7 } };
     }
@@ -3143,8 +3148,6 @@
     // shoppers browse the square: each strolls to a spot in front of a stall or across the square, stops to
     // look (sometimes waving), then moves on. More of them on market day. When the lights come on they head
     // home one by one from wherever they are: a wave goodbye, then a walk off the nearest side.
-    if (MKT.lit === null) { MKT.lit = lit; MKT.at = -99; }
-    if (lit !== MKT.lit) { MKT.lit = lit; MKT.at = lit ? nowS : -99; }
     var ids = ['kwaai', 'slim'].concat(md ? ['efikas'] : []), dt = Math.min(0.1, Math.max(0, nowS - (MKT.last || nowS))); MKT.last = nowS;
     var people = ids.map(function (id, i) {
       var P = SHOP[id] || (SHOP[id] = { x: [232, 560, 712][i], y: [470, 488, 462][i], tx: null, ty: null, wait: 1 + i * 1.5, dir: i ? -1 : 1, wave: false });
