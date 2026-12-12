@@ -878,7 +878,23 @@
     { title: 'The Wonderful Wizard of Oz', by: 'L. Frank Baum', year: 1900, text: 'No matter how dreary and gray our homes are, we people of flesh and blood would rather live there than in any other country, be it ever so beautiful. There is no place like home.' },
     { title: 'Peter Pan', by: 'J. M. Barrie', year: 1911, text: 'All children, except one, grow up.' }
   ];
-  var bookNext = Math.floor(Math.random() * BOOKS.length), READING = false;
+  var READING = false, SHELF = null, LAST_BOOK = -1;
+  // the full shelf (thousands of passages) loads the first time Kreos takes a book down
+  function loadShelf(done) {
+    if (SHELF) return done();
+    if (window.KREOS_BOOKS) { SHELF = window.KREOS_BOOKS; return done(); }
+    var sc = document.createElement('script'); sc.src = 'books.js';
+    sc.onload = function () { SHELF = window.KREOS_BOOKS || []; done(); };
+    sc.onerror = function () { SHELF = []; done(); };
+    document.head.appendChild(sc);
+  }
+  // pick a book first, then a passage, so short children's books come up as often as long novels
+  function pickPassage() {
+    var shelves = [{ title: null, list: BOOKS }].concat((SHELF || []).map(function (b) { return { title: b.title, by: b.by, year: b.year, list: b.passages }; }));
+    var i; do { i = Math.floor(Math.random() * shelves.length); } while (shelves.length > 1 && i === LAST_BOOK); LAST_BOOK = i;
+    var sh = shelves[i], it = sh.list[Math.floor(Math.random() * sh.list.length)];
+    return sh.title ? { title: sh.title, by: sh.by, year: sh.year, text: it } : it;
+  }
   function openBook(c, x, y, k) {   // an open book held up in front of Kreos
     c.save(); c.translate(x, y); c.scale(k, k);
     c.fillStyle = 'rgba(40,25,10,.2)'; c.beginPath(); c.ellipse(0, 14, 26, 4, 0, 0, 7); c.fill();
@@ -892,8 +908,10 @@
   function readBook() {
     if (isNight(S.time || 0) || SLEEP.start) return toast('Kreos is asleep. He can read in the morning.');
     if (placeOf() !== 'home') return toast('The books are at home. Open the map and go home first.');
-    var B2 = BOOKS[bookNext % BOOKS.length]; bookNext++; READING = placeOf() === 'home';
+    loadShelf(function () {
+    var B2 = pickPassage(); READING = placeOf() === 'home';
     dialog('Kreos reads ' + B2.title, B2.text + '\n\n— ' + B2.by + ', ' + B2.title + ' (' + B2.year + ')', [{ label: 'Close', run: function () { READING = false; } }, { label: 'Another book', go: true, run: function () { setTimeout(readBook, 0); } }]);
+    });
   }
   function onShelf(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && S.house.placed.shelf && x > 660 && x < 776 && y > 128 && y < 334; }
   cv.addEventListener('mousemove', function (e) {
