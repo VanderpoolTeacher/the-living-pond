@@ -238,3 +238,5 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .stall-sub { margin: 10px 0 2px; font-size: 13px; }
 .care-note { margin-top: 8px; font-size: 13px; color: var(--soft); }
 .friend .greet { font-style: italic; color: var(--soft); }
+.auto-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #e6f6ee; color: #1d7a4f; border: 1.5px solid #8fd3b0; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; vertical-align: 1px; white-space: nowrap; }
+.btn.off .auto-tag { opacity: .8; }

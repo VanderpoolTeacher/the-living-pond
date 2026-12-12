@@ -46,7 +46,9 @@
   // A button that is disabled with its reason shown, when the model would refuse it.
   // {coin} in a label becomes a spinning gold coin
   var COIN = '<span class="coin" aria-hidden="true"></span><span class="sr"> coins</span>';
-  function lab(t) { return esc(t).replace(/\{coin\}/g, COIN); }
+  function lab(t) { return esc(t).replace(/\{coin\}/g, COIN).replace(/\{auto:([^}]*)\}/g, '<span class="auto-tag" title="This upgrade does it for you every night, so you only need to do it by hand if you want to.">$1</span>'); }
+  // a little tag on a chore's button when an upgrade already does it every night
+  function auto(id, text) { return S.upgrades && S.upgrades[id] ? ' {auto:' + text + '}' : ''; }
   function btn(label, name, args, cls) {
     args = args || [];
     var r = nightBlocked(name, args) ? { ok: false, msg: NIGHT_MSG } : probe.apply(null, [name].concat(args));
@@ -177,7 +179,7 @@
       toggle('Grass for grass carp (' + M.grassNeed(S) + ' a day)', 'setFeed', 'grass', S.today.feedGrass) +
       (S.ducks.built ? toggle('Pellets for ducks (' + M.duckFeed(S) + ' a day' + (M.season(S).id === 'winter' ? ': more in winter, to keep warm' : '') + ')', 'setFeed', 'ducks', S.today.feedDucks) : '') + '</div>';
     h += '<div class="card" id="sec-plot"><h3>Supplies <small>pellets ' + SV().inv.pellets + ' · grass ' + SV().inv.grass + '</small></h3><div class="row">' +
-      btn(SV().today.grass ? 'Grass gathered' : 'Gather grass (free)', 'gatherGrass') +
+      btn((SV().today.grass ? 'Grass gathered' : 'Gather grass (free)') + auto('cart', 'Grass cart: auto'), 'gatherGrass') +
       btn('Buy ' + B.pelletPack.amount + ' pellets (' + B.pelletPack.cost + ')', 'buyPellets') +
       (M.canRescue(S) ? btn('Ask a neighbor', 'rescue') : '') + '</div></div>';
     return h;
@@ -195,7 +197,7 @@
     var d = SV().ducks, B = M.BALANCE;
     var h = '<div class="card" id="sec-ducks"><h3>Duck house' + (d.built ? ' <small>' + d.n + ' ducks · ' + SV().ducks.nest + ' in the nest · ' + Math.max(0, S.inv.eggs - Math.max(0, SV().ducks.nest - S.ducks.nest)) + ' collected</small>' : '') + '</h3><div class="row">';
     if (!d.built) h += btn('Build the duck house (' + B.duckHouse.cost + ')', 'buildDucks', [], 'go');
-    else h += toggle('Ducks on the pond', 'duckAccess', 'x', d.access) + btn('Collect eggs', 'collectEggs') + btn('Sell eggs (' + B.sell.eggs + ' each)', 'sellEggs');
+    else h += toggle('Ducks on the pond', 'duckAccess', 'x', d.access) + btn('Collect eggs' + auto('nest', 'Nest: auto'), 'collectEggs') + btn('Sell eggs (' + B.sell.eggs + ' each)', 'sellEggs');
     h += '</div></div><div class="card" id="sec-trees"><h3>Mulberry <small>mud ' + SV().inv.mud + ' · leaves ' + SV().inv.leaves + (SV().inv.berries || M.berrySeason(S) ? ' · mulberries ' + Math.floor(SV().inv.berries) : '') + '</small></h3>';
     SV().trees.forEach(function (t, i) {
       h += '<div class="tree-row"><span class="tree-name"><b>Site ' + (i + 1) + '</b> ' + (!t.planted && S.trees[i].planted ? 'planting…' : t.planted ? (t.growth < 100 ? treeIcon(t.growth) + ' growing' : t.leaf >= 100 ? treeIcon(100) + ' leaves ready' : treeIcon(100) + ' leaves growing back') + (t.fert ? ' · mud' : S.trees[i].fert ? ' · spreading mud…' : '') : 'empty') + '</span><div class="row">' +
@@ -2502,9 +2504,9 @@
   function careCard() {
     var se = M.season(S).id, T = SV().today, winter = se === 'winter';
     var h = '<div class="card" id="sec-care"><h3>Care <small>' + M.season(S).name.toLowerCase() + ' jobs · free, once a day each · mud ' + SV().inv.mud + '</small></h3><div class="row">';
-    if (!winter) h += btn(T.topped ? 'Topped up' : 'Top up water', 'topUp');
-    h += btn(T.aerated ? 'Aerator on' : winter ? 'Aerate (keeps a hole in the ice)' : 'Aerate', 'aerate');
-    if (!winter) h += btn(T.mud ? 'Mud recovered' : 'Recover mud', 'recoverMud');
+    if (!winter) h += btn((T.topped ? 'Topped up' : 'Top up water') + auto('barrel', 'Rain barrel: auto'), 'topUp');
+    h += btn((T.aerated ? 'Aerator on' : winter ? 'Aerate (keeps a hole in the ice)' : 'Aerate') + auto('solar', 'Solar: auto'), 'aerate');
+    if (!winter) h += btn((T.mud ? 'Mud recovered' : 'Recover mud') + auto('pump', 'Mud pump: auto'), 'recoverMud');
     if (se === 'summer') h += btn(T.shaded ? 'Pond shaded' : 'Shade the pond', 'shade');
     if (se === 'fall') h += btn(T.skimmed ? 'Leaves skimmed' : 'Skim leaves', 'skimLeaves');
     if (winter) h += btn(T.cleared ? 'Snow cleared' : 'Clear snow off the ice', 'clearSnow');
