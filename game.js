@@ -891,10 +891,12 @@
     sc.onerror = function () { SHELF = []; done(); };
     document.head.appendChild(sc);
   }
-  // pick a book first, then a passage, so short children's books come up as often as long novels
+  // pick a book first, then a passage
   function pickPassage() {
     var shelves = [{ title: null, list: BOOKS }].concat((SHELF || []).map(function (b) { return { title: b.title, by: b.by, year: b.year, list: b.passages }; }));
-    var i; do { i = Math.floor(Math.random() * shelves.length); } while (shelves.length > 1 && i === LAST_BOOK); LAST_BOOK = i;
+    // bigger books come up more often (by the square root of their size), so a short book doesn't repeat itself
+    var wts = shelves.map(function (sh, k) { return k === LAST_BOOK && shelves.length > 1 ? 0 : Math.sqrt(sh.list.length) * (sh.title ? 1 : 2); }), tot = wts.reduce(function (a, b) { return a + b; }, 0), pick = Math.random() * tot, i = 0;
+    while (i < wts.length - 1 && pick >= wts[i]) { pick -= wts[i]; i++; } LAST_BOOK = i;
     var sh = shelves[i], it = sh.list[Math.floor(Math.random() * sh.list.length)];
     return sh.title ? { title: sh.title, by: sh.by, year: sh.year, text: it } : it;
   }
