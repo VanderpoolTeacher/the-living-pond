@@ -289,7 +289,7 @@
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
     var r = probe('travel', id); if (!r.ok) return toast(r.msg);
     if (JQ.length) release();
-    MAP.open = false; doAct('travel', [id]); tab = TABS_AT[placeOf()][0]; render('tab-' + tab);
+    hkReset(); MAP.open = false; doAct('travel', [id]); tab = TABS_AT[placeOf()][0]; render('tab-' + tab);
   }
   $('map-btn').addEventListener('click', function () { toggleMap(!MAP.open); });
   $('map').addEventListener('click', function (e) { if (e.target.closest('#map-close')) return toggleMap(false); var g = e.target.closest('.mp'); if (g) goTo(g.dataset.go); });
@@ -905,13 +905,49 @@
     });
     c.restore();
   }
+  // Reading is acted out every time: Kreos walks to the bookshelf, takes a book down, walks round to the
+  // armchair and sits, and the book opens once he is settled. Closing it, he gets up and walks back.
+  var HSPOT = [530, 508], HSHELF = [712, 352], HCHAIR = [640, 480];
+  var HK = { x: HSPOT[0], y: HSPOT[1], path: [], phase: 'idle', until: 0, then: null, last: 0, dir: 1, carry: false };
+  function hkGo(pts, then) { if (prefs.reducedMotion) { var e = pts[pts.length - 1]; HK.x = e[0]; HK.y = e[1]; HK.phase = 'idle'; return then && then(); } HK.path = pts.slice(); HK.phase = 'walk'; HK.then = then; }
+  function hkPause(sec, then) { HK.phase = 'pause'; HK.until = performance.now() / 1000 + (prefs.reducedMotion ? 0 : sec); HK.then = then; }
+  function hkReset() { HK.x = HSPOT[0]; HK.y = HSPOT[1]; HK.path = []; HK.phase = 'idle'; HK.then = null; HK.carry = false; READING = false; }
+  function hkStep() {
+    var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - HK.last)); HK.last = now;
+    if (HK.phase === 'walk') {
+      var tg = HK.path[0], dx = tg[0] - HK.x, dy = tg[1] - HK.y, d = Math.hypot(dx, dy), step = 170 * dt;
+      if (Math.abs(dx) > 1) HK.dir = dx < 0 ? -1 : 1;
+      if (d <= step) { HK.x = tg[0]; HK.y = tg[1]; HK.path.shift(); if (!HK.path.length) { HK.phase = 'idle'; var f = HK.then; HK.then = null; if (f) f(); } }
+      else { HK.x += dx / d * step; HK.y += dy / d * step; }
+    } else if (HK.phase === 'pause' && now >= HK.until) { HK.phase = 'idle'; var g = HK.then; HK.then = null; if (g) g(); }
+  }
+  function hkScale(y) { return 0.95 + Math.max(0, Math.min(1, (y - 350) / (HSPOT[1] - 350))) * 0.35; }
+  function homeKreos(c, t) {   // Kreos in the living room, wherever he is on his way
+    var k = hkScale(HK.y), walking = HK.phase === 'walk';
+    drawKreos(c, HK.x, HK.y, t, k, walking ? { walk: t * 7, flip: HK.dir } : { flip: HK.phase === 'pause' ? 1 : undefined, wave: HK.phase === 'idle' && !READING && !HK.carry && (t % 12) < 1.3 });
+    if (READING) openBook(c, HK.x, HK.y - 60 * k, k * 0.95);
+    else if (HK.carry) { c.save(); c.translate(HK.x + HK.dir * 22 * k, HK.y - 46 * k); c.rotate(HK.dir * 0.15); c.fillStyle = '#c8423a'; c.fillRect(-6 * k, -8 * k, 12 * k, 16 * k); c.fillStyle = '#fbf8f0'; c.fillRect(-6 * k + 2, -8 * k + 1, 2, 14 * k); c.restore(); }
+  }
   function readBook() {
     if (isNight(S.time || 0) || SLEEP.start) return toast('Kreos is asleep. He can read in the morning.');
     if (placeOf() !== 'home') return toast('The books are at home. Open the map and go home first.');
-    loadShelf(function () {
-    var B2 = pickPassage(); READING = placeOf() === 'home';
-    dialog('Kreos reads ' + B2.title, B2.text + '\n\n— ' + B2.by + ', ' + B2.title + ' (' + B2.year + ')', [{ label: 'Close', run: function () { READING = false; } }, { label: 'Another book', go: true, run: function () { setTimeout(readBook, 0); } }]);
+    if (HK.phase !== 'idle' || READING) return;
+    loadShelf(function () {});   // start loading the shelf while he walks over
+    var chair = !!S.house.placed.chair, fromChair = HK.x === HCHAIR[0] && HK.y === HCHAIR[1];
+    hkGo(fromChair ? [[744, 440], HSHELF] : [[540, 362], HSHELF], function () {
+      hkPause(0.8, function () {
+        HK.carry = true;
+        hkGo(chair ? [[744, 440], HCHAIR] : [[540, 362], HSPOT], function () { HK.carry = false; READING = true; loadShelf(showPassage); });
+      });
     });
+  }
+  function showPassage() {
+    if (placeOf() !== 'home' || isNight(S.time || 0)) return hkReset();
+    var B2 = pickPassage(), chair = !!S.house.placed.chair;
+    dialog('Kreos reads ' + B2.title, B2.text + '\n\n— ' + B2.by + ', ' + B2.title + ' (' + B2.year + ')', [
+      { label: 'Close', run: function () { READING = false; if (chair) hkGo([HSPOT]); } },
+      { label: 'Another book', go: true, run: function () { READING = false; setTimeout(readBook, 0); } }
+    ]);
   }
   function onShelf(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && S.house.placed.shelf && x > 660 && x < 776 && y > 128 && y < 334; }
   cv.addEventListener('mousemove', function (e) {
@@ -3134,6 +3170,7 @@
     if (P.plant) plantPot(c, 512, 340, 1.0, t);
     if (P.lamp) { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, isNight(S.time || 0)); }
     diningTable(c);
+    if (!(READING && P.chair) && HK.y < 440) homeKreos(c, t);   // behind the armchair on his way to the shelf
     if (P.chair) {
       var ax = 556, ay = 326;
       c.fillStyle = 'rgba(40,25,10,.3)'; c.beginPath(); c.ellipse(ax + 72, ay + 128, 86, 12, 0, 0, 7); c.fill();
@@ -3170,11 +3207,13 @@
     var s = cv.width / W, night = isNight(S.time || 0), P = S.house.placed;
     LIGHTS = []; GLOWS = [];
     if (night) {   // bedtime: Kreos is tucked up in bed
+      if (HK.phase !== 'idle' || HK.x !== HSPOT[0]) hkReset();
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('bedroom', bedroomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
       LIGHTS.push([560 + 33, 44 + ROOM_DY + 32, 46, 0.6 * (1 - Math.cos(moonPhase() * Math.PI * 2)) / 2 + 0.1]);   // moonlight in the window
       nightstand(c); bed(c); drawKreos(c, 384, 352, t, 1.05, { sleep: true }); quilt(c); zzz(c, { x: 408, y: 334, k: 1.05 }, nowS);   // rising from his head on the pillow
       return;
     }
+    hkStep();
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('home', roomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     var wx = M.weather(S);
     if (wx && !prefs.reducedMotion && (wx.id === 'rain' || wx.id === 'snow')) {
@@ -3186,7 +3225,7 @@
     roomFront(c, t);
     if (night) { var kx = 640, ky = 474, kk = 1.1; /* asleep on the rug */ drawKreos(c, kx, ky, t, kk, { sleep: true }); zzz(c, { x: kx, y: ky, k: kk }, nowS); }
     else if (READING && P.chair) { /* reading in the armchair (drawn with the chair) */ }
-    else { drawKreos(c, 530, 508, t, 1.3, { wave: !READING && (t % 12) < 1.3 }); if (READING) openBook(c, 530, 448, 1.2); }
+    else if (HK.y >= 440) homeKreos(c, t);
     if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
   }
   // the kitchen: a fridge, a stove, base cabinets with a counter and a sink under a small window, cupboards above
