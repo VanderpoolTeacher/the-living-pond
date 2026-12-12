@@ -403,6 +403,12 @@
     return placeOf() === 'pond' && name !== 'setFeed' && !!spotFor(name, args) && (isNight(S.time || 0) || KW.mode === 'away' || KW.leaving);
   }
   function doAct(name, args) {
+    // the ducks-on-the-pond checkbox works right away, even while Kreos is busy: the ducks go by themselves
+    if (name === 'duckAccess') {
+      var rd = M.act(S, 'duckAccess', args[0]); toast(rd.msg);
+      if (rd.ok) { [VS, LS].forEach(function (v) { if (v && v.ducks) v.ducks.access = S.ducks.access; }); save(); }
+      render(); return;
+    }
     if (nightBlocked(name, args)) return toast(NIGHT_MSG);
     var before = snapshot();
     var r = M.act.apply(null, [S, name].concat(args || []));
@@ -2507,7 +2513,7 @@
     return h + '</div>';
   }
   var ACT_SPOT = { netDead: 'pond', buryDead: 'plot', clearInlet: 'inlet', fillPond: 'inlet', topUp: 'inlet', repairBank: 'bank', aerate: 'aerator', recoverMud: 'pond', shade: 'pond', skimLeaves: 'pond', clearSnow: 'pond', stock: 'pond', sellFish: 'pond',
-    setFeed: 'plot', buyPellets: 'plot', gatherGrass: 'plot', buildDucks: 'ducks', duckAccess: 'ducks', sellEggs: 'ducks', collectEggs: 'ducks', sellLeaves: 'tree0', helpVisitor: 'visitor', rescue: 'visitor' };   // friendHelp: the friend comes over and does it (see HELPER)
+    setFeed: 'plot', buyPellets: 'plot', gatherGrass: 'plot', buildDucks: 'ducks', sellEggs: 'ducks', collectEggs: 'ducks', sellLeaves: 'tree0', helpVisitor: 'visitor', rescue: 'visitor' };   // friendHelp: the friend comes over and does it (see HELPER)
   var PATH_SCALE = null;   // average ground covered per unit of path angle
   function pathScale() {
     if (PATH_SCALE === null) { var tot = 0, N = 200; for (var i = 0; i < N; i++) { var a0 = -Math.PI + i / N * 2 * Math.PI, p0 = pathPoint(a0), p1 = pathPoint(a0 + 2 * Math.PI / N); tot += Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); } PATH_SCALE = tot / (2 * Math.PI); }
@@ -3370,6 +3376,7 @@
     if (p === 'market') weatherFx(c, t);
     INDOORS = p === 'home'; tint(c, lightTime(), t); INDOORS = false;
     placeGlow(c);
+    sceneFade(c);
     stepSleep(c);
     tickClock(now);
     requestAnimationFrame(frame);
@@ -3432,7 +3439,23 @@
   }
   function mapImage() { var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = Math.round(cv.width * H / W); mapArt(mc); return mc.toDataURL('image/jpeg', 0.9); }
 
+  // a soft crossfade whenever the scene changes: walking home to bed, nightfall at home, morning, travel
+  var SCN = { key: null, at: -99, img: document.createElement('canvas'), len: 1.3 };
+  function whichScene() { var p = placeOf(); return p === 'home' && isNight(S.time || 0) ? 'bed' : p; }
+  function sceneChange() {
+    var key = whichScene();
+    if (SCN.key !== null && key !== SCN.key && !prefs.reducedMotion) {
+      SCN.img.width = cv.width; SCN.img.height = cv.height; SCN.img.getContext('2d').drawImage(cv, 0, 0); SCN.at = performance.now() / 1000;
+    }
+    SCN.key = key;
+  }
+  function sceneFade(c) {
+    var e = performance.now() / 1000 - SCN.at; if (e >= SCN.len || SCN.img.width !== cv.width) return;
+    var u = e / SCN.len, a = 1 - u * u * (3 - 2 * u);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.drawImage(SCN.img, 0, 0); c.restore();
+  }
   function frame(now) {
+    sceneChange();
     var t = prefs.reducedMotion ? 0 : now / 1000, c = cx, s = cv.width / W;
     V = VS || S; stepWater(); LASTSWIM = SWIM; SWIM = []; LOOK = M.seasonLook(S);
     var nowS = performance.now() / 1000;
@@ -3560,6 +3583,7 @@
     // (no purple ring: players find the next job themselves — Michael, 0.52)
     weatherFx(c, t);
     tint(c, lightTime(), t);
+    sceneFade(c);
     stepSleep(c);
     tickClock(now);
     requestAnimationFrame(frame);
