@@ -607,8 +607,8 @@
       DN.inside = true; DN.start = -99; DK.start = -99; LT.v = S.time || 0;
     }
     if (a > 0) { c.fillStyle = 'rgba(10,12,35,' + a.toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
-    // the fireflies stay a while against the dark, then fade out before morning
-    var fa = e < 3.4 ? 1 : Math.max(0, 1 - (e - 3.4) / 2.4); if (fa > 0 && !prefs.reducedMotion) fireflies(c, performance.now() / 1000, SLEEP.ff, fa);
+    // outdoors the fireflies stay a while against the dark, then fade out before morning (none indoors)
+    var fa = e < 3.4 ? 1 : Math.max(0, 1 - (e - 3.4) / 2.4); if (fa > 0 && !prefs.reducedMotion && placeOf() !== 'home') fireflies(c, performance.now() / 1000, SLEEP.ff, fa);
     if (e > 8) SLEEP.start = 0;
   }
   $('next-day').addEventListener('click', goToSleep);
