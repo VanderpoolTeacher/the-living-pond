@@ -69,9 +69,45 @@
     if (k === 'water') return v < 60 ? ['Low', 'warn'] : ['Good', 'good'];
     return v < 50 ? ['Poor', 'bad'] : v < 65 ? ['Fair', 'warn'] : ['Good', 'good'];
   }
+  // what each reading means and how to fix it, shown when the player hovers, focuses or taps a meter
+  function meterTip(k, v) {
+    var w = word(k, v)[0], winter = M.season(S).id === 'winter';
+    var T = {
+      phyto: {
+        Scarce: 'Plant plankton is food for silver carp, and they are eating it faster than it grows. To fix: sell a pair of silver carp (Fish tab), let the ducks onto the pond (their droppings feed it), and don’t shade the pond.' + (winter ? ' It barely grows in winter; clearing snow off the ice lets light in so it can grow.' : ''),
+        Blooming: 'Too much plant plankton uses up oxygen and lowers fish welfare. To fix: add silver carp to eat it, keep the ducks off the water for a while' + (winter ? '.' : ', and shade the pond on hot days.'),
+        Healthy: 'Plant plankton is tiny plant food floating in the water. Silver carp eat it. Keep it between 15 and 80.'
+      },
+      zoo: {
+        Scarce: 'Animal plankton is food for bighead carp, and they are eating it faster than it grows. It feeds on plant plankton, so keep that healthy. To fix: sell a pair of bighead carp (Fish tab) until it recovers.',
+        Healthy: 'Animal plankton is tiny animals that eat plant plankton. Bighead carp eat them. Keep it above 15.'
+      },
+      oxygen: {
+        Low: 'Fish can get sick when oxygen is low. To fix: run the aerator today' + (winter ? ' (it keeps a hole in the ice)' : ', shade the pond on hot days') + ', and recover mud. Too many fish, dead fish and a plankton bloom all use it up.',
+        Slipping: 'Oxygen is getting low. Run the aerator today' + (winter ? '' : ' and shade the pond on hot days') + '. Lots of sediment and a plankton bloom use it up.',
+        Good: 'Fish need oxygen. The aerator, the solar aerator upgrade and Efikas stirring the water all add to it.'
+      },
+      sediment: {
+        High: 'Mud on the bottom uses up oxygen and lowers fish welfare. To fix: recover mud' + (winter ? ' once the ice is gone' : ' today') + ', or buy the mud pump at the market. Uneaten feed, leaves and dead fish add to it.',
+        Building: 'Mud is building up on the bottom. Recover mud soon, or buy the mud pump at the market.',
+        Low: 'Sediment is mud on the pond bottom. Uneaten feed, leaves and dead fish add to it.'
+      },
+      water: {
+        Low: 'The pond is low. To fix: top up the water, or buy the rain barrel at the market to do it every night.',
+        Good: 'Water evaporates every day, faster in summer and on hot days.'
+      },
+      welfare: {
+        Poor: 'Fish welfare is how well the fish are doing. It drops with low water, low oxygen, lots of sediment and a plankton bloom, and with dead fish left in the pond. Fix the readings marked in yellow or red first.',
+        Fair: 'Fish welfare is slipping. Check the readings marked in yellow or red and fix those.',
+        Good: 'Fish welfare is how well the fish are doing overall.'
+      }
+    };
+    return (T[k] && T[k][w]) || '';
+  }
   function meter(k, label) {
-    var v = Math.round(S.pond[k]), w = word(k, v);
-    return '<div class="meter"><span class="dot ' + w[1] + '">' + v + '</span><span>' + label + '<span class="word">' + w[0] + '</span></span></div>';
+    var v = Math.round(S.pond[k]), w = word(k, v), tip = meterTip(k, v), id = 'tip-' + k;
+    return '<div class="meter' + (tip ? ' has-tip' : '') + '"' + (tip ? ' tabindex="0" aria-describedby="' + id + '"' : '') + '><span class="dot ' + w[1] + '">' + v + '</span><span>' + label + '<span class="word">' + w[0] + (tip && w[1] !== 'good' ? ' <span class="tip-i" aria-hidden="true">?</span>' : '') + '</span></span>' +
+      (tip ? '<span class="tip" role="tooltip" id="' + id + '">' + esc(tip) + '</span>' : '') + '</div>';
   }
 
   // ---------- panels (compact: everything should fit beside the pond on one screen) ----------
@@ -2970,36 +3006,8 @@
   var HW = { x: 540, y: 44, w: 150, h: 150 };   // the living-room window (on the wall, before ROOM_DY)
   var ROOM_DY = 48;   // how far the wall's furniture sits below where it was first drawn
   function roomBack(c) {
-    var P = S.house.placed, warm = P.painting || P.curtains, r = rng(83), FY = 300;
-    // the back wall: soft plaster with faint stripes, crown molding at the top, wainscoting below a chair rail
-    c.fillStyle = lin(c, 0, 0, 0, FY, warm ? '#f6e8cb' : '#efe8da', warm ? '#ead4ac' : '#ddd3c0'); c.fillRect(0, 0, W, FY);
-    c.fillStyle = 'rgba(120,90,50,.045)'; for (var sx = 0; sx < W; sx += 28) c.fillRect(sx, 0, 12, FY);
-    var lt = c.createRadialGradient(620, 120, 10, 620, 120, 560); lt.addColorStop(0, 'rgba(255,250,235,.4)'); lt.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = lt; c.fillRect(0, 0, W, FY);
-    plank(c, 0, 0, W, 10, '#f7f1e4', '#d9ccb2', r, false); c.fillStyle = 'rgba(80,55,25,.14)'; c.fillRect(0, 10, W, 4);
-    c.fillStyle = lin(c, 0, 226, 0, FY, warm ? '#d9c29a' : '#d6cbb4', warm ? '#c9ae82' : '#c4b79c'); c.fillRect(0, 226, W, FY - 226);
-    for (var px = 6; px < W; px += 66) { c.strokeStyle = 'rgba(90,65,35,.22)'; c.lineWidth = 1.2; c.strokeRect(px, 236, 56, 52); c.strokeStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(px + 1, 288); c.lineTo(px + 1, 237); c.lineTo(px + 56, 237); c.stroke(); }
-    plank(c, 0, 222, W, 7, '#efe4cf', '#c9b896', r, false);
-    plank(c, 0, FY - 12, W, 12, '#efe4cf', '#c2b08c', r, false);
-    // the floor: long boards running into the room, toward a point above the middle of the wall
-    var VX = 400, VY = -380, fx = function (xw, y) { return VX + (xw - VX) * (y - VY) / (FY - VY); };
-    for (var xw = -760, k = 0; xw < 1560; xw += 30, k++) {
-      c.beginPath(); c.moveTo(xw, FY); c.lineTo(xw + 30, FY); c.lineTo(fx(xw + 30, H), H); c.lineTo(fx(xw, H), H); c.closePath();
-      var tone = ['#cf965a', '#c88e52', '#d49c60', '#c38a4f'][k % 4]; c.fillStyle = lin(c, 0, FY, 0, H, mix(tone, '#000000', 0.12), tone); c.fill();
-      c.strokeStyle = 'rgba(110,70,35,.35)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(xw, FY); c.lineTo(fx(xw, H), H); c.stroke();
-      for (var j = 0; j < 3; j++) { var jy = FY + 14 + ((k * 37 + j * 89) % 240); if (jy > H) continue; c.beginPath(); c.moveTo(fx(xw, jy), jy); c.lineTo(fx(xw + 30, jy), jy); c.stroke(); }
-    }
-    // kitchen tiles under the kitchen side
-    c.save(); c.beginPath(); c.moveTo(-10, FY); c.lineTo(250, FY); c.lineTo(fx(250, H), H); c.lineTo(fx(-10, H) - 400, H); c.closePath(); c.clip();
-    for (var ty = FY, row = 0; ty < H; row++) {
-      var th = 16 + row * 5;
-      for (var tx = -300, q = 0; tx < 250; tx += 32, q++) { c.beginPath(); c.moveTo(fx(tx, ty), ty); c.lineTo(fx(tx + 32, ty), ty); c.lineTo(fx(tx + 32, ty + th), ty + th); c.lineTo(fx(tx, ty + th), ty + th); c.closePath(); c.fillStyle = (q + row) % 2 ? '#f2ede2' : '#c9d6da'; c.fill(); c.strokeStyle = 'rgba(120,120,110,.35)'; c.lineWidth = 0.8; c.stroke(); }
-      ty += th;
-    }
-    c.restore();
-    c.strokeStyle = 'rgba(120,90,50,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(250, FY); c.lineTo(fx(250, H), H); c.stroke();
-    var fl = c.createLinearGradient(0, FY, 0, FY + 60); fl.addColorStop(0, 'rgba(60,35,15,.35)'); fl.addColorStop(1, 'rgba(60,35,15,0)'); c.fillStyle = fl; c.fillRect(0, FY, W, 60);
-    // daylight from the living-room window falling across the floor
-    if (!isNight(S.time || 0)) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,240,200,.08)'; c.beginPath(); c.moveTo(540, FY); c.lineTo(690, FY); c.lineTo(640, H); c.lineTo(420, H); c.closePath(); c.fill(); c.restore(); }
+    var P = S.house.placed, warm = P.painting || P.curtains, r = rng(83);
+    var FY = 300; roomShell(c, warm, true);
     c.save(); c.translate(0, ROOM_DY);   // everything on the back wall sits on the new, lower floor line
     var wx = HW.x, wy = HW.y, ww = HW.w, wh = HW.h;
     c.fillStyle = 'rgba(80,55,25,.18)'; c.fillRect(wx + 6, wy + 8, ww + 10, wh + 10);
@@ -3009,12 +3017,8 @@
     plank(c, wx + ww / 2 - 3, wy, 6, wh, '#f3ead8', '#d4c3a2', r2, true); plank(c, wx, wy + wh / 2 - 3, ww, 6, '#f3ead8', '#d4c3a2', r2, false);
     plank(c, wx - 18, wy + wh + 8, ww + 36, 9, '#e2d2b2', '#b9a27a', r2, false);
     kitchen(c, r);
-    // the back door with a screen, between the kitchen and the dining table
-    c.fillStyle = 'rgba(80,55,25,.18)'; c.fillRect(262, 70, 84, 186);
-    for (var d = 0; d < 4; d++) plank(c, 256 + d * 20, 64, 20, 188, '#b07a48', '#7a4e28', r, true);
-    c.beginPath(); c.rect(268, 84, 56, 72); c.fillStyle = lin(c, 0, 84, 0, 156, '#cde9f4', '#9cc6da'); c.fill(); c.strokeStyle = '#7a4e28'; c.lineWidth = 3; c.stroke();
-    c.strokeStyle = 'rgba(60,60,70,.22)'; c.lineWidth = 0.6; for (var m = 270; m < 324; m += 4) { c.beginPath(); c.moveTo(m, 84); c.lineTo(m, 156); c.stroke(); } for (var n = 86; n < 156; n += 4) { c.beginPath(); c.moveTo(268, n); c.lineTo(324, n); c.stroke(); }
-    c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(326, 176, 3.4, 0, 7); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    // the front door: painted panels in a trimmed frame, a glass window up top, brass knob and kick plate
+    frontDoor(c, r);
     if (P.painting) {
       c.save(); c.translate(178, 0);
       c.fillStyle = 'rgba(60,40,15,.25)'; c.fillRect(214, 66, 120, 86);
@@ -3026,17 +3030,6 @@
       c.fillStyle = '#d9463a'; c.fillRect(296, 94, 12, 9); c.beginPath(); c.moveTo(294, 94); c.lineTo(302, 87); c.lineTo(310, 94); c.fill(); c.restore();
       c.restore();
     }
-    if (P.shelf) {
-      var bx = 704, by = 112; c.fillStyle = 'rgba(40,25,10,.28)'; c.beginPath(); c.ellipse(bx + 46, 262, 56, 7, 0, 0, 7); c.fill();
-      plank(c, bx, by, 92, 150, '#9a6a3e', '#6e4628', r, true);
-      [0, 1, 2].forEach(function (sh) {
-        var sy = by + 10 + sh * 46; c.fillStyle = lin(c, 0, sy, 0, sy + 36, '#4a2e18', '#6e4628'); c.fillRect(bx + 7, sy, 78, 36);
-        var px = bx + 9; for (var k = 0; px < bx + 80 - (sh === 1 ? 26 : 0); k++) { var bw = 7 + ((k * 7 + sh * 3) % 5), bh = 24 + ((k * 5 + sh) % 9), col = ['#1d3fbf', '#f0a020', '#d7263d', '#2fa58f', '#8c52ff', '#e0703c'][(k + sh * 2) % 6];
-          c.fillStyle = lin(c, px, 0, px + bw, 0, mix(col, '#ffffff', 0.25), mix(col, '#000000', 0.25)); c.fillRect(px, sy + 36 - bh, bw, bh); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(px + 1, sy + 40 - bh, bw - 2, 1.5); px += bw + 1; }
-        plank(c, bx + 4, sy + 36, 84, 6, '#b8834f', '#7a4e28', r, false);
-      });
-      plantPot(c, bx + 64, by + 102, 0.3, 0);
-    }
     if (P.curtains) {
       c.strokeStyle = '#6b4a26'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(wx - 34, wy - 18); c.lineTo(wx + ww + 34, wy - 18); c.stroke();
       [[wx - 34, 1], [wx + ww + 34, -1]].forEach(function (cu) {
@@ -3047,6 +3040,7 @@
       });
     }
     c.restore();
+    doormat(c);
     if (P.rug) {
       c.fillStyle = 'rgba(60,35,15,.22)'; c.beginPath(); c.ellipse(634, 462, 160, 56, 0, 0, 7); c.fill();
       ['#b8452a', '#f2b45a', '#e0703c', '#d9c08a', '#b8452a', '#f2b45a', '#e0703c'].forEach(function (col, k) {
@@ -3074,6 +3068,7 @@
   }
   function roomFront(c, t) {
     var P = S.house.placed, rep = M.openRepairs(S).map(function (r) { return r.id; }), r = rng(87);
+    if (P.shelf) bookshelf(c, 676, 330);   // stands out on the floor, in front of the curtain
     if (P.plant) plantPot(c, 512, 340, 1.0, t);
     if (P.lamp) { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, isNight(S.time || 0)); }
     diningTable(c);
@@ -3110,6 +3105,11 @@
   function homeScene(c, t, nowS) {
     var s = cv.width / W, night = isNight(S.time || 0), P = S.house.placed;
     LIGHTS = []; GLOWS = [];
+    if (night) {   // bedtime: Kreos is tucked up in bed
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('bedroom', bedroomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+      nightstand(c); bed(c); drawKreos(c, 384, 352, t, 1.05, { sleep: true }); quilt(c); zzz(c, { x: 330, y: 330, k: 1.05 }, nowS);
+      return;
+    }
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('home', roomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     var wx = M.weather(S);
     if (wx && !prefs.reducedMotion && (wx.id === 'rain' || wx.id === 'snow')) {
@@ -3124,6 +3124,149 @@
     if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
   }
   // the kitchen: a fridge, a stove, base cabinets with a counter and a sink under a small window, cupboards above
+  // the walls and floor of a room: plaster, molding, wainscoting and floorboards in perspective
+  function roomShell(c, warm, tiles) {
+    var r = rng(83), FY = 300;
+    // the back wall: soft plaster with faint stripes, crown molding at the top, wainscoting below a chair rail
+    c.fillStyle = lin(c, 0, 0, 0, FY, warm ? '#f6e8cb' : '#efe8da', warm ? '#ead4ac' : '#ddd3c0'); c.fillRect(0, 0, W, FY);
+    c.fillStyle = 'rgba(120,90,50,.045)'; for (var sx = 0; sx < W; sx += 28) c.fillRect(sx, 0, 12, FY);
+    var lt = c.createRadialGradient(620, 120, 10, 620, 120, 560); lt.addColorStop(0, 'rgba(255,250,235,.4)'); lt.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = lt; c.fillRect(0, 0, W, FY);
+    plank(c, 0, 0, W, 10, '#f7f1e4', '#d9ccb2', r, false); c.fillStyle = 'rgba(80,55,25,.14)'; c.fillRect(0, 10, W, 4);
+    c.fillStyle = lin(c, 0, 226, 0, FY, warm ? '#d9c29a' : '#d6cbb4', warm ? '#c9ae82' : '#c4b79c'); c.fillRect(0, 226, W, FY - 226);
+    for (var px = 6; px < W; px += 66) { c.strokeStyle = 'rgba(90,65,35,.22)'; c.lineWidth = 1.2; c.strokeRect(px, 236, 56, 52); c.strokeStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(px + 1, 288); c.lineTo(px + 1, 237); c.lineTo(px + 56, 237); c.stroke(); }
+    plank(c, 0, 222, W, 7, '#efe4cf', '#c9b896', r, false);
+    plank(c, 0, FY - 12, W, 12, '#efe4cf', '#c2b08c', r, false);
+    // the floor: long boards running into the room, toward a point above the middle of the wall
+    var VX = 400, VY = -380, fx = function (xw, y) { return VX + (xw - VX) * (y - VY) / (FY - VY); };
+    for (var xw = -760, k = 0; xw < 1560; xw += 30, k++) {
+      c.beginPath(); c.moveTo(xw, FY); c.lineTo(xw + 30, FY); c.lineTo(fx(xw + 30, H), H); c.lineTo(fx(xw, H), H); c.closePath();
+      var tone = ['#cf965a', '#c88e52', '#d49c60', '#c38a4f'][k % 4]; c.fillStyle = lin(c, 0, FY, 0, H, mix(tone, '#000000', 0.12), tone); c.fill();
+      c.strokeStyle = 'rgba(110,70,35,.35)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(xw, FY); c.lineTo(fx(xw, H), H); c.stroke();
+      for (var j = 0; j < 3; j++) { var jy = FY + 14 + ((k * 37 + j * 89) % 240); if (jy > H) continue; c.beginPath(); c.moveTo(fx(xw, jy), jy); c.lineTo(fx(xw + 30, jy), jy); c.stroke(); }
+    }
+    // kitchen tiles under the kitchen side
+    if (tiles) {
+    c.save(); c.beginPath(); c.moveTo(-10, FY); c.lineTo(250, FY); c.lineTo(fx(250, H), H); c.lineTo(fx(-10, H) - 400, H); c.closePath(); c.clip();
+    for (var ty = FY, row = 0; ty < H; row++) {
+      var th = 16 + row * 5;
+      for (var tx = -300, q = 0; tx < 250; tx += 32, q++) { c.beginPath(); c.moveTo(fx(tx, ty), ty); c.lineTo(fx(tx + 32, ty), ty); c.lineTo(fx(tx + 32, ty + th), ty + th); c.lineTo(fx(tx, ty + th), ty + th); c.closePath(); c.fillStyle = (q + row) % 2 ? '#f2ede2' : '#c9d6da'; c.fill(); c.strokeStyle = 'rgba(120,120,110,.35)'; c.lineWidth = 0.8; c.stroke(); }
+      ty += th;
+    }
+    c.restore();
+    c.strokeStyle = 'rgba(120,90,50,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(250, FY); c.lineTo(fx(250, H), H); c.stroke();
+    }
+    var fl = c.createLinearGradient(0, FY, 0, FY + 60); fl.addColorStop(0, 'rgba(60,35,15,.35)'); fl.addColorStop(1, 'rgba(60,35,15,0)'); c.fillStyle = fl; c.fillRect(0, FY, W, 60);
+    // daylight from the living-room window falling across the floor
+    if (!isNight(S.time || 0)) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,240,200,.08)'; c.beginPath(); c.moveTo(540, FY); c.lineTo(690, FY); c.lineTo(640, H); c.lineTo(420, H); c.closePath(); c.fill(); c.restore(); }
+  }
+  // Kreos's bedroom, shown at night: a bed with a quilt, a nightstand with a lamp, a window on the night sky
+  function bedroomBack(c) {
+    var r = rng(93), P = S.house.placed;
+    roomShell(c, true, false);
+    c.save(); c.translate(0, ROOM_DY);
+    var wx = 560, wy = 44, ww = 130, wh = 130;
+    c.fillStyle = 'rgba(80,55,25,.18)'; c.fillRect(wx + 6, wy + 8, ww + 10, wh + 10);
+    c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); outside(c, wx, wy, ww, wh); c.fillStyle = '#fff6c8'; c.beginPath(); c.arc(wx + 34, wy + 30, 12, 0, 7); c.fill(); c.fillStyle = 'rgba(14,22,60,.9)'; c.beginPath(); c.arc(wx + 40, wy + 26, 11, 0, 7); c.fill(); c.restore();
+    plank(c, wx - 10, wy - 10, ww + 20, 10, '#f3ead8', '#d4c3a2', r, false); plank(c, wx - 10, wy + wh, ww + 20, 10, '#f3ead8', '#d4c3a2', r, false);
+    plank(c, wx - 10, wy, 10, wh, '#f3ead8', '#d4c3a2', r, true); plank(c, wx + ww, wy, 10, wh, '#f3ead8', '#d4c3a2', r, true);
+    plank(c, wx + ww / 2 - 3, wy, 6, wh, '#f3ead8', '#d4c3a2', r, true); plank(c, wx, wy + wh / 2 - 3, ww, 6, '#f3ead8', '#d4c3a2', r, false);
+    // blue curtains
+    c.strokeStyle = '#6b4a26'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(wx - 30, wy - 16); c.lineTo(wx + ww + 30, wy - 16); c.stroke();
+    [[wx - 30, 1], [wx + ww + 30, -1]].forEach(function (cu) { for (var f = 0; f < 4; f++) { var x0 = cu[0] + cu[1] * f * 10, x1 = x0 + cu[1] * 10; c.beginPath(); c.moveTo(x0, wy - 16); c.lineTo(x1, wy - 16); c.quadraticCurveTo(x1 - cu[1] * 5, wy + 80, x1 + cu[1] * 2, wy + wh + 20); c.lineTo(x0 + cu[1] * 2, wy + wh + 20); c.quadraticCurveTo(x0 - cu[1] * 3, wy + 80, x0, wy - 16); c.closePath(); c.fillStyle = f % 2 ? '#3f6fb8' : '#335c9c'; c.fill(); } });
+    // a framed picture of the market over the bed
+    c.fillStyle = 'rgba(60,40,15,.25)'; c.fillRect(296, 70, 110, 76); c.fillStyle = lin(c, 290, 62, 400, 140, '#e9c06a', '#a8742a'); c.fillRect(290, 62, 110, 76);
+    c.fillStyle = lin(c, 0, 70, 0, 130, '#bfe6f6', '#f4f8fb'); c.fillRect(298, 70, 94, 60); ['#e04e40', '#3fa7c9', '#f0a020'].forEach(function (col, k) { c.fillStyle = col; c.fillRect(304 + k * 30, 100, 24, 8); c.fillStyle = '#c98a4b'; c.fillRect(306 + k * 30, 108, 20, 14); });
+    c.restore();
+    // a rug beside the bed
+    c.fillStyle = 'rgba(60,35,15,.2)'; c.beginPath(); c.ellipse(420, 500, 210, 40, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(416, 496, 206, 38, 0, 0, 7); c.fillStyle = '#6a8fc8'; c.fill(); c.beginPath(); c.ellipse(416, 496, 180, 30, 0, 0, 7); c.strokeStyle = '#f3e3bf'; c.lineWidth = 3; c.stroke();
+    // the dresser by the wall
+    c.fillStyle = 'rgba(40,25,10,.28)'; c.beginPath(); c.ellipse(700, 334, 70, 8, 0, 0, 7); c.fill();
+    plank(c, 640, 220, 120, 112, '#b8834f', '#7a4e28', r, false);
+    [0, 1, 2].forEach(function (k) { plank(c, 648, 228 + k * 34, 104, 30, '#c99a63', '#8e5f30', r, false); c.fillStyle = '#e8c86a'; c.beginPath(); c.arc(700, 243 + k * 34, 3, 0, 7); c.fill(); });
+    plantPot(c, 728, 220, 0.45, 0);
+  }
+  function bed(c) {   // drawn in two parts so Kreos lies between the mattress and the quilt
+    var r = rng(95), x = 236, y = 368, w = 330;
+    c.fillStyle = 'rgba(40,25,10,.3)'; c.beginPath(); c.ellipse(x + w / 2, y + 92, w * 0.6, 14, 0, 0, 7); c.fill();
+    plank(c, x - 14, y - 116, 22, 206, '#9a6a3e', '#6e4628', r, true);   // headboard
+    c.beginPath(); c.moveTo(x - 14, y - 116); c.quadraticCurveTo(x - 3, y - 132, x + 8, y - 116); c.fillStyle = '#9a6a3e'; c.fill();
+    plank(c, x, y + 12, w, 40, '#b8834f', '#7a4e28', r, false);   // bed frame
+    [x + 4, x + w - 14].forEach(function (lx) { plank(c, lx, y + 50, 10, 38, '#9a6a3e', '#6e4628', r, true); });
+    c.beginPath(); if (c.roundRect) c.roundRect(x + 4, y - 14, w - 8, 30, 10); else c.rect(x + 4, y - 14, w - 8, 30); c.fillStyle = lin(c, 0, y - 14, 0, y + 16, '#fbf8f0', '#ddd6c6'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+    c.beginPath(); c.ellipse(x + 52, y - 22, 44, 17, -0.05, 0, 7); c.fillStyle = rad(c, x + 52, y - 22, 46, '#ffffff', '#e2ddd2'); c.fill(); c.stroke();   // pillow
+    plank(c, x + w - 8, y - 46, 20, 136, '#9a6a3e', '#6e4628', r, true);   // footboard
+  }
+  function quilt(c) {
+    var x = 236, y = 368, w = 330, k = 0;
+    c.beginPath(); c.moveTo(x + 108, y - 34); c.quadraticCurveTo(x + 200, y - 54, x + w - 10, y - 26); c.lineTo(x + w - 6, y + 34); c.quadraticCurveTo(x + 210, y + 42, x + 100, y + 30); c.quadraticCurveTo(x + 92, y, x + 108, y - 34); c.closePath();
+    c.save(); c.clip(); for (var qx = x + 90; qx < x + w; qx += 26, k++) for (var qy = y - 60, m = 0; qy < y + 44; qy += 26, m++) { c.fillStyle = ['#e04e40', '#ffd23f', '#3fa7c9', '#f3e3bf', '#7cc64a'][(k + m * 2) % 5]; c.fillRect(qx, qy, 26, 26); }
+    c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke();
+    c.beginPath(); c.moveTo(x + 108, y - 34); c.quadraticCurveTo(x + 92, y, x + 100, y + 30); c.lineWidth = 6; c.strokeStyle = '#fbf8f0'; c.stroke();
+  }
+  function nightstand(c) {
+    var r = rng(97), x = 150, y = 340;
+    c.fillStyle = 'rgba(40,25,10,.28)'; c.beginPath(); c.ellipse(x + 34, y + 70, 42, 6, 0, 0, 7); c.fill();
+    plank(c, x, y, 68, 68, '#b8834f', '#7a4e28', r, false); plank(c, x + 6, y + 12, 56, 24, '#c99a63', '#8e5f30', r, false);
+    c.fillStyle = '#e8c86a'; c.beginPath(); c.arc(x + 34, y + 24, 2.6, 0, 7); c.fill();
+    lampShape(c, x + 34, y, 48, true); LIGHTS.push([x + 34, y - 52, 200, 0.85]);
+    c.fillStyle = '#3fa7c9'; c.fillRect(x + 50, y - 10, 12, 10); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 56, y - 5, 3.4, 0, 7); c.fill();   // alarm clock
+  }
+  function frontDoor(c, r) {
+    var x = 258, y = 64, w = 76, h = 188, col = '#3f7f6e', dk = '#2a5a4c';
+    // the trim around the door, then a shadow so the door sits back in its frame
+    plank(c, x - 12, y - 12, w + 24, 12, '#f3ead8', '#cdbb98', r, false);
+    plank(c, x - 12, y, 12, h, '#f3ead8', '#cdbb98', r, true); plank(c, x + w, y, 12, h, '#f3ead8', '#cdbb98', r, true);
+    c.fillStyle = 'rgba(40,30,15,.3)'; c.fillRect(x, y, w, h);
+    c.beginPath(); c.rect(x + 2, y + 2, w - 2, h - 2); c.fillStyle = lin(c, x, 0, x + w, 0, mix(col, '#ffffff', 0.12), col); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x + w - 6, y + 2, 4, h - 2);
+    // the window: glass with a screen behind it, divided into four
+    var gx = 268, gy = 84, gw = 56, gh = 72;
+    c.beginPath(); c.rect(gx - 3, gy - 3, gw + 6, gh + 6); c.fillStyle = dk; c.fill();
+    c.beginPath(); c.rect(gx, gy, gw, gh); c.fillStyle = lin(c, gx, gy, gx + gw, gy + gh, '#d6eef8', '#94c2d8'); c.fill();
+    c.strokeStyle = 'rgba(60,60,70,.18)'; c.lineWidth = 0.5; for (var m = gx + 2; m < gx + gw; m += 3) { c.beginPath(); c.moveTo(m, gy); c.lineTo(m, gy + gh); c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.moveTo(gx + 3, gy + 3); c.lineTo(gx + 26, gy + 3); c.lineTo(gx + 3, gy + 30); c.closePath(); c.fill();
+    c.strokeStyle = dk; c.lineWidth = 3; c.beginPath(); c.moveTo(gx + gw / 2, gy); c.lineTo(gx + gw / 2, gy + gh); c.moveTo(gx, gy + gh / 2); c.lineTo(gx + gw, gy + gh / 2); c.stroke();
+    // two raised panels below
+    [[268, 172], [268, 212]].forEach(function (pn) {
+      c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(pn[0], pn[1], 56, 32);
+      c.fillStyle = lin(c, 0, pn[1], 0, pn[1] + 30, mix(col, '#ffffff', 0.18), mix(col, '#000000', 0.06)); c.fillRect(pn[0] + 2, pn[1] + 2, 52, 28);
+      c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(pn[0] + 2, pn[1] + 30); c.lineTo(pn[0] + 2, pn[1] + 2); c.lineTo(pn[0] + 54, pn[1] + 2); c.stroke();
+    });
+    // brass knob, keyhole plate, kick plate and hinges
+    c.fillStyle = lin(c, 0, 236, 0, 250, '#e8c86a', '#a8822a'); c.fillRect(x + 4, 244, w - 6, 8);
+    c.fillStyle = '#b8902e'; c.fillRect(x + w - 14, 158, 6, 20);
+    c.beginPath(); c.arc(x + w - 11, 164, 4.6, 0, 7); c.fillStyle = rad(c, x + w - 11, 164, 5, '#fff0b0', '#b8902e'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    c.fillStyle = '#3b2a1a'; c.fillRect(x + w - 12, 171, 2, 4);
+    c.fillStyle = '#8a8f96'; c.fillRect(x + 1, 90, 3, 12); c.fillRect(x + 1, 220, 3, 12);
+  }
+  function doormat(c) {   // on the floor in front of the door
+    var y = 314; c.beginPath(); c.moveTo(262, y); c.lineTo(342, y); c.lineTo(346, y + 16); c.lineTo(256, y + 16); c.closePath();
+    c.fillStyle = lin(c, 0, y, 0, y + 16, '#b9864a', '#8e5f30'); c.fill(); c.strokeStyle = 'rgba(60,35,15,.5)'; c.lineWidth = 1; c.stroke();
+    c.strokeStyle = 'rgba(255,230,180,.45)'; c.lineWidth = 0.8; for (var k = 0; k < 8; k++) { c.beginPath(); c.moveTo(268 + k * 10, y + 3); c.lineTo(266 + k * 10.6, y + 13); c.stroke(); }
+  }
+  // the bookshelf as a piece of furniture standing on the floor: a side panel shows its depth
+  function bookshelf(c, x, yb) {
+    var r = rng(84), w = 96, h = 196, y = yb - h, d = 12;
+    c.fillStyle = 'rgba(40,25,10,.3)'; c.beginPath(); c.ellipse(x + w / 2 - 4, yb + 2, w * 0.66, 8, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x - d, y + d * 0.6); c.lineTo(x - d, yb - 2); c.lineTo(x, yb); c.closePath(); c.fillStyle = lin(c, x - d, 0, x, 0, '#5a3a20', '#7a5030'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w - d, y + d * 0.6); c.lineTo(x - d, y + d * 0.6); c.closePath(); c.fillStyle = '#b8834f'; c.fill(); c.stroke();
+    plank(c, x, y, w, h, '#9a6a3e', '#6e4628', r, true);
+    for (var sh = 0; sh < 4; sh++) {
+      var sy = y + 10 + sh * 46; c.fillStyle = lin(c, 0, sy, 0, sy + 38, '#3a2412', '#5e3c22'); c.fillRect(x + 7, sy, w - 14, 38);
+      var px = x + 9, stop = x + w - 9 - (sh === 1 ? 28 : sh === 3 ? 20 : 0);
+      for (var k = 0; px < stop - 6; k++) {
+        var bw = Math.min(stop - px, 7 + ((k * 7 + sh * 3) % 5)), bh = 25 + ((k * 5 + sh) % 10), col = ['#1d3fbf', '#f0a020', '#d7263d', '#2fa58f', '#8c52ff', '#e0703c'][(k + sh * 2) % 6], lean = (k + sh) % 7 === 3;
+        c.save(); if (lean) { c.translate(px, sy + 38); c.rotate(-0.18); c.translate(-px, -(sy + 38)); }
+        c.fillStyle = lin(c, px, 0, px + bw, 0, mix(col, '#ffffff', 0.25), mix(col, '#000000', 0.25)); c.fillRect(px, sy + 38 - bh, bw, bh);
+        c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(px + 1, sy + 42 - bh, bw - 2, 1.5); c.restore(); px += bw + (lean ? 4 : 1);
+      }
+      plank(c, x + 4, sy + 38, w - 8, 6, '#b8834f', '#7a4e28', r, false);
+    }
+    plantPot(c, x + w - 24, y + 102, 0.3, 0);
+    c.fillStyle = '#e8d6b0'; c.beginPath(); c.arc(x + w - 20, y + 186 - 4, 7, 0, 7); c.fill();   // a little globe on the bottom shelf
+    c.fillStyle = '#3fa7c9'; c.beginPath(); c.arc(x + w - 20, y + 186 - 4, 6, 0, 7); c.fill(); c.fillStyle = '#7cc64a'; c.beginPath(); c.arc(x + w - 22, y + 180, 2.6, 0, 7); c.arc(x + w - 17, y + 186, 2, 0, 7); c.fill();
+  }
   function kitchen(c, r) {
     // the window over the sink, with the season outside
     var kx = 156, ky = 78, kw = 70, kh = 70;
