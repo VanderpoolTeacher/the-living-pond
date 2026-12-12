@@ -218,9 +218,17 @@
     o += place('market', 640, 425, 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
+  // the place's name over the scene; on a narrow screen where it would wrap, just "Pond", "House" or "Market"
+  var SHORT_TITLE = { pond: 'Pond', home: 'House', market: 'Market' };
+  function fitTitle() {
+    var h = $('place-title'), p = placeOf();
+    h.textContent = M.PLACES[p].title; h.style.whiteSpace = '';
+    var one = parseFloat(getComputedStyle(h).lineHeight) || h.getBoundingClientRect().height;
+    if (h.getBoundingClientRect().height > one * 1.4) h.textContent = SHORT_TITLE[p];
+  }
   function placeView() {
     var p = placeOf(), pv = $('place-view');
-    $('place-title').textContent = M.PLACES[p].title;
+    fitTitle();
     pv.hidden = true; pv.innerHTML = '';   // the house and the market are drawn on the scene canvas now, like the pond
     var mp = $('map'); mp.hidden = !MAP.open; $('map-btn').setAttribute('aria-expanded', MAP.open ? 'true' : 'false');
     if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; }
@@ -802,6 +810,7 @@
     cv.width = Math.round(w * dpr); cv.height = Math.round(w * 0.7 * dpr);
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('resize', fitTitle);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
