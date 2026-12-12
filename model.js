@@ -385,6 +385,17 @@
   // midsummer and about 8 AM to 5 PM in midwinter. Friends only come by between 9 AM and sunset.
   function daylight(s) { var f = Math.cos((dayOfYear(s) - 92) / 365 * Math.PI * 2); return { rise: 0.085 - 0.04 * f, set: 0.591 + 0.084 * f }; }
   var FRIENDS_FROM = 4 / 24;   // 9 AM
+  // the market keeps shop from 9 AM until 3 hours after sunset
+  var MARKET_OPENS = 4 / 24, MARKET_AFTER_SUNSET = 3 / 24;
+  function marketHours(s) { return { open: MARKET_OPENS, close: Math.min(0.99, daylight(s).set + MARKET_AFTER_SUNSET) }; }
+  function marketOpen(s) { var h = marketHours(s), t = s.time || 0; return t >= h.open && t < h.close; }
+  function timeLabel(tm) { var m = Math.round((5 * 60 + tm * 24 * 60) / 15) * 15, h = Math.floor(m / 60) % 24, mm = m % 60; return (h % 12 || 12) + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + (h < 12 ? ' AM' : ' PM'); }
+  function marketClosedMsg(s) { var h = marketHours(s); return 'The market is closed. It’s open from 9 AM to ' + timeLabel(h.close) + ' today.'; }
+  // at closing time Kreos packs up his stall and walks home
+  function closeMarket(s) {
+    if (s.place !== 'market' || marketOpen(s)) return null;
+    s.place = 'home'; var m = 'The market closed for the night, so Kreos packed up his stall and walked home.'; log(s, m); return m;
+  }
   function visitorLeaves(s) { return Math.min(VISITOR_LEAVES, daylight(s).set); }
   // what visitors ask for follows the season (design section 36): nobody asks for what the season can't give
   function requestKinds(s) {
@@ -711,6 +722,7 @@
     var P = PLACES[to]; if (!P) return no('There is no such place on the map.');
     if (s.place === to) return no('Kreos is already at ' + P.name + '.');
     if (to !== 'pond' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : 'The market') + ' opens once your pond is alive.');
+    if (to === 'market' && !marketOpen(s)) return no(marketClosedMsg(s));
     s.place = to;
     return ok(to === 'pond' ? 'Kreos walked back to the pond.' : to === 'home' ? 'Kreos walked home.' : 'Kreos walked to the market.');
   };
@@ -718,6 +730,7 @@
   A.sellGood = function (s, g, qty) {
     var G = GOODS[g]; if (!G) return no('The stall does not buy that.');
     if (!townOpen(s)) return no('The market opens once your pond is alive.');
+    if (!marketOpen(s)) return no(marketClosedMsg(s));
     var have = stock(s, g);
     if (have < 1) return no(G.fish ? 'No grown pair of ' + G.name.toLowerCase() + ' to sell. Fish sell in pairs once both are fully grown.' : 'No ' + G.name.toLowerCase() + ' to sell.');
     var n = Math.min(have, qty === 'all' ? have : Math.max(1, Math.floor(qty) || 1)), got = 0;
@@ -730,6 +743,7 @@
   A.buyUpgrade = function (s, id) {
     var U = UPGRADES[id]; if (!U) return no('Unknown upgrade.');
     if (!townOpen(s)) return no('The market opens once your pond is alive.');
+    if (!marketOpen(s)) return no(marketClosedMsg(s));
     if (s.upgrades[id]) return no('Kreos already has the ' + U.name.toLowerCase() + '.');
     if (s.coins < U.cost) return no('The ' + U.name.toLowerCase() + ' costs ' + U.cost + ' coins.');
     s.coins -= U.cost; s.upgrades[id] = s.day;
@@ -739,6 +753,7 @@
   A.buyDecor = function (s, id) {
     var D = DECOR[id]; if (!D) return no('Unknown item.');
     if (!townOpen(s)) return no('The market opens once your pond is alive.');
+    if (!marketOpen(s)) return no(marketClosedMsg(s));
     if (s.house.owned[id]) return no('Kreos already has the ' + D.name.toLowerCase() + '.');
     if (s.coins < D.cost) return no('The ' + D.name.toLowerCase() + ' costs ' + D.cost + ' coins.');
     var first = !DECOR_ORDER.some(function (k) { return s.house.owned[k]; });
@@ -1077,7 +1092,7 @@
 
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, visitorLeaves: visitorLeaves, daylight: daylight, FRIENDS_FROM: FRIENDS_FROM, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
-    PLACES: PLACES, AT: AT,
+    PLACES: PLACES, AT: AT, marketHours: marketHours, marketOpen: marketOpen, closeMarket: closeMarket, timeLabel: timeLabel,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');
       var here = s.place || 'pond', need = AT[name] || (ANYWHERE[name] ? null : 'pond');

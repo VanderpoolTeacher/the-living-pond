@@ -6,7 +6,7 @@ var passed = 0;
 // friends only come between 9 AM and sunset; tests that don't set a time ask at mid-morning
 var act0 = M.act; M.act = function (s, name) { if (name === 'friendHelp' && (s.time || 0) < M.FRIENDS_FROM) s.time = 0.3; return act0.apply(M, arguments); };
 function test(name, fn) { fn(); passed++; console.log('ok - ' + name); }
-function at(day, place) { var s = M.demo(); s.day = day; if (place) s.place = place; return s; }
+function at(day, place) { var s = M.demo(); s.day = day; if (place) s.place = place; if (place === "market") s.time = 0.2; return s; }   // 9:48 AM at the market: it opens at 9
 
 test('calendar: seasons, day of year and year rollover', function () {
   assert.strictEqual(M.season(at(1)).id, 'spring');
@@ -128,7 +128,7 @@ test('schema 3 save round-trips upgrades and house', function () {
 });
 
 test('a cared-for farm with upgrades survives a whole year', function () {
-  var s = M.demo(); s.coins = 999; s.place = 'market';
+  var s = M.demo(); s.coins = 999; s.place = 'market'; s.time = 0.2;
   M.UPGRADE_ORDER.forEach(function (k) { M.act(s, 'buyUpgrade', k); });
   M.act(s, 'travel', 'pond');
   for (var i = 0; i < 365; i++) {
@@ -141,7 +141,7 @@ test('a cared-for farm with upgrades survives a whole year', function () {
 });
 
 test('map: travel between places, and jobs only work where Kreos is', function () {
-  var s = at(22);
+  var s = at(22); s.time = 0.2;
   assert.strictEqual(s.place, 'pond');
   assert.strictEqual(M.act(s, 'sellGood', 'eggs', 1).ok, false, 'not at the market');
   assert.ok(M.act(s, 'travel', 'market').ok);
@@ -555,6 +555,17 @@ test('winter visitors ask for one egg', function () {
   var s = at(276), found = false;
   for (var d = 276; d < 366; d++) { s.day = d; s.time = 0.45; s.today.helped = false; var v = M.visitor(s); if (v && v.kind === 'eggs') { found = true; assert.strictEqual(v.req.qty, 1); } }
   assert.ok(found);
+});
+
+test('the market opens at 9 AM and closes 3 hours after sunset', function () {
+  var s = at(200); s.time = 0.3; var h = M.marketHours(s), set = M.daylight(s).set;
+  assert.ok(Math.abs(h.close - (set + 3 / 24)) < 1e-9);
+  s.time = 0.1; assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'closed before 9 AM');
+  s.time = 0.3; assert.strictEqual(M.act(s, 'travel', 'market').ok, true);
+  s.time = h.close + 0.01; assert.strictEqual(M.act(s, 'sellGood', 'eggs', 1).ok, false, 'no selling after closing');
+  assert.ok(M.closeMarket(s)); assert.strictEqual(s.place, 'home', 'Kreos walks home at closing');
+  s.place = 'pond'; assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'closed at night');
+  assert.ok(M.marketHours(at(355)).close < M.marketHours(at(170)).close, 'closes earlier in winter');
 });
 
 console.log(passed + ' tests passed');

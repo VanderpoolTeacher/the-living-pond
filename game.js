@@ -198,89 +198,30 @@
     });
     return h + '</div><div class="card"><h3>Coming to the market</h3><p>Toy stalls, friends’ shops, customer research and festivals arrive in the next update.</p></div>';
   }
-  // a plain room that fills up as Kreos decorates
-  function roomSVG() {
-    var P = S.house.placed, rep = M.openRepairs(S).map(function (r) { return r.id; }), o = '<svg class="room" viewBox="0 0 320 170" role="img" aria-label="Kreos’s living room">';
-    o += '<rect width="320" height="118" fill="' + (P.painting || P.curtains ? '#f2e2c4' : '#e9e4da') + '"/><rect y="118" width="320" height="52" fill="#c9a77a"/><path d="M0 118H320" stroke="#3b2a1a" stroke-width="2"/>';
-    o += '<rect x="200" y="22" width="78" height="58" fill="#bfe3f2" stroke="#3b2a1a" stroke-width="2.5"/><path d="M239 22V80M200 51H278" stroke="#3b2a1a" stroke-width="2"/>';
-    if (P.curtains) o += '<path d="M192 16H286" stroke="#3b2a1a" stroke-width="3"/><path d="M194 18q8 30 0 66h16q-6-34 0-66z" fill="#d7263d" stroke="#3b2a1a" stroke-width="1.5"/><path d="M284 18q-8 30 0 66h-16q6-34 0-66z" fill="#d7263d" stroke="#3b2a1a" stroke-width="1.5"/>';
-    if (P.painting) o += '<rect x="34" y="24" width="64" height="44" fill="#ffd27a" stroke="#3b2a1a" stroke-width="3"/><ellipse cx="66" cy="54" rx="24" ry="8" fill="#3fa7c9"/><path d="M50 44l7-9 7 9z" fill="#3f9a36"/>';
-    if (P.shelf) o += '<rect x="118" y="40" width="54" height="80" fill="#8a5a33" stroke="#3b2a1a" stroke-width="2.5"/><path d="M118 66H172M118 92H172" stroke="#3b2a1a" stroke-width="2"/>' + [0, 1, 2, 3, 4].map(function (i) { return '<rect x="' + (123 + i * 9) + '" y="' + (48 + (i % 2) * 4) + '" width="7" height="' + (16 - (i % 2) * 4) + '" fill="' + ['#1d3fbf', '#f0a020', '#d7263d', '#2fa58f', '#8a4fd1'][i] + '"/>'; }).join('');
-    if (P.rug) o += '<ellipse cx="160" cy="146" rx="96" ry="16" fill="#e0703c" stroke="#3b2a1a" stroke-width="2"/><ellipse cx="160" cy="146" rx="70" ry="10" fill="none" stroke="#ffd27a" stroke-width="3"/>';
-    if (P.chair) o += '<rect x="222" y="98" width="62" height="40" rx="10" fill="#2fa58f" stroke="#3b2a1a" stroke-width="2.5"/><rect x="226" y="80" width="54" height="30" rx="10" fill="#38b89f" stroke="#3b2a1a" stroke-width="2.5"/>';
-    if (P.lamp) o += '<path d="M200 140V96" stroke="#3b2a1a" stroke-width="3"/><path d="M188 96h24l-6-18h-12z" fill="#ffd23f" stroke="#3b2a1a" stroke-width="2"/><ellipse cx="200" cy="141" rx="10" ry="3" fill="#3b2a1a"/>';
-    if (P.plant) o += '<path d="M44 140l4-22h22l4 22z" fill="#c0601a" stroke="#3b2a1a" stroke-width="2"/><path d="M59 118c-14-10-18-22-10-26M59 118c4-16 14-22 20-18M59 118c-2-18 2-30 2-34" stroke="#3f9a36" stroke-width="5" fill="none" stroke-linecap="round"/>';
-    if (rep.indexOf('roof') >= 0) o += '<path d="M150 0v16" stroke="#3fa7c9" stroke-width="3" stroke-dasharray="4 5"/><ellipse cx="150" cy="150" rx="12" ry="3" fill="#3fa7c9"/>';
-    if (rep.indexOf('pipe') >= 0) o += '<path d="M6 30H40V118" stroke="#9fb8c8" stroke-width="7" fill="none"/><path d="M34 70h12" stroke="#fff" stroke-width="4"/>';
-    if (!Object.keys(P).some(function (k) { return P[k]; })) o += '<text x="100" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#7a6a55">A plain, empty room</text>';
-    return o + '</svg>';
-  }
   // ---------- places and the map (Year One) ----------
   var TABS_AT = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], market: ['market', 'guide'] };
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
-  // the market, drawn as its own scene: three striped stalls under bunting, Kreos behind the first
-  function marketSVG() {
-    var md = M.marketDay(S), eggs = Math.min(8, Math.floor(S.inv.eggs)), leaves = Math.min(6, Math.floor(S.inv.leaves));
-    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The market: Kreos’s stall, the pond supply stall and the home goods stall">';
-    o += '<defs><linearGradient id="msky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3f4"/><stop offset="1" stop-color="#d8f1fb"/></linearGradient><pattern id="cob" width="40" height="24" patternUnits="userSpaceOnUse"><rect width="40" height="24" fill="#cdb894"/><path d="M0 12h40M20 0v12M0 12v12M40 12v12" stroke="#a8916a" stroke-width="2"/></pattern></defs>';
-    o += '<rect width="800" height="300" fill="url(#msky)"/><rect y="290" width="800" height="270" fill="url(#cob)"/>';
-    // town backdrop
-    [[0, 150, 120, '#e0a26a'], [110, 120, 100, '#c9d6e8'], [200, 170, 130, '#f2d17a'], [520, 140, 120, '#b9dcb0'], [630, 110, 170, '#e8b4b8']].forEach(function (b) { o += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + (300 - b[1]) + '" fill="' + b[3] + '" stroke="#3b2a1a" stroke-width="3"/>' + [0, 1].map(function (r) { return '<rect x="' + (b[0] + 20) + '" y="' + (b[1] + 24 + r * 50) + '" width="26" height="30" fill="#fff8e0" stroke="#3b2a1a" stroke-width="2"/><rect x="' + (b[0] + b[2] - 46) + '" y="' + (b[1] + 24 + r * 50) + '" width="26" height="30" fill="#fff8e0" stroke="#3b2a1a" stroke-width="2"/>'; }).join(''); });
-    // bunting
-    o += '<path d="M0 40 Q200 90 400 50 T800 60" fill="none" stroke="#3b2a1a" stroke-width="2"/>';
-    for (var i = 0; i < 16; i++) { var x = 25 + i * 50, y = 40 + 30 * Math.sin((i + 0.5) / 16 * Math.PI) - (i > 8 ? 10 : 0); o += '<path d="M' + (x - 14) + ' ' + y + 'L' + (x + 14) + ' ' + y + 'L' + x + ' ' + (y + 26) + 'z" fill="' + ['#ff3131', '#ffd23f', '#00bf63', '#07a0c3', '#8c52ff'][i % 5] + '" stroke="#3b2a1a" stroke-width="1.5"/>'; }
-    if (md) o += '<g><rect x="300" y="92" width="200" height="40" rx="20" fill="#8c52ff" stroke="#000" stroke-width="3"/><text x="400" y="119" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" font-family="Avenir Next, Montserrat, system-ui, sans-serif">MARKET DAY</text></g>';
-    function stall(x, col, label) {
-      var s = '<rect x="' + (x + 8) + '" y="300" width="10" height="150" fill="#8a5a33" stroke="#3b2a1a" stroke-width="2"/><rect x="' + (x + 212) + '" y="300" width="10" height="150" fill="#8a5a33" stroke="#3b2a1a" stroke-width="2"/>';
-      s += '<path d="M' + (x - 6) + ' 300h242l-14 -54h-214z" fill="#fff" stroke="#3b2a1a" stroke-width="3"/>';
-      for (var k = 0; k < 6; k++) s += '<path d="M' + (x + 8 + k * 38) + ' 246h19l' + (k < 3 ? -3 : 3) + ' 54h-22z" fill="' + col + '"/>';
-      s += '<path d="M' + (x - 6) + ' 300' + [0, 1, 2, 3, 4, 5].map(function (k) { return 'q20 22 ' + 40.3 + ' 0'; }).join('') + '" fill="' + col + '" stroke="#3b2a1a" stroke-width="3"/>';
-      s += '<rect x="' + (x - 4) + '" y="400" width="238" height="62" fill="#c98a4b" stroke="#3b2a1a" stroke-width="3"/><rect x="' + (x + 50) + '" y="414" width="130" height="30" rx="6" fill="#fff8e0" stroke="#3b2a1a" stroke-width="2"/><text x="' + (x + 115) + '" y="435" text-anchor="middle" font-size="15" font-weight="800" fill="#3b2a1a" font-family="Avenir Next, Montserrat, system-ui, sans-serif">' + label + '</text>';
-      return s;
-    }
-    o += stall(20, '#ff3131', 'Kreos’s stall') + stall(285, '#07a0c3', 'Pond supply') + stall(550, '#00bf63', 'Home goods');
-    o += '<image href="kreos.png" x="62" y="330" width="150" height="94" preserveAspectRatio="xMidYMax meet"/>';
-    // goods on Kreos's counter: today's eggs and leaf bundles
-    for (var e = 0; e < eggs; e++) o += '<ellipse cx="' + (36 + e * 13) + '" cy="393" rx="6" ry="8" fill="#fbf6ea" stroke="#3b2a1a" stroke-width="1.5"/>';
-    for (var l = 0; l < leaves; l++) o += '<path d="M' + (150 + l * 14) + ' 400c-8-6-6-18 4-22c6 8 4 18-4 22z" fill="#3f9a36" stroke="#245a20" stroke-width="1.5"/>';
-    // supply stall: a rain barrel and a grass cart; home goods: a lamp and a rolled rug
-    o += '<rect x="320" y="340" width="44" height="60" rx="8" fill="#6b8fa8" stroke="#3b2a1a" stroke-width="2.5"/><path d="M320 356h44M320 384h44" stroke="#3b2a1a" stroke-width="2"/><rect x="420" y="366" width="64" height="30" fill="#c0601a" stroke="#3b2a1a" stroke-width="2.5"/><circle cx="434" cy="398" r="9" fill="#3b2a1a"/><circle cx="470" cy="398" r="9" fill="#3b2a1a"/><path d="M426 366c6-16 14-18 22-2M446 366c6-16 14-18 22-2" stroke="#3f9a36" stroke-width="5" fill="none"/>';
-    o += '<path d="M600 398V350" stroke="#3b2a1a" stroke-width="3"/><path d="M586 350h28l-7-22h-14z" fill="#ffd23f" stroke="#3b2a1a" stroke-width="2"/><rect x="650" y="376" width="96" height="22" rx="11" fill="#e0703c" stroke="#3b2a1a" stroke-width="2.5"/><path d="M660 380h76M660 392h76" stroke="#ffd27a" stroke-width="3"/>';
-    // a few shoppers
-    [[250, 500, '#ff9a4a'], [520, 510, '#8c52ff'], [770, 500, '#00bf63']].forEach(function (p, n) { o += '<ellipse cx="' + p[0] + '" cy="' + (p[1] + 40) + '" rx="24" ry="6" fill="rgba(0,0,0,.18)"/><rect x="' + (p[0] - 18) + '" y="' + (p[1] - 14) + '" width="36" height="54" rx="16" fill="' + p[2] + '" stroke="#3b2a1a" stroke-width="2.5"/><circle cx="' + p[0] + '" cy="' + (p[1] - 32) + '" r="18" fill="#f3c9a0" stroke="#3b2a1a" stroke-width="2.5"/>' + (md || n < 2 ? '' : ''); });
-    if (md) [[150, 520, '#07a0c3'], [400, 530, '#ffd23f']].forEach(function (p) { o += '<rect x="' + (p[0] - 16) + '" y="' + (p[1] - 12) + '" width="32" height="46" rx="14" fill="' + p[2] + '" stroke="#3b2a1a" stroke-width="2.5"/><circle cx="' + p[0] + '" cy="' + (p[1] - 28) + '" r="16" fill="#d8a57a" stroke="#3b2a1a" stroke-width="2.5"/>'; });
-    return o + '</svg>';
-  }
-  function homeSceneSVG() {
-    return roomSVG().replace('class="room" viewBox="0 0 320 170"', 'viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice"').replace('</svg>', '<image href="kreos.png" x="104" y="78" width="112" height="70" preserveAspectRatio="xMidYMax meet"/></svg>');
-  }
   // the map: the pond, the house and the market, joined by footpaths
   function mapSVG() {
     var here = placeOf(), open = M.townOpen(S), F = 'font-family="Avenir Next, Montserrat, system-ui, sans-serif"';
-    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><rect width="800" height="560" fill="#9fd36b"/>';
-    o += '<path d="M-10 90C120 120 140 220 240 250" fill="none" stroke="#5fb7e8" stroke-width="18" stroke-linecap="round"/>';
-    for (var i = 0; i < 40; i++) { var tx = (i * 197) % 780 + 10, ty = (i * 131) % 540 + 10; if (Math.hypot(tx - 240, ty - 300) < 150 || Math.hypot(tx - 600, ty - 150) < 110 || Math.hypot(tx - 600, ty - 420) < 120) continue; o += '<circle cx="' + tx + '" cy="' + ty + '" r="14" fill="#4f9a28" stroke="#2f6a22" stroke-width="2"/>'; }
-    var path = function (d) { return '<path d="' + d + '" fill="none" stroke="#e3cf98" stroke-width="22" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#a8916a" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round"/>'; };
-    o += path('M360 270C440 220 500 180 560 165') + path('M360 330C440 380 500 410 555 420') + path('M600 200V380');
-    o += '<text x="470" y="205" ' + F + ' font-size="15" font-weight="700" fill="#2a3a10" transform="rotate(-22 470 205)">1 hour walk</text><text x="440" y="392" ' + F + ' font-size="15" font-weight="700" fill="#2a3a10" transform="rotate(20 440 392)">1 hour walk</text>';
+    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><image href="' + mapImage() + '" x="0" y="0" width="800" height="560"/>';
     function place(id, x, y, label, art) {
       var locked = id !== 'pond' && !open, me = here === id;
-      return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="92" fill="' + (locked ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.55)') + '" stroke="#000" stroke-width="3"/>' + art +
+      return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="92" fill="' + (locked ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,0)') + '" stroke="rgba(0,0,0,.35)" stroke-width="2"/>' + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
         '<rect x="' + (x - 80) + '" y="' + (y + 66) + '" width="160" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text>' +
         (me ? '<g><path d="M' + x + ' ' + (y - 70) + 'c-16-20-16-40 0-40s16 20 0 40z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y - 94) + '" r="6" fill="#fff"/></g>' : '') + '</g>';
     }
-    o += place('pond', 240, 300, 'Pond', '<ellipse cx="240" cy="306" rx="70" ry="40" fill="#2aa6d2" stroke="#e3cf98" stroke-width="8"/><path d="M180 248h30l-15-18z" fill="#e04e40"/><rect x="182" y="248" width="26" height="18" fill="#e04e40" stroke="#3b2a1a" stroke-width="1.5"/>');
-    o += place('home', 600, 150, 'Home', '<path d="M556 160l44-40 44 40z" fill="#8a5434" stroke="#3b2a1a" stroke-width="3"/><rect x="564" y="160" width="72" height="44" fill="#f2e2c4" stroke="#3b2a1a" stroke-width="3"/><rect x="592" y="176" width="16" height="28" fill="#8a5a33"/><rect x="572" y="170" width="14" height="12" fill="#bfe3f2" stroke="#3b2a1a" stroke-width="1.5"/>');
-    o += place('market', 600, 420, 'Market', [0, 1, 2].map(function (k) { var sx = 540 + k * 42; return '<rect x="' + sx + '" y="410" width="36" height="34" fill="#c98a4b" stroke="#3b2a1a" stroke-width="2"/><path d="M' + (sx - 4) + ' 410h44l-6-18h-32z" fill="' + ['#ff3131', '#07a0c3', '#00bf63'][k] + '" stroke="#3b2a1a" stroke-width="2"/>'; }).join(''));
+    o += place('pond', 240, 300, 'Pond', '');
+    o += place('home', 470, 175, 'Home', '');
+    o += place('market', 640, 425, 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
   function placeView() {
     var p = placeOf(), pv = $('place-view');
     $('place-title').textContent = M.PLACES[p].title;
-    pv.hidden = p === 'pond';
-    if (p === 'home') pv.innerHTML = homeSceneSVG(); else if (p === 'market') pv.innerHTML = marketSVG(); else pv.innerHTML = '';
+    pv.hidden = true; pv.innerHTML = '';   // the house and the market are drawn on the scene canvas now, like the pond
     var mp = $('map'); mp.hidden = !MAP.open; $('map-btn').setAttribute('aria-expanded', MAP.open ? 'true' : 'false');
     if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; }
     if (!MAP.open) { mp.dataset.on = ''; mp.innerHTML = ''; }
@@ -415,7 +356,7 @@
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      var owesHour = name !== 'setFeed' && name !== 'travel', queued = !prefs.reducedMotion && !!spotFor(name, args);
       if (owesHour && !queued) advance(HOUR); save();
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
@@ -632,6 +573,8 @@
     else if (S.flags.filling && Math.floor(S.pond.water / 5) !== lastPct) { lastPct = Math.floor(S.pond.water / 5); render(); }
     S.time = (S.time || 0) + dt;
     if (S.time >= 1) { S.time = 0.999; endDay(); }
+    var closed = M.closeMarket(S);   // closing time: Kreos walks home from the market
+    if (closed) { toast(closed); MAP.open = false; tab = TABS_AT[placeOf()][0]; save(); render('tab-' + tab); }
   }
   var VIS = { here: null, at: -99, out: -99, last: null };
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
@@ -2700,7 +2643,7 @@
     var R = mix(1), G = mix(2), Bl = mix(3), al = 1 - (R + G + Bl) / 765; if (al < 0.004) return;
     c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + R + ',' + G + ',' + Bl + ')'; c.fillRect(0, 0, W, H); c.restore();
     // fireflies: the first one appears at dusk, then more and more as night goes on. None in the morning.
-    if (!SLEEP.start) fireflies(c, t, fireflyCount(tm), 1);
+    if (!SLEEP.start && !INDOORS) fireflies(c, t, fireflyCount(tm), 1);
   }
   function fireflyCount(tm) { return tm >= 0.62 ? Math.min(1, (tm - 0.62) / 0.22) * 18 : 0; }
   // fireflies are a warm-weather thing: late spring through summer, fading out in early fall
@@ -2724,10 +2667,549 @@
     for (var i = 0; i < 5; i++) { var u = (t * 1.5 + i / 5) % 1, x = kz.x + kz.pose.flip * (22 + i * 3) * kz.k, y = kz.y - 10 - u * 22; c.globalAlpha = 1 - u; c.fillStyle = i % 2 ? '#fff6c8' : '#c9a66a'; c.beginPath(); c.arc(x + Math.sin(u * 6 + i) * 4, y, 2.2 - u, 0, Math.PI * 2); c.fill(); }
     c.globalAlpha = 1;
   }
+  // ---------- the house, the market and the map, drawn like the pond ----------
+  // Same cozy farm-game look as the pond: a tilted 3/4 view, soft light from the top left, a shadow
+  // under everything, planks and stones with grain, thin warm outlines, the season's colours
+  // (recolor, LOOK) and the time of day (tint). Kreos and the friends are the same drawings as at the pond.
+  var PLACE_CACHE = {}, GLOWS = [], LIGHTS = [], INDOORS = false;
+  var TOWN_TREE = { planted: true, growth: 100, leaf: 100, fruit: 0, fert: true };
+  function townTree(c, x, y, i, t) { if (PLANT[i] === undefined) PLANT[i] = -99; tree(c, x, y, TOWN_TREE, i, t); }
+  function placeLayer(id, draw) {
+    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) : M.marketDay(S)].join('|');
+    var hit = PLACE_CACHE[id]; if (hit && hit.key === key) return hit.cv;
+    var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
+    var c = g.getContext('2d'), s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    GLOWS = []; draw(c, g); PLACE_CACHE[id] = { key: key, cv: g, glows: GLOWS }; return g;
+  }
+  // a small plank building seen like the duck house: front wall with a gable, a shaded side wall and a shingled roof
+  // x, y: top left of the front wall
+  function cottage(c, x, y, w, h, col, seed, sign) {
+    var r = rng(seed), d = Math.round(w * 0.3), rise = d * 0.5, gh = w * 0.4, sn = LOOK ? LOOK.snow : 0;
+    c.fillStyle = 'rgba(30,60,10,.3)'; c.beginPath(); c.ellipse(x + w * 0.62, y + h + 2, w * 0.78, 10, 0, 0, 7); c.fill();
+    c.save(); c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w + d, y - rise); c.lineTo(x + w + d, y + h - rise); c.lineTo(x + w, y + h); c.closePath(); c.clip();
+    for (var s = 0; s < Math.ceil(d / 6) + 1; s++) plank(c, x + w + s * 6, y - rise - 2, 6, h + rise + 4, mix(col[1], '#000000', 0.08), mix(col[1], '#000000', 0.35), r, true);
+    c.restore();
+    var n = Math.ceil(w / 10);
+    for (var p = 0; p < n; p++) plank(c, x + p * w / n, y, w / n, h, p % 2 ? mix(col[0], '#000000', 0.04) : col[0], col[1], r, true);
+    c.save(); c.beginPath(); c.moveTo(x - 2, y + 1); c.lineTo(x + w / 2, y - gh); c.lineTo(x + w + 2, y + 1); c.closePath(); c.clip();
+    for (var q = 0; q < n + 1; q++) plank(c, x - 2 + q * w / n, y - gh - 2, w / n, gh + 4, col[0], col[1], r, true);
+    c.restore();
+    // roof: shingle rows from the ridge to the eave, down the side
+    var rx0 = x + w / 2, ry0 = y - gh - 2, ex = x + w + 6, ey = y + 2, ax2, ay2, bx2, by2;
+    for (var row = 0; row < 5; row++) {
+      var t0 = row / 5, t1 = (row + 1) / 5, ax = rx0 + d * t0, ay = ry0 - rise * t0, bx = ex + d * t0, by = ey - rise * t0;
+      ax2 = rx0 + d * t1; ay2 = ry0 - rise * t1; bx2 = ex + d * t1; by2 = ey - rise * t1;
+      c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax2, ay2); c.lineTo(bx2, by2); c.lineTo(bx, by); c.closePath();
+      c.fillStyle = lin(c, ax, ay, bx, by, row % 2 ? col[2] : mix(col[2], '#ffffff', 0.08), mix(col[2], '#000000', 0.35)); c.fill();
+      c.strokeStyle = 'rgba(40,20,10,.45)'; c.lineWidth = 0.8; c.stroke();
+      for (var sh = 1; sh < 7; sh++) { var f = sh / 7 + (row % 2) * 0.06; c.beginPath(); c.moveTo(ax + (bx - ax) * f, ay + (by - ay) * f); c.lineTo(ax2 + (bx2 - ax2) * f, ay2 + (by2 - ay2) * f); c.stroke(); }
+    }
+    // the front roof slope over the gable
+    c.beginPath(); c.moveTo(x - 7, y + 3); c.lineTo(rx0, ry0); c.lineTo(ex, ey); c.lineTo(ex - 3, ey + 4); c.lineTo(rx0, ry0 + 6); c.lineTo(x - 4, y + 7); c.closePath();
+    c.fillStyle = mix(col[2], '#000000', 0.15); c.fill();
+    c.beginPath(); c.moveTo(rx0, ry0); c.lineTo(rx0 + d, ry0 - rise); c.lineWidth = 3; c.strokeStyle = mix(col[2], '#000000', 0.45); c.stroke();
+    if (sn > 0.12) {   // snow on the roof and along the gable
+      var sf = Math.min(1, (sn - 0.12) / 0.35);
+      c.fillStyle = '#fbfdff'; c.strokeStyle = 'rgba(170,190,215,.7)'; c.lineWidth = 0.8;
+      c.beginPath(); c.moveTo(rx0 - 1, ry0); c.lineTo(rx0 + d + 1, ry0 - rise - 1); c.lineTo(rx0 + d + (bx2 - (rx0 + d)) * sf, ry0 - rise + (by2 - ry0 + rise) * sf); c.lineTo(rx0 + (ex - rx0) * sf, ry0 + (ey - ry0) * sf); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(x - 6, y + 3); c.lineTo(x + w / 2, y - gh - 4); c.lineTo(x + w + 6, y + 3); c.lineTo(x + w + 2, y + 5); c.lineTo(x + w / 2, y - gh + 2); c.lineTo(x - 2, y + 5); c.closePath(); c.fill(); c.stroke();
+    }
+    c.strokeStyle = '#f6f1e6'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 5, y + 2); c.lineTo(x + w / 2, y - gh - 3); c.lineTo(x + w + 5, y + 2); c.stroke();
+    // windows and a door; the windows glow warm at night
+    var winW = Math.min(22, w * 0.2), dw = Math.min(22, w * 0.22);
+    [[x + w * 0.12, y + h * 0.22], [x + w * 0.88 - winW, y + h * 0.22]].forEach(function (wp) { win(c, wp[0], wp[1], winW, winW * 1.05); });
+    win(c, x + w / 2 - 6, y - gh * 0.55, 12, 10);
+    c.beginPath(); c.rect(x + w / 2 - dw / 2, y + h - dw * 1.5, dw, dw * 1.5); c.fillStyle = lin(c, 0, y + h - dw * 1.5, 0, y + h, '#8a5a33', '#5a3a1e'); c.fill(); c.strokeStyle = '#f6f1e6'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x + w / 2 + dw * 0.28, y + h - dw * 0.7, 1.6, 0, 7); c.fill();
+    if (sign) {
+      var sw = Math.max(46, sign.length * 7.2);
+      c.save(); c.translate(x + w / 2, y + h * 0.04); plank(c, -sw / 2, -1, sw, 14, '#f3e3bf', '#d8bf8e', r, false);
+      c.fillStyle = INK; c.font = '800 9px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(sign.toUpperCase(), 0, 6.5); c.restore();
+    }
+  }
+  // the garage beside the house: a low plank shed with a wide door (later Kreos's toy workshop)
+  function garage(c, x, y, w, h, seed) {
+    var r = rng(seed), d = Math.round(w * 0.3), rise = d * 0.5, sn = LOOK ? LOOK.snow : 0;
+    c.fillStyle = 'rgba(30,60,10,.3)'; c.beginPath(); c.ellipse(x + w * 0.6, y + h + 2, w * 0.75, 8, 0, 0, 7); c.fill();
+    c.save(); c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w + d, y - rise); c.lineTo(x + w + d, y + h - rise); c.lineTo(x + w, y + h); c.closePath(); c.clip();
+    for (var s2 = 0; s2 < Math.ceil(d / 6) + 1; s2++) plank(c, x + w + s2 * 6, y - rise - 2, 6, h + rise + 4, '#a88a62', '#6e5434', r, true);
+    c.restore();
+    var n = Math.ceil(w / 9); for (var p = 0; p < n; p++) plank(c, x + p * w / n, y, w / n, h, p % 2 ? '#c9ad84' : '#d2b68c', '#8e724c', r, true);
+    // flat roof with a slight lip
+    c.beginPath(); c.moveTo(x - 4, y + 1); c.lineTo(x + w + 4, y + 1); c.lineTo(x + w + d + 4, y - rise); c.lineTo(x + d - 4, y - rise); c.closePath();
+    c.fillStyle = lin(c, x, y - rise, x + w, y, '#7a5a3e', '#4e3622'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+    if (sn > 0.12) { c.globalAlpha = Math.min(1, (sn - 0.12) / 0.3); c.fillStyle = '#fbfdff'; c.fill(); c.globalAlpha = 1; }
+    // the wide door with cross bracing
+    var dx = x + w * 0.14, dw = w * 0.72, dy = y + h * 0.2, dh = h * 0.8;
+    c.beginPath(); c.rect(dx, dy, dw, dh); c.fillStyle = lin(c, 0, dy, 0, dy + dh, '#9a6a3e', '#6e4628'); c.fill(); c.strokeStyle = '#f6f1e6'; c.lineWidth = 1.8; c.stroke();
+    c.lineWidth = 1.2; c.beginPath(); c.moveTo(dx, dy); c.lineTo(dx + dw, dy + dh); c.moveTo(dx + dw, dy); c.lineTo(dx, dy + dh); c.moveTo(dx + dw / 2, dy); c.lineTo(dx + dw / 2, dy + dh); c.stroke();
+  }
+  function win(c, x, y, w, h) {
+    c.beginPath(); c.rect(x, y, w, h); c.fillStyle = lin(c, x, y, x + w, y + h, '#d6f0fb', '#7fb5cf'); c.fill();
+    c.strokeStyle = '#f6f1e6'; c.lineWidth = 2.2; c.stroke(); c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w / 2, y + h); c.moveTo(x, y + h / 2); c.lineTo(x + w, y + h / 2); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.moveTo(x + 2, y + 2); c.lineTo(x + w * 0.4, y + 2); c.lineTo(x + 2, y + h * 0.4); c.closePath(); c.fill();
+    var m = c.getTransform(), s = cv.width / W;   // where the window is, in the 800×560 scene
+    GLOWS.push([(m.a * x + m.e) / s, (m.d * y + m.f) / s, m.a * w / s, m.d * h / s]);
+  }
+  function cobbles(c, seed, x0, y0, x1, y1) {
+    var r = rng(seed);
+    for (var y = y0, row = 0; y < y1; y += 12, row++) for (var x = x0 + (row % 2) * 9; x < x1; x += 18) {
+      var tone = 186 + Math.floor(r() * 30), rx = 7.5 + r() * 1.5, ry = 4.6 + r() * 0.8;
+      stoneShape(c, x, y, rx, ry, r); c.fillStyle = 'rgb(' + tone + ',' + (tone - 14) + ',' + (tone - 40) + ')'; c.fill();
+      c.strokeStyle = 'rgba(110,85,50,.4)'; c.lineWidth = 0.8; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.ellipse(x - rx * 0.25, y - ry * 0.35, rx * 0.45, ry * 0.3, 0, 0, 7); c.fill();
+    }
+  }
+  // a market stall: back posts, a plank counter with a sign, and a striped awning with a scalloped edge
+  // x: left end, y: front edge of the counter top
+  function stallBack(c, x, y, seed) {
+    var r = rng(seed);
+    c.fillStyle = 'rgba(30,40,20,.28)'; c.beginPath(); c.ellipse(x + 104, y + 52, 118, 13, 0, 0, 7); c.fill();
+    plank(c, x + 14, y - 128, 7, 112, '#c99a63', '#8e5f30', r, true); plank(c, x + 187, y - 128, 7, 112, '#c99a63', '#8e5f30', r, true);
+  }
+  function stallFront(c, x, y, cols, label, seed) {
+    var r = rng(seed), sn = LOOK ? LOOK.snow : 0;
+    c.beginPath(); c.moveTo(x - 4, y); c.lineTo(x + 212, y); c.lineTo(x + 202, y - 16); c.lineTo(x + 6, y - 16); c.closePath();
+    c.fillStyle = lin(c, 0, y - 16, 0, y, '#ecc795', '#d3a46c'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+    for (var p = 0; p < 13; p++) plank(c, x - 4 + p * 16, y, 16, 48, p % 2 ? '#c98a4b' : '#d0935a', '#8e5f30', r, true);
+    c.fillStyle = 'rgba(60,35,15,.18)'; c.fillRect(x - 4, y, 208, 5);
+    if (label) {
+      var sw = Math.max(90, label.length * 8.4);
+      c.save(); c.translate(x + 104, y + 24); c.fillStyle = 'rgba(40,25,10,.25)'; c.fillRect(-sw / 2 + 2, -11, sw, 24);
+      plank(c, -sw / 2, -13, sw, 24, '#fbf0d4', '#e2cc9c', r, false);
+      c.fillStyle = INK; c.font = '800 12px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, 0, -0.5); c.restore();
+    }
+    plank(c, x - 2, y - 104, 8, 152, '#d8ad75', '#8e5f30', r, true); plank(c, x + 202, y - 104, 8, 152, '#d8ad75', '#8e5f30', r, true);
+    var ay = y - 104, bk = ay - 34;
+    for (var k = 0; k < 8; k++) {
+      var f0 = k / 8, f1 = (k + 1) / 8, fx = function (f, back) { return back ? x + 10 + f * 188 : x - 14 + f * 236; };
+      c.beginPath(); c.moveTo(fx(f0, 1), bk); c.lineTo(fx(f1, 1), bk); c.lineTo(fx(f1, 0), ay); c.lineTo(fx(f0, 0), ay); c.closePath();
+      c.fillStyle = lin(c, 0, bk, 0, ay, k % 2 ? '#fffaf0' : mix(cols[0], '#ffffff', 0.18), k % 2 ? '#e8dfcf' : cols[1]); c.fill();
+    }
+    c.beginPath(); c.moveTo(x + 10, bk); c.lineTo(x + 198, bk); c.lineTo(x + 222, ay); c.lineTo(x - 14, ay); c.closePath(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
+    if (sn > 0.12) { var sk = Math.min(1, (sn - 0.12) / 0.35); c.fillStyle = 'rgba(251,253,255,.96)'; c.beginPath(); c.moveTo(x + 8, bk - 2); c.lineTo(x + 200, bk - 2); c.lineTo(x + 200 + 22 * sk, bk + 34 * sk * 0.9); c.lineTo(x + 8 - 22 * sk, bk + 34 * sk * 0.9); c.closePath(); c.fill(); c.strokeStyle = 'rgba(170,190,215,.6)'; c.lineWidth = 0.8; c.stroke(); }
+    for (var v = 0; v < 8; v++) {
+      var vx = x - 14 + v * 29.5; c.beginPath(); c.moveTo(vx, ay); c.lineTo(vx + 29.5, ay); c.lineTo(vx + 29.5, ay + 4); c.quadraticCurveTo(vx + 14.75, ay + 18, vx, ay + 4); c.closePath();
+      c.fillStyle = v % 2 ? '#f6efe0' : cols[1]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+    }
+    c.fillStyle = 'rgba(30,20,10,.12)'; c.fillRect(x + 6, ay + 4, 196, 10);
+  }
+  function bunting(c, x0, x1, y, sag) {
+    c.strokeStyle = '#6b4a26'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x0, y); c.quadraticCurveTo((x0 + x1) / 2, y + sag * 2, x1, y); c.stroke();
+    var n = Math.round((x1 - x0) / 30), cols = ['#e04e40', '#ffd23f', '#3fa7c9', '#f0a020', '#8c52ff'];
+    for (var i = 0; i < n; i++) {
+      var u = (i + 0.5) / n, px = x0 + (x1 - x0) * u, py = y + sag * 4 * u * (1 - u);
+      c.beginPath(); c.moveTo(px - 9, py); c.lineTo(px + 9, py); c.lineTo(px, py + 20); c.closePath(); c.fillStyle = lin(c, px - 9, py, px + 9, py + 20, mix(cols[i % 5], '#ffffff', 0.2), mix(cols[i % 5], '#000000', 0.2)); c.fill();
+      c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    }
+  }
+  function basket(c, x, y, w) {
+    c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(x + 2, y + 2, w * 0.55, 3, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(x - w / 2, y - 12); c.lineTo(x + w / 2, y - 12); c.lineTo(x + w * 0.4, y); c.lineTo(x - w * 0.4, y); c.closePath(); c.fillStyle = lin(c, 0, y - 12, 0, y, '#d9a85a', '#9c6c2a'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    c.strokeStyle = 'rgba(90,55,15,.5)'; c.lineWidth = 0.7; for (var k = 1; k < 3; k++) { c.beginPath(); c.moveTo(x - w * (0.5 - k * 0.03), y - 12 + k * 4); c.lineTo(x + w * (0.5 - k * 0.03), y - 12 + k * 4); c.stroke(); }
+  }
+  function egg(c, x, y) { c.fillStyle = '#fbf6ea'; c.beginPath(); c.ellipse(x, y, 3.6, 4.6, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(120,100,70,.45)'; c.lineWidth = 0.6; c.stroke(); c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(x - 1, y - 1.8, 1, 0, 7); c.fill(); }
+  function barrel(c, x, y, w, h, r) {
+    c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(x + w / 2 + 2, y + h, w * 0.55, 3.5, 0, 0, 7); c.fill();
+    for (var s = 0; s < 4; s++) plank(c, x + s * w / 4, y, w / 4, h, '#a8784a', '#6e4a28', r, true);
+    c.strokeStyle = '#5a5a60'; c.lineWidth = 2; [0.2, 0.8].forEach(function (f) { c.beginPath(); c.moveTo(x, y + h * f); c.lineTo(x + w, y + h * f); c.stroke(); });
+    c.fillStyle = lin(c, 0, y - 4, 0, y + 4, '#3a8fb8', '#1f5f80'); c.beginPath(); c.ellipse(x + w / 2, y, w / 2, 4, 0, 0, 7); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+  }
+  function lampShape(c, x, y, h, on) {
+    c.strokeStyle = '#4a3a2a'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - h); c.stroke();
+    c.fillStyle = lin(c, 0, y - 3, 0, y + 3, '#6a5a4a', '#3a2a1a'); c.beginPath(); c.ellipse(x, y, h * 0.14, h * 0.035, 0, 0, 7); c.fill();
+    var sw = h * 0.2, sh = h * 0.2, sy = y - h - sh * 0.4;
+    c.beginPath(); c.moveTo(x - sw * 0.55, sy); c.lineTo(x + sw * 0.55, sy); c.lineTo(x + sw, sy + sh); c.lineTo(x - sw, sy + sh); c.closePath();
+    c.fillStyle = lin(c, x - sw, 0, x + sw, 0, on ? '#fff3b0' : '#ffe27a', on ? '#ffc93f' : '#d9a520'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+  }
+  function rolledRug(c, x, y) {
+    c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(x + 30, y + 2, 34, 3, 0, 0, 7); c.fill();
+    c.beginPath(); c.rect(x, y - 16, 60, 16); c.fillStyle = lin(c, 0, y - 16, 0, y, '#f08a52', '#b8452a'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    c.strokeStyle = '#ffd27a'; c.lineWidth = 2; [18, 42].forEach(function (k) { c.beginPath(); c.moveTo(x + k, y - 16); c.lineTo(x + k, y); c.stroke(); });
+    c.beginPath(); c.ellipse(x + 60, y - 8, 4, 8, 0, 0, 7); c.fillStyle = '#d0603a'; c.fill(); c.strokeStyle = '#ffd27a'; c.lineWidth = 1; c.beginPath(); c.ellipse(x + 60, y - 8, 2, 4.5, 0, 0, 7); c.stroke();
+  }
+  function plantPot(c, x, y, k, t) {   // a potted fern: a terracotta pot and arching fronds of small leaflets
+    c.save(); c.translate(x, y); c.scale(k, k);
+    c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(3, 1, 20, 4.5, 0, 0, 7); c.fill();
+    [-2.3, -1.85, -1.4, -0.95, -0.55, -2.65, -0.25].forEach(function (a, n) {
+      var len = 42 + (n % 3) * 8, sw = prefs.reducedMotion ? 0 : Math.sin(t * 0.9 + n) * 0.03;
+      var ex = Math.cos(a + sw) * len, ey = -26 + Math.sin(a + sw) * len * 0.9;
+      c.strokeStyle = '#3f7a2a'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, -24); c.quadraticCurveTo(ex * 0.4, ey - 18, ex, ey + 6); c.stroke();
+      for (var q = 1; q <= 7; q++) {
+        var f = q / 8, bx = 2 * (1 - f) * f * ex * 0.4 + f * f * ex, by = (1 - f) * (1 - f) * -24 + 2 * (1 - f) * f * (ey - 18) + f * f * (ey + 6), L = 9 - q * 0.8;
+        mulberryLeaf(c, bx, by, L, a + 0.9, q % 2 ? '#56a944' : '#4f9f40'); mulberryLeaf(c, bx, by, L, a + 2.3, q % 2 ? '#3f9435' : '#66b84c');
+      }
+    });
+    c.beginPath(); c.moveTo(-16, -24); c.lineTo(16, -24); c.lineTo(12, 0); c.lineTo(-12, 0); c.closePath(); c.fillStyle = lin(c, -16, 0, 16, 0, '#e08a52', '#a8481e'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+    c.beginPath(); c.rect(-18, -28, 36, 6); c.fillStyle = lin(c, 0, -28, 0, -22, '#ec9a62', '#b8562a'); c.fill(); c.stroke();
+    c.restore();
+  }
+
+  // --- the market: a cobbled square in front of the shops, three stalls, friends keeping shop and shopping
+  var STALLS = [{ x: 42, cols: ['#e04e40', '#b7372d'], label: 'Kreos’s stall' }, { x: 300, cols: ['#3fa7c9', '#1f7a9c'], label: 'Pond supply' }, { x: 558, cols: ['#f0a020', '#c07810'], label: 'Home goods' }];
+  var STALL_Y = 318;
+  // the market's lights: lantern posts at the front of the square and strings of bulbs from post to post
+  var POSTS = [[22, 520], [286, 540], [514, 540], [778, 520]];
+  var STRINGS = [[[22, 404], [286, 424], 34], [[286, 424], [514, 424], 40], [[514, 424], [778, 404], 34], [[150, 152], [420, 150], 22], [[530, 150], [790, 152], 22]];
+  function marketLit() { var tm = S.time || 0; return tm >= M.daylight(S).set - 0.02 || tm < M.daylight(S).rise; }
+  function lanternPost(c, x, y, lit) {
+    c.fillStyle = 'rgba(30,40,20,.3)'; c.beginPath(); c.ellipse(x + 4, y + 2, 16, 4, 0, 0, 7); c.fill();
+    c.fillStyle = lin(c, x - 4, 0, x + 4, 0, '#4a4a52', '#22222a'); c.fillRect(x - 3, y - 116, 6, 116);
+    c.fillStyle = '#2a2a32'; c.fillRect(x - 8, y - 6, 16, 6); c.fillRect(x - 6, y - 122, 12, 6);
+    c.beginPath(); c.moveTo(x - 9, y - 122); c.lineTo(x + 9, y - 122); c.lineTo(x + 7, y - 142); c.lineTo(x - 7, y - 142); c.closePath();
+    c.fillStyle = lit ? lin(c, 0, y - 142, 0, y - 122, '#fff6c8', '#ffc84a') : lin(c, 0, y - 142, 0, y - 122, '#dfe8ec', '#a9bcc6'); c.fill();
+    c.strokeStyle = '#22222a'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(x, y - 142); c.lineTo(x, y - 122); c.lineWidth = 1; c.stroke();
+    c.beginPath(); c.moveTo(x - 11, y - 142); c.lineTo(x, y - 152); c.lineTo(x + 11, y - 142); c.closePath(); c.fillStyle = '#2a2a32'; c.fill();
+    if (LOOK && LOOK.snow > 0.3) { c.fillStyle = '#fbfdff'; c.beginPath(); c.ellipse(x, y - 149, 9, 3, 0, 0, 7); c.fill(); }
+    if (lit) LIGHTS.push([x, y - 132, 70, 1]);
+  }
+  function stringLights(c, t, lit) {
+    STRINGS.forEach(function (S2, n) {
+      var a = S2[0], b = S2[1], sag = S2[2], k = Math.max(4, Math.round((b[0] - a[0]) / 26));
+      c.strokeStyle = 'rgba(40,30,20,.8)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + sag * 2, b[0], b[1]); c.stroke();
+      for (var i = 1; i < k; i++) {
+        var u = i / k, px = a[0] + (b[0] - a[0]) * u, py = a[1] + (b[1] - a[1]) * u + sag * 4 * u * (1 - u) + 3;
+        var cols = ['#ffd86a', '#ff9a5a', '#fff1b0', '#ffc24a'], col = cols[(i + n) % 4], tw = prefs.reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(t * 2.3 + i * 1.7 + n);
+        c.fillStyle = '#2a2a32'; c.fillRect(px - 1.5, py - 4, 3, 3);
+        c.beginPath(); c.ellipse(px, py + 1.5, 3, 4, 0, 0, 7); c.fillStyle = lit ? col : 'rgba(235,240,240,.9)'; c.fill(); c.strokeStyle = 'rgba(60,40,20,.5)'; c.lineWidth = 0.6; c.stroke();
+        if (lit) LIGHTS.push([px, py + 1.5, 16, tw]);
+      }
+    });
+  }
+  function marketBack(c, g) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0); c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+    fence(c, 14, 786, 44, 16);
+    c.save(); c.beginPath(); c.ellipse(400, 380, 420, 230, 0, 0, 7); c.fillStyle = 'rgba(30,60,10,.18)'; c.fill(); c.restore();
+    c.save(); c.beginPath(); c.ellipse(400, 382, 404, 216, 0, 0, 7); c.clip();
+    c.fillStyle = lin(c, 0, 170, 0, 560, '#e3cf9e', '#d2b884'); c.fillRect(0, 160, W, 400);
+    cobbles(c, 41, -10, 178, 820, 570);
+    c.restore();
+    if (LOOK && LOOK.snow > 0.12) {   // snow on the square, trodden down in front of the stalls
+      var a = Math.min(0.92, (LOOK.snow - 0.12) * 1.6);
+      c.save(); c.beginPath(); c.ellipse(400, 382, 404, 216, 0, 0, 7); c.clip(); c.fillStyle = 'rgba(248,251,255,' + a.toFixed(3) + ')'; c.fillRect(0, 160, W, 400);
+      c.fillStyle = 'rgba(200,196,182,' + (a * 0.45).toFixed(3) + ')'; c.beginPath(); c.ellipse(400, 440, 330, 70, 0, 0, 7); c.fill(); c.restore();
+    }
+    cottage(c, 24, 92, 118, 62, ['#f2d9a8', '#c9a46a', '#8a5434'], 31, 'Bakery');
+    cottage(c, 240, 98, 100, 56, ['#b9d3e6', '#7fa3c0', '#6b4a3a'], 37, 'Books');
+    cottage(c, 586, 90, 120, 64, ['#eab3ae', '#c07a74', '#7c4a2e'], 43, 'Café');
+    var r = rng(9); c.fillStyle = 'rgba(30,60,10,.28)'; c.beginPath(); c.ellipse(470, 158, 60, 7, 0, 0, 7); c.fill();
+    plank(c, 422, 96, 7, 62, '#c99a63', '#8e5f30', r, true); plank(c, 512, 96, 7, 62, '#c99a63', '#8e5f30', r, true);
+    plank(c, 408, 96, 126, 32, '#e2b882', '#b58450', r, false);
+    c.fillStyle = INK; c.font = '900 17px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MARKET', 471, 113);
+    hay(c, 154, 128); barrel(c, 360, 120, 22, 30, rng(5));
+    STALLS.forEach(function (st, i) { stallBack(c, st.x, STALL_Y, 50 + i); });
+    if (g) recolor(g, LOOK);
+  }
+  function marketFront(c) {
+    STALLS.forEach(function (st, i) { stallFront(c, st.x, STALL_Y, st.cols, st.label, 70 + i); });
+    var r = rng(19), y = STALL_Y - 8, sx = STALLS[1].x, hx = STALLS[2].x;
+    barrel(c, sx + 30, y - 34, 30, 34, r);
+    c.beginPath(); c.rect(sx + 104, y - 22, 56, 20); c.fillStyle = lin(c, 0, y - 22, 0, y, '#c98a4b', '#8e5f30'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+    for (var gr = 0; gr < 9; gr++) { c.strokeStyle = gr % 2 ? '#4f9a28' : '#6dbb4c'; c.lineWidth = 2; c.beginPath(); c.moveTo(sx + 108 + gr * 6, y - 22); c.quadraticCurveTo(sx + 106 + gr * 6, y - 34, sx + 104 + gr * 6 + (gr % 3) * 2, y - 40); c.stroke(); }
+    [sx + 114, sx + 150].forEach(function (wx) { c.fillStyle = '#3b2a1a'; c.beginPath(); c.arc(wx, y, 6, 0, 7); c.fill(); c.fillStyle = '#8a8f96'; c.beginPath(); c.arc(wx, y, 2, 0, 7); c.fill(); });
+    lampShape(c, hx + 40, y, 50, false); rolledRug(c, hx + 74, y); plantPot(c, hx + 172, y + 2, 0.55, 0);
+    bunting(c, 0, 800, 172, 14);
+  }
+  function marketScene(c, t, nowS) {
+    var s = cv.width / W, md = M.marketDay(S), lit = marketLit();
+    LIGHTS = [];
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('market-back', marketBack), 0, 0); GLOWS = PLACE_CACHE['market-back'].glows; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    if (LOOK && LOOK.fallen) groundLeaves(c);
+    townTree(c, 196, 170, 10, t); townTree(c, 762, 176, 11, t);
+    drawKreos(c, STALLS[0].x + 104, STALL_Y + 22, t, 1, { wave: (t % 11) < 1.3 });
+    drawFriend(c, 'cogi', STALLS[1].x + 104, STALL_Y + 26, t, 0.95, { flip: -1 });
+    drawFriend(c, 'oulik', STALLS[2].x + 104, STALL_Y + 22, t, 0.95, {});
+    c.drawImage(placeLayer('market-front', function (cc) { marketFront(cc); }), 0, 0, W, H);
+    var eggs = Math.min(8, Math.floor(S.inv.eggs)), leaves = Math.min(5, Math.floor(S.inv.leaves)), kx = STALLS[0].x, ky = STALL_Y - 6;
+    if (eggs) { basket(c, kx + 46, ky, 46); for (var e = 0; e < eggs; e++) egg(c, kx + 30 + (e % 4) * 10, ky - 13 - Math.floor(e / 4) * 4); }
+    for (var l = 0; l < leaves; l++) mulberryLeaf(c, kx + 130 + l * 12, ky - 2, 11, -0.3 + l * 0.15, mix('#4f9f40', AUTUMN[1], LOOK ? LOOK.leafTurn : 0), '#245a20');
+    // shoppers in the square; more of them on market day, and they head home after dark
+    var shop = lit ? [] : [{ id: 'kwaai', x: 232, y: 470, f: 1 }, { id: 'slim', x: 560, y: 488, f: -1 }];
+    if (md && !lit) shop.push({ id: 'efikas', x: 712, y: 462, f: -1 });
+    shop.forEach(function (p, i) { drawFriend(c, p.id, p.x, p.y, t, 1, { flip: p.f, wave: (t + i * 4) % 13 < 1 }); });
+    stringLights(c, t, lit);
+    POSTS.forEach(function (p) { lanternPost(c, p[0], p[1], lit); });
+    if (md) {
+      c.save(); c.translate(471, 140); c.rotate(-0.04);
+      c.beginPath(); c.moveTo(-58, 0); c.lineTo(58, 0); c.lineTo(50, 9); c.lineTo(58, 18); c.lineTo(-58, 18); c.lineTo(-50, 9); c.closePath(); c.fillStyle = lin(c, 0, 0, 0, 18, '#a77bff', '#6b34d9'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+      c.fillStyle = '#fff'; c.font = '900 11px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MARKET DAY!', 0, 9.5); c.restore();
+    }
+    if (lit) {   // closing time sign on Kreos's counter
+      var h = M.marketHours(S); c.save(); c.translate(kx + 168, ky - 22); plank(c, -34, -10, 68, 20, '#fbf0d4', '#e2cc9c', rng(3), false);
+      c.fillStyle = INK; c.font = '800 9px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Open till ' + M.timeLabel(h.close), 0, 0.5); c.restore();
+    }
+  }
+
+  // --- Kreos's house: one open room, kitchen on the left, dining in the middle, living room on the right.
+  // It starts plain and fills up as he decorates.
+  var HW = { x: 540, y: 44, w: 150, h: 150 };   // the living-room window
+  function roomBack(c) {
+    var P = S.house.placed, warm = P.painting || P.curtains, r = rng(83);
+    c.fillStyle = lin(c, 0, 0, 0, 256, warm ? '#f6e8cb' : '#ece6da', warm ? '#e6cfa6' : '#d8cfbf'); c.fillRect(0, 0, W, 256);
+    c.fillStyle = 'rgba(120,90,50,.05)'; for (var sx = 0; sx < W; sx += 28) c.fillRect(sx, 0, 12, 256);
+    var lt = c.createRadialGradient(140, 20, 10, 140, 20, 520); lt.addColorStop(0, 'rgba(255,255,255,.35)'); lt.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = lt; c.fillRect(0, 0, W, 256);
+    var y = 252, row = 0;
+    while (y < H) {
+      var h = 14 + row * 3.2, x = -((row * 53) % 90);
+      while (x < W) { var len = 90 + r() * 120; plank(c, x, y, len, h, row % 2 ? '#d29a5e' : '#c98f55', '#9c6c3a', r, false); x += len; }
+      y += h; row++;
+    }
+    var fl = c.createLinearGradient(0, 252, 0, 330); fl.addColorStop(0, 'rgba(60,35,15,.35)'); fl.addColorStop(1, 'rgba(60,35,15,0)'); c.fillStyle = fl; c.fillRect(0, 252, W, 80);
+    for (var b = 0; b < 8; b++) plank(c, b * 100, 236, 100, 18, '#e9d6b4', '#bfa37a', r, false);
+    var wx = HW.x, wy = HW.y, ww = HW.w, wh = HW.h;
+    c.fillStyle = 'rgba(80,55,25,.18)'; c.fillRect(wx + 6, wy + 8, ww + 10, wh + 10);
+    c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); outside(c, wx, wy, ww, wh); c.restore();
+    var r2 = rng(85); plank(c, wx - 10, wy - 10, ww + 20, 10, '#f3ead8', '#d4c3a2', r2, false); plank(c, wx - 10, wy + wh, ww + 20, 10, '#f3ead8', '#d4c3a2', r2, false);
+    plank(c, wx - 10, wy, 10, wh, '#f3ead8', '#d4c3a2', r2, true); plank(c, wx + ww, wy, 10, wh, '#f3ead8', '#d4c3a2', r2, true);
+    plank(c, wx + ww / 2 - 3, wy, 6, wh, '#f3ead8', '#d4c3a2', r2, true); plank(c, wx, wy + wh / 2 - 3, ww, 6, '#f3ead8', '#d4c3a2', r2, false);
+    plank(c, wx - 18, wy + wh + 8, ww + 36, 9, '#e2d2b2', '#b9a27a', r2, false);
+    kitchen(c, r);
+    // the back door with a screen, between the kitchen and the dining table
+    c.fillStyle = 'rgba(80,55,25,.18)'; c.fillRect(262, 70, 84, 186);
+    for (var d = 0; d < 4; d++) plank(c, 256 + d * 20, 64, 20, 188, '#b07a48', '#7a4e28', r, true);
+    c.beginPath(); c.rect(268, 84, 56, 72); c.fillStyle = lin(c, 0, 84, 0, 156, '#cde9f4', '#9cc6da'); c.fill(); c.strokeStyle = '#7a4e28'; c.lineWidth = 3; c.stroke();
+    c.strokeStyle = 'rgba(60,60,70,.22)'; c.lineWidth = 0.6; for (var m = 270; m < 324; m += 4) { c.beginPath(); c.moveTo(m, 84); c.lineTo(m, 156); c.stroke(); } for (var n = 86; n < 156; n += 4) { c.beginPath(); c.moveTo(268, n); c.lineTo(324, n); c.stroke(); }
+    c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(326, 176, 3.4, 0, 7); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    if (!Object.keys(P).some(function (k) { return P[k]; })) { c.fillStyle = 'rgba(110,90,60,.6)'; c.font = '700 15px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('A plain, empty room', 430, 150); }
+    if (P.painting) {
+      c.save(); c.translate(178, 0);
+      c.fillStyle = 'rgba(60,40,15,.25)'; c.fillRect(214, 66, 120, 86);
+      var pg = c.createLinearGradient(208, 58, 328, 146); pg.addColorStop(0, '#e9c06a'); pg.addColorStop(1, '#a8742a'); c.fillStyle = pg; c.fillRect(208, 58, 120, 86); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.strokeRect(208, 58, 120, 86);
+      c.save(); c.beginPath(); c.rect(218, 68, 100, 66); c.clip(); c.fillStyle = lin(c, 0, 68, 0, 100, '#bfe6f6', '#e8f6fb'); c.fillRect(218, 68, 100, 66);
+      c.fillStyle = '#7cc64a'; c.fillRect(218, 98, 100, 40); c.fillStyle = '#e3cf98'; c.beginPath(); c.ellipse(268, 116, 40, 13, 0, 0, 7); c.fill();
+      c.fillStyle = lin(c, 0, 104, 0, 128, '#16749e', '#79d6ef'); c.beginPath(); c.ellipse(268, 116, 35, 10, 0, 0, 7); c.fill();
+      c.fillStyle = '#3f8c35'; c.beginPath(); c.arc(234, 92, 10, 0, 7); c.arc(242, 88, 8, 0, 7); c.fill(); c.fillStyle = '#6b4a26'; c.fillRect(236, 96, 3, 8);
+      c.fillStyle = '#d9463a'; c.fillRect(296, 94, 12, 9); c.beginPath(); c.moveTo(294, 94); c.lineTo(302, 87); c.lineTo(310, 94); c.fill(); c.restore();
+      c.restore();
+    }
+    if (P.shelf) {
+      var bx = 704, by = 112; c.fillStyle = 'rgba(40,25,10,.28)'; c.beginPath(); c.ellipse(bx + 46, 262, 56, 7, 0, 0, 7); c.fill();
+      plank(c, bx, by, 92, 150, '#9a6a3e', '#6e4628', r, true);
+      [0, 1, 2].forEach(function (sh) {
+        var sy = by + 10 + sh * 46; c.fillStyle = lin(c, 0, sy, 0, sy + 36, '#4a2e18', '#6e4628'); c.fillRect(bx + 7, sy, 78, 36);
+        var px = bx + 9; for (var k = 0; px < bx + 80 - (sh === 1 ? 26 : 0); k++) { var bw = 7 + ((k * 7 + sh * 3) % 5), bh = 24 + ((k * 5 + sh) % 9), col = ['#1d3fbf', '#f0a020', '#d7263d', '#2fa58f', '#8c52ff', '#e0703c'][(k + sh * 2) % 6];
+          c.fillStyle = lin(c, px, 0, px + bw, 0, mix(col, '#ffffff', 0.25), mix(col, '#000000', 0.25)); c.fillRect(px, sy + 36 - bh, bw, bh); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(px + 1, sy + 40 - bh, bw - 2, 1.5); px += bw + 1; }
+        plank(c, bx + 4, sy + 36, 84, 6, '#b8834f', '#7a4e28', r, false);
+      });
+      plantPot(c, bx + 64, by + 102, 0.3, 0);
+    }
+    if (P.curtains) {
+      c.strokeStyle = '#6b4a26'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(wx - 34, wy - 18); c.lineTo(wx + ww + 34, wy - 18); c.stroke();
+      [[wx - 34, 1], [wx + ww + 34, -1]].forEach(function (cu) {
+        var x0 = cu[0], s = cu[1];
+        for (var f = 0; f < 5; f++) { var fx0 = x0 + s * f * 11, fx1 = fx0 + s * 11; c.beginPath(); c.moveTo(fx0, wy - 18); c.lineTo(fx1, wy - 18); c.quadraticCurveTo(fx1 - s * 6, wy + 90, fx1 + s * 2, wy + wh + 24); c.lineTo(fx0 + s * 2, wy + wh + 24); c.quadraticCurveTo(fx0 - s * 4, wy + 90, fx0, wy - 18); c.closePath();
+          c.fillStyle = lin(c, Math.min(fx0, fx1), 0, Math.max(fx0, fx1), 0, f % 2 ? '#e0564a' : '#c8423a', f % 2 ? '#b0302a' : '#9c2a24'); c.fill(); }
+        c.fillStyle = '#ffd27a'; c.fillRect(Math.min(x0, x0 + s * 55), wy + 84, 55, 6);
+      });
+    }
+    if (P.rug) {
+      c.fillStyle = 'rgba(60,35,15,.22)'; c.beginPath(); c.ellipse(634, 462, 160, 56, 0, 0, 7); c.fill();
+      ['#b8452a', '#f2b45a', '#e0703c', '#d9c08a', '#b8452a', '#f2b45a', '#e0703c'].forEach(function (col, k) {
+        var f = 1 - k * 0.13; c.beginPath(); c.ellipse(630, 456, 156 * f, 52 * f, 0, 0, 7); c.fillStyle = col; c.fill();
+        c.strokeStyle = 'rgba(90,40,15,.35)'; c.lineWidth = 0.8; c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]);
+      });
+    }
+  }
+  // the view out of the window: sky, the yard in the season's colours, a mulberry and the weather
+  function outside(c, x, y, w, h) {
+    var w8 = LOOK ? LOOK.w : { summer: 0, fall: 0, winter: 0 }, sn = LOOK ? LOOK.snow : 0, cover = LOOK ? LOOK.leafCover : 1, turn = LOOK ? LOOK.leafTurn : 0;
+    c.fillStyle = lin(c, 0, y, 0, y + h * 0.7, w8.winter > 0.5 ? '#c9dbe8' : '#8fd0f0', '#e8f6fb'); c.fillRect(x, y, w, h);
+    var gcol = mix(mix(mix('#7cc64a', '#a8c44a', w8.summer), '#b8a24a', w8.fall), '#f4f8fc', Math.min(1, sn * 1.4));
+    c.fillStyle = mix(gcol, '#7aa0b8', 0.25); c.beginPath(); c.ellipse(x + w * 0.3, y + h * 0.72, w * 0.7, h * 0.22, 0, 0, 7); c.fill();
+    c.fillStyle = gcol; c.fillRect(x, y + h * 0.74, w, h);
+    var tx = x + w * 0.68, ty = y + h * 0.78;
+    c.fillStyle = '#6b4a26'; c.fillRect(tx - 3, ty - 40, 6, 42);
+    if (cover > 0.1) { c.globalAlpha = Math.min(1, cover * 1.3); [[0, -60, 26], [-18, -48, 18], [18, -50, 19], [0, -42, 20]].forEach(function (p, i) { c.fillStyle = mix(i % 2 ? '#3f8c35' : '#56a944', AUTUMN[i % 4], turn); c.beginPath(); c.arc(tx + p[0], ty + p[1], p[2], 0, 7); c.fill(); }); c.globalAlpha = 1; }
+    if (cover < 0.6) { c.strokeStyle = '#6b4a2a'; c.lineWidth = 2; [[-22, -70], [20, -74], [0, -84], [-30, -50], [28, -54]].forEach(function (b) { c.beginPath(); c.moveTo(tx, ty - 38); c.quadraticCurveTo(tx + b[0] * 0.3, ty - 60, tx + b[0], ty + b[1]); c.stroke(); }); }
+    if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,.9)'; c.beginPath(); c.ellipse(tx, ty - 84, 10, 3, 0, 0, 7); c.fill(); }
+  }
+  function roomFront(c, t) {
+    var P = S.house.placed, rep = M.openRepairs(S).map(function (r) { return r.id; }), r = rng(87);
+    if (P.plant) plantPot(c, 500, 292, 1.0, t);
+    if (P.lamp) { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, isNight(S.time || 0)); }
+    diningTable(c);
+    if (P.chair) {
+      var ax = 546, ay = 300;
+      c.fillStyle = 'rgba(40,25,10,.3)'; c.beginPath(); c.ellipse(ax + 72, ay + 128, 86, 12, 0, 0, 7); c.fill();
+      var soft = function (x, y, w, h, rr, a, b) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, rr); else c.rect(x, y, w, h); c.fillStyle = rad(c, x + w * 0.5, y + h * 0.45, Math.max(w, h) * 0.75, a, b); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke(); };
+      soft(ax + 14, ay, 116, 84, 22, '#58cdb4', '#24806c');
+      soft(ax + 12, ay + 70, 120, 40, 14, '#4cc2a8', '#24806c');
+      soft(ax - 4, ay + 46, 30, 76, 13, '#4cc2a8', '#1f6e5c'); soft(ax + 118, ay + 46, 30, 76, 13, '#3fb59a', '#1a6252');
+      c.fillStyle = '#5a3a1e'; [[ax + 6, ay + 120], [ax + 134, ay + 120]].forEach(function (l) { c.fillRect(l[0], l[1], 6, 10); });
+    }
+    if (rep.indexOf('pipe') >= 0) {
+      c.strokeStyle = '#8fa6b6'; c.lineWidth = 9; c.beginPath(); c.moveTo(244, 0); c.lineTo(244, 240); c.stroke(); c.strokeStyle = '#c9dce8'; c.lineWidth = 3; c.beginPath(); c.moveTo(242, 0); c.lineTo(242, 240); c.stroke();
+      c.fillStyle = 'rgba(235,246,252,.95)'; [[244, 120, 8], [244, 132, 6]].forEach(function (f) { c.beginPath(); c.ellipse(f[0], f[1], f[2], f[2] * 1.4, 0, 0, 7); c.fill(); });
+      c.fillStyle = 'rgba(220,238,250,.95)'; [[238, 140, 10], [246, 142, 14], [252, 139, 7]].forEach(function (k) { c.beginPath(); c.moveTo(k[0] - 2, k[1]); c.lineTo(k[0] + 2, k[1]); c.lineTo(k[0], k[1] + k[2]); c.closePath(); c.fill(); });
+    }
+    if (rep.indexOf('screen') >= 0) {
+      c.fillStyle = 'rgba(60,40,20,.55)'; c.beginPath(); c.moveTo(286, 104); c.lineTo(302, 112); c.lineTo(294, 128); c.lineTo(282, 120); c.closePath(); c.fill();
+      var fx = 310 + Math.sin(t * 3) * 22, fy = 190 + Math.cos(t * 4.4) * 16; c.fillStyle = '#1c1c1c'; c.beginPath(); c.arc(fx, fy, 1.8, 0, 7); c.fill();
+    }
+    if (rep.indexOf('gutter') >= 0) {
+      [[556, 46], [576, 44], [606, 47], [646, 45], [672, 46]].forEach(function (p, i) { mulberryLeaf(c, p[0], p[1] + 6, 9, 2.6 + i, AUTUMN[i % 4], 'rgba(90,40,10,.35)'); });
+      var dp = (t * 0.6) % 1; c.fillStyle = 'rgba(120,170,200,.8)'; c.beginPath(); c.ellipse(620, 50 + dp * 130, 1.6, 3, 0, 0, 7); c.fill();
+    }
+    if (rep.indexOf('roof') >= 0) {
+      var dr = (t * 0.8) % 1; c.fillStyle = 'rgba(80,140,190,.25)'; c.beginPath(); c.ellipse(476, 2, 22, 6, 0, 0, 7); c.fill();
+      c.fillStyle = '#5aa7d8'; c.beginPath(); c.ellipse(476, 6 + dr * 368, 2.2, 3.6, 0, 0, 7); c.fill();
+      barrel(c, 458, 380, 36, 26, r);
+    }
+  }
+  function homeScene(c, t, nowS) {
+    var s = cv.width / W, night = isNight(S.time || 0), P = S.house.placed;
+    LIGHTS = []; GLOWS = [];
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('home', roomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    var wx = M.weather(S);
+    if (wx && !prefs.reducedMotion && (wx.id === 'rain' || wx.id === 'snow')) {
+      c.save(); c.beginPath(); c.rect(HW.x, HW.y, HW.w, HW.h); c.clip();
+      for (var i = 0; i < 30; i++) { var px = HW.x + (i * 37 + t * (wx.id === 'rain' ? 20 : 8)) % HW.w, py = 44 + (i * 53 + t * (wx.id === 'rain' ? 300 : 26)) % 150;
+        if (wx.id === 'rain') { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(px, py); c.lineTo(px - 3, py + 10); c.stroke(); } else { c.fillStyle = '#fff'; c.beginPath(); c.arc(px + Math.sin(t + i) * 4, py, 1.6, 0, 7); c.fill(); } }
+      c.restore();
+    }
+    roomFront(c, t);
+    if (night) { var kx = 640, ky = 474, kk = 1.1; /* asleep on the rug */ drawKreos(c, kx, ky, t, kk, { sleep: true }); zzz(c, { x: kx, y: ky, k: kk }, nowS); }
+    else drawKreos(c, 476, 486, t, 1.3, { wave: (t % 12) < 1.3 });
+    if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
+  }
+  // the kitchen: a fridge, a stove, base cabinets with a counter and a sink under a small window, cupboards above
+  function kitchen(c, r) {
+    // the window over the sink, with the season outside
+    var kx = 156, ky = 78, kw = 70, kh = 70;
+    c.save(); c.beginPath(); c.rect(kx, ky, kw, kh); c.clip(); outside(c, kx - 60, ky, kw + 120, kh + 40); c.restore();
+    plank(c, kx - 6, ky - 6, kw + 12, 6, '#f3ead8', '#d4c3a2', r, false); plank(c, kx - 6, ky + kh, kw + 12, 6, '#f3ead8', '#d4c3a2', r, false);
+    plank(c, kx - 6, ky, 6, kh, '#f3ead8', '#d4c3a2', r, true); plank(c, kx + kw, ky, 6, kh, '#f3ead8', '#d4c3a2', r, true); plank(c, kx + kw / 2 - 2, ky, 4, kh, '#f3ead8', '#d4c3a2', r, true);
+    // cupboards above the stove
+    for (var u = 0; u < 2; u++) { plank(c, 78 + u * 36, 62, 34, 64, '#e8dcc4', '#bfae8c', r, true); c.fillStyle = '#8a7350'; c.fillRect(78 + u * 36 + (u ? 4 : 26), 112, 3, 9); }
+    // the fridge
+    c.fillStyle = 'rgba(40,25,10,.25)'; c.fillRect(20, 58, 56, 198);
+    c.beginPath(); if (c.roundRect) c.roundRect(14, 52, 56, 200, 7); else c.rect(14, 52, 56, 200); c.fillStyle = lin(c, 14, 0, 70, 0, '#f4f7f8', '#cdd6da'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
+    c.beginPath(); c.moveTo(14, 118); c.lineTo(70, 118); c.stroke(); c.fillStyle = '#8f9aa0'; c.fillRect(60, 80, 4, 26); c.fillRect(60, 130, 4, 36);
+    // base cabinets and the counter top
+    for (var b = 0; b < 5; b++) plank(c, 74 + b * 34, 200, 34, 52, b % 2 ? '#d8c6a2' : '#e2d0ac', '#a8916a', r, true);
+    [1, 3].forEach(function (b) { c.fillStyle = '#8a7350'; c.fillRect(74 + b * 34 + 15, 214, 4, 3); });
+    c.fillStyle = lin(c, 0, 192, 0, 202, '#9aa6ac', '#6c787e'); c.fillRect(70, 192, 178, 10); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(70, 192, 178, 2);
+    // the stove: oven door and four burners
+    c.beginPath(); c.rect(78, 204, 62, 46); c.fillStyle = lin(c, 0, 204, 0, 250, '#3b3f44', '#24272b'); c.fill(); c.beginPath(); c.rect(86, 214, 46, 24); c.fillStyle = 'rgba(255,170,80,.15)'; c.fill(); c.strokeStyle = '#8f9aa0'; c.lineWidth = 1.4; c.stroke();
+    c.fillStyle = '#8f9aa0'; c.fillRect(88, 208, 42, 2.5);
+    [[90, 196], [106, 195], [122, 196], [136, 195]].forEach(function (k) { c.strokeStyle = '#2a2d31'; c.lineWidth = 2; c.beginPath(); c.ellipse(k[0], k[1], 6, 2, 0, 0, 7); c.stroke(); });
+    // a kettle on the stove and the sink with its tap
+    c.beginPath(); c.ellipse(106, 188, 9, 7, 0, 0, 7); c.fillStyle = lin(c, 97, 0, 115, 0, '#e85a4a', '#a83228'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    c.strokeStyle = '#3b2a1a'; c.lineWidth = 1.6; c.beginPath(); c.arc(106, 182, 5, Math.PI, 0); c.stroke();
+    c.fillStyle = 'rgba(40,50,60,.35)'; c.beginPath(); c.ellipse(191, 196, 22, 3.5, 0, 0, 7); c.fill();
+    c.strokeStyle = '#9aa6ac'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(191, 193); c.lineTo(191, 178); c.quadraticCurveTo(191, 172, 198, 174); c.stroke();
+  }
+  // the dining table with two chairs, set with a jug and a bowl
+  function diningTable(c) {
+    var r = rng(89), tx = 300, ty = 318, tw = 150;
+    function chair(x, flip) {
+      plank(c, x, ty - 52, 8, 92, '#b8834f', '#7a4e28', r, true);
+      for (var k = 0; k < 3; k++) plank(c, x + (flip ? -18 : 8), ty - 46 + k * 12, 18, 5, '#c99a63', '#8e5f30', r, false);
+      plank(c, x + (flip ? -30 : 0), ty + 8, 38, 8, '#c99a63', '#8e5f30', r, false);
+      plank(c, x + (flip ? -28 : 30), ty + 16, 5, 26, '#9a6a3e', '#6e4628', r, true);
+    }
+    c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(tx + tw / 2 + 6, ty + 62, tw * 0.7, 10, 0, 0, 7); c.fill();
+    chair(tx - 10, false); chair(tx + tw + 2, true);
+    [tx + 10, tx + tw - 18].forEach(function (lx) { plank(c, lx, ty + 8, 8, 52, '#9a6a3e', '#6e4628', r, true); });
+    c.beginPath(); c.moveTo(tx - 6, ty + 10); c.lineTo(tx + tw + 6, ty + 10); c.lineTo(tx + tw - 6, ty - 6); c.lineTo(tx + 6, ty - 6); c.closePath(); c.fillStyle = lin(c, 0, ty - 6, 0, ty + 10, '#d8a56a', '#b8834f'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+    plank(c, tx - 6, ty + 10, tw + 12, 8, '#b8834f', '#7a4e28', r, false);
+    c.beginPath(); c.moveTo(tx + 40, ty - 4); c.lineTo(tx + 110, ty - 4); c.lineTo(tx + 114, ty + 8); c.lineTo(tx + 36, ty + 8); c.closePath(); c.fillStyle = 'rgba(255,250,240,.9)'; c.fill();
+    c.beginPath(); c.moveTo(tx + 56, ty - 22); c.lineTo(tx + 70, ty - 22); c.lineTo(tx + 72, ty + 2); c.lineTo(tx + 54, ty + 2); c.closePath(); c.fillStyle = lin(c, tx + 54, 0, tx + 72, 0, '#7fc4e0', '#3a8fb8'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    c.beginPath(); c.ellipse(tx + 94, ty - 2, 14, 6, 0, 0, Math.PI); c.fillStyle = '#f0a020'; c.fill(); c.stroke();
+    ['#e04e40', '#ffd23f', '#e04e40'].forEach(function (col, k) { c.fillStyle = col; c.beginPath(); c.arc(tx + 86 + k * 7, ty - 4, 4, 0, 7); c.fill(); });
+  }
+  // lights after dark: lamps and lanterns make warm pools through the night tint; lit windows at the market
+  function placeGlow(c) {
+    var tm = S.time || 0, dark = placeOf() === 'market' ? marketLit() : isNight(tm);
+    if (!dark) return;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    if (placeOf() === 'market') GLOWS.forEach(function (gw) { c.fillStyle = 'rgba(255,190,90,.45)'; c.fillRect(gw[0], gw[1], gw[2], gw[3]); });
+    LIGHTS.forEach(function (L) {
+      var g = c.createRadialGradient(L[0], L[1], 0, L[0], L[1], L[2]); g.addColorStop(0, 'rgba(255,214,130,' + (0.55 * L[3]).toFixed(3) + ')'); g.addColorStop(0.35, 'rgba(255,190,100,' + (0.2 * L[3]).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,180,90,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(L[0], L[1], L[2], 0, 7); c.fill();
+    });
+    if (placeOf() === 'market') POSTS.forEach(function (p) {   // a pool of light on the cobbles under each lantern
+      var g = c.createRadialGradient(p[0], p[1] - 6, 0, p[0], p[1] - 6, 110); g.addColorStop(0, 'rgba(255,200,110,.28)'); g.addColorStop(1, 'rgba(255,200,110,0)');
+      c.fillStyle = g; c.beginPath(); c.ellipse(p[0], p[1] - 6, 110, 40, 0, 0, 7); c.fill();
+    });
+    c.restore();
+  }
+  // a frame while Kreos is at home or at the market: the place's scene, the weather, the time of day and lights
+  function placeFrame(c, t, nowS, now) {
+    var s = cv.width / W, p = placeOf();
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+    if (p === 'market') marketScene(c, t, nowS); else homeScene(c, t, nowS);
+    c.setTransform(s, 0, 0, s, 0, 0);
+    if (p === 'market') weatherFx(c, t);
+    INDOORS = p === 'home'; tint(c, lightTime(), t); INDOORS = false;
+    placeGlow(c);
+    stepSleep(c);
+    tickClock(now);
+    requestAnimationFrame(frame);
+  }
+
+  // --- the map: the pond, the house and the market in the pond's style, joined by footpaths
+  function mapTree(c, x, y, k, i) {
+    var cover = LOOK ? LOOK.leafCover : 1, turn = LOOK ? LOOK.leafTurn : 0, sn = LOOK ? LOOK.snow : 0, r = rng(400 + i);
+    c.fillStyle = 'rgba(' + Math.round(30 + 60 * sn) + ',' + Math.round(60 + 45 * sn) + ',' + Math.round(10 + 130 * sn) + ',.28)'; c.beginPath(); c.ellipse(x + 6 * k, y + 2, 16 * k, 5 * k, 0, 0, 7); c.fill();
+    c.fillStyle = lin(c, x - 3 * k, 0, x + 3 * k, 0, '#a77548', '#5a3a1e'); c.fillRect(x - 2.5 * k, y - 14 * k, 5 * k, 15 * k);
+    if (cover < 0.6) { c.strokeStyle = '#6b4a2a'; c.lineWidth = 1.4 * k; [[-9, -30], [8, -32], [0, -36], [-13, -22], [12, -24]].forEach(function (b) { c.beginPath(); c.moveTo(x, y - 12 * k); c.quadraticCurveTo(x + b[0] * 0.3 * k, y - 22 * k, x + b[0] * k, y + b[1] * k); c.stroke(); }); }
+    if (cover > 0.1) {
+      c.globalAlpha = Math.min(1, cover * 1.4);
+      [[0, -26, 13], [-9, -20, 10], [9, -21, 10], [-4, -31, 9], [5, -16, 9]].forEach(function (p) { c.fillStyle = mix('#2f6f2a', '#7a3a18', turn); c.beginPath(); c.arc(x + p[0] * k, y + p[1] * k, p[2] * k, 0, 7); c.fill(); });
+      for (var l = 0; l < 26; l++) { var a = r() * 6.3, d = Math.sqrt(r()) * 13, lx = x + Math.cos(a) * d * k, ly = y - 23 * k + Math.sin(a) * d * 0.85 * k, sh = Math.max(0, Math.min(1, 0.5 - Math.sin(a) * d / 20 - Math.cos(a) * d / 30 + (r() - 0.5) * 0.4));
+        mulberryLeaf(c, lx, ly, 5 * k, a + 1.6, mix(sh < 0.35 ? '#3b8c35' : sh < 0.7 ? '#56a944' : '#86cf62', AUTUMN[Math.floor(sh * 3.99)], turn)); }
+      c.globalAlpha = 1;
+    }
+    if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,' + Math.min(1, sn).toFixed(2) + ')'; c.beginPath(); c.ellipse(x - 2 * k, y - (cover > 0.3 ? 36 : 34) * k, 8 * k, 2.6 * k, 0, 0, 7); c.fill(); }
+  }
+  var MAPAT = { pond: [240, 300], home: [470, 175], market: [640, 425] };
+  var MAPATHS = ['M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M352 344C440 400 510 424 556 430'];
+  function mapArt(mc) {
+    var s = mc.width / W, c = mc.getContext('2d'), sn = LOOK ? LOOK.snow : 0;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0, mc.width, mc.height); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    var frz = streamFrozen(), sp = 'M-10 72C90 100 120 200 176 262';
+    c.strokeStyle = '#d9c48c'; c.lineWidth = 28; c.stroke(new Path2D(sp)); c.strokeStyle = frz > 0.5 ? '#dcebf5' : '#3a9fcf'; c.lineWidth = 18; c.stroke(new Path2D(sp));
+    if (frz <= 0.5) { c.strokeStyle = 'rgba(200,240,255,.55)'; c.lineWidth = 3; c.setLineDash([10, 14]); c.stroke(new Path2D(sp)); c.setLineDash([]); }
+    MAPATHS.forEach(function (d) {
+      var p = new Path2D(d); c.strokeStyle = 'rgba(120,90,40,.35)'; c.lineWidth = 26; c.stroke(p); c.strokeStyle = '#e2cc94'; c.lineWidth = 21; c.stroke(p); c.strokeStyle = 'rgba(255,245,215,.6)'; c.lineWidth = 7; c.stroke(p);
+    });
+    var pr = rng(17); [[384, 236], [410, 222], [540, 300], [580, 342], [420, 386], [480, 412], [520, 424]].forEach(function (p) { stone(c, p[0] + (pr() - 0.5) * 10, p[1] + (pr() - 0.5) * 8, 3, 2, pr, false); });
+    c.fillStyle = 'rgba(30,60,10,.2)'; c.beginPath(); c.ellipse(244, 312, 128, 74, 0, 0, 7); c.fill();
+    c.fillStyle = lin(c, 0, 230, 0, 380, '#efdcaa', '#cdb37a'); c.beginPath(); c.ellipse(240, 304, 122, 70, 0, 0, 7); c.fill();
+    var ice = M.iceCover(S); c.fillStyle = lin(c, 0, 250, 0, 360, '#16749e', '#79d6ef'); c.beginPath(); c.ellipse(240, 306, 106, 58, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.ellipse(220, 284, 70, 18, -0.08, 0, 7); c.fill();
+    if (ice > 0) { c.fillStyle = 'rgba(232,243,251,' + Math.min(0.92, ice).toFixed(2) + ')'; c.beginPath(); c.ellipse(240, 306, 106, 58, 0, 0, 7); c.fill(); }
+    var rr = rng(23); for (var k = 0; k < 22; k++) { var a = k / 22 * Math.PI * 2 + rr() * 0.2; stone(c, 240 + Math.cos(a) * 114, 306 + Math.sin(a) * 64, 4 + rr() * 2, 2.6 + rr(), rr, true); }
+    if (V.ducks.built) { c.save(); c.translate(150, 214); c.scale(0.45, 0.45); duckHouse(c, -52, -64); if (sn > 0.12) roofSnow(c, -52, -64, sn); c.restore(); }
+    c.save(); c.translate(200, 226); c.scale(0.45, 0.45); hay(c, 0, 0); c.restore();
+    // Kreos's house right by the pond, with the garage beside it
+    garage(c, 486, 172, 54, 36, 67);
+    cottage(c, 418, 156, 64, 42, ['#f2e2c4', '#c9b08a', '#8a5434'], 61);
+    var fr = rng(63); for (var f = 0; f < 5; f++) plank(c, 404 + f * 18, 206, 4, 12, '#e2b882', '#8e5f30', fr, true); plank(c, 402, 210, 80, 3, '#d8ad75', '#9c6c3a', fr, false);
+    c.save(); c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fillStyle = lin(c, 0, 405, 0, 495, '#e3cf9e', '#d2b884'); c.fill(); c.clip(); cobbles(c, 71, 550, 405, 740, 495); c.restore();
+    if (sn > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.85, (sn - 0.12) * 1.5).toFixed(2) + ')'; c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fill(); }
+    STALLS.forEach(function (st, i) { c.save(); c.translate(576 + i * 52, 449); c.scale(0.22, 0.22); stallBack(c, 0, 0, 50 + i); stallFront(c, 0, 0, st.cols, '', 70 + i); c.restore(); });
+    recolor(mc, LOOK);
+    var spots = [], tr = rng(91); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.lineWidth = 64 * s;
+    var paths = MAPATHS.map(function (d) { var P2 = new Path2D(); P2.addPath(new Path2D(d), new DOMMatrix([s, 0, 0, s, 0, 0])); return P2; });
+    for (var n = 0; n < 70; n++) { var tx = 20 + tr() * 760, ty = 30 + tr() * 520;
+      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 474) / 120, (ty - 180) / 76) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1) continue;
+      if (paths.some(function (P2) { return c.isPointInStroke(P2, tx * s, ty * s); })) continue;
+      if (tx < 200 && Math.abs(ty - (72 + tx * 0.95)) < 40) continue;
+      spots.push([tx, ty]); }
+    c.restore(); spots.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (p, i) { mapTree(c, p[0], p[1], 0.9 + (i % 3) * 0.15, i); });
+    var at = MAPAT[placeOf()];
+    if (M.townOpen(S) && M.marketOpen(S)) { drawFriend(c, 'cogi', 634, 445, 0, 0.3, { flip: -1 }); drawFriend(c, 'oulik', 686, 445, 0, 0.3, {}); }
+    drawKreos(c, at[0] + (placeOf() === 'pond' ? 70 : -34), at[1] + (placeOf() === 'pond' ? 66 : 34), 0, 0.5, {});
+  }
+  function mapImage() { var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = Math.round(cv.width * H / W); mapArt(mc); return mc.toDataURL('image/jpeg', 0.9); }
+
   function frame(now) {
     var t = prefs.reducedMotion ? 0 : now / 1000, c = cx, s = cv.width / W;
     V = VS || S; stepWater(); LASTSWIM = SWIM; SWIM = []; LOOK = M.seasonLook(S);
     var nowS = performance.now() / 1000;
+    if (placeOf() !== 'pond') return placeFrame(c, t, nowS, now);   // at home or at the market: that place's scene
     // first fill: water runs down the stream once the gate is open, and the pond fills from
     // the stream mouth over about two days; the land greens outward over about three
     var hasW = V.flags.filling || V.flags.filled, part = hasW && !V.flags.full;
