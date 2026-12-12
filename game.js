@@ -597,7 +597,7 @@
     toast(r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' : r.news && r.news.length ? r.news.join(' ') : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
     maybeComplete();
   }
-  var SLEEP = { start: 0, done: false, ff: 0 };
+  var SLEEP = { start: 0, done: false, ff: 0, indoors: false };
   var EXIT = { x: 860, y: 200, lookX: 900 };
   function goToSleep() {
     if (SLEEP.start) return;
@@ -605,7 +605,7 @@
     release(); startSleep();
   }
   // called when Kreos reaches the bed spot
-  function startSleep() { SLEEP.start = performance.now() / 1000; SLEEP.done = false; SLEEP.ff = Math.max(4, fireflyCount(skyTime(S.time || 0))); }
+  function startSleep() { SLEEP.start = performance.now() / 1000; SLEEP.done = false; SLEEP.ff = Math.max(4, fireflyCount(skyTime(S.time || 0))); SLEEP.indoors = placeOf() !== 'pond'; }   // where he fell asleep, since the new day starts him at the pond
   function stepSleep(c) {
     if (!SLEEP.start) return;
     var e = performance.now() / 1000 - SLEEP.start, a = e < 1.2 ? 0 : e < 2.6 ? (e - 1.2) / 1.4 : e < 6.4 ? 1 : Math.max(0, 1 - (e - 6.4) / 1.6);
@@ -617,7 +617,7 @@
     }
     if (a > 0) { c.fillStyle = 'rgba(10,12,35,' + a.toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
     // outdoors the fireflies stay a while against the dark, then fade out before morning (none indoors)
-    var fa = e < 3.4 ? 1 : Math.max(0, 1 - (e - 3.4) / 2.4); if (fa > 0 && !prefs.reducedMotion && placeOf() !== 'home') fireflies(c, performance.now() / 1000, SLEEP.ff, fa);
+    var fa = e < 3.4 ? 1 : Math.max(0, 1 - (e - 3.4) / 2.4); if (fa > 0 && !prefs.reducedMotion && !SLEEP.indoors) fireflies(c, performance.now() / 1000, SLEEP.ff, fa);
     if (e > 8) SLEEP.start = 0;
   }
   $('next-day').addEventListener('click', goToSleep);
