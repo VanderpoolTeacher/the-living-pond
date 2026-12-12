@@ -52,6 +52,38 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .scene-card { background: var(--card); border: 3px solid var(--line); border-radius: 18px; padding: 2px 10px 10px; width: min(100%, calc(25.5dvh * 10 / 7 + 26px)); }
 .scene-head { display: flex; align-items: center; justify-content: space-between; height: 32px; }
 .scene-head h2 { font-size: 15px; font-weight: 800; letter-spacing: .28em; text-transform: uppercase; color: var(--teal); }
+.map-btn { margin-left: 10px; height: 28px; padding: 0 10px 0 6px; border-radius: 16px; border: 2.5px solid var(--line); background: #fff; display: flex; align-items: center; gap: 4px; font: 800 12px var(--font); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; color: var(--ink); }
+.map-btn svg { width: 18px; height: 18px; }
+.map-btn[aria-expanded="true"] { background: var(--purple); color: #fff; }
+.place-view, .map { position: absolute; inset: 0; }
+.place-view[hidden], .map[hidden] { display: none; }
+.place-view svg, .map svg { display: block; width: 100%; height: 100%; }
+.place-view svg { filter: var(--season-look, none); }
+.place-view.season-summer { --season-look: saturate(1.05) sepia(.08); } .place-view.season-fall { --season-look: sepia(.25) saturate(1.1) hue-rotate(-12deg); } .place-view.season-winter { --season-look: saturate(.42) brightness(1.1) contrast(.95); }
+.place-view.season-winter::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(250,252,255,.95) 0, rgba(250,252,255,.9) 5%, rgba(250,252,255,0) 9%); }
+.place-view.night svg { filter: brightness(.55) saturate(.8); }
+.place-view.night.season-fall svg { filter: brightness(.55) sepia(.25) saturate(.85) hue-rotate(-12deg); } .place-view.night.season-winter svg { filter: brightness(.58) saturate(.45); }
+.map { background: #e9dcb8; z-index: 3; }
+.map .mp { cursor: pointer; }
+.map .mp:focus, .map .mp:focus-visible { outline: none; }
+.map .mp:focus .ring { stroke: var(--purple); stroke-width: 6; }
+@media (max-width: 440px) { .scene-head h2 { font-size: 11px; letter-spacing: .1em; line-height: 1; } .map-btn { margin-left: 6px; padding: 0 6px; } .map-btn span { display: none; } .season-badge { font-size: 10px; padding: 0 6px; margin-right: 4px; } .day-badge { min-width: 0; padding: 0 7px; } .day-badge > span:first-child { display: none; } }
+.map .mp:focus-visible .ring, .map .mp:hover .ring { stroke: var(--purple); stroke-width: 6; }
+.map .mp.locked { cursor: help; }
+.map-close { position: absolute; right: 8px; top: 8px; min-height: 38px; padding: 4px 14px; border-radius: 20px; border: 3px solid var(--line); background: #fff; font: 800 13px var(--font); text-transform: uppercase; letter-spacing: .08em; cursor: pointer; z-index: 1; }
+.scene .primary, .scene .save { z-index: 2; }
+.season-badge { margin: 0 6px 0 auto; height: 28px; padding: 0 10px; border-radius: 16px; border: 2.5px solid var(--line); display: flex; align-items: center; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: #2a1d10; background: #9be37a; }
+.season-badge b { font-weight: 800; }
+.debug-box { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #1f2433; color: #fff; border: 2.5px solid var(--line); border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.3); font-size: 13px; font-weight: 800; }
+.debug-box[hidden] { display: none; }
+.debug-box input { width: 230px; font: inherit; font-weight: 600; padding: 5px 8px; border-radius: 8px; border: 2px solid #6c7a99; }
+.season-badge.summer { background: #ffd23f; } .season-badge.fall { background: #ff9a4a; } .season-badge.winter { background: #cfe8ff; }
+.room { display: block; width: 100%; height: auto; border: 3px solid var(--line); border-radius: 14px; margin: 6px 0 8px; background: #f3ead8; }
+.shop-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1.5px dashed rgba(59,42,26,.25); }
+.shop-row:first-of-type { border-top: 0; }
+.shop-row p { margin: 0; font-size: 13px; }
+.shop-row .row { justify-content: flex-end; }
+.owned { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #2d7a2d; }
 .day-badge { margin: 0; height: 28px; min-width: 64px; padding: 0 10px; border-radius: 16px; background: var(--purple); color: #fff; border: 2.5px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 5px; }
 .day-badge span { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .day-badge .clock { letter-spacing: .04em; opacity: .9; margin-left: 2px; padding-left: 7px; border-left: 1.5px solid rgba(255,255,255,.5); white-space: nowrap; }
@@ -76,7 +108,7 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .report.bad { color: var(--bad); font-weight: 700; } .report.warn { color: var(--warn); font-weight: 700; } .report.good { color: var(--good); font-weight: 600; }
 
 .panel-col { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-.tabs { flex: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .tabs button { min-height: 44px; border: 3px solid var(--line); background: var(--card); border-radius: 22px; color: var(--ink); cursor: pointer; font-weight: 800; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; padding: 0 2px; }
 .tabs button[aria-selected="true"] { background: var(--purple); color: #fff; }
 .panel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 6px; outline: none; padding-bottom: 2px; }
@@ -84,6 +116,11 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 /* cards */
 .card { background: var(--card); border: 3px solid var(--line); border-radius: 16px; padding: 6px 12px 8px; display: grid; gap: 6px; }
 .card h3 { font-size: 14px; font-weight: 800; letter-spacing: .26em; text-transform: uppercase; color: var(--teal-ink); padding-bottom: 4px; border-bottom: 2.5px solid var(--line); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.card h3 .temp { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 5px; border: 2px solid var(--line); border-radius: 14px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #2a1d10; background: #d8f3c4; white-space: nowrap; }
+.card h3 .temp svg { width: 16px; height: 16px; }
+.card h3 .temp b { font-weight: 800; }
+.card h3 .temp.ice, .card h3 .temp.cold { background: #cfe8ff; color: #0b3b6a; } .card h3 .temp.cool { background: #dff4f7; color: #0b4a55; }
+.card h3 .temp.mild { background: #d8f3c4; color: #24480f; } .card h3 .temp.warm { background: #ffe9a6; color: #5a3d00; } .card h3 .temp.hot { background: #ffc49a; color: #6b2400; }
 .card h3 small { font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--soft); }
 .card p { margin: 0; font-size: 14px; }
 .note { font-size: 12px !important; color: var(--soft); }
@@ -102,6 +139,13 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .dot { width: 32px; height: 32px; border-radius: 50%; border: 2.5px solid var(--line); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 12px; font-variant-numeric: tabular-nums; }
 .dot.good { background: var(--green); } .dot.warn { background: var(--gray); } .dot.bad { background: var(--red); }
 .badge.good { background: var(--green); } .badge.warn { background: var(--gray); } .badge.bad { background: var(--red); }
+.meter.has-tip { position: relative; cursor: help; border-radius: 8px; }
+.meter.has-tip:focus { outline: 2px solid var(--purple); outline-offset: 2px; }
+.meter .tip { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: min(260px, 80vw); padding: 9px 11px; border-radius: 10px; background: #1f1a14; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.35; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.meter:nth-child(even) .tip { left: auto; right: 0; } .meter:nth-child(even) .tip::before { left: auto; right: 14px; }
+.meter .tip::before { content: ''; position: absolute; left: 14px; top: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: #1f1a14; }
+.meter.has-tip:hover .tip, .meter.has-tip:focus .tip, .meter.has-tip:focus-within .tip { display: block; }
+.meter .tip-i { display: inline-grid; place-items: center; width: 13px; height: 13px; margin-left: 3px; border-radius: 50%; background: var(--soft); color: #fff; font-size: 9px; font-weight: 900; vertical-align: 1px; }
 .meter .word { display: block; font-size: 11px; font-weight: 700; color: var(--soft); line-height: 1; }
 .bar { height: 12px; border: 2px solid var(--line); border-radius: 7px; overflow: hidden; background: #fff; }
 .bar i { display: block; height: 100%; background: var(--teal); }
@@ -190,3 +234,11 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 /* version number along the bottom of the screen */
 .ver { flex: none; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--ink); opacity: .7; padding: 3px 0 calc(3px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+.stall-sub { margin: 10px 0 2px; font-size: 13px; }
+.care-note { margin-top: 8px; font-size: 13px; color: var(--soft); }
+.friend .greet { font-style: italic; color: var(--soft); }
+.auto-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #e6f6ee; color: #1d7a4f; border: 1.5px solid #8fd3b0; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; vertical-align: 1px; white-space: nowrap; }
+.btn.off .auto-tag { opacity: .8; }
+#dialog-text { white-space: pre-line; }
+.warn-text { color: #b45309; }

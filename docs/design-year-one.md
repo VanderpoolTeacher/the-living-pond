@@ -1,0 +1,457 @@
+# The Living Pond: Year One design
+
+Feature plan for the next version of The Living Pond (Super Cool Kit). Each numbered section below is written to become **one GitHub issue**: a short title, the problem, the change, and a "done when" checklist. Phase 0 (sections 19–29) holds fixes from a playtest of version 1.0. Sections 30–33, 35 and 36 were added to Phase 1 later, for the seasonal look, seasonal care, ducks in winter and seasonal friends.
+
+## The big picture
+
+Today the game ends when the pond is alive, about 21 days in. Year One keeps that restoration story exactly as it is, then opens the game up into a full year of 365 days and three places:
+
+- **The pond** keeps running in the background. After restoration it becomes maintenance plus seasonal things to do.
+- **Kreos's house** starts plain. Kreos makes it his own with decorations, fixes what the seasons break, and turns the garage into a toy workshop.
+- **The market** is the entrepreneurship hub. Kreos sells what the pond and workshop make, buys upgrades, meets friends, helps at their shops, and learns what customers want.
+
+The core loop: **the pond produces goods → the workshop turns them into toys → the market turns goods and toys into coins → coins buy pond automation and house upgrades.**
+
+Learning goals:
+- The pond teaches how living systems connect (already in the game).
+- The market teaches business and entrepreneurship, starting with **figuring out what customers want** (user research).
+
+Later, the world grows outward from the market (new adventures introduced by characters there), and the second spring adds a garden. Both are out of scope for Year One.
+
+## Rules that carry over
+
+- All farm rules stay in `model.js`: deterministic, no DOM, no clock, no randomness. Every action returns `{ok, msg}`.
+- `game.js` only calls actions, shows results, saves and draws.
+- Characters have no pronouns: always use the name.
+- Old saves must still load (bump `SCHEMA`, migrate in `validate`).
+- Pace stays the same: about 21 days to restore the pond.
+
+---
+
+## Phase 1: the year, the places, the economy
+
+### 1. Year calendar and seasons
+**Problem:** The game counts days but has no year or seasons, so nothing changes over time after restoration.
+**Change:** Add a 365-day year starting on the first day of spring. Spring is days 1–91, summer 92–183, fall 184–274, winter 275–365, then year 2 begins in spring. Show the season and day of the year in the header. The 21-day restoration happens in spring.
+**Done when:**
+- [x] `model.js` exposes `season(s)` and `dayOfYear(s)` and `year(s)`
+- [x] Header shows the season, e.g. "Spring"; its tooltip shows the day, e.g. "Day 12 of 365" (the Day badge already shows the game day)
+- [x] Debug: press "/" and type a season name, or a day of the year (e.g. 240 or "day 240"), to jump there
+- [x] Season change writes a journal line and shows a toast
+- [x] Unit tests cover season boundaries and year rollover
+
+### 2. Seasons change the pond
+**Problem:** The pond behaves the same every day of the year.
+**Change:** Small seasonal effects in `nextDay`: summer heat raises evaporation and plankton growth and lowers oxygen; fall leaf drop adds sediment; winter slows growth and food needs, and ice forms on cold days (oxygen drops unless a hole is kept open; for now the aerator keeps the hole open, and section 16 adds a hand-cut hole).
+**Weather:** some days bring weather, picked from the day number so the same day always has the same weather: spring rain (tops up the pond), summer hot days (more evaporation, less oxygen), fall windy days (more leaves and sediment), and winter ice or snow. Spring keeps the old rules, so the 21-day restoration is unchanged. Cogi's forecast already shows tomorrow's weather.
+**Temperature:** the air temperature follows a smooth curve over the year (around 80°F in midsummer, into the teens in midwinter) plus slow waves, so cold snaps and mild spells last several days. Winter weather comes from it: bitter days (20°F or below) and snow only below freezing; summer hot days are the hottest runs. The water lags the air and stays at or above 32°F. The Pond condition card shows both ("Air 12°F · Water 32°F").
+**Ice and snow:** ice grows while the last three days average below freezing and melts while they average above, so the pond freezes over a stretch of cold, stays frozen through midwinter and thaws over a range in late winter and early spring, without flip-flopping. Snow is kept as a depth: every snowy day adds 1 to 3 inches, it stays put at or below freezing and only melts on days above freezing (faster the warmer); the ground is fully white from about 6 inches. The thermometer's tooltip shows the depth.
+**Done when:**
+- [x] Seasonal modifiers live in `BALANCE.seasons`
+- [x] Pond report explains seasonal causes ("Hot day: water is evaporating faster")
+- [x] A careful player can keep the pond healthy all year
+- [x] Tests run a full simulated year without the pond collapsing under steady care
+
+### 3. Places: Pond, House and Market
+**Problem:** Everything happens on one screen with farm tabs.
+**Change:** The pond, the house and the market are separate places. A Map button opens an illustrated map; walking between places takes an hour of game time. Each place has its own scene in the main window and only its own tabs. Jobs only work where Kreos is, and each morning starts at the pond.
+**Done when:**
+- [x] Map opens from the scene header; home and market are locked until "A living pond"
+- [x] Home shows Kreos's room; the market shows the stalls; each has only its own tabs
+- [x] Travel costs an hour; pond jobs are refused away from the pond with a clear reason
+- [x] Map works by keyboard (Tab, Enter, Escape) and on phones
+
+### 4. Market stall: selling pond goods
+**Problem:** Selling eggs and leaves is a button on the farm tab with fixed prices, so it teaches nothing about markets.
+**Change:** The market stall sells eggs, mulberry leaves, mulberries (ripe on full-grown trees, days 60–183) and grown fish pairs (more than the gate pays; the price drops faster per pair). Prices follow simple demand: each sale of the same good on the same day lowers its price a little, and it recovers overnight. Market days are busier (more customers, better prices).
+**Done when:**
+- [x] Stall shows goods, stock and today's price
+- [x] Selling lowers that day's price; price recovers by the next day
+- [x] Journal records daily sales and earnings
+
+### 5. Pond automation upgrades
+**Problem:** Pond care is all manual: top up, aerate, recover mud, gather grass, collect eggs. After restoration this becomes a chore.
+**Change:** The market sells upgrades that do one chore automatically every night:
+- Rain barrel with float valve: tops up water when it drops below 70
+- Solar aerator: runs the aerator every night
+- Grass cart: gathers grass every day
+- Roll-away nest: collects eggs every morning
+- Mud pump: recovers mud when sediment is above 30
+**Done when:**
+- [x] Each upgrade costs coins, is bought once, and shows as owned
+- [x] Each runs in `nextDay` and writes what it did to the journal
+- [x] Manual buttons stay available (a player can still do the chore by hand)
+- [x] Tests confirm each upgrade does its chore
+
+### 6. Kreos's house: plain to personal
+**Problem:** Kreos has no home in the game.
+**Change:** The house starts plain and nondescript. Kreos buys decorations at the market and places them (rug, lamp, bookshelf, plant, painting, curtains, armchair, and seasonal items such as carved pumpkins and lights). The house is mostly about making it his own; it has a simple "cozy" score that rises with decorations.
+**Done when:**
+- [x] Home tab shows the room and what is placed in it
+- [x] Decorations are bought once and can be placed or stored
+- [x] Cozy score shown; first decoration gets a journal line
+
+### 7. Seasonal house repairs
+**Problem:** Repairs would make the house feel lived-in and tie it to the year.
+**Change:** One repair arrives each season: a leaky roof in spring rain, a torn screen door in summer, gutters clogged with leaves in fall, a frozen pipe in winter. A repair costs materials (sticks) and coins. Ignoring it lowers the cozy score until fixed.
+**Done when:**
+- [x] Each season's repair appears on a set day and shows on the Home tab
+- [x] Fixing it uses materials and coins and restores the cozy score
+- [x] Tests cover arrival, the penalty, and fixing
+
+### 30. Seasonal look: the scene follows the season
+**Problem:** The pond scene looks the same all year. In winter Kreos talks about ice while the grass is summer green.
+**Change:** The scene's colours come from a palette per season: fresh green spring, golden summer, orange and red fall, and pale winter with snow and grey-blue water. Grass, trees, reeds, the bank, the water and the light all take their colour from the palette.
+**Done when:**
+- [x] Each season has its own palette for grass, trees, reeds, bank, water and light
+- [x] The House and Market scenes follow the season too
+- [x] Reduced-motion players see the same colours
+
+### 31. Seasonal changes you can see
+**Problem:** The season rules change the pond, but nothing on screen shows it.
+**Change:** Physical changes appear in the scene: winter clothes on Kreos and the visitors; ice on the pond on icy days, with an open hole where the aerator runs; snow drifts that spread over the ground in winter, with snow building up on the fence rails and posts, the duck house roof and bare branches; fallen leaves on the grass and floating on the water in fall; bare mulberry trees in winter; ripe mulberries on the trees in berry season; rain falling on rainy days; and heat shimmer on hot days. The water line already drops as water evaporates.
+**Done when:**
+- [x] Ice builds up over cold nights: a rim along the banks that closes in toward the middle, thawing a little on calm days; the oxygen penalty grows with the ice, and the aerator keeps a hole open once the ice reaches it (it starts small and widens over about six hours)
+- [x] The stream freezes as winter sets in and thaws with the pond: its flow, ripples and inflow stop, and ice (snowy in deep winter) covers it out to the pond
+- [x] Winter shows snow; fall shows fallen and floating leaves
+- [x] Mulberry trees are bare in winter and show fruit when it is ripe
+- [x] Rainy, snowy and hot days show rain, falling snow and shimmer
+- [x] Snow piles up on the ground from each snowy day, thaws a little on calm days, and melts in early spring
+- [x] In winter Kreos and the visitors wear scarves and woolly hats (Efikas keeps the horn out)
+- [x] Winter tricks: on a completely frozen pond, rock skipping becomes ice skating (Kreos walks to a mulberry, laces up his skates, walks to the edge, skates a figure-eight that leaves a trail, and glides back); when the ground is fully white, dancing becomes a snow angel that stays in the snow for the day
+- [x] Bare trees cast small, blue-grey shadows on snow
+- [x] Wildflowers, monarch butterflies, lily flowers and fireflies come and go with the season; the garden rests under snow in winter
+- [x] All drawn from game state (no randomness in the model); reduced motion turns off falling rain and shimmer
+
+### 32. Gradual season changes
+**Problem:** Changing the whole look on the first day of a season would feel like a switch, not a year.
+**Change:** Seasons blend over about ten days on each side of a season change. Trees turn colour through fall and drop their leaves toward winter, snow builds up over the first weeks of winter and melts in early spring, and spring green comes in slowly.
+**Done when:**
+- [x] The palette blends between seasons over about ten days
+- [x] Tree colour and leaf cover change gradually through fall: turning from about day 186, dropping from day 222 (leaves drift down from the crown), bare by day 268
+- [x] Snow cover grows through early winter and melts in early spring
+- [x] Jumping seasons with the "/" debug box shows the right in-between look
+
+### 33. Care tasks change with the season
+**Problem:** The Care card has the same three jobs all year (top up, aerate, recover mud), so the seasons change the pond but not what Kreos does about it.
+**Change:** Each season has its own care jobs, once a day each like today:
+- Spring: top up water, aerate, recover mud (as now)
+- Summer: those three, plus **Shade the pond**: less evaporation, more oxygen and slower plankton that night
+- Fall: those three, plus **Skim leaves**: falling leaves don't add sediment that day, and the skimmed leaves go on the compost as mud
+- Winter: the stream and the pond bottom are frozen, so topping up and recovering mud wait for spring (the rain barrel and mud pump rest too). The bank grass is dormant under the snow: no gathering grass (by hand, by Oulik or by the grass cart), and grass carp eat a quarter of their usual grass from what was stored; from day 245 Kreos warns if the store is short. Bare mulberries can't be picked, the frozen ground means no spreading mud on the trees or planting new ones until spring, and visitors don't ask for grass or leaves. **Aerate** keeps a hole in the ice, and **Clear snow off the ice** on icy or snowy days lets light in, so oxygen and plankton hold up
+**Done when:**
+- [x] The Care card shows that season's jobs; jobs that rest in winter say why
+- [x] Each new job changes that night's pond in `nextDay`, and Kreos's tips point to it on the right days
+- [x] The first winter morning, Cogi stops by (once per pond) to explain what winter brings: the frozen stream and bottom, ice and aerating, sweeping snow, slower fish, and snow that melts in spring
+- [x] Tests cover each job and the winter rests
+
+### 35. Ducks in winter
+**Problem:** Ducks behave the same all year: they lay two eggs a night, eat one pellet, and swim on the pond even when it is frozen (drawn paddling on the ice).
+**Change:**
+- Once the pond is mostly frozen, the ducks stay on the bank, even with "Ducks on the pond" on, so they stop adding plankton and dirt to the water; Kreos says why
+- Short winter days mean fewer eggs: one egg every other night in winter, back to normal in spring
+- They eat more to keep warm: 2 pellets a day in winter
+- The duck house gets snow on its roof, and the ducks huddle close together on the bank
+**Done when:**
+- [x] Ducks leave the pond when the ice covers most of it, and go back when it thaws
+- [x] Winter laying and feeding follow the rules above, and the Feed tab shows the winter pellet need
+- [x] Snow on the duck house roof; ducks huddle in winter
+- [x] Tests cover frozen-pond access, winter laying and feeding
+
+### 36. Friends follow the seasons
+**Problem:** Apart from Cogi's winter talk and their winter clothes, the friends act the same all year: the same requests, the same help, the same greetings.
+**Change:**
+- **A talk to open each season**, the first time it comes: Efikas for summer (heat, shade, oxygen, fireflies), Slim for fall (leaves turning and falling, skimming, storing grass for winter), Cogi for winter (as now), and Oulik for spring from year 2 (the thaw, grass and leaves coming back)
+- **Requests follow the season:** spring grass, eggs and pellets; summer mulberries (once a tree bears fruit), grass, eggs and pellets; fall leaves (while the trees still have them), grass, eggs and pellets; winter pellets and eggs. Eggs pay more in winter, when the ducks lay less
+- **Friend help follows the season:** Oulik gathers grass, but in winter brings straw for the duck house so the ducks lay that night; Slim hauls mud, but in fall rakes leaves out of the pond (no leaf sediment that day, +2 mud) and in winter sweeps snow off the ice; Efikas stirs the water, but in winter breaks a hole in the ice; Kwaai brings pellets all year
+- **Seasonal small talk:** each visitor greets Kreos with a line about the season or the day's weather
+**Done when:**
+- [x] Each season's opening talk shows once per pond (spring from year 2), saved with the game
+- [x] Visitor requests and rewards follow the season, and nobody asks for something the season can't give
+- [x] The Friends tab shows each friend's help for the current season, and it works in `nextDay`
+- [x] Visitors greet with a seasonal or weather line
+- [x] Tests cover the seasonal requests and each seasonal help
+
+---
+
+### 37. Winter balance (from a playtest through the end of winter)
+
+A simulated winter (days 250 to 372) showed that winter had no stakes: an untended pond lost no fish. These changes give it some, and make it more true to life.
+
+- [x] Snow on the ice blocks the light, so plants under it stop making oxygen; a pond sealed under ice with no hole keeps losing oxygen. An untended winter pond now loses fish after about ten days; aerating and clearing snow keeps them all.
+- [x] Grass carp live on grass stored before winter. Without it they lose condition (they get thinner) each night.
+- [x] Under a solid lid of ice the deep water reads 39°F, with a tooltip saying why fish make it through.
+- [x] Two midwinter thaws (around days 318 and 347) soften the snow and thin the ice. Melting is slower, so spring melt takes a couple of weeks.
+- [x] Winter visitors ask for one egg (ducks lay one every other night), paying 8 coins.
+- [x] Kreos's working day follows the daylight: out around sunrise, home about three hours after sunset. Sleeping wakes the game just before he heads out.
+- [x] Debug jumps land at 9 AM.
+- [x] At most one fish dies a night, so a slide into bad water gives the player time to act (an untended pond still empties, but over two to three weeks instead of about ten days).
+
+### 38. Places drawn like the pond
+The house, the market and the map are painted on the scene canvas in the same cozy style as the pond, and follow the season, snow, weather and time of day.
+**Done when:**
+- [x] The market: a cobbled square, three stalls with striped awnings, shops behind (bakery, books, café), friends keeping shop
+- [x] The map: the pond with the house and a garage right beside it, the market down the path; walk times removed
+- [x] Scene changes crossfade (travel, bedtime, nightfall at home, morning)
+- [x] The place title shortens to "Pond", "House" or "Market" when it would wrap on a small screen
+
+### 39. Market hours, lights and evening
+The market keeps shop from 9 AM until 3 hours after sunset, so it closes earlier in winter.
+**Done when:**
+- [x] Travel and selling are refused while it is closed, with the hours; the map shows "Market (closed)"
+- [x] String lights, lantern posts and lit shop windows come on at sunset; a sign on Kreos's counter shows closing time
+- [x] Shoppers stroll between the stalls and stop to look
+- [x] As the lights come on, the shoppers wave and walk home one by one, then Oulik and Cogi close up and follow
+- [x] At closing Kreos walks off last, then the game takes him home
+- [x] Test: hours, refusals, closing sends Kreos home, earlier closing in winter
+
+### 40. Pellet delivery
+A standing order at the pond supply stall: 6, 12 or 18 pellets arrive in the morning whenever stock is under 2 days of feed for the carp and ducks, paid on arrival; skipped (with a note) if Kreos can't pay.
+**Done when:**
+- [x] Set up or stop only at the market while it is open; no game time used
+- [x] The order is saved
+- [x] Test: delivery comes when low, not when stocked, not without coins
+
+### 41. Building materials at the market
+Yard sticks run out once the yard is tidy, which left repairs unfixable. The home goods stall sells building materials (3 coins each).
+**Done when:**
+- [x] Buy 1 or 3 at the stall; repair messages say where to get more
+- [x] Test: buy materials, then fix the leaky roof
+
+### 42. Kreos's house: open plan and a bedroom
+**Done when:**
+- [x] One open room: kitchen (fridge, stove, sink under a window), a dining table with four chairs and a hanging lamp, and the living room
+- [x] Perspective floorboards, kitchen tiles, crown molding and wainscoting; a painted front door with a doormat; the bookshelf stands in front of the curtain
+- [x] Tap the front door to open the map
+- [x] At night Kreos walks home from the pond and the house shows his bedroom: tucked in bed, a nightstand lamp, the moon through the window with phases on a 29.5-day cycle
+- [x] No fireflies indoors, including in the sleep animation
+
+### 43. The bookshelf
+**Done when:**
+- [x] Tap the bookshelf (or Read a book on the Home tab): Kreos walks to the shelf, takes a book, sits in the armchair and the passage opens; he walks back when it closes. No armchair: he reads standing.
+- [x] No reading at night
+- [x] About 1,000 passages, audited for 5th to 8th graders: Alice, Buster Bear, Stories to Tell to Children, The Parent's Assistant, 22 hand-picked sea passages from Moby-Dick, and 8 hand-picked quotes. Made by `scripts/extract_passages.py` and `scripts/audit_passages.py`; loads the first time a book is opened.
+
+### 44. Rain gear
+On rainy days Kreos and his friends wear a raincoat, rubber boots and a sou'wester outdoors, each in their own colour (Efikas skips the hat for the horn). Not indoors.
+**Done when:**
+- [x] At the pond, the market and on the map
+
+### 45. Mulberries like real life
+**Done when:**
+- [x] Ripe in July and August (days 103 to 165), as in northwest Ohio; visitors only ask for them then
+- [x] Picked fruit keeps 2 days, then goes soft onto the compost (+1 mud); the stall and the Farm tab warn on the last day
+- [x] Mulberries sell for 6 a cup; leaves go to the café for tea at 2 (1 at the gate)
+- [x] Test: season, prices, spoiling
+
+### 46. Pond readings explain themselves
+**Done when:**
+- [x] Each pond reading shows a tip on hover, focus or tap: what it means and how to fix it, matching the rules
+
+### 47. Upgrades show on the chores they do
+**Done when:**
+- [x] A chore's button carries an "auto" tag when an upgrade does it nightly (rain barrel, solar aerator, mud pump, grass cart, nest); the button still works
+
+### 48. Smaller changes
+- [x] Travel between places takes no game time
+- [x] The ducks-on-the-pond checkbox works at once, even while Kreos is busy
+
+## Phase 2: the workshop and the entrepreneurship hub
+
+### 8. Garage toy workshop: build your own toy
+**Problem:** Kreos only sells raw goods.
+**Change:** Fix up the garage to open a workshop. The workshop is a toy builder: the player picks a body (boat, duck, car, top, kite), wheels or not, a paint colour, and a decoration. Pond materials are optional parts (duck feathers, mulberry dye, fish-scale glitter, reed sails) that raise a toy's value. Players name their toys.
+**Done when:**
+- [ ] Garage repair unlocks the workshop
+- [ ] Builder lets the player combine parts freely and see the toy before making it
+- [ ] Making a toy uses parts and adds it to inventory
+- [ ] Optional pond materials raise value; the toy card says why
+
+### 9. Selling toys at the market
+**Problem:** Toys need a place to be sold where customer choice matters.
+**Change:** Customers at the market each have tastes (likes boats, likes bright colours, wants something cheap). They buy toys that match. The player sets a price for each toy.
+**Done when:**
+- [ ] Toys can be priced and put on the stall
+- [ ] Customers choose by taste and price; unmatched toys stay unsold
+- [ ] Daily sales summary shows what sold, what didn't, and to whom
+
+### 10. User research: finding out what customers want
+**Problem:** The main business lesson is user research, and the player needs tools to do it.
+**Change:** Three research methods at the market, each giving a different kind of clue:
+- **Interviews:** talk to a customer and ask a question from a short list (What do you like to play with? What would you pay?)
+- **Surveys:** hand out a quick survey; results come back the next day as a simple tally
+- **Observation:** watch the stall for an hour and see which toys people pick up, look at and put down
+Findings go into a research notebook that the workshop can show while building.
+**Done when:**
+- [ ] All three methods work and cost time (an hour on the clock), not coins
+- [ ] Notebook keeps findings and shows them in the workshop
+- [ ] Toys built from research sell measurably better in tests
+
+### 11. Helping friends at their shops
+**Problem:** Friends visit the pond, but there is nowhere to help them back.
+**Change:** Friends run shops at the market. Some days a friend asks for help. First shop: an ice cream shop where Kreos helps invent a new flavor: research what customers want, combine ingredients (including mulberries from the pond), test it, and see how it sells.
+**Done when:**
+- [ ] A friend's request appears on the Market tab on set days
+- [ ] The ice cream flavor activity works start to finish
+- [ ] Helping earns coins and friendship, and the new flavor stays on the shop's menu
+
+### 12. Market festivals and events
+**Problem:** The year needs moments to look forward to.
+**Change:** An events calendar at the market:
+- Spring festival (spring)
+- 4th of July: a friend asks Kreos to help design the fireworks show; the crowd's reaction is a mini research moment (summer)
+- Summer concert (summer)
+- Harvest festival (fall)
+- Winter lights market (winter)
+Festival days bring more customers and special requests.
+**Done when:**
+- [ ] Events show on a calendar with their dates
+- [ ] Each event changes the market for its day
+- [ ] The fireworks design activity works start to finish
+
+---
+
+## Phase 3: seasonal things to do
+
+### 13. Spring
+- [ ] Babies: ducklings hatch, and carp spawn fry if welfare is high
+- [ ] Spring cleanup: litter and branches return after winter to tidy
+- [ ] Restock and check the systems after winter
+- [ ] Spring festival at the market (see 12)
+- [ ] (Year 2) Plant a garden: noted, not built in Year One
+
+### 14. Summer
+Summer is market-heavy, so pond activities stay light.
+- [ ] Fishing with a catch limit: overfishing drops the pond's balance, which is the lesson
+- [ ] Heat waves: watch oxygen and water
+- [ ] Mulberry harvest (fruit for the market and the ice cream shop)
+
+### 15. Fall
+- [ ] Rake leaves: leaves on the pond add sediment, raked leaves become compost
+- [ ] Jump in the leaf pile
+- [ ] Carve pumpkins to decorate the house
+- [ ] Throw a football with a visitor
+
+### 16. Winter
+- [ ] Keep a hole in the ice so the fish get oxygen
+- [ ] Ice fishing (with the catch limit)
+- [ ] Build a snowman
+- [ ] Decorate the house with lights
+- [ ] Buy presents for friends, or give toys from the workshop
+
+### 17. Seasonal music
+- [ ] One music track per season (the seasonal look is now in Phase 1, sections 30 to 32)
+
+### 18. Save migration to schema 3
+- [ ] New state (calendar, market, house, workshop, research) loads from and migrates schema 1 and 2 saves
+- [ ] Import and export still work
+- [ ] Tests load an old save and play on
+
+### 34. Each year's seasons arrive a little differently (do this last)
+**Problem:** Every pond has the same year: the same weather on the same days, leaves turning on day 186, the first ice on day 276, berries from day 60. After one year a player knows exactly what comes when.
+**Change:** Give each pond a seed, chosen when the pond is started and kept in the save. The seed shifts when seasonal things happen and reshuffles the weather, within sensible limits:
+- Weather days (rain, hot days, windy days, ice, snow) follow the seed instead of the day number alone
+- Timings move by a few days each year: leaves turning and dropping, first snow and ice, the melt, berry ripening, fireflies, budding in spring
+- Occasional surprises: an early cold snap, a late warm spell, a dry or wet summer
+The model stays deterministic: the same seed and day always give the same result, so Cogi's forecast, tests and saved games stay exact. Year 2 uses the seed again with the year number, so each year of the same pond differs too.
+**Done when:**
+- [ ] New ponds get a seed; older saves get one when they load; preview and tests can set it
+- [ ] Weather and seasonal timings read the seed (`seasonLook`, `snowCover`, `iceCover`, berry and firefly seasons)
+- [ ] Shifts stay within limits (no snow in summer, no leaf drop in spring); season boundaries stay fixed
+- [ ] Tests: the same seed gives the same year; different seeds give different years; a careful player still keeps the pond healthy across many seeds
+- [ ] The "/" debug box can show and set the seed
+
+---
+
+## Phase 0: playtest fixes for version 1.0
+
+From a first-time playthrough of the live game (version 1.0) on 11 December 2026, from day 2 to all seven milestones on day 20. These fix the current game, so they can ship before Year One.
+
+### 19. Kreos's tips match what the player can do
+**Problem:** The tip line sometimes asks for things the game refuses. On day 3 Kreos says "Add the other feeding roles: silver carp, grass carp, bighead carp", but those unlock on days 4, 5 and 7. While the pond is still filling, "The water is getting low. Top it up." shows, and Top up water answers "The gate is already open."
+**Change:** The objective picks the next thing the player can actually do today. Locked goals name the day they unlock ("Grass carp can come on day 4"). The low-water warning is skipped while the pond is filling.
+**Done when:**
+- [ ] The objective never names an action that is refused that day
+- [ ] No "top it up" warning while `flags.filling`
+- [ ] Tests cover the objective on days 2–7 of a fresh game
+
+### 20. Show why buttons are locked
+**Problem:** Locked buttons (fish before their day, duck house before day 7, Give with too few items) look greyed out but still take a click, and the reason only appears in a toast after clicking. The FISH tab says nothing about why everything is grey before the pond is half full.
+**Change:** Each locked button shows its reason under it, or a small lock and "Day 4" label, without needing a click. Give buttons are disabled when you're short and show "You have 0 eggs" in the button itself.
+**Done when:**
+- [ ] Every locked action shows its reason without a click
+- [ ] Locked buttons use `aria-disabled` and explain themselves to screen readers
+- [ ] Give can't be pressed without enough items
+
+### 21. Make Sleep findable
+**Problem:** Kreos says "let a day pass (or Sleep)", but the Sleep button is hidden until about 10 PM. A new player looks for it in the tabs and the Guide.
+**Change:** Show Sleep all day, disabled before evening with "Sleep opens at 10 PM", or explain it in the first-day tips and the Guide.
+**Done when:**
+- [ ] A first-time player can find Sleep before night falls
+- [ ] The Guide mentions Sleep
+
+### 22. Prices and resource counts are clear and current
+**Problem:** "Build the duck house (25)" and "Plant (10)" don't say whether they cost coins or building materials. The materials count disappears after the pond is restored, so the player can't tell whether they can afford the duck house. Counters also lag: after a pickup, "Materials: 1" and "11 left" stay the same until a later refresh, though the toast says "+1 building material."
+**Change:** Prices show a coin or stick icon. The materials count stays visible in the header or on the Farm tab. Re-render the panel when a queued job finishes, not only when it starts.
+**Done when:**
+- [ ] Every price shows its currency
+- [ ] Materials stay visible all game
+- [ ] Yard count, materials and coins change the moment the toast appears
+
+### 23. Visitor dialogs don't swallow clicks
+**Problem:** Oulik's five-page intro pops up while the player is pressing "Pick up the next piece", so the clicks are lost, and five pages is long for a first visit.
+**Change:** Wait until Kreos is idle and the player hasn't clicked for a moment before opening a dialog. Cut the intro to two pages; the rest can go in the Guide.
+**Done when:**
+- [ ] No dialog opens within a second of a player click
+- [ ] Oulik's intro is two pages or fewer
+
+### 24. Feeding is visibly happening
+**Problem:** Daily feeding is checkboxes with no "Feed now" action, so a new player isn't sure the fish ate.
+**Change:** Each morning report says what was fed ("Fed 2 pellets to common carp, 2 grass to grass carp, 1 pellet to ducks"). The Feed tab shows how many days the supplies will last.
+**Done when:**
+- [ ] The morning report lists what was fed
+- [ ] The Feed tab shows days of pellets and grass left
+
+### 25. Explain the welfare heart and the record player
+**Problem:** The heart in the header appears mid-game with no explanation, and the "Tap to play" box in the yard turns out to be a record player.
+**Change:** First-time toasts for both: "This heart is your fish's welfare" and "Kreos's record player: tap to change the song."
+**Done when:**
+- [ ] Each shows a one-time explanation the first time it appears or is tapped
+
+### 26. Recovering mud is reachable without Slim
+**Problem:** Sediment stayed between 0 and 10 for the whole game, so Recover mud always said "Not enough sediment to recover yet." The "Nothing wasted" milestone only worked because Slim the bear can haul mud. A player who hasn't met Slim is stuck and isn't told why.
+**Change:** Lower `B.mud.minSediment`, or let more waste build up, and tell the player how to raise sediment ("Common carp leftovers build sediment. Come back in a few days.").
+**Done when:**
+- [ ] A balance test reaches "Nothing wasted" without Slim by about day 10
+- [ ] The refusal message says how to build sediment
+
+### 27. The healthy streak explains itself
+**Problem:** The goal hides its thresholds (welfare 65+, oxygen 45+) until the streak starts. Buying new fish silently resets the streak: `farmComplete` needs every fish half grown, so a new pair sets it to 0 with no note. In the playtest, silver carp bought on day 14 reset the streak from 2 to 0 overnight.
+**Change:** Put the thresholds in the Guide milestone text. Explain a reset with the reason ("New silver carp are still growing, so the streak starts again when they're half grown"), or don't count new fish against the streak.
+**Done when:**
+- [ ] The Guide states all streak conditions
+- [ ] Every reset has a note naming its cause
+- [ ] Test: buying fish mid-streak gives a clear note, or keeps the streak
+
+### 28. Visitor requests and selling don't clash
+**Problem:** Kwaai asked for 2 eggs right after the player sold them all, so the request couldn't be met. (Disabling Give when you're short is covered in 20.)
+**Change:** Cogi's forecast or the Friends tab mentions tomorrow's request. Sell eggs keeps back enough for today's visitor, or warns first.
+**Done when:**
+- [ ] Tomorrow's request is visible the day before
+- [ ] Selling warns when it would leave too little for today's visitor
+
+### 29. Celebrate finishing, and quiet old warnings
+**Problem:** When the last milestone lands, the tip line just changes to "Your pond is alive. Keep growing, or start a new pond." There's no celebration. The "Plant plankton is blooming" warning stayed for about 10 days while the farm stayed healthy.
+**Change:** A finish dialog with Kreos, the day count and the milestones, with options to keep playing or start a new pond. Downgrade the bloom warning to a tip once the streak shows the farm is healthy.
+**Done when:**
+- [ ] Earning "A living pond" opens a celebration dialog once
+- [ ] The bloom message isn't shown as a warning during a healthy streak
+
+---
+
+## Open questions
+
+- **A 365-day year at the current pace** is long (a day takes about 3 minutes). Options: keep it and let Sleep skip calm days, or add "skip to the next event". Decide after playtesting Phase 1.
+- **Travel time:** decided: travel takes no game time (section 48).
+- **Prices and costs** in this document are first guesses for playtesting.
+- **Time stops when the page isn't drawing.** The clock runs on `requestAnimationFrame`, so it pauses in a hidden tab. That's fine for a player at the screen, but a "Paused" label might help when someone comes back to a background tab.

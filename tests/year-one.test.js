@@ -1,0 +1,607 @@
+// Year One model tests. Run: node tests/year-one.test.js
+'use strict';
+var assert = require('assert');
+var M = require('../model.js');
+var passed = 0;
+// friends only come between 9 AM and sunset; tests that don't set a time ask at mid-morning
+var act0 = M.act; M.act = function (s, name) { if (name === 'friendHelp' && (s.time || 0) < M.FRIENDS_FROM) s.time = 0.3; return act0.apply(M, arguments); };
+function test(name, fn) { fn(); passed++; console.log('ok - ' + name); }
+function at(day, place) { var s = M.demo(); s.day = day; if (place) s.place = place; if (place === "market") s.time = 0.2; return s; }   // 9:48 AM at the market: it opens at 9
+
+test('calendar: seasons, day of year and year rollover', function () {
+  assert.strictEqual(M.season(at(1)).id, 'spring');
+  assert.strictEqual(M.season(at(91)).id, 'spring');
+  assert.strictEqual(M.season(at(92)).id, 'summer');
+  assert.strictEqual(M.season(at(184)).id, 'fall');
+  assert.strictEqual(M.season(at(275)).id, 'winter');
+  assert.strictEqual(M.season(at(365)).id, 'winter');
+  assert.strictEqual(M.season(at(366)).id, 'spring');
+  assert.strictEqual(M.dayOfYear(at(366)), 1);
+  assert.strictEqual(M.year(at(365)), 1);
+  assert.strictEqual(M.year(at(366)), 2);
+});
+
+test('a new season is announced when the day turns', function () {
+  var s = at(91), r = M.nextDay(s);
+  assert.ok(r.news.some(function (n) { return /Summer begins/.test(n); }));
+  assert.ok(/Summer begins/.test(s.journal[0].text));
+});
+
+test('market and house stay closed until the pond is alive', function () {
+  var s = M.newState(); s.inv.eggs = 3;
+  assert.strictEqual(M.act(s, 'sellGood', 'eggs', 1).ok, false);
+  assert.strictEqual(M.act(s, 'buyUpgrade', 'cart').ok, false);
+  assert.strictEqual(M.act(s, 'buyDecor', 'rug').ok, false);
+});
+
+test('market stall pays more than the gate, and the price drops as you sell', function () {
+  var s = at(22, 'market');
+  var p0 = M.price(s, 'eggs');
+  assert.ok(p0 > M.BALANCE.sell.eggs, 'stall beats the gate');
+  var coins = s.coins, r = M.act(s, 'sellGood', 'eggs', 'all');
+  assert.ok(r.ok, r.msg);
+  assert.strictEqual(s.inv.eggs, 0);
+  assert.ok(s.coins - coins < p0 * 8, 'selling 8 at once earns less than 8 at full price');
+  assert.ok(M.price(s, 'eggs') < p0);
+  M.nextDay(s);
+  assert.strictEqual(M.price(s, 'eggs') >= p0 - 1, true, 'price recovers overnight');
+});
+
+test('market day pays a little more', function () {
+  var s = at(28); // day of year 28 is a market day
+  assert.ok(M.marketDay(s));
+  var t = at(27);
+  assert.strictEqual(M.price(s, 'leaves'), M.price(t, 'leaves') + 1);
+});
+
+test('each upgrade is bought once and does its chore overnight', function () {
+  var s = at(22, 'market'); s.coins = 999;
+  M.UPGRADE_ORDER.forEach(function (k) { assert.ok(M.act(s, 'buyUpgrade', k).ok); });
+  assert.strictEqual(M.act(s, 'buyUpgrade', 'cart').ok, false, 'no buying twice');
+  s.pond.water = 50; s.pond.sediment = 40; s.ducks.nest = 3; s.inv.grass = 0; s.inv.eggs = 0;
+  var mud = s.inv.mud;
+  M.nextDay(s);
+  assert.ok(/grass cart/.test(s.journal[0].text));
+  assert.ok(/solar aerator/.test(s.journal[0].text));
+  assert.ok(/rain barrel/.test(s.journal[0].text));
+  assert.ok(/mud pump/.test(s.journal[0].text));
+  assert.ok(/roll-away nest/.test(s.journal[0].text));
+  assert.ok(s.inv.eggs >= 3, 'eggs collected');
+  assert.ok(s.inv.mud > mud, 'mud recovered');
+});
+
+test('without upgrades the chores are not done', function () {
+  var s = at(22); s.pond.water = 50; s.ducks.nest = 3; s.inv.eggs = 0;
+  M.nextDay(s);
+  assert.ok(!/Upgrades:/.test(s.journal[0].text));
+  assert.strictEqual(s.inv.eggs, 0);
+});
+
+test('decorating raises cozy; storing lowers it', function () {
+  var s = at(22, 'market'), c0 = M.cozy(s);
+  assert.ok(M.act(s, 'buyDecor', 'rug').ok);
+  assert.ok(M.act(s, 'travel', 'home').ok);
+  assert.ok(M.cozy(s) > c0);
+  assert.ok(M.act(s, 'placeDecor', 'rug', false).ok);
+  assert.strictEqual(M.cozy(s), c0);
+  assert.strictEqual(M.act(s, 'placeDecor', 'chair', true).ok, false, 'must own it first');
+});
+
+test('seasonal repair arrives on its day, costs cozy, and can be fixed', function () {
+  var s = at(44); s.coins = 100; s.inv.materials = 5;
+  assert.strictEqual(M.openRepairs(s).length, 0);
+  var c0 = M.cozy(s), r = M.nextDay(s);
+  assert.ok(r.news.some(function (n) { return /Leaky roof/.test(n); }));
+  assert.strictEqual(M.openRepairs(s).length, 1);
+  assert.ok(M.cozy(s) < c0);
+  assert.strictEqual(M.act(s, 'fixRepair', 'roof').ok, false, 'must be home to fix it');
+  assert.ok(M.act(s, 'travel', 'home').ok);
+  assert.ok(M.act(s, 'fixRepair', 'roof').ok);
+  assert.strictEqual(M.openRepairs(s).length, 0);
+  assert.strictEqual(s.inv.materials, 2);
+  s.day = 46; assert.strictEqual(M.openRepairs(s).length, 0, 'stays fixed this year');
+  s.day = 365 + 46; assert.strictEqual(M.openRepairs(s).length, 1, 'comes back next year');
+});
+
+test('repair needs materials', function () {
+  var s = at(45); s.inv.materials = 0;
+  assert.strictEqual(M.act(s, 'fixRepair', 'roof').ok, false);
+});
+
+test('schema 2 saves load and get the new parts', function () {
+  var old = JSON.parse(JSON.stringify(M.demo()));
+  old.schema = 2; delete old.market; delete old.upgrades; delete old.house;
+  var v = M.validate(old);
+  assert.ok(v.ok, v.msg);
+  assert.deepStrictEqual(v.state.upgrades, {});
+  assert.deepStrictEqual(v.state.house.owned, {});
+});
+
+test('schema 3 save round-trips upgrades and house', function () {
+  var s = at(50, 'market'); s.coins = 999; s.inv.materials = 9;
+  M.act(s, 'buyUpgrade', 'nest'); M.act(s, 'buyDecor', 'lamp'); M.act(s, 'travel', 'home'); M.act(s, 'fixRepair', 'roof');
+  var v = M.validate(JSON.parse(JSON.stringify(s)));
+  assert.ok(v.ok, v.msg);
+  assert.ok(v.state.upgrades.nest);
+  assert.ok(v.state.house.placed.lamp);
+  assert.ok(v.state.house.fixed['roof-1']);
+});
+
+test('a cared-for farm with upgrades survives a whole year', function () {
+  var s = M.demo(); s.coins = 999; s.place = 'market'; s.time = 0.2;
+  M.UPGRADE_ORDER.forEach(function (k) { M.act(s, 'buyUpgrade', k); });
+  M.act(s, 'travel', 'pond');
+  for (var i = 0; i < 365; i++) {
+    if (s.inv.pellets < 10) { s.coins += 10; M.act(s, 'buyPellets'); }
+    M.nextDay(s);
+  }
+  assert.strictEqual(M.year(s), 2);
+  assert.ok(M.totalFish(s) > 0, 'fish still alive');
+  assert.ok(s.pond.welfare > 40, 'welfare ' + s.pond.welfare);
+});
+
+test('map: travel between places, and jobs only work where Kreos is', function () {
+  var s = at(22); s.time = 0.2;
+  assert.strictEqual(s.place, 'pond');
+  assert.strictEqual(M.act(s, 'sellGood', 'eggs', 1).ok, false, 'not at the market');
+  assert.ok(M.act(s, 'travel', 'market').ok);
+  assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'already there');
+  assert.ok(M.act(s, 'sellGood', 'eggs', 1).ok);
+  var r = M.act(s, 'topUp');
+  assert.strictEqual(r.ok, false); assert.ok(/at the market/.test(r.msg));
+  assert.ok(M.act(s, 'setFeed', 'common', false).ok, 'feeding settings work anywhere');
+  M.nextDay(s);
+  assert.strictEqual(s.place, 'pond', 'mornings start at the pond');
+});
+
+test('map: town places stay closed before the pond is alive', function () {
+  var s = M.newState();
+  assert.strictEqual(M.act(s, 'travel', 'market').ok, false);
+  assert.strictEqual(M.act(s, 'travel', 'home').ok, false);
+});
+
+test('place survives a save, but not for a farm where town is closed', function () {
+  var s = at(22, 'home');
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.place, 'home');
+  var t = M.newState(); t.place = 'market';
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(t))).state.place, 'pond');
+});
+
+test('debug jump goes to the first morning of a season in the current year', function () {
+  var s = at(30);
+  assert.ok(M.jumpToSeason(s, 'Summer').ok);
+  assert.strictEqual(M.dayOfYear(s), 92); assert.strictEqual(M.season(s).id, 'summer'); assert.strictEqual(s.time, 4 / 24);
+  assert.ok(M.jumpToSeason(s, 'autumn').ok); assert.strictEqual(M.season(s).id, 'fall');
+  var y2 = at(400); M.jumpToSeason(y2, 'winter'); assert.strictEqual(M.year(y2), 2); assert.strictEqual(M.dayOfYear(y2), 275);
+  M.jumpToSeason(y2, 'spring'); assert.strictEqual(y2.day, 366);
+  var before = s.day; assert.strictEqual(M.jumpToSeason(s, 'monsoon').ok, false); assert.strictEqual(s.day, before);
+});
+
+// ---- seasons change the pond (design section 2) ----
+function dayWith(seasonId, weatherId) {   // first day in year 1 of that season with (or without) that weather
+  for (var d = 1; d <= 365; d++) { var s = at(d); if (M.season(s).id !== seasonId) continue; var w = M.weather(s); if (weatherId ? w && w.id === weatherId : !w) return d; }
+  throw new Error('no ' + seasonId + ' day with ' + weatherId);
+}
+function after(day, setup) { var s = at(day); s.ducks.access = false; if (setup) setup(s); M.nextDay(s); return s; }
+
+test('spring keeps the old rules, so restoring the pond keeps its pace', function () {
+  var sp = M.BALANCE.seasons.spring;
+  assert.strictEqual(sp.evaporation, M.BALANCE.evaporation);
+  assert.strictEqual(sp.growth, 1); assert.strictEqual(sp.food, 1);
+  assert.strictEqual(sp.phyto + sp.zoo + sp.sediment + sp.oxygen, 0);
+});
+
+test('weather is picked from the day number: same day, same weather', function () {
+  for (var d = 1; d <= 365; d += 17) assert.deepStrictEqual(M.weather(at(d)), M.weather(at(d)));
+  ['rain', 'hot', 'leaves', 'ice'].forEach(function (id) {
+    var n = 0; for (var d = 1; d <= 365; d++) { var w = M.weather(at(d)); if (w && w.id === id) n++; }
+    assert.ok(n > 5, id + ' happens some days (' + n + ')');
+  });
+});
+
+test('summer: a hot day evaporates more water and holds less oxygen', function () {
+  var calm = after(dayWith('summer', null)), hot = after(dayWith('summer', 'hot'));
+  var spring = after(dayWith('spring', null));
+  assert.ok(hot.pond.water < calm.pond.water, 'hot ' + hot.pond.water + ' vs calm ' + calm.pond.water);
+  assert.ok(calm.pond.water < spring.pond.water, 'summer evaporates more than spring');
+  assert.ok(hot.pond.oxygen < calm.pond.oxygen);
+  assert.ok(/Hot day/.test(hot.journal[0].text));
+});
+
+test('fall: leaves add sediment', function () {
+  var spring = after(dayWith('spring', null)), fall = after(dayWith('fall', null)), windy = after(dayWith('fall', 'leaves'));
+  assert.ok(fall.pond.sediment > spring.pond.sediment);
+  assert.ok(windy.pond.sediment > fall.pond.sediment);
+});
+
+test('winter: fish grow slower and eat half as much', function () {
+  var w = at(dayWith('winter', null)), sp = at(dayWith('spring', null));
+  assert.ok(M.pelletNeed(w) < M.pelletNeed(sp)); assert.ok(M.grassNeed(w) < M.grassNeed(sp));
+  var a = after(dayWith('winter', null)), b = after(dayWith('spring', null));
+  assert.ok(a.fish.common.mat - 70 < b.fish.common.mat - 70, 'winter growth is slower');
+});
+
+test('winter ice cuts oxygen unless the aerator keeps a hole open', function () {
+  var d = 275; while (!(M.iceCover(at(d)) >= 0.95 && M.weather(at(d)) && M.weather(at(d)).id === 'ice')) d++;
+  var shut = after(d), open = after(d, function (s) { s.today.aerated = true; });
+  assert.ok(open.pond.oxygen - shut.pond.oxygen > 8, 'aerating on a frozen day matters: ' + (open.pond.oxygen - shut.pond.oxygen));
+  assert.ok(/cut off fresh air/.test(shut.journal[0].text), shut.journal[0].text);
+  assert.ok(/kept a hole open/.test(open.journal[0].text));
+});
+
+test('ice follows the temperature: freezes over a stretch, holds through midwinter, thaws in a range', function () {
+  var ice = function (d) { return M.iceCover(at(d)); };
+  var first = 275; while (ice(first) === 0 && first < 330) first++;
+  assert.ok(ice(first) < 0.3, 'it starts as a rim: ' + ice(first));
+  var full = first; while (ice(full) < 0.95 && full < 340) full++;
+  assert.ok(full - first >= 7, 'freezing over takes a stretch of cold days (' + (full - first) + ')');
+  var mid = 0; for (var m = 300; m <= 345; m++) if (ice(m) >= 0.9) mid++;
+  assert.ok(mid >= 40, 'midwinter stays frozen (' + mid + ' of 46 days)');
+  var flips = 0, last = 0; for (var k = 275; k <= 365; k++) { var dlt = ice(k) - ice(k - 1); if (dlt && last && (dlt > 0) !== (last > 0)) flips++; if (dlt) last = dlt; }
+  assert.ok(flips <= 10, 'no daily flip-flopping (' + flips + ' changes of direction)');
+  assert.strictEqual(ice(200), 0); assert.strictEqual(ice(5), 0, 'no ice in year 1 spring');
+  var gone = 0; for (var g = 365 + 1; g <= 365 + 40; g++) if (ice(g) === 0) { gone = g - 365; break; }
+  assert.ok(gone > 0 && gone <= 30, 'thawed in early spring (day ' + gone + ')');
+});
+
+test('midwinter air gets well below freezing, and the water stays just above it', function () {
+  var coldest = 99; for (var d = 290; d <= 350; d++) coldest = Math.min(coldest, M.airTemp(d));
+  assert.ok(coldest < 15, 'cold snaps reach the low teens or below: ' + coldest.toFixed(1));
+  var hottest = 0; for (var h = 100; h <= 160; h++) hottest = Math.max(hottest, M.airTemp(h)); assert.ok(hottest > 84, 'summer heat: ' + hottest.toFixed(1));
+  var w = M.waterTemp(at(305)); assert.ok(w.underIce && w.f === 39 && w.air < w.f, 'under the ice the deep water sits at 39°F: ' + JSON.stringify(w));
+  var open = M.waterTemp(at(276)); assert.ok(!open.underIce && open.f >= 32 && open.f <= 36, JSON.stringify(open));
+});
+
+test('a midwinter thaw softens the snow, and spring melt takes more than a few days', function () {
+  var thaw = false; for (var d = 310; d <= 355; d++) if (M.airTemp(d) > 40) thaw = true;
+  assert.ok(thaw, 'there is at least one mild spell in midwinter');
+  var s = at(300), before = M.snowDepth(s), drop = false; for (var e = 300; e <= 352; e++) { s.day = e; var x = M.snowDepth(s); if (x < before - 2) drop = true; before = x; }
+  assert.ok(drop, 'snow sinks during a thaw');
+  var melting = 0; for (var g = 350; g <= 400; g++) { s.day = g; if (M.snowDepth(s) > 0.5 || M.iceCover(s) > 0) melting = g; }
+  assert.ok(melting >= 368, 'ice or snow hangs on into early spring: last day ' + melting);
+});
+
+test('the pond report explains the season and the weather', function () {
+  var hot = at(dayWith('summer', 'hot')); assert.ok(/Hot day/.test(M.report(hot).text));
+  var ice = at(dayWith('winter', 'ice')); assert.ok(/more ice will form/.test(M.report(ice).text));
+  var calm = at(dayWith('winter', null)); assert.ok(/Winter: fish grow slowly/.test(M.report(calm).text), M.report(calm).text);
+});
+
+test('a careful player keeps the pond healthy all year without upgrades', function () {
+  var s = M.demo(), low = { oxygen: 100, welfare: 100 };
+  for (var i = 0; i < 365; i++) {
+    if (s.inv.pellets < 10) s.inv.pellets += 12;
+    if (s.pond.water < 75) M.act(s, 'topUp');
+    M.act(s, 'aerate'); M.act(s, 'recoverMud'); M.act(s, 'gatherGrass'); M.act(s, 'collectEggs');
+    if (s.dead.length) M.act(s, 'netDead');
+    M.nextDay(s);
+    low.oxygen = Math.min(low.oxygen, s.pond.oxygen); low.welfare = Math.min(low.welfare, s.pond.welfare);
+  }
+  assert.strictEqual(M.year(s), 2);
+  assert.strictEqual(M.totalFish(s), 16, 'no fish lost');
+  assert.ok(low.oxygen >= 45 && low.welfare >= 65, 'lowest oxygen ' + low.oxygen.toFixed(1) + ', welfare ' + low.welfare.toFixed(1));
+});
+
+test('water temperature follows the year and the weather', function () {
+  var t = function (d) { return M.waterTemp(at(d)).f; };
+  var calm = function (se) { return t(dayWith(se, null)); };
+  assert.ok(t(dayWith('summer', null)) > t(1), 'summer is warmer than early spring');
+  for (var d = 1; d <= 365; d++) { var x = M.waterTemp(at(d)); assert.ok(x.f >= 30 && x.f <= 90, 'day ' + d + ': ' + x.f); }
+  var hot = dayWith('summer', 'hot'); var s = at(hot); assert.strictEqual(M.weather(s).id, 'hot');
+  assert.strictEqual(M.waterTemp(at(dayWith('winter', 'ice'))).label, 'Icy edges', 'the first freezing night');
+  var fd = 275; while (M.iceCover(at(fd)) < 0.95) fd++;
+  assert.strictEqual(M.waterTemp(at(fd)).label, 'Iced over'); assert.strictEqual(M.waterTemp(at(fd)).f, 39, 'the deep water under the ice');
+  assert.ok(calm('winter') < calm('fall') && calm('spring') < calm('summer'));
+});
+
+// ---- market stall: mulberries and grown fish (design section 4) ----
+test('mulberries ripen on grown trees in berry season, and can be picked', function () {
+  var s = at(120); s.trees[0].fruit = 0;
+  M.nextDay(s); assert.ok(s.trees[0].fruit > 0 && s.trees[0].fruit < 100, 'ripening ' + s.trees[0].fruit);
+  assert.strictEqual(M.act(s, 'pickBerries', 0).ok, false, 'not ripe yet');
+  s.trees[0].fruit = 100; var r = M.act(s, 'pickBerries', 0); assert.ok(r.ok, r.msg);
+  assert.strictEqual(s.inv.berries, M.BERRY.cups);
+  assert.strictEqual(M.act(s, 'pickBerries', 1).ok, false, 'a young tree has no fruit');
+  var w = at(300); w.trees[0].fruit = 100; M.nextDay(w); assert.strictEqual(w.trees[0].fruit, 0, 'fruit falls after the season');
+  assert.ok(/July and August/.test(M.act(w, 'pickBerries', 0).msg));
+});
+
+test('the stall sells mulberries and grown fish pairs; fish prices drop faster', function () {
+  var s = at(120, 'market'); s.inv.berries = 6;
+  var c0 = s.coins; assert.ok(M.act(s, 'sellGood', 'berries', 'all').ok); assert.ok(s.coins > c0); assert.strictEqual(s.inv.berries, 0);
+  var f = s.fish.common; f.each = [100, 100, 100, 100]; f.n = 4;
+  assert.strictEqual(M.stock(s, 'common'), 2);
+  var p1 = M.price(s, 'common'); assert.ok(p1 > M.SPECIES.common.price * 2, 'stall beats the gate');
+  c0 = s.coins; assert.ok(M.act(s, 'sellGood', 'common', 1).ok);
+  assert.strictEqual(s.coins - c0, p1); assert.strictEqual(f.n, 2);
+  assert.strictEqual(M.price(s, 'common'), p1 - M.GOODS.common.drop, 'one pair sold lowers the price');
+  f.each = [80, 60]; assert.strictEqual(M.act(s, 'sellGood', 'common', 1).ok, false, 'pairs must be fully grown');
+});
+
+test('the journal records what sold at the market', function () {
+  var s = at(70, 'market'); s.inv.eggs = 3;
+  M.act(s, 'sellGood', 'eggs', 'all'); M.nextDay(s);
+  assert.ok(/Market sales today: 3 eggs, for \d+ coins/.test(s.journal[0].text), s.journal[0].text);
+});
+
+test('older saves without fruit or mulberries still load', function () {
+  var old = JSON.parse(JSON.stringify(M.demo())); delete old.inv.berries; old.trees.forEach(function (t) { delete t.fruit; });
+  var v = M.validate(old); assert.ok(v.ok, v.msg); assert.strictEqual(v.state.inv.berries, 0); assert.strictEqual(v.state.trees[0].fruit, 0);
+});
+
+// ---- the seasonal look (design sections 30 to 32) ----
+test('the look blends between seasons over about ten days', function () {
+  var w = function (d) { return M.seasonLook(at(d)).w; };
+  assert.strictEqual(w(140).summer, 1, 'mid-summer is all summer');
+  var edge = w(91); assert.ok(edge.spring > 0.4 && edge.summer > 0.4, 'the last day of spring is half summer');
+  var a = w(80).summer, b = w(88).summer, c = w(100).summer, e = w(110).summer;
+  assert.ok(a < b && b < c && c < e, 'summer comes in step by step');
+  [1, 50, 91, 92, 200, 300, 365].forEach(function (d) { var x = w(d); assert.ok(Math.abs(x.spring + x.summer + x.fall + x.winter - 1) < 1e-9, 'weights add to 1 on day ' + d); });
+  var y1 = w(3); assert.strictEqual(y1.winter, 0, 'year 1 starts in plain spring');
+  var y2 = M.seasonLook(at(365 + 3)).w; assert.ok(y2.winter > 0, 'year 2 spring starts with a bit of winter');
+});
+
+test('snow falls on snowy winter days, piles up, and melts in spring', function () {
+  var snow = function (d) { return M.seasonLook(at(d)).snow; };
+  var snowy = []; for (var d = 275; d <= 365; d++) { var w = M.weather(at(d)); if (w && w.id === 'snow') snowy.push(d); }
+  assert.ok(snowy.length > 10, 'snow days in winter: ' + snowy.length);
+  assert.strictEqual(snow(250), 0, 'no snow before winter'); assert.strictEqual(snow(5), 0, 'no snow at the start of year 1');
+  var sd = snowy[2]; assert.ok(snow(sd + 1) > snow(sd - 1) || snow(sd) > snow(sd - 1), 'a snowfall adds to the cover');
+  var peak = 0; for (var e = 275; e <= 365; e++) peak = Math.max(peak, snow(e)); assert.ok(peak > 0.6, 'deep snow by midwinter: ' + peak);
+  assert.ok(snow(355) > 0.3, 'still snowy in late winter'); assert.strictEqual(snow(365 + 20), 0, 'melted by day 20 of spring');
+});
+
+test('trees turn colour, drop their leaves and bud again', function () {
+  var L = function (d) { return M.seasonLook(at(d)); };
+  assert.strictEqual(L(150).leafTurn, 0); assert.strictEqual(L(150).leafCover, 1);
+  assert.ok(L(215).leafTurn > 0 && L(215).leafTurn < 1, 'turning in fall');
+  assert.ok(L(260).leafCover > 0 && L(260).leafCover < 1, 'dropping leaves');
+  assert.strictEqual(L(300).leafCover, 0, 'bare in winter');
+  assert.strictEqual(L(272).leafCover, 0, 'bare before winter starts on day 275');
+  assert.strictEqual(L(186).leafCover, 1, 'still leafy at the start of fall');
+  assert.strictEqual(L(10).leafCover, 1, 'year 1 trees start leafy');
+  assert.ok(L(365 + 30).leafCover > 0 && L(365 + 30).leafCover < 1, 'year 2: budding');
+  assert.ok(L(240).fallen > 0.5 && L(240).floating > 0, 'leaves on the ground and the water');
+  assert.strictEqual(L(150).fallen, 0);
+});
+
+// ---- care changes with the season (design section 33) ----
+test('summer: shading the pond saves water and oxygen on a hot day', function () {
+  var d = dayWith('summer', 'hot');
+  var plain = after(d), shaded = after(d, function (s) { assert.ok(M.act(s, 'shade').ok); });
+  assert.ok(shaded.pond.water > plain.pond.water && shaded.pond.oxygen > plain.pond.oxygen);
+  assert.strictEqual(M.act(at(dayWith('spring', null)), 'shade').ok, false, 'only in summer');
+});
+
+test('fall: skimming leaves keeps them out of the sediment and makes mud', function () {
+  var d = dayWith('fall', 'leaves'); if (M.dayOfYear(at(d)) < 200) d = 241;
+  var plain = after(d), skim = after(d, function (s) { var m = s.inv.mud; assert.ok(M.act(s, 'skimLeaves').ok); assert.strictEqual(s.inv.mud, m + 1); });
+  assert.ok(skim.pond.sediment < plain.pond.sediment);
+  assert.strictEqual(M.act(at(186), 'skimLeaves').ok, false, 'no leaves yet early in fall');
+});
+
+test('winter: topping up and recovering mud rest; clearing snow off the ice helps', function () {
+  var s = at(dayWith('winter', null));
+  assert.ok(/frozen/.test(M.act(s, 'topUp').msg)); assert.ok(/frozen/.test(M.act(s, 'recoverMud').msg));
+  var bare = 275; while (bare < 366 && (M.iceCover(at(bare)) > 0 || (M.weather(at(bare)) && M.weather(at(bare)).id === 'snow'))) bare++;
+  if (bare < 366) assert.strictEqual(M.act(at(bare), 'clearSnow').ok, false, 'nothing to clear with no ice or snow');
+  assert.strictEqual(M.act(at(200), 'clearSnow').ok, false, 'not outside winter');
+  var d = dayWith('winter', 'snow');
+  var plain = after(d), clear = after(d, function (x) { assert.ok(M.act(x, 'clearSnow').ok); });
+  assert.ok(clear.pond.oxygen > plain.pond.oxygen);
+});
+
+test('the rain barrel and mud pump rest in winter', function () {
+  var s = at(dayWith('winter', null)); s.upgrades.barrel = 1; s.upgrades.pump = 1; s.pond.water = 50; s.pond.sediment = 60;
+  M.nextDay(s); assert.ok(!/rain barrel|mud pump/.test(s.journal[0].text), s.journal[0].text);
+});
+
+test('debug jump to a day of the year', function () {
+  var s = at(30);
+  assert.ok(M.debugJump(s, '235').ok); assert.strictEqual(M.dayOfYear(s), 235); assert.strictEqual(s.time, 4 / 24);
+  assert.ok(M.debugJump(s, 'Day 12').ok); assert.strictEqual(M.dayOfYear(s), 12);
+  assert.ok(M.debugJump(s, 'winter').ok); assert.strictEqual(M.dayOfYear(s), 275);
+  var y2 = at(400); M.debugJump(y2, '100'); assert.strictEqual(y2.day, 365 + 100);
+  var before = s.day; assert.strictEqual(M.debugJump(s, '0').ok, false); assert.strictEqual(M.debugJump(s, '366').ok, false); assert.strictEqual(s.day, before);
+});
+
+test('the winter talk is remembered in the save', function () {
+  var s = at(280); assert.strictEqual(s.winterTalkSeen, false);
+  s.winterTalkSeen = true; var v = M.validate(JSON.parse(JSON.stringify(s))); assert.ok(v.ok); assert.strictEqual(v.state.winterTalkSeen, true);
+  var old = JSON.parse(JSON.stringify(at(280))); delete old.winterTalkSeen; assert.strictEqual(M.validate(old).state.winterTalkSeen, false);
+});
+
+// ---- ducks in winter (design section 35) ----
+test('ducks stay off a mostly frozen pond', function () {
+  var d = 275; while (M.iceCover(at(d)) < 0.6) d++;
+  var s = at(d); s.ducks.access = true; var before = s.pond.phyto;
+  assert.ok(M.ducksOffIce(s));
+  M.nextDay(s); assert.ok(/ducks stayed on the bank/.test(s.journal[0].text));
+  assert.strictEqual(M.ducksOffIce(at(150)), false);
+});
+
+test('in winter ducks lay every other night and eat more', function () {
+  var w = at(dayWith('winter', null)); assert.strictEqual(M.duckFeed(w), 2); assert.strictEqual(M.duckFeed(at(150)), 1);
+  var laid = 0; var s = at(300); s.ducks.nest = 0; s.inv.pellets = 99;
+  for (var i = 0; i < 6; i++) { M.nextDay(s); laid += s.ducks.nest; s.ducks.nest = 0; }
+  assert.strictEqual(laid, 3, 'three eggs in six winter nights');
+  var p = at(150); p.ducks.nest = 0; p.inv.pellets = 99; M.nextDay(p); assert.strictEqual(p.ducks.nest, 2, 'two a night in summer');
+});
+
+test('no grass gathering or leaf picking in winter; visitors ask for what the season has', function () {
+  var w = at(dayWith('winter', null)), f = at(150);
+  assert.ok(/dormant/.test(M.act(w, 'gatherGrass').msg)); assert.ok(M.act(f, 'gatherGrass').ok);
+  w.friends.oulik = true; var g1 = w.inv.grass; assert.ok(M.act(w, 'friendHelp', 'oulik').ok); assert.strictEqual(w.inv.grass, g1, 'no grass in winter: straw instead'); assert.strictEqual(w.today.straw, true);
+  assert.ok(/dropped its leaves/.test(M.act(w, 'harvestTree', 0).msg));
+  w.upgrades.cart = 1; var g0 = w.inv.grass; w.today.feedGrass = false; M.nextDay(w); assert.ok(w.inv.grass <= g0, 'the grass cart rests');
+  assert.ok(M.grassNeed(at(300)) < M.grassNeed(at(150)), 'grass carp eat less in winter');
+  for (var d = 275; d <= 365; d++) { var x = at(d); x.time = 0.5; var v = M.visitor(x); if (v) assert.ok(v.kind !== 'grass' && v.kind !== 'leaves', 'day ' + d + ' asks for ' + v.kind); }
+});
+
+test('late fall warns to store grass for the winter', function () {
+  var s = at(250); s.inv.grass = 2; assert.ok(/Store about \d+ grass/.test(M.report(s).text), M.report(s).text);
+  s.inv.grass = 999; assert.ok(!/Store about/.test(M.report(s).text));
+});
+
+// ---- friends follow the seasons (design section 36) ----
+test('visitors ask for what the season has, and eggs pay more in winter', function () {
+  var kinds = function (d) { return M.requestKinds(at(d)); };
+  assert.ok(kinds(40).indexOf('grass') >= 0 && kinds(40).indexOf('leaves') < 0, 'spring: grass, no leaves');
+  assert.ok(kinds(140).indexOf('berries') >= 0, 'summer: mulberries from a grown tree');
+  assert.ok(kinds(200).indexOf('leaves') >= 0, 'early fall: leaves'); assert.ok(kinds(265).indexOf('leaves') < 0, 'late fall: trees bare');
+  assert.deepStrictEqual(kinds(320).sort(), ['eggs', 'pellets'], 'winter: pellets and eggs');
+  var egg = null; for (var d = 300; d < 365 && !egg; d++) { var x = at(d); x.time = 0.5; var vv = M.visitor(x); if (vv && vv.kind === 'eggs') egg = vv; }
+  assert.ok(egg && egg.req.reward / egg.req.qty > 9 / 2, 'winter eggs pay more per egg');
+  var sx = at(140); sx.time = 0.5; var vs = M.visitor(sx); assert.ok(typeof vs.greet === 'string' && vs.greet.length > 5);
+});
+
+test('friends help in seasonal ways', function () {
+  // a day near d when the friend being asked is not today's visitor (visitors can't help as friends that day)
+  function friendly(d, id) { var s = at(d); while (id && M.visitorOfDay(s) && M.visitorOfDay(s).id === id) s = at(++d); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { s.friends[k] = true; }); return s; }
+  var f = friendly(241, 'slim'), sed0 = 0, m0 = f.inv.mud; assert.ok(M.act(f, 'friendHelp', 'slim').ok); assert.ok(f.today.skimmed && f.inv.mud === m0 + 2, 'Slim rakes leaves in fall');
+  var w = friendly(290, 'efikas'); assert.ok(M.act(w, 'friendHelp', 'efikas').ok); assert.ok(w.today.aerated, 'Efikas breaks the ice');
+  var w2 = friendly(290, 'slim'); assert.ok(M.act(w2, 'friendHelp', 'slim').ok); assert.ok(w2.today.cleared, 'Slim sweeps the ice');
+  var w3 = friendly(301, 'oulik'); w3.ducks.nest = 0; w3.inv.pellets = 99; assert.ok(M.act(w3, 'friendHelp', 'oulik').ok); M.nextDay(w3); assert.strictEqual(w3.ducks.nest, 1, 'straw: the ducks lay tonight');
+  var sp = friendly(140, 'oulik'); var g = sp.inv.grass; assert.ok(M.act(sp, 'friendHelp', 'oulik').ok); assert.strictEqual(sp.inv.grass, g + 6, 'Oulik gathers grass in summer');
+  assert.strictEqual(M.friendHelpFor(at(290), 'efikas').label, 'Break the ice'); assert.strictEqual(M.friendHelpFor(at(140), 'efikas').label, 'Stir the water');
+});
+
+test('season talks are remembered in the save', function () {
+  var s = at(150); s.seasonTalks.summer = true; var v = M.validate(JSON.parse(JSON.stringify(s))); assert.strictEqual(v.state.seasonTalks.summer, true);
+  var old = JSON.parse(JSON.stringify(at(300))); delete old.seasonTalks; old.winterTalkSeen = true; assert.strictEqual(M.validate(old).state.seasonTalks.winter, true);
+});
+
+test('the time the aerator started is kept, so the ice hole can open slowly', function () {
+  var s = at(290); s.time = 0.4; assert.ok(M.act(s, 'aerate').ok); assert.strictEqual(s.today.aeratedAt, 0.4);
+  var v = M.validate(JSON.parse(JSON.stringify(s))); assert.strictEqual(v.state.today.aeratedAt, 0.4); assert.strictEqual(v.state.today.aerated, true);
+});
+
+test('the frozen ground: no spreading mud or planting trees in winter', function () {
+  var w = at(dayWith('winter', null)); w.inv.mud = 5; w.coins = 99; w.trees[2] = { planted: false, growth: 0, leaf: 0, fruit: 0, fert: false };
+  assert.ok(/frozen/.test(M.act(w, 'fertilize', 0).msg)); assert.strictEqual(w.inv.mud, 5);
+  assert.ok(/frozen/.test(M.act(w, 'plantTree', 2).msg));
+  var sp = at(140); sp.inv.mud = 5; assert.ok(M.act(sp, 'fertilize', 0).ok, 'fine in summer');
+});
+
+test('today’s visitor cannot help as a friend at any time that day', function () {
+  var s = at(140); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { s.friends[k] = true; });
+  while (M.visitorOfDay(s).id === 'cogi') { s.day++; }
+  var id = M.visitorOfDay(s).id;
+  [0.1, 0.5, 0.95].forEach(function (tm) { s.time = tm; assert.ok(/today’s visitor/.test(M.act(s, 'friendHelp', id).msg), 'time ' + tm); });
+  s.time = 0.5; var helped = M.visitor(s); if (helped) { s.inv[helped.req.inv] = 99; M.act(s, 'helpVisitor'); }
+  assert.ok(/today’s visitor/.test(M.act(s, 'friendHelp', id).msg), 'even after the visit');
+  var other = ['oulik', 'slim', 'efikas', 'kwaai'].filter(function (k) { return k !== id; })[0];
+  assert.ok(M.act(s, 'friendHelp', other).ok, 'other friends still help');
+});
+
+test('snow piles up on every snowy day and only melts above freezing', function () {
+  var depth = function (d) { return M.snowDepth(at(d)); };
+  var checked = 0;
+  for (var d = 276; d <= 365; d++) {
+    var w = M.weather(at(d)), T = M.airTemp(d), a = depth(d - 1), b = depth(d);
+    if (w && w.id === 'snow') { assert.ok(b > a, 'day ' + d + ': a snowy day adds snow'); checked++; }
+    else if (T <= 32) assert.strictEqual(b, a, 'day ' + d + ': at or below freezing the snow stays');
+    else assert.ok(b <= a, 'day ' + d + ': it only melts above freezing');
+  }
+  assert.ok(checked > 5);
+});
+
+test('winter advice never asks for frozen jobs (top up, recover or spread mud)', function () {
+  var s = at(320); s.pond.oxygen = 30; assert.ok(!/recover mud|top up/i.test(M.report(s).text), M.report(s).text);
+  s.pond.oxygen = 80; s.pond.sediment = 70; assert.ok(!/Recover mud for/.test(M.report(s).text) && /spring/.test(M.report(s).text), M.report(s).text);
+  var o = at(320); o.milestones.wasted = false; o.milestones.living = false;
+  var obj = M.objective(o); assert.ok(!/^Recover mud|^Spread the pond mud/.test(obj), obj);
+});
+
+test('a friend’s help message matches the season’s help', function () {
+  var w = at(314); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { w.friends[k] = true; });
+  var r = M.act(w, 'friendHelp', 'efikas'); assert.ok(r.ok && /hole in the ice/.test(r.msg), r.msg);
+});
+
+test('friends come by only between 9 AM and sunset, and sunset is earlier in winter', function () {
+  var w = at(140); ['oulik', 'slim', 'efikas', 'kwaai'].forEach(function (k) { w.friends[k] = true; });
+  var other = ['oulik', 'slim', 'efikas', 'kwaai'].filter(function (k) { var vd = M.visitorOfDay(w); return !vd || vd.id !== k; })[0];
+  w.time = 0.1; assert.ok(/before 9 AM/.test(act0(w, 'friendHelp', other).msg));
+  w.time = M.daylight(w).set + 0.01; assert.ok(/sun has set/.test(act0(w, 'friendHelp', other).msg));
+  var sum = M.daylight(at(92)), win = M.daylight(at(275));
+  assert.ok(sum.set > win.set + 0.1 && sum.rise < win.rise, 'longer days in summer');
+  assert.ok(M.visitorLeaves(at(275)) < M.visitorLeaves(at(92)), 'winter visitors leave at sunset');
+});
+
+test('debug snow makes it snow today and the snow piles up', function () {
+  var s = at(300), before = M.snowDepth(s);
+  var r = M.debugJump(s, 'snow'); assert.ok(r.ok, r.msg);
+  assert.strictEqual(M.weather(s).id, 'snow'); assert.ok(M.snowDepth(s) >= before + 3 - 1e-9);
+});
+
+test('winter neglect costs fish; clearing snow and aerating keeps them alive', function () {
+  function run(care) {
+    var s = at(276); s.inv.pellets = 400; s.inv.grass = 200; var lost = 0;
+    for (var d = 0; d < 80; d++) { s.time = 0.3; if (care) { M.act(s, 'aerate'); if (M.iceCover(s) > 0 || M.snowCover(s) > 0) M.act(s, 'clearSnow'); if (s.dead.length) { M.act(s, 'netDead'); M.act(s, 'buryDead'); } }
+      var n0 = 0, n1 = 0, k; for (k in s.fish) n0 += s.fish[k].n; M.nextDay(s); for (k in s.fish) n1 += s.fish[k].n; lost += n0 - n1; }
+    return lost;
+  }
+  assert.ok(run(false) >= 3, 'an untended winter pond loses fish');
+  assert.strictEqual(run(true), 0, 'a tended one loses none');
+});
+
+test('grass carp lose condition in winter without stored grass', function () {
+  var s = at(300); s.inv.grass = 0; var m0 = s.fish.grass.mat; M.nextDay(s); M.nextDay(s);
+  assert.ok(s.fish.grass.mat < m0, 'thinner: ' + m0 + ' -> ' + s.fish.grass.mat);
+  var t = at(300); t.inv.grass = 99; var t0 = t.fish.grass.mat; M.nextDay(t); assert.ok(t.fish.grass.mat >= t0);
+});
+
+test('winter visitors ask for one egg', function () {
+  var s = at(276), found = false;
+  for (var d = 276; d < 366; d++) { s.day = d; s.time = 0.45; s.today.helped = false; var v = M.visitor(s); if (v && v.kind === 'eggs') { found = true; assert.strictEqual(v.req.qty, 1); } }
+  assert.ok(found);
+});
+
+test('the market opens at 9 AM and closes 3 hours after sunset', function () {
+  var s = at(200); s.time = 0.3; var h = M.marketHours(s), set = M.daylight(s).set;
+  assert.ok(Math.abs(h.close - (set + 3 / 24)) < 1e-9);
+  s.time = 0.1; assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'closed before 9 AM');
+  s.time = 0.3; assert.strictEqual(M.act(s, 'travel', 'market').ok, true);
+  s.time = h.close + 0.01; assert.strictEqual(M.act(s, 'sellGood', 'eggs', 1).ok, false, 'no selling after closing');
+  assert.ok(M.closeMarket(s)); assert.strictEqual(s.place, 'home', 'Kreos walks home at closing');
+  s.place = 'pond'; assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'closed at night');
+  assert.ok(M.marketHours(at(355)).close < M.marketHours(at(170)).close, 'closes earlier in winter');
+});
+
+test('pellet delivery is set up at the market and comes when pellets run low', function () {
+  var s = at(40); s.time = 0.3;
+  assert.strictEqual(M.act(s, 'setDelivery', 2).ok, false, 'only at the market');
+  s.place = 'market'; assert.ok(M.act(s, 'setDelivery', 2).ok);
+  var need = M.pelletsPerDay(s); assert.ok(need > 0);
+  s.inv.pellets = need * 5; var c0 = s.coins; M.nextDay(s);
+  assert.strictEqual(s.coins, c0, 'no delivery while there is plenty');
+  s.inv.pellets = 0; s.coins = 100; M.nextDay(s);
+  assert.ok(s.inv.pellets >= 12 - need, 'two packs arrived'); assert.strictEqual(s.coins, 90);
+  s.inv.pellets = 0; s.coins = 3; M.nextDay(s);
+  assert.strictEqual(s.coins, 3, 'no delivery without the coins');
+  var back = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(back.delivery.packs, 2, 'the order is saved');
+  s.place = 'market'; s.time = 0.3; assert.ok(M.act(s, 'setDelivery', 0).ok); M.nextDay(s); assert.strictEqual(s.coins, 3);
+});
+
+test('building materials can be bought at the market for repairs', function () {
+  var s = at(50); s.time = 0.3; s.inv.materials = 0; s.coins = 30;
+  var r = M.act(s, 'travel', 'home'); r = M.act(s, 'fixRepair', 'roof'); assert.strictEqual(r.ok, false); assert.ok(/market/.test(r.msg));
+  assert.strictEqual(M.act(s, 'buyMaterials', 3).ok, false, 'only at the market');
+  M.act(s, 'travel', 'market'); assert.ok(M.act(s, 'buyMaterials', 3).ok); assert.strictEqual(s.inv.materials, 3); assert.strictEqual(s.coins, 21);
+  M.act(s, 'travel', 'home'); assert.ok(M.act(s, 'fixRepair', 'roof').ok);
+});
+
+test('mulberries ripen in July and August, keep 2 days, and are worth more than leaves', function () {
+  assert.ok(!M.berrySeason(at(70)) && M.berrySeason(at(120)) && !M.berrySeason(at(170)), 'about July and August');
+  assert.ok(M.price(at(120, 'market'), 'berries') > M.price(at(120, 'market'), 'leaves'), 'the fruit is the treat');
+  var s = at(120); s.time = 0.3; s.inv.berries = 0; s.trees[0].fruit = 100; var mud = s.inv.mud;
+  assert.ok(M.act(s, 'pickBerries', 0).ok); assert.strictEqual(s.inv.berries, 6);
+  M.nextDay(s); assert.strictEqual(s.inv.berries, 6, 'fresh the next day');
+  assert.strictEqual(M.berriesSpoilingTonight(s), 6, 'warned that they go soft tonight');
+  M.nextDay(s); assert.strictEqual(s.inv.berries, 0, 'soft after 2 days'); assert.strictEqual(s.inv.mud, mud + 1, 'onto the compost');
+  var t = at(120); t.time = 0.3; t.trees[0].fruit = 100; M.act(t, 'pickBerries', 0); t.place = 'market';
+  assert.ok(M.act(t, 'sellGood', 'berries', 3).ok); M.nextDay(t); M.nextDay(t); assert.strictEqual(t.inv.berries, 0);
+  var back = M.validate(JSON.parse(JSON.stringify(t))); assert.ok(back.ok);
+});
+
+console.log(passed + ' tests passed');
