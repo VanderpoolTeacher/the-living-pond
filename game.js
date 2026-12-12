@@ -2736,7 +2736,7 @@
   var TOWN_TREE = { planted: true, growth: 100, leaf: 100, fruit: 0, fert: true };
   function townTree(c, x, y, i, t) { if (PLANT[i] === undefined) PLANT[i] = -99; tree(c, x, y, TOWN_TREE, i, t); }
   function placeLayer(id, draw) {
-    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : M.marketDay(S)].join('|');
+    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day : M.marketDay(S)].join('|');
     var hit = PLACE_CACHE[id]; if (hit && hit.key === key) return hit.cv;
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -3107,6 +3107,7 @@
     LIGHTS = []; GLOWS = [];
     if (night) {   // bedtime: Kreos is tucked up in bed
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('bedroom', bedroomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+      LIGHTS.push([560 + 33, 44 + ROOM_DY + 32, 46, 0.6 * (1 - Math.cos(moonPhase() * Math.PI * 2)) / 2 + 0.1]);   // moonlight in the window
       nightstand(c); bed(c); drawKreos(c, 384, 352, t, 1.05, { sleep: true }); quilt(c); zzz(c, { x: 408, y: 334, k: 1.05 }, nowS);   // rising from his head on the pillow
       return;
     }
@@ -3166,7 +3167,7 @@
     c.save(); c.translate(0, ROOM_DY);
     var wx = 560, wy = 44, ww = 130, wh = 130;
     c.fillStyle = 'rgba(80,55,25,.18)'; c.fillRect(wx + 6, wy + 8, ww + 10, wh + 10);
-    c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); outside(c, wx, wy, ww, wh); c.fillStyle = '#fff6c8'; c.beginPath(); c.arc(wx + 34, wy + 30, 12, 0, 7); c.fill(); c.fillStyle = 'rgba(14,22,60,.9)'; c.beginPath(); c.arc(wx + 40, wy + 26, 11, 0, 7); c.fill(); c.restore();
+    c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); outside(c, wx, wy, ww, wh); moon(c, wx + 33, wy + 32, 17); c.restore();
     plank(c, wx - 10, wy - 10, ww + 20, 10, '#f3ead8', '#d4c3a2', r, false); plank(c, wx - 10, wy + wh, ww + 20, 10, '#f3ead8', '#d4c3a2', r, false);
     plank(c, wx - 10, wy, 10, wh, '#f3ead8', '#d4c3a2', r, true); plank(c, wx + ww, wy, 10, wh, '#f3ead8', '#d4c3a2', r, true);
     plank(c, wx + ww / 2 - 3, wy, 6, wh, '#f3ead8', '#d4c3a2', r, true); plank(c, wx, wy + wh / 2 - 3, ww, 6, '#f3ead8', '#d4c3a2', r, false);
@@ -3185,6 +3186,23 @@
     plank(c, 640, 220, 120, 112, '#b8834f', '#7a4e28', r, false);
     [0, 1, 2].forEach(function (k) { plank(c, 648, 228 + k * 34, 104, 30, '#c99a63', '#8e5f30', r, false); c.fillStyle = '#e8c86a'; c.beginPath(); c.arc(700, 243 + k * 34, 3, 0, 7); c.fill(); });
     plantPot(c, 728, 220, 0.45, 0);
+  }
+  // the moon through the bedroom window: its phase follows a 29.5-day cycle of game days
+  function moonPhase() { return ((S.day - 1) % 29.53) / 29.53; }   // 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter
+  function moon(c, x, y, R) {
+    var ph = moonPhase(), lit = (1 - Math.cos(ph * Math.PI * 2)) / 2;
+    var halo = c.createRadialGradient(x, y, R * 0.8, x, y, R * 3.2); halo.addColorStop(0, 'rgba(255,248,210,' + (0.35 * lit + 0.05).toFixed(3) + ')'); halo.addColorStop(1, 'rgba(255,248,210,0)');
+    c.fillStyle = halo; c.beginPath(); c.arc(x, y, R * 3.2, 0, 7); c.fill();
+    c.fillStyle = 'rgba(60,70,110,.55)'; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill();   // the dark part, faintly visible
+    // the lit part: one half of the disc, plus or minus an ellipse for the terminator
+    var waxing = ph < 0.5, ex = R * Math.abs(Math.cos(ph * Math.PI * 2)), gib = lit > 0.5;
+    c.save(); c.beginPath();
+    c.arc(x, y, R, -Math.PI / 2, Math.PI / 2, !waxing);   // right half while waxing, left half while waning
+    c.ellipse(x, y, ex, R, 0, Math.PI / 2, -Math.PI / 2, waxing ? !gib : gib);
+    c.closePath(); c.fillStyle = rad(c, x, y, R, '#fffbe6', '#efe2b0'); c.fill();
+    c.clip(); c.fillStyle = 'rgba(190,175,130,.45)';
+    [[-4, -4, 3], [4, 3, 2.2], [-2, 6, 1.6], [5, -5, 1.4], [-6, 2, 1.2]].forEach(function (k) { c.beginPath(); c.arc(x + k[0] * R / 13, y + k[1] * R / 13, k[2] * R / 13, 0, 7); c.fill(); });
+    c.restore();
   }
   function bed(c) {   // drawn in two parts so Kreos lies between the mattress and the quilt
     var r = rng(95), x = 236, y = 368, w = 330;
