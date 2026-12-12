@@ -568,4 +568,19 @@ test('the market opens at 9 AM and closes 3 hours after sunset', function () {
   assert.ok(M.marketHours(at(355)).close < M.marketHours(at(170)).close, 'closes earlier in winter');
 });
 
+test('pellet delivery is set up at the market and comes when pellets run low', function () {
+  var s = at(40); s.time = 0.3;
+  assert.strictEqual(M.act(s, 'setDelivery', 2).ok, false, 'only at the market');
+  s.place = 'market'; assert.ok(M.act(s, 'setDelivery', 2).ok);
+  var need = M.pelletsPerDay(s); assert.ok(need > 0);
+  s.inv.pellets = need * 5; var c0 = s.coins; M.nextDay(s);
+  assert.strictEqual(s.coins, c0, 'no delivery while there is plenty');
+  s.inv.pellets = 0; s.coins = 100; M.nextDay(s);
+  assert.ok(s.inv.pellets >= 12 - need, 'two packs arrived'); assert.strictEqual(s.coins, 90);
+  s.inv.pellets = 0; s.coins = 3; M.nextDay(s);
+  assert.strictEqual(s.coins, 3, 'no delivery without the coins');
+  var back = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(back.delivery.packs, 2, 'the order is saved');
+  s.place = 'market'; s.time = 0.3; assert.ok(M.act(s, 'setDelivery', 0).ok); M.nextDay(s); assert.strictEqual(s.coins, 3);
+});
+
 console.log(passed + ' tests passed');

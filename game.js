@@ -186,6 +186,14 @@
         (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
     h += (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>';
+    // the pond supply stall takes a standing pellet order
+    var DL = S.delivery.packs, per = M.pelletsPerDay(S), pk = M.BALANCE.pelletPack;
+    h += '<div class="card" id="sec-delivery"><h3>Pellet delivery <small>from the pond supply stall</small></h3><p>' +
+      (DL ? '<b>On:</b> ' + DL * pk.amount + ' pellets for ' + DL * pk.cost + ' coins arrive in the morning whenever you have less than 2 days of feed.' : 'Set up a delivery and pellets arrive in the morning whenever you have less than 2 days of feed. You pay when they come.') +
+      ' You have ' + Math.floor(S.inv.pellets) + ' pellets' + (per ? ', and the carp and ducks eat about ' + per + ' a day.' : '.') + '</p><div class="row">';
+    [1, 2, 3].forEach(function (n) { h += DL === n ? '<span class="owned">' + n * pk.amount + ' pellets</span>' : btn(n * pk.amount + ' pellets (' + n * pk.cost + ' {coin})', 'setDelivery', [n], DL ? '' : 'go'); });
+    if (DL) h += btn('Stop delivery', 'setDelivery', [0]);
+    h += '</div></div>';
     h += '<div class="card" id="sec-upgrades"><h3>Pond upgrades <small>each does one chore every day</small></h3>';
     M.UPGRADE_ORDER.forEach(function (k) {
       var U = M.UPGRADES[k];
@@ -364,7 +372,7 @@
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'setDelivery', queued = !prefs.reducedMotion && !!spotFor(name, args);
       if (owesHour && !queued) advance(HOUR); save();
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {

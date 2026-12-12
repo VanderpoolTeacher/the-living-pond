@@ -18,6 +18,7 @@
     start: { coins: 40, pellets: 12, materials: 0 },
     inletMaterials: 3, bankCost: 3,
     pelletPack: { cost: 5, amount: 6 },
+    delivery: { maxPacks: 3, daysAhead: 2 },   // a standing pellet order: packs arrive when stock is under 2 days' feed
     grassGather: 6,
     topUp: 25, evaporation: 3,
     fillPerDay: 62,          // first fill: about half full by the end of day 1, full on day 2
@@ -263,7 +264,7 @@
     market: { name: 'the market', title: 'The Market' }
   };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', placeDecor: 'home', fixRepair: 'home' };
+  var AT = { sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', placeDecor: 'home', fixRepair: 'home' };
   var ANYWHERE = { travel: true, setFeed: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -326,7 +327,7 @@
       trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fruit: 0, fert: false }; }),
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
-      place: 'pond', market: { sold: {}, earned: 0 }, upgrades: {}, house: { owned: {}, placed: {}, fixed: {} },
+      place: 'pond', market: { sold: {}, earned: 0 }, upgrades: {}, delivery: { packs: 0 }, house: { owned: {}, placed: {}, fixed: {} },
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
@@ -529,6 +530,27 @@
     s.coins -= B.pelletPack.cost; s.inv.pellets += B.pelletPack.amount;
     return ok('Bought ' + B.pelletPack.amount + ' pellets.');
   };
+  // automatic pellet delivery, set up at the pond supply stall: each morning, if Kreos has less than
+  // two days of pellets for the carp and the ducks, the chosen number of packs arrives and is paid for
+  function pelletsPerDay(s) { return (s.fish.common.n ? pelletNeed(s) : 0) + (s.ducks && s.ducks.built ? duckFeed(s) : 0); }
+  A.setDelivery = function (s, packs) {
+    if (!townOpen(s)) return no('The market opens once your pond is alive.');
+    if (!marketOpen(s)) return no(marketClosedMsg(s));
+    var n = clamp(Math.floor(packs) || 0, 0, B.delivery.maxPacks), was = s.delivery.packs;
+    if (n === was) return no(n ? 'That delivery is already set up.' : 'There is no delivery to stop.');
+    s.delivery.packs = n;
+    if (!n) { log(s, 'Stopped the pellet delivery.'); return ok('Pellet delivery stopped.'); }
+    var m = 'Pellet delivery set: ' + n * B.pelletPack.amount + ' pellets for ' + n * B.pelletPack.cost + ' coins whenever you have less than ' + B.delivery.daysAhead + ' days of feed. It comes in the morning.';
+    log(s, m); return ok(m);
+  };
+  function deliver(s) {
+    var n = s.delivery && s.delivery.packs; if (!n || !townOpen(s)) return null;
+    var need = pelletsPerDay(s); if (!need || s.inv.pellets >= need * B.delivery.daysAhead) return null;
+    var cost = n * B.pelletPack.cost, amt = n * B.pelletPack.amount;
+    if (s.coins < cost) { var m0 = 'The pellet delivery couldn’t come: it costs ' + cost + ' coins and you have ' + s.coins + '.'; log(s, m0); return m0; }
+    s.coins -= cost; s.inv.pellets += amt;
+    var m = 'The pellet delivery came: ' + amt + ' pellets for ' + cost + ' coins.'; log(s, m); return m;
+  }
   A.gatherGrass = function (s) {
     if (!s.flags.filled) return no('The fodder plot needs the pond’s water first.');
     if (s.today.grass) return no('You already gathered grass today.');
@@ -955,6 +977,7 @@
     if (dayOfYear(s) === se.start) { var ln = dayOfYear(s) === 1 ? 'Year ' + year(s) + ' begins. Spring is back.' : se.name + ' begins.'; log(s, ln); news.push(ln); }
     openRepairs(s).forEach(function (r) { if (openBefore.indexOf(r.id) < 0) { log(s, 'House trouble: ' + r.text); news.push('House trouble: ' + r.name + '. ' + r.text); } });
     if (townOpen(s) && marketDay(s)) news.push('It is market day: more shoppers and better prices.');
+    var dl = deliver(s); if (dl) news.push(dl);
     var keep = s.today;
     s.today = freshToday();
     s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
@@ -1052,6 +1075,7 @@
       var mk = obj.market || {}; s.market = { sold: {}, earned: clamp(Math.floor(mk.earned || 0), 0, 1e7) };
       Object.keys(GOODS).forEach(function (g) { if (mk.sold && mk.sold[g]) s.market.sold[g] = clamp(Math.floor(mk.sold[g]), 0, 1e4); });
       UPGRADE_ORDER.forEach(function (k) { if (obj.upgrades && obj.upgrades[k]) s.upgrades[k] = clamp(Math.floor(obj.upgrades[k]), 1, 1e6); });
+      if (obj.delivery) s.delivery.packs = clamp(Math.floor(obj.delivery.packs) || 0, 0, B.delivery.maxPacks);
       var hs = obj.house || {};
       DECOR_ORDER.forEach(function (k) { if (hs.owned && hs.owned[k] === true) { s.house.owned[k] = true; s.house.placed[k] = !!(hs.placed && hs.placed[k] === true); } });
       if (hs.fixed && typeof hs.fixed === 'object') Object.keys(hs.fixed).slice(0, 200).forEach(function (k) { if (/^(roof|screen|gutter|pipe)-\d+$/.test(k)) s.house.fixed[k] = clamp(Math.floor(hs.fixed[k]), 1, 1e6); });
@@ -1092,7 +1116,7 @@
 
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, visitorLeaves: visitorLeaves, daylight: daylight, FRIENDS_FROM: FRIENDS_FROM, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
-    PLACES: PLACES, AT: AT, marketHours: marketHours, marketOpen: marketOpen, closeMarket: closeMarket, timeLabel: timeLabel,
+    PLACES: PLACES, AT: AT, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, closeMarket: closeMarket, timeLabel: timeLabel,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');
       var here = s.place || 'pond', need = AT[name] || (ANYWHERE[name] ? null : 'pond');
