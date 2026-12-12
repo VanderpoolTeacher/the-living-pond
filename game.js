@@ -3107,7 +3107,7 @@
     LIGHTS = []; GLOWS = [];
     if (night) {   // bedtime: Kreos is tucked up in bed
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('bedroom', bedroomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-      nightstand(c); bed(c); drawKreos(c, 384, 352, t, 1.05, { sleep: true }); quilt(c); zzz(c, { x: 330, y: 330, k: 1.05 }, nowS);
+      nightstand(c); bed(c); drawKreos(c, 384, 352, t, 1.05, { sleep: true }); quilt(c); zzz(c, { x: 408, y: 334, k: 1.05 }, nowS);   // rising from his head on the pillow
       return;
     }
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('home', roomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -3199,10 +3199,11 @@
   }
   function quilt(c) {
     var x = 236, y = 368, w = 330, k = 0;
-    c.beginPath(); c.moveTo(x + 108, y - 34); c.quadraticCurveTo(x + 200, y - 54, x + w - 10, y - 26); c.lineTo(x + w - 6, y + 34); c.quadraticCurveTo(x + 210, y + 42, x + 100, y + 30); c.quadraticCurveTo(x + 92, y, x + 108, y - 34); c.closePath();
+    // tucked up to his chin: the quilt's top edge runs from just under his face to the foot of the bed
+    c.beginPath(); c.moveTo(x + 96, y - 66); c.quadraticCurveTo(x + 190, y - 80, x + w - 10, y - 34); c.lineTo(x + w - 6, y + 34); c.quadraticCurveTo(x + 210, y + 44, x + 92, y + 32); c.quadraticCurveTo(x + 80, y - 20, x + 96, y - 66); c.closePath();
     c.save(); c.clip(); for (var qx = x + 90; qx < x + w; qx += 26, k++) for (var qy = y - 60, m = 0; qy < y + 44; qy += 26, m++) { c.fillStyle = ['#e04e40', '#ffd23f', '#3fa7c9', '#f3e3bf', '#7cc64a'][(k + m * 2) % 5]; c.fillRect(qx, qy, 26, 26); }
     c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke();
-    c.beginPath(); c.moveTo(x + 108, y - 34); c.quadraticCurveTo(x + 92, y, x + 100, y + 30); c.lineWidth = 6; c.strokeStyle = '#fbf8f0'; c.stroke();
+    c.beginPath(); c.moveTo(x + 96, y - 66); c.quadraticCurveTo(x + 80, y - 20, x + 92, y + 32); c.lineWidth = 7; c.strokeStyle = '#fbf8f0'; c.stroke();   // the folded-down sheet
   }
   function nightstand(c) {
     var r = rng(97), x = 150, y = 340;
