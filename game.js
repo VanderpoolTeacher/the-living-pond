@@ -423,7 +423,7 @@
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'setDelivery', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(HOUR); save();
+      if (owesHour && !queued) advance(/^(sellGood|buyUpgrade|buyDecor|buyMaterials)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         if (!JQ.length) { VS = before; LS = before; }
@@ -2355,7 +2355,7 @@
   // winter clothes: a knitted scarf at the neck and a woolly hat with a bobble (design section 31)
   var WRAP = { kreos: ['#d8344a', '#f5f0e6'], cogi: ['#2f8fd8', '#ffd23f'], oulik: ['#8c52ff', '#f5f0e6'], slim: ['#2fa36b', '#f5f0e6'], efikas: ['#ff9a3c', '#ffffff'], kwaai: ['#1f6fb5', '#f5f0e6'] };
   var DRESS_WINTER = false;   // set while drawing the winter pictures of friends
-  function wintry() { return DRESS_WINTER || (S && M.season(S).id === 'winter') || (LOOK && LOOK.w.winter > 0.5); }
+  function wintry() { return DRESS_WINTER || (!INDOORS_DRAW && ((S && M.season(S).id === 'winter') || (LOOK && LOOK.w.winter > 0.5))); }   // hat and scarf come off indoors
   function scarf(c, p, bob, col) {
     var y0 = p.bodyTop + bob * 0.4 + 3, w = p.bodyW * 0.72;
     c.save(); c.fillStyle = col[0];

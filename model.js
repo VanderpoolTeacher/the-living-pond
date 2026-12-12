@@ -779,7 +779,7 @@
     if (G.fish) { var f = s.fish[G.fish]; f.each.sort(function (a, b) { return b - a; }); f.each.splice(0, n * 2); f.n -= n * 2; f.mat = avgMat(f); if (f.sick > f.n) f.sick = f.n; }
     else s.inv[G.inv] -= n;
     s.coins += got; s.market.earned += got;
-    return ok('Sold ' + n + ' ' + G.unit + (n > 1 ? 's' : '') + (G.fish ? ' of ' + G.name.toLowerCase() : '') + ' for ' + got + ' coins. ' + (price(s, g) < G.base ? 'Shoppers have plenty now: the price dropped to ' + price(s, g) + '.' : ''));
+    return ok('Sold ' + n + ' ' + G.unit + (n > 1 ? 's' : '') + (G.fish ? ' of ' + G.name.toLowerCase() : '') + ' for ' + got + ' coins.' + (price(s, g) < G.base ? ' Shoppers have plenty now: the price dropped to ' + price(s, g) + '.' : ''));
   };
   A.buyUpgrade = function (s, id) {
     var U = UPGRADES[id]; if (!U) return no('Unknown upgrade.');
