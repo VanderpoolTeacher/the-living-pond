@@ -308,6 +308,7 @@
       reps.forEach(function (r) { h += '<div class="shop-row"><p><b>' + r.name + '</b><br>' + r.text + '</p><div class="row">' + btn('Fix (' + r.materials + ' materials, ' + r.coins + ' {coin})', 'fixRepair', [r.id], 'go') + '</div></div>'; });
       h += '</div>';
     }
+    if (S.house.placed.shelf) h += '<div class="card"><h3>Bookshelf</h3><p>Tap the bookshelf in the living room, or here, to read a little.</p><div class="row"><button class="btn" data-read="1">Read a book</button></div></div>';
     return h + '<div class="card"><h3>The garage</h3><p>Full of old junk for now. In the next update Kreos clears it out and opens a toy workshop.</p></div>';
   }
 
@@ -866,8 +867,41 @@
   window.addEventListener('resize', resize);
   window.addEventListener('resize', fitTitle);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+  // Kreos's bookshelf: short passages from classics that are in the public domain
+  var BOOKS = [
+    { title: 'Walden', by: 'Henry David Thoreau', year: 1854, text: 'A lake is the landscape’s most beautiful and expressive feature. It is earth’s eye; looking into which the beholder measures the depth of his own nature.' },
+    { title: 'The Wind in the Willows', by: 'Kenneth Grahame', year: 1908, text: 'Believe me, my young friend, there is nothing—absolutely nothing—half so much worth doing as simply messing about in boats.' },
+    { title: 'The Secret Garden', by: 'Frances Hodgson Burnett', year: 1911, text: 'If you look the right way, you can see that the whole world is a garden.' },
+    { title: 'Anne of Green Gables', by: 'L. M. Montgomery', year: 1908, text: 'Isn’t it nice to think that tomorrow is a new day with no mistakes in it yet?' },
+    { title: 'Alice’s Adventures in Wonderland', by: 'Lewis Carroll', year: 1865, text: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English).' },
+    { title: 'The Velveteen Rabbit', by: 'Margery Williams', year: 1922, text: '“Real isn’t how you are made,” said the Skin Horse. “It’s a thing that happens to you.”' },
+    { title: 'The Wonderful Wizard of Oz', by: 'L. Frank Baum', year: 1900, text: 'No matter how dreary and gray our homes are, we people of flesh and blood would rather live there than in any other country, be it ever so beautiful. There is no place like home.' },
+    { title: 'Peter Pan', by: 'J. M. Barrie', year: 1911, text: 'All children, except one, grow up.' }
+  ];
+  var bookNext = Math.floor(Math.random() * BOOKS.length), READING = false;
+  function openBook(c, x, y, k) {   // an open book held up in front of Kreos
+    c.save(); c.translate(x, y); c.scale(k, k);
+    c.fillStyle = 'rgba(40,25,10,.2)'; c.beginPath(); c.ellipse(0, 14, 26, 4, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-26, -14); c.lineTo(0, -10); c.lineTo(26, -14); c.lineTo(28, 12); c.lineTo(0, 16); c.lineTo(-28, 12); c.closePath(); c.fillStyle = '#c8423a'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+    [-1, 1].forEach(function (sd) {
+      c.beginPath(); c.moveTo(0, -9); c.quadraticCurveTo(sd * 12, -15, sd * 24, -12); c.lineTo(sd * 25, 10); c.quadraticCurveTo(sd * 12, 7, 0, 13); c.closePath(); c.fillStyle = lin(c, 0, 0, sd * 25, 0, '#e8e0cc', '#fbf8f0'); c.fill(); c.strokeStyle = 'rgba(120,100,70,.5)'; c.lineWidth = 0.6; c.stroke();
+      c.strokeStyle = 'rgba(80,70,60,.35)'; c.lineWidth = 0.8; for (var ln = 0; ln < 4; ln++) { c.beginPath(); c.moveTo(sd * 4, -6 + ln * 4.5); c.lineTo(sd * 20, -8 + ln * 4.5); c.stroke(); }
+    });
+    c.restore();
+  }
+  function readBook() {
+    var B2 = BOOKS[bookNext % BOOKS.length]; bookNext++; READING = placeOf() === 'home';
+    dialog('Kreos reads ' + B2.title, B2.text + '\n\n— ' + B2.by + ', ' + B2.title + ' (' + B2.year + ')', [{ label: 'Close', run: function () { READING = false; } }, { label: 'Another book', go: true, run: function () { setTimeout(readBook, 0); } }]);
+  }
+  function onShelf(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && S.house.placed.shelf && x > 660 && x < 776 && y > 128 && y < 334; }
+  cv.addEventListener('mousemove', function (e) {
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    cv.style.cursor = onShelf(x, y) ? 'pointer' : '';
+  });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); return; }   // pond taps don't reach through the house or the market
     // the record player: tap it to play or stop; tap the song name to skip
     if (Math.abs(x - RP.x) < 60 && y > RP.y + 24 && y < RP.y + 44 && prefs.music && !audio.paused) return musicJob('skip');
     if (Math.hypot((x - RP.x) / 40, (y - RP.y) / 26) < 1) return musicJob('toggle');
@@ -3085,9 +3119,11 @@
       c.fillStyle = 'rgba(40,25,10,.3)'; c.beginPath(); c.ellipse(ax + 72, ay + 128, 86, 12, 0, 0, 7); c.fill();
       var soft = function (x, y, w, h, rr, a, b) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, rr); else c.rect(x, y, w, h); c.fillStyle = rad(c, x + w * 0.5, y + h * 0.45, Math.max(w, h) * 0.75, a, b); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke(); };
       soft(ax + 14, ay, 116, 84, 22, '#58cdb4', '#24806c');
+      if (READING) drawKreos(c, ax + 72, ay + 96, t, 1.0, {});   // settled into the chair; the seat cushion hides his legs
       soft(ax + 12, ay + 70, 120, 40, 14, '#4cc2a8', '#24806c');
       soft(ax - 4, ay + 46, 30, 76, 13, '#4cc2a8', '#1f6e5c'); soft(ax + 118, ay + 46, 30, 76, 13, '#3fb59a', '#1a6252');
       c.fillStyle = '#5a3a1e'; [[ax + 6, ay + 120], [ax + 134, ay + 120]].forEach(function (l) { c.fillRect(l[0], l[1], 6, 10); });
+      if (READING) openBook(c, ax + 72, ay + 62, 1);
     }
     c.save(); c.translate(0, ROOM_DY);
     if (rep.indexOf('pipe') >= 0) {
@@ -3129,7 +3165,8 @@
     }
     roomFront(c, t);
     if (night) { var kx = 640, ky = 474, kk = 1.1; /* asleep on the rug */ drawKreos(c, kx, ky, t, kk, { sleep: true }); zzz(c, { x: kx, y: ky, k: kk }, nowS); }
-    else drawKreos(c, 530, 508, t, 1.3, { wave: (t % 12) < 1.3 });
+    else if (READING && P.chair) { /* reading in the armchair (drawn with the chair) */ }
+    else { drawKreos(c, 530, 508, t, 1.3, { wave: !READING && (t % 12) < 1.3 }); if (READING) openBook(c, 530, 448, 1.2); }
     if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
   }
   // the kitchen: a fridge, a stove, base cabinets with a counter and a sink under a small window, cupboards above
