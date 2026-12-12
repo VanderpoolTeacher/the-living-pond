@@ -198,7 +198,8 @@
     var h = '<div class="card" id="sec-ducks"><h3>Duck house' + (d.built ? ' <small>' + d.n + ' ducks · ' + SV().ducks.nest + ' in the nest · ' + Math.max(0, S.inv.eggs - Math.max(0, SV().ducks.nest - S.ducks.nest)) + ' collected</small>' : '') + '</h3><div class="row">';
     if (!d.built) h += btn('Build the duck house (' + B.duckHouse.cost + ')', 'buildDucks', [], 'go');
     else h += toggle('Ducks on the pond', 'duckAccess', 'x', d.access) + btn('Collect eggs' + auto('nest', 'Nest: auto'), 'collectEggs') + btn('Sell eggs (' + B.sell.eggs + ' each)', 'sellEggs');
-    h += '</div></div><div class="card" id="sec-trees"><h3>Mulberry <small>mud ' + SV().inv.mud + ' · leaves ' + SV().inv.leaves + (SV().inv.berries || M.berrySeason(S) ? ' · mulberries ' + Math.floor(SV().inv.berries) : '') + '</small></h3>';
+    h += '</div></div><div class="card" id="sec-trees"><h3>Mulberry <small>mud ' + SV().inv.mud + ' · leaves ' + SV().inv.leaves + (SV().inv.berries || M.berrySeason(S) ? ' · mulberries ' + Math.floor(SV().inv.berries) : '') + '</small></h3>' +
+      (M.berriesSpoilingTonight(S) ? '<p class="warn-text"><b>' + M.berriesSpoilingTonight(S) + ' cups of mulberries go soft tonight.</b> Sell them at the market today.</p>' : '');
     SV().trees.forEach(function (t, i) {
       h += '<div class="tree-row"><span class="tree-name"><b>Site ' + (i + 1) + '</b> ' + (!t.planted && S.trees[i].planted ? 'planting…' : t.planted ? (t.growth < 100 ? treeIcon(t.growth) + ' growing' : t.leaf >= 100 ? treeIcon(100) + ' leaves ready' : treeIcon(100) + ' leaves growing back') + (t.fert ? ' · mud' : S.trees[i].fert ? ' · spreading mud…' : '') : 'empty') + '</span><div class="row">' +
         (t.planted ? btn('Spread mud', 'fertilize', [i]) + btn('Pick leaves', 'harvestTree', [i]) + (S.trees[i].growth >= 100 && M.berrySeason(S) ? btn('Pick mulberries', 'pickBerries', [i]) : '') : btn('Plant (' + B.tree.cost + ')', 'plantTree', [i], 'go')) + '</div></div>';
@@ -220,7 +221,9 @@
       var G = M.GOODS[g], have = M.stock(S, g);
       if (G.fish && !S.fish[G.fish].n) return;   // only fish you keep
       if (G.fish && g === 'common') h += '<p class="stall-sub"><b>Grown fish</b> (from the pond, in pairs). The stall pays more than the gate, but each pair sold today lowers the price.</p>';
-      h += '<div class="shop-row"><p><b>' + G.name + '</b><br>' + (G.fish ? 'Grown pairs: ' + have + ' · ' + M.price(S, g) + ' coins a pair today' : 'You have ' + have + ' · ' + M.price(S, g) + ' coins each today') + '</p><div class="row">' +
+      var soft = g === 'berries' ? M.berriesSpoilingTonight(S) : 0;
+      h += '<div class="shop-row"><p><b>' + G.name + '</b><br>' + (G.fish ? 'Grown pairs: ' + have + ' · ' + M.price(S, g) + ' coins a pair today' : 'You have ' + have + ' · ' + M.price(S, g) + ' coins each today') +
+        (soft ? '<br><b class="warn-text">' + soft + ' go soft tonight. Sell them today.</b>' : '') + (G.buyer ? '<br><small>' + esc(G.buyer) + '</small>' : '') + '</p><div class="row">' +
         (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
     h += (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>';

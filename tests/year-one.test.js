@@ -296,18 +296,18 @@ test('water temperature follows the year and the weather', function () {
 
 // ---- market stall: mulberries and grown fish (design section 4) ----
 test('mulberries ripen on grown trees in berry season, and can be picked', function () {
-  var s = at(70); s.trees[0].fruit = 0;
+  var s = at(120); s.trees[0].fruit = 0;
   M.nextDay(s); assert.ok(s.trees[0].fruit > 0 && s.trees[0].fruit < 100, 'ripening ' + s.trees[0].fruit);
   assert.strictEqual(M.act(s, 'pickBerries', 0).ok, false, 'not ripe yet');
   s.trees[0].fruit = 100; var r = M.act(s, 'pickBerries', 0); assert.ok(r.ok, r.msg);
   assert.strictEqual(s.inv.berries, M.BERRY.cups);
   assert.strictEqual(M.act(s, 'pickBerries', 1).ok, false, 'a young tree has no fruit');
   var w = at(300); w.trees[0].fruit = 100; M.nextDay(w); assert.strictEqual(w.trees[0].fruit, 0, 'fruit falls after the season');
-  assert.ok(/late spring through summer/.test(M.act(w, 'pickBerries', 0).msg));
+  assert.ok(/July and August/.test(M.act(w, 'pickBerries', 0).msg));
 });
 
 test('the stall sells mulberries and grown fish pairs; fish prices drop faster', function () {
-  var s = at(70, 'market'); s.inv.berries = 6;
+  var s = at(120, 'market'); s.inv.berries = 6;
   var c0 = s.coins; assert.ok(M.act(s, 'sellGood', 'berries', 'all').ok); assert.ok(s.coins > c0); assert.strictEqual(s.inv.berries, 0);
   var f = s.fish.common; f.each = [100, 100, 100, 100]; f.n = 4;
   assert.strictEqual(M.stock(s, 'common'), 2);
@@ -589,6 +589,19 @@ test('building materials can be bought at the market for repairs', function () {
   assert.strictEqual(M.act(s, 'buyMaterials', 3).ok, false, 'only at the market');
   M.act(s, 'travel', 'market'); assert.ok(M.act(s, 'buyMaterials', 3).ok); assert.strictEqual(s.inv.materials, 3); assert.strictEqual(s.coins, 21);
   M.act(s, 'travel', 'home'); assert.ok(M.act(s, 'fixRepair', 'roof').ok);
+});
+
+test('mulberries ripen in July and August, keep 2 days, and are worth more than leaves', function () {
+  assert.ok(!M.berrySeason(at(70)) && M.berrySeason(at(120)) && !M.berrySeason(at(170)), 'about July and August');
+  assert.ok(M.price(at(120, 'market'), 'berries') > M.price(at(120, 'market'), 'leaves'), 'the fruit is the treat');
+  var s = at(120); s.time = 0.3; s.inv.berries = 0; s.trees[0].fruit = 100; var mud = s.inv.mud;
+  assert.ok(M.act(s, 'pickBerries', 0).ok); assert.strictEqual(s.inv.berries, 6);
+  M.nextDay(s); assert.strictEqual(s.inv.berries, 6, 'fresh the next day');
+  assert.strictEqual(M.berriesSpoilingTonight(s), 6, 'warned that they go soft tonight');
+  M.nextDay(s); assert.strictEqual(s.inv.berries, 0, 'soft after 2 days'); assert.strictEqual(s.inv.mud, mud + 1, 'onto the compost');
+  var t = at(120); t.time = 0.3; t.trees[0].fruit = 100; M.act(t, 'pickBerries', 0); t.place = 'market';
+  assert.ok(M.act(t, 'sellGood', 'berries', 3).ok); M.nextDay(t); M.nextDay(t); assert.strictEqual(t.inv.berries, 0);
+  var back = M.validate(JSON.parse(JSON.stringify(t))); assert.ok(back.ok);
 });
 
 console.log(passed + ' tests passed');

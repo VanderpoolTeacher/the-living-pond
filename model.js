@@ -27,7 +27,7 @@
     mud: { minSediment: 8, sedimentRemoved: 12, mudGained: 2 },
     duckHouse: { cost: 25, flock: 4, feed: 1 },
     tree: { cost: 10, growPlain: 8, growFed: 25, leafPlain: 13, leafFed: 40, leaves: 4 },
-    sell: { eggs: 2, leaves: 3 },
+    sell: { eggs: 2, leaves: 1 },
     nestMax: 8,              // eggs wait in the nest until Kreos collects them
     rescue: { pellets: 8, coinsBelow: 5, pelletsBelow: 2, everyDays: 3 },
     growth: 9,
@@ -79,8 +79,8 @@
   // every: how many sold today before the price drops; drop: coins it drops each time
   var GOODS = {
     eggs: { name: 'Duck eggs', unit: 'egg', base: 4, inv: 'eggs' },
-    leaves: { name: 'Mulberry leaves', unit: 'bundle', base: 5, inv: 'leaves' },
-    berries: { name: 'Mulberries', unit: 'cup', base: 3, inv: 'berries' },
+    leaves: { name: 'Mulberry leaves', unit: 'bundle', base: 2, inv: 'leaves', buyer: 'The café buys them to make mulberry-leaf tea.' },
+    berries: { name: 'Mulberries', unit: 'cup', base: 6, inv: 'berries', buyer: 'Fresh mulberries are a treat. They keep only 2 days, so sell them quickly.' },
     // grown fish go in pairs; the gate pays the species price, the stall pays more until shoppers have plenty
     common: { name: 'Common carp', unit: 'pair', base: 34, fish: 'common', every: 1, drop: 4 },
     silver: { name: 'Silver carp', unit: 'pair', base: 44, fish: 'silver', every: 1, drop: 5 },
@@ -88,8 +88,10 @@
     bighead: { name: 'Bighead carp', unit: 'pair', base: 48, fish: 'bighead', every: 1, drop: 5 }
   };
   var GOODS_ORDER = ['eggs', 'leaves', 'berries', 'common', 'silver', 'grass', 'bighead'];
-  // mulberries ripen on full-grown trees from late spring through summer
-  var BERRY = { from: 60, to: 183, ripen: 25, ripenFed: 50, cups: 6 };
+  // mulberries ripen on full-grown trees in about July and August, as in northwest Ohio
+  // (day 1 of the game year is the first day of spring, about March 20: day 103 is July 1, day 165 is August 31).
+  // Picked fruit stays fresh for 2 days, then goes soft and onto the compost.
+  var BERRY = { from: 103, to: 165, ripen: 25, ripenFed: 50, cups: 6, freshDays: 2 };
   var MARKET = { dropEvery: 2, marketDayBonus: 1, floor: 1 };   // price drops 1 coin for every 2 sold today
   var UPGRADES = {
     barrel: { name: 'Rain barrel and float valve', cost: 40, does: 'Tops up the water every night when it drops below 70.' },
@@ -224,6 +226,22 @@
   function duckFeed(s) { return season(s).id === 'winter' ? DUCK_WINTER.feed : B.duckHouse.feed; }
   // what can fix bad water, by season (in winter the stream and the pond bottom are frozen)
   function waterFixes(s) { return season(s).id === 'winter' ? 'aerate, sweep the snow off the ice, or sell fish to make room' : 'aerate, top up, recover mud, or sell fish to make room'; }
+  // which day each cup of mulberries was picked; sales and gifts use up the oldest first
+  function berryBatches(s) {
+    if (!Array.isArray(s.berryBatches)) s.berryBatches = [];
+    var have = Math.floor(s.inv.berries || 0), sum = 0; s.berryBatches.forEach(function (b) { sum += b.n; });
+    while (sum > have && s.berryBatches.length) { var b0 = s.berryBatches[0], take = Math.min(b0.n, sum - have); b0.n -= take; sum -= take; if (!b0.n) s.berryBatches.shift(); }
+    if (have > sum) s.berryBatches.push({ day: s.day, n: have - sum });
+    return s.berryBatches;
+  }
+  // cups that go soft tonight (picked yesterday or earlier)
+  function berriesSpoilingTonight(s) { return berryBatches(s).filter(function (b) { return b.day <= s.day - (BERRY.freshDays - 1); }).reduce(function (a, b) { return a + b.n; }, 0); }
+  function spoilBerries(s) {
+    var gone = berriesSpoilingTonight(s); if (!gone) return null;
+    s.berryBatches = s.berryBatches.filter(function (b) { return b.day > s.day - (BERRY.freshDays - 1); });
+    s.inv.berries -= gone; s.inv.mud += 1;
+    return gone + ' cup' + (gone > 1 ? 's' : '') + ' of mulberries went soft and went on the compost (+1 mud). Fresh mulberries keep 2 days.';
+  }
   function berrySeason(s) { var d = dayOfYear(s); return d >= BERRY.from && d <= BERRY.to; }
   // how many of a good Kreos can sell now: inventory, or grown pairs still in the pond
   function stock(s, g) {
@@ -320,7 +338,7 @@
     ORDER.forEach(function (k) { fish[k] = { n: 0, mat: 0, each: [], sick: 0, sickDays: 0 }; });
     return {
       schema: SCHEMA, day: 1, time: 0.12, coins: B.start.coins,
-      inv: { pellets: B.start.pellets, grass: 0, mud: 0, eggs: 0, leaves: 0, berries: 0, materials: B.start.materials },
+      inv: { pellets: B.start.pellets, grass: 0, mud: 0, eggs: 0, leaves: 0, berries: 0, materials: B.start.materials }, berryBatches: [],
       flags: { inletClear: false, bankRepaired: false, filling: false, filled: false, full: false, fillAt: 0, filledDay: 0, halfAt: 0, everFedFish: false },
       pond: { water: 0, oxygen: 0, phyto: 0, zoo: 0, sediment: 0, welfare: 0 },
       fish: fish,
@@ -404,7 +422,7 @@
     var se = season(s).id, leafy = seasonLook(s).leafCover >= 0.5, planted = s.trees.some(function (t) { return t.planted; });
     var kinds = se === 'winter' ? ['pellets'] : ['grass', 'pellets'];
     if (s.ducks.built) kinds.push('eggs');
-    if (se === 'summer' && s.trees.some(function (t) { return t.growth >= 100; })) kinds.push('berries');
+    if (berrySeason(s) && s.trees.some(function (t) { return t.growth >= 100; })) kinds.push('berries');   // only while mulberries are ripe
     if ((se === 'summer' || se === 'fall') && leafy && planted) kinds.push('leaves');
     return kinds;
   }
@@ -673,10 +691,10 @@
     var t = s.trees[i];
     if (!t || !t.planted) return no('No tree here.');
     if (t.growth < 100) return no('Only a full-grown mulberry has fruit.');
-    if (!berrySeason(s)) return no('Mulberries ripen from late spring through summer (days ' + BERRY.from + ' to ' + BERRY.to + ' of the year).');
+    if (!berrySeason(s)) return no('Mulberries ripen in July and August (days ' + BERRY.from + ' to ' + BERRY.to + ' of the year).');
     if (t.fruit < 100) return no('The mulberries are ripening: ' + Math.floor(t.fruit) + '% ready. Mud makes them ripen faster.');
-    t.fruit = 0; s.inv.berries += BERRY.cups;
-    return ok('Picked ' + BERRY.cups + ' cups of mulberries. Sell them at the market stall.');
+    t.fruit = 0; berryBatches(s); s.inv.berries += BERRY.cups; s.berryBatches.push({ day: s.day, n: BERRY.cups });
+    return ok('Picked ' + BERRY.cups + ' cups of mulberries. They keep 2 days, so sell them at the market soon.');
   };
   A.collectEggs = function (s) {
     if (!s.ducks.built) return no('Build the duck house first.');
@@ -973,6 +991,7 @@
       else { if (s.streak) notes.push('The healthy streak reset. Check the pond report.'); s.streak = 0; }
       if (s.streak >= B.healthy.days) { var m = award(s, 'living'); if (m) got.push(m); }
     } else s.streak = 0;
+    var soft = spoilBerries(s); if (soft) notes.push(soft);
     // 10 journal
     var summary = 'Day ' + s.day + ' ended. ' + (s.flags.filled ? report(s).text : s.flags.filling ? 'Water is running in: ' + Math.round(s.pond.water) + '% full.' : 'The basin is still dry.');
     if (auto.length) summary += ' Upgrades: ' + auto.join(', ') + '.';
@@ -981,7 +1000,7 @@
     log(s, summary);
     var openBefore = openRepairs(s).map(function (r) { return r.id; });
     s.day++; s.time = 0; s.market = { sold: {}, earned: 0 }; s.place = 'pond';   // each morning Kreos starts the day at the pond
-    var news = [];
+    var news = []; if (soft) news.push(soft);
     var se = season(s);
     if (dayOfYear(s) === se.start) { var ln = dayOfYear(s) === 1 ? 'Year ' + year(s) + ' begins. Spring is back.' : se.name + ' begins.'; log(s, ln); news.push(ln); }
     openRepairs(s).forEach(function (r) { if (openBefore.indexOf(r.id) < 0) { log(s, 'House trouble: ' + r.text); news.push('House trouble: ' + r.name + '. ' + r.text); } });
@@ -1058,6 +1077,7 @@
       s.time = typeof obj.time === 'number' && isFinite(obj.time) ? clamp(obj.time, 0, 0.999) : 0.12;
       s.coins = clamp(Math.floor(obj.coins), 0, 1e7);
       Object.keys(s.inv).forEach(function (k) { s.inv[k] = clamp(obj.inv[k], 0, 1e6); });
+      s.berryBatches = Array.isArray(obj.berryBatches) ? obj.berryBatches.filter(function (b) { return b && isFinite(b.day) && b.n > 0; }).map(function (b) { return { day: Math.floor(b.day), n: Math.floor(b.n) }; }) : []; berryBatches(s);
       Object.keys(s.flags).forEach(function (k) { if (k !== 'fillAt' && k !== 'filledDay' && k !== 'halfAt') s.flags[k] = obj.flags[k] === true; });
       s.flags.halfAt = typeof obj.flags.halfAt === 'number' && isFinite(obj.flags.halfAt) ? clamp(obj.flags.halfAt, 0, 1e6) : 0;
       s.flags.filledDay = typeof obj.flags.filledDay === 'number' && isFinite(obj.flags.filledDay) ? clamp(obj.flags.filledDay, -99, 1e6) : -99;
@@ -1125,7 +1145,7 @@
 
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, visitorLeaves: visitorLeaves, daylight: daylight, FRIENDS_FROM: FRIENDS_FROM, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
-    PLACES: PLACES, AT: AT, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, closeMarket: closeMarket, timeLabel: timeLabel,
+    PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, closeMarket: closeMarket, timeLabel: timeLabel,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');
       var here = s.place || 'pond', need = AT[name] || (ANYWHERE[name] ? null : 'pond');
