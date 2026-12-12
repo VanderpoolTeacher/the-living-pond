@@ -583,4 +583,12 @@ test('pellet delivery is set up at the market and comes when pellets run low', f
   s.place = 'market'; s.time = 0.3; assert.ok(M.act(s, 'setDelivery', 0).ok); M.nextDay(s); assert.strictEqual(s.coins, 3);
 });
 
+test('building materials can be bought at the market for repairs', function () {
+  var s = at(50); s.time = 0.3; s.inv.materials = 0; s.coins = 30;
+  var r = M.act(s, 'travel', 'home'); r = M.act(s, 'fixRepair', 'roof'); assert.strictEqual(r.ok, false); assert.ok(/market/.test(r.msg));
+  assert.strictEqual(M.act(s, 'buyMaterials', 3).ok, false, 'only at the market');
+  M.act(s, 'travel', 'market'); assert.ok(M.act(s, 'buyMaterials', 3).ok); assert.strictEqual(s.inv.materials, 3); assert.strictEqual(s.coins, 21);
+  M.act(s, 'travel', 'home'); assert.ok(M.act(s, 'fixRepair', 'roof').ok);
+});
+
 console.log(passed + ' tests passed');

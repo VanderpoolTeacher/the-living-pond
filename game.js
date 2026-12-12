@@ -200,6 +200,8 @@
       h += '<div class="shop-row"><p><b>' + U.name + '</b><br>' + U.does + '</p><div class="row">' + (S.upgrades[k] ? '<span class="owned">Working</span>' : btn('Buy ' + U.cost + ' {coin}', 'buyUpgrade', [k], 'go')) + '</div></div>';
     });
     h += '</div><div class="card" id="sec-homegoods"><h3>Home goods <small>for Kreos’s house</small></h3>';
+    var lc = M.BALANCE.lumber.cost;
+    h += '<div class="shop-row"><p><b>Building materials</b><br>Boards and nails for house repairs. You have ' + SV().inv.materials + '.</p><div class="row">' + btn('Buy 1 (' + lc + ' {coin})', 'buyMaterials', [1]) + btn('Buy 3 (' + lc * 3 + ' {coin})', 'buyMaterials', [3], 'go') + '</div></div>';
     M.DECOR_ORDER.forEach(function (k) {
       var D = M.DECOR[k];
       h += '<div class="shop-row"><p><b>' + D.name + '</b><br>Cozy +' + D.cozy + '</p><div class="row">' + (S.house.owned[k] ? '<span class="owned">Owned</span>' : btn('Buy ' + D.cost + ' {coin}', 'buyDecor', [k])) + '</div></div>';
@@ -264,7 +266,7 @@
     if (owned.length) h += '<div class="row">' + owned.map(function (k) { var on = S.house.placed[k]; return toggle(M.DECOR[k].name, 'placeDecor', k, on); }).join('') + '</div>';
     h += '</div>';
     if (reps.length) {
-      h += '<div class="card warn-card" id="sec-repairs"><h3>Repairs <small>each open repair costs ' + 15 + ' cozy</small></h3>';
+      h += '<div class="card warn-card" id="sec-repairs"><h3>Repairs <small>each open repair costs ' + 15 + ' cozy</small></h3><p>Short on building materials? The market’s home goods stall sells them.</p>';
       reps.forEach(function (r) { h += '<div class="shop-row"><p><b>' + r.name + '</b><br>' + r.text + '</p><div class="row">' + btn('Fix (' + r.materials + ' materials, ' + r.coins + ' {coin})', 'fixRepair', [r.id], 'go') + '</div></div>'; });
       h += '</div>';
     }
@@ -2524,11 +2526,17 @@
     if (!o || !KW.at) return pt;
     return [pt[0] + (KW.at.x - pt[0]) * o, pt[1] + (KW.at.y - pt[1]) * o];
   }
+  // once Kreos has walked off the pond for the night, the game follows him home, where he goes to sleep
+  function bedtimeHome() {
+    if (placeOf() !== 'pond' || !M.townOpen(S) || MAP.open) return;
+    var r = M.act(S, 'travel', 'home'); if (!r.ok) return;
+    toast('Kreos walked home and went to bed.'); tab = TABS_AT[placeOf()][0]; save(); render('tab-' + tab);
+  }
   function updateKreos(t) {
     var night = isNight(S.time || 0);
     if (night && !KW.leaving && !JQ.length && (KW.mode === 'idle' || KW.mode === 'stroll')) { KW.pending = null; KW.side = EXIT; KW.at = null; KW.goal = angleTo(EXIT.x, EXIT.y); KW.mode = 'toWork'; KW.leaving = true; KW.lookX = EXIT.lookX; }
     if (!night && KW.mode === 'away') { KW.mode = 'back'; }
-    if (prefs.reducedMotion && night && KW.leaving) { KW.mode = 'away'; KW.leaving = false; KW.at = EXIT; KW.off = 1; }
+    if (prefs.reducedMotion && night && KW.leaving) { KW.mode = 'away'; KW.leaving = false; KW.at = EXIT; KW.off = 1; bedtimeHome(); }
     var dt = Math.min(0.1, Math.max(0, t - KW.last)); KW.last = t;
     var d = Math.atan2(Math.sin(KW.goal - KW.a), Math.cos(KW.goal - KW.a)), before = kreosPos()[0], OFF = 0.9;
     if (KW.mode === 'idle' && t > KW.until) { KW.goal = KW.a + (Math.random() - 0.5) * 2.4; KW.mode = 'stroll'; }
@@ -2551,7 +2559,7 @@
       }
     } else if (KW.mode === 'out') {
       KW.off = Math.min(1, (KW.off || 0) + dt * OFF); KW.phase += dt * 10;
-      if (KW.off >= 1 && KW.leaving) { KW.mode = 'away'; KW.leaving = false; }
+      if (KW.off >= 1 && KW.leaving) { KW.mode = 'away'; KW.leaving = false; bedtimeHome(); }
       else if (KW.off >= 1) { KW.mode = 'work'; KW.until = t + (KW.job === 'clearInlet' ? CLEAR_LEN + 0.4 : KW.long ? 4.5 : 3.6); arrive(); }
     } else if (KW.mode === 'back') {
       KW.off = Math.max(0, KW.off - dt * OFF); KW.phase += dt * 10;

@@ -18,6 +18,7 @@
     start: { coins: 40, pellets: 12, materials: 0 },
     inletMaterials: 3, bankCost: 3,
     pelletPack: { cost: 5, amount: 6 },
+    lumber: { cost: 3 },   // one building material from the home goods stall, once the yard's sticks are gone
     delivery: { maxPacks: 3, daysAhead: 2 },   // a standing pellet order: packs arrive when stock is under 2 days' feed
     grassGather: 6,
     topUp: 25, evaporation: 3,
@@ -264,7 +265,7 @@
     market: { name: 'the market', title: 'The Market' }
   };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', placeDecor: 'home', fixRepair: 'home' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', placeDecor: 'home', fixRepair: 'home' };
   var ANYWHERE = { travel: true, setFeed: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -788,10 +789,18 @@
     s.house.placed[id] = !!on;
     return ok(on ? 'Put out the ' + D.name.toLowerCase() + '.' : 'Stored the ' + D.name.toLowerCase() + ' in the closet.');
   };
+  A.buyMaterials = function (s, n) {
+    if (!townOpen(s)) return no('The market opens once your pond is alive.');
+    if (!marketOpen(s)) return no(marketClosedMsg(s));
+    n = clamp(Math.floor(n) || 1, 1, 20); var cost = n * B.lumber.cost;
+    if (s.coins < cost) return no(n + ' building material' + (n > 1 ? 's cost ' : ' costs ') + cost + ' coins.');
+    s.coins -= cost; s.inv.materials += n;
+    return ok('Bought ' + n + ' building material' + (n > 1 ? 's' : '') + ' for ' + cost + ' coins.');
+  };
   A.fixRepair = function (s, id) {
     var r = openRepairs(s).filter(function (x) { return x.id === id; })[0];
     if (!r) return no('Nothing to fix there.');
-    if (s.inv.materials < r.materials) return no('Fixing the ' + r.name.toLowerCase() + ' takes ' + r.materials + ' building materials. Sticks from the yard count.');
+    if (s.inv.materials < r.materials) return no('Fixing the ' + r.name.toLowerCase() + ' takes ' + r.materials + ' building materials and Kreos has ' + s.inv.materials + '. Buy more at the market’s home goods stall (' + B.lumber.cost + ' coins each).');
     if (s.coins < r.coins) return no('Fixing the ' + r.name.toLowerCase() + ' costs ' + r.coins + ' coins for parts.');
     s.inv.materials -= r.materials; s.coins -= r.coins; s.house.fixed[r.id + '-' + year(s)] = s.day;
     log(s, 'Fixed the ' + r.name.toLowerCase() + '.');
