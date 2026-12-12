@@ -2353,6 +2353,36 @@
     c.strokeStyle = col[1]; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.5, y0 + 14); c.lineTo(w * 0.8, y0 + 13); c.moveTo(w * 0.53, y0 + 20); c.lineTo(w * 0.83, y0 + 19); c.stroke();
     c.restore();
   }
+  // rain clothes: a bright raincoat with sleeves, rubber boots and a sou'wester hat, outdoors on a rainy day
+  var RAIN = { kreos: '#ffd23f', cogi: '#ff7a6b', oulik: '#5ec2f0', slim: '#ffa63a', efikas: '#b98cf0', kwaai: '#6fd16a' };
+  var INDOORS_DRAW = false;   // set while drawing inside the house
+  function rainy() { if (INDOORS_DRAW || DRESS_WINTER || !S) return false; var wx = M.weather(S); return !!(wx && wx.id === 'rain'); }
+  function raincoat(c, p, col) {
+    var w = p.bodyW, tp = p.bodyTop, bt = p.bodyBot, dk = mix(col, '#000000', 0.25);
+    c.beginPath(); c.moveTo(-w * 0.62, tp); c.bezierCurveTo(-w * 1.12, tp + (bt - tp) * 0.25, -w * 1.18, bt - 6, -w * 1.08, bt + 3);
+    c.lineTo(w * 1.08, bt + 3); c.bezierCurveTo(w * 1.18, bt - 6, w * 1.12, tp + (bt - tp) * 0.25, w * 0.62, tp); c.quadraticCurveTo(0, tp - 4, -w * 0.62, tp); c.closePath();
+    c.fillStyle = lin(c, -w, 0, w, 0, mix(col, '#ffffff', 0.18), dk); c.fill(); c.strokeStyle = 'rgba(40,30,10,.45)'; c.lineWidth = 1.2; c.stroke();
+    c.strokeStyle = dk; c.lineWidth = 1.4; c.beginPath(); c.moveTo(2, tp + 2); c.lineTo(2, bt + 2); c.stroke();   // the front edge
+    [tp + 12, tp + 24, tp + 36].forEach(function (yy) { c.fillStyle = '#3b2a1a'; c.fillRect(-4, yy - 1.6, 4, 3.2); });   // toggles
+    c.fillStyle = mix(col, '#ffffff', 0.3); [-1, 1].forEach(function (s2) { c.beginPath(); c.moveTo(0, tp - 1); c.lineTo(s2 * w * 0.62, tp - 1); c.lineTo(s2 * w * 0.3, tp + 11); c.closePath(); c.fill(); });   // collar
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-w * 0.55, tp + (bt - tp) * 0.4, 3, (bt - tp) * 0.28, 0.1, 0, 7); c.fill();   // shine
+  }
+  function boots(c, p, step, lift, walking, col) {
+    [-1, 1].forEach(function (s2, j) {
+      var fx = s2 * p.footDx + (walking ? (j ? -step : step) * 3 : 0), fy = -p.fry + 2.5 - lift[j];
+      c.beginPath(); if (c.roundRect) c.roundRect(fx - p.frx + 1, fy - 13, (p.frx - 1) * 2, 17, [4, 4, 5, 5]); else c.rect(fx - p.frx + 1, fy - 13, (p.frx - 1) * 2, 17);
+      c.fillStyle = lin(c, fx - p.frx, 0, fx + p.frx, 0, mix(col, '#ffffff', 0.15), mix(col, '#000000', 0.25)); c.fill(); c.strokeStyle = 'rgba(40,30,10,.45)'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(fx - p.frx + 2, fy - 13, (p.frx - 2) * 2, 2.5);
+    });
+  }
+  function souwester(c, hrx, hry, col, brimY) {
+    var by = brimY === undefined ? -hry * 0.45 : brimY, top = Math.min(-hry - 4, by - 15), w = hrx * 0.84;
+    c.save();
+    c.beginPath(); c.ellipse(0, by + 2, hrx * 1.22, 7, 0, 0, 7); c.fillStyle = mix(col, '#000000', 0.15); c.fill(); c.strokeStyle = 'rgba(40,30,10,.45)'; c.lineWidth = 1; c.stroke();   // wide brim
+    c.beginPath(); c.moveTo(-w, by + 1); c.bezierCurveTo(-w, top - 2, w, top - 2, w, by + 1); c.closePath(); c.fillStyle = lin(c, -w, 0, w, 0, mix(col, '#ffffff', 0.2), mix(col, '#000000', 0.1)); c.fill(); c.stroke();
+    c.strokeStyle = mix(col, '#000000', 0.3); c.lineWidth = 1; c.beginPath(); c.moveTo(-w * 0.9, by - 3); c.quadraticCurveTo(0, by - 6, w * 0.9, by - 3); c.stroke();
+    c.restore();
+  }
   // brimY: where the brim sits (default: just above the brow); Kreos's sits higher, above his sunglasses
   function woollyHat(c, hrx, hry, col, brimY) {
     var by = brimY === undefined ? -hry * 0.45 : brimY, top = Math.min(-hry - 6, by - 16), w = hrx * 0.86;
@@ -2374,7 +2404,7 @@
     function fill(col) { c.fillStyle = col; c.fill(); }
     function arm(s, ang) {
       var L = p.armLen, w = p.armW; c.save(); c.translate(s * p.shX, p.shY); c.rotate(ang);
-      c.beginPath(); c.moveTo(0, -w); c.bezierCurveTo(L * 0.4, -w - 1.2, L * 0.8, -w, L, -w * 0.8); c.arc(L, 0, w * 0.8, -Math.PI / 2, Math.PI / 2); c.bezierCurveTo(L * 0.8, w, L * 0.4, w + 1.2, 0, w); c.closePath(); fill(KC.fur);
+      c.beginPath(); c.moveTo(0, -w); c.bezierCurveTo(L * 0.4, -w - 1.2, L * 0.8, -w, L, -w * 0.8); c.arc(L, 0, w * 0.8, -Math.PI / 2, Math.PI / 2); c.bezierCurveTo(L * 0.8, w, L * 0.4, w + 1.2, 0, w); c.closePath(); fill(rainy() ? RAIN.kreos : KC.fur);
       c.beginPath(); c.arc(L + 1, 0, w * 0.75, 0, TAU); fill(KC.dark); c.restore();
     }
     if (pose.sleep) { bob = 0; tilt = 0; waving = false; armR = 1.25; armL = Math.PI - 1.25; }
@@ -2398,14 +2428,16 @@
     // round shadow under the feet, shrinking a little as the feet lift
     c.fillStyle = 'rgba(20,60,10,.28)'; c.beginPath(); c.ellipse(0, 1, 27 - Math.max(lift[0], lift[1]) * 0.6, 7, 0, 0, TAU); c.fill();
     [-1, 1].forEach(function (s, j) { c.beginPath(); c.ellipse(s * p.footDx + (pose.walk !== undefined ? (j ? -step : step) * 3 : 0), -p.fry + 2.5 - lift[j], p.frx, p.fry, 0, 0, TAU); fill(KC.dark); });
+    if (rainy()) boots(c, p, step, lift, pose.walk !== undefined, mix(RAIN.kreos, '#e04e40', 0.5));
     c.save(); c.translate(0, bob * 0.4);
     var w = p.bodyW, tp = p.bodyTop, bt = p.bodyBot;
     c.beginPath(); c.moveTo(-w * 0.57, tp + 2); c.bezierCurveTo(-w * 1.07, tp + (bt - tp) * 0.25, -w * 1.1, bt - 8, -w * 0.53, bt - 1); c.quadraticCurveTo(0, bt + 4, w * 0.53, bt - 1); c.bezierCurveTo(w * 1.1, bt - 8, w * 1.07, tp + (bt - tp) * 0.25, w * 0.57, tp + 2); c.quadraticCurveTo(0, tp - 5 - br, -w * 0.57, tp + 2); c.closePath(); fill(KC.fur);
     var bw = w * 0.42, bt0 = tp + 6, bb = bt - 7;
     c.beginPath(); c.moveTo(-bw * 0.8, bt0); c.bezierCurveTo(-bw * 1.3, bt0 + (bb - bt0) * 0.4, -bw, bb, 0, bb); c.bezierCurveTo(bw, bb, bw * 1.3, bt0 + (bb - bt0) * 0.4, bw * 0.8, bt0); c.quadraticCurveTo(0, bt0 - 3, -bw * 0.8, bt0); c.closePath(); fill(KC.belly);
+    if (rainy()) raincoat(c, p, RAIN.kreos);
     arm(-1, armL); if (!waving) arm(1, armR);
     c.restore();
-    if (wintry()) scarf(c, p, bob, WRAP.kreos);
+    if (wintry() && !rainy()) scarf(c, p, bob, WRAP.kreos);
     c.save(); c.translate(0, p.headY + bob); c.rotate(tilt);
     [-1, 1].forEach(function (s) {
       c.beginPath(); c.arc(s * p.earDx, p.earDy, p.earR, 0, TAU); fill(KC.fur);
@@ -2419,7 +2451,7 @@
     [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * 3, -12); c.lineTo(s * 22, -13); c.quadraticCurveTo(s * 23, -2, s * 16, 0); c.quadraticCurveTo(s * 6, 1, s * 4, -6); c.closePath(); fill(KC.lens); });
     c.beginPath(); c.moveTo(-4, -10); c.lineTo(4, -10); c.strokeStyle = KC.lens; c.lineWidth = 2.2; c.stroke();
     c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(-18, -12); c.lineTo(-12, -12); c.lineTo(-16, -2); c.lineTo(-20, -2); c.fill(); c.beginPath(); c.moveTo(8, -12); c.lineTo(14, -12); c.lineTo(10, -2); c.lineTo(6, -2); c.fill();
-    if (wintry()) woollyHat(c, 25, 24, WRAP.kreos, -22);   // brim above the sunglasses (their top edge is at -13)
+    if (rainy()) souwester(c, 25, 24, RAIN.kreos, -22); else if (wintry()) woollyHat(c, 25, 24, WRAP.kreos, -22);   // brim above the sunglasses (their top edge is at -13)
     c.restore();
     if (waving) { c.save(); c.translate(0, bob * 0.4); arm(1, armR); c.restore(); }
     if (tk) trickProps(c, tk.id, te, p, bob, armR, armL, TAU, tk);
@@ -2453,8 +2485,8 @@
     function arm(s, ang) {
       var L = p.armLen * (id === 'efikas' ? 0.6 : 1), w = p.armW * (id === 'efikas' ? 1.3 : 1);
       c.save(); c.translate(s * p.shX, p.shY); c.rotate(ang);
-      c.beginPath(); c.moveTo(0, -w); c.bezierCurveTo(L * 0.4, -w - 1.2, L * 0.8, -w, L, -w * 0.8); c.arc(L, 0, w * 0.8, -Math.PI / 2, Math.PI / 2); c.bezierCurveTo(L * 0.8, w, L * 0.4, w + 1.2, 0, w); c.closePath(); fill(C.fur);
-      if (id === 'kwaai') { c.strokeStyle = C.stripe; c.lineWidth = 2; for (var q = 1; q <= 2; q++) { c.beginPath(); c.moveTo(L * q / 3.2, -w * 0.9); c.lineTo(L * q / 3.2 + 2, w * 0.2); c.stroke(); } }
+      c.beginPath(); c.moveTo(0, -w); c.bezierCurveTo(L * 0.4, -w - 1.2, L * 0.8, -w, L, -w * 0.8); c.arc(L, 0, w * 0.8, -Math.PI / 2, Math.PI / 2); c.bezierCurveTo(L * 0.8, w, L * 0.4, w + 1.2, 0, w); c.closePath(); fill(rainy() ? RAIN[id] : C.fur);
+      if (id === 'kwaai' && !rainy()) { c.strokeStyle = C.stripe; c.lineWidth = 2; for (var q = 1; q <= 2; q++) { c.beginPath(); c.moveTo(L * q / 3.2, -w * 0.9); c.lineTo(L * q / 3.2 + 2, w * 0.2); c.stroke(); } }
       c.beginPath(); c.arc(L + 1, 0, w * 0.75, 0, TAU); fill(id === 'oulik' ? C.inner : C.dark); c.restore();
     }
     c.save(); c.translate(x, y); c.scale(k * big * (pose.flip || 1), k * big);
@@ -2466,6 +2498,7 @@
     if (id === 'cogi') { c.beginPath(); c.ellipse(0, -36 + bob * 0.4, 42, 34, 0, 0, TAU); fill(C.shell); [[-34, -44], [34, -44], [-36, -24], [36, -24], [-24, -60], [24, -60]].forEach(function (s) { c.beginPath(); c.ellipse(s[0], s[1] + bob * 0.4, 7, 6, 0, 0, TAU); fill(C.shellDk); }); }
     // feet (the narwhal rests on a round tail base instead)
     if (id !== 'efikas') [-1, 1].forEach(function (s, j) { c.beginPath(); c.ellipse(s * p.footDx + (pose.walk !== undefined ? (j ? -step : step) * 3 : 0), -p.fry + 2.5 - lift[j], p.frx, p.fry, 0, 0, TAU); fill(C.dark); });
+    if (rainy() && id !== 'efikas') boots(c, p, step, lift, pose.walk !== undefined, mix(RAIN[id], '#3b2a1a', 0.35));
     else { c.beginPath(); c.ellipse(0, -4, 22, 6, 0, 0, TAU); fill(C.dark); }
     c.save(); c.translate(0, bob * 0.4);
     var w = p.bodyW, tp = p.bodyTop, bt = p.bodyBot;
@@ -2476,9 +2509,10 @@
     if (id === 'slim') { c.beginPath(); c.moveTo(-16, tp + 6); c.lineTo(0, tp + 20); c.lineTo(16, tp + 6); c.lineTo(10, tp + 6); c.lineTo(0, tp + 13); c.lineTo(-10, tp + 6); c.closePath(); fill(C.vee); }
     if (id === 'efikas') [[-14, tp + 18], [16, tp + 26], [-18, tp + 36]].forEach(function (s) { c.beginPath(); c.arc(s[0], s[1], 4, 0, TAU); fill(C.spot); });
     if (id === 'kwaai' || id === 'oulik') { c.strokeStyle = C.stripe; c.lineWidth = 2.5; [-1, 1].forEach(function (s) { [tp + 12, tp + 24].forEach(function (yy) { c.beginPath(); c.moveTo(s * w * 0.95, yy); c.quadraticCurveTo(s * w * 0.75, yy + 3, s * w * 0.6, yy + 2); c.stroke(); }); }); }
+    if (rainy()) raincoat(c, p, RAIN[id]);
     arm(-1, armL); if (!wave) arm(1, armR);
     c.restore();
-    if (wintry()) scarf(c, p, bob, WRAP[id] || WRAP.kreos);
+    if (wintry() && !rainy()) scarf(c, p, bob, WRAP[id] || WRAP.kreos);
     // head
     c.save(); c.translate(0, p.headY + bob + (id === 'efikas' ? 10 : 0)); c.rotate(rm ? 0 : Math.sin(t * 0.8 + 2) * 0.04);
     if (C.ears === 'cat') [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * 10, -20); c.lineTo(s * 24, -34); c.lineTo(s * 27, -10); fill(C.fur); c.beginPath(); c.moveTo(s * 14, -18); c.lineTo(s * 23, -28); c.lineTo(s * 24, -13); fill(C.inner); });
@@ -2499,7 +2533,7 @@
     else if (id === 'slim') { c.moveTo(-4, 14); c.quadraticCurveTo(0, 16, 4, 14); }
     else { c.moveTo(-6, 8); c.quadraticCurveTo(0, 14, 6, 8); }
     c.stroke();
-    if (wintry() && id !== 'efikas') woollyHat(c, hrx, hry, WRAP[id] || WRAP.kreos);   // Efikas's horn stays out in the cold
+    if (rainy() && id !== 'efikas') souwester(c, hrx, hry, RAIN[id]); else if (wintry() && id !== 'efikas') woollyHat(c, hrx, hry, WRAP[id] || WRAP.kreos);   // Efikas's horn stays out in the cold
     c.restore();
     if (wave) { c.save(); c.translate(0, bob * 0.4); arm(1, armR); c.restore(); }
     c.restore();
@@ -3469,7 +3503,9 @@
   function placeFrame(c, t, nowS, now) {
     var s = cv.width / W, p = placeOf();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+    INDOORS_DRAW = p === 'home';
     if (p === 'market') marketScene(c, t, nowS); else homeScene(c, t, nowS);
+    INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
     if (p === 'market') weatherFx(c, t);
