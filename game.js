@@ -952,15 +952,17 @@
       { label: 'Another book', go: true, run: function () { READING = false; setTimeout(readBook, 0); } }
     ]);
   }
+  // the front door in the living room (on the wall, moved down by ROOM_DY): tap it to open the map
+  function onDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 246 && x < 346 && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
   function onShelf(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && S.house.placed.shelf && x > 660 && x < 776 && y > 128 && y < 334; }
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    cv.style.cursor = onShelf(x, y) ? 'pointer' : '';
+    cv.style.cursor = onShelf(x, y) || onDoor(x, y) ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); return; }   // pond taps don't reach through the house or the market
+    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); return; }   // pond taps don't reach through the house or the market
     // the record player: tap it to play or stop; tap the song name to skip
     if (Math.abs(x - RP.x) < 60 && y > RP.y + 24 && y < RP.y + 44 && prefs.music && !audio.paused) return musicJob('skip');
     if (Math.hypot((x - RP.x) / 40, (y - RP.y) / 26) < 1) return musicJob('toggle');
