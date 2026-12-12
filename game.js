@@ -308,7 +308,7 @@
       reps.forEach(function (r) { h += '<div class="shop-row"><p><b>' + r.name + '</b><br>' + r.text + '</p><div class="row">' + btn('Fix (' + r.materials + ' materials, ' + r.coins + ' {coin})', 'fixRepair', [r.id], 'go') + '</div></div>'; });
       h += '</div>';
     }
-    if (S.house.placed.shelf) h += '<div class="card"><h3>Bookshelf</h3><p>Tap the bookshelf in the living room, or here, to read a little.</p><div class="row"><button class="btn" data-read="1">Read a book</button></div></div>';
+    if (S.house.placed.shelf) h += '<div class="card"><h3>Bookshelf</h3><p>Tap the bookshelf in the living room, or here, to read a little.</p><div class="row">' + (isNight(S.time || 0) ? '<button class="btn off" aria-disabled="true" data-read="1">Read a book</button>' : '<button class="btn" data-read="1">Read a book</button>') + '</div></div>';
     return h + '<div class="card"><h3>The garage</h3><p>Full of old junk for now. In the next update Kreos clears it out and opens a toy workshop.</p></div>';
   }
 
@@ -890,6 +890,8 @@
     c.restore();
   }
   function readBook() {
+    if (isNight(S.time || 0) || SLEEP.start) return toast('Kreos is asleep. He can read in the morning.');
+    if (placeOf() !== 'home') return toast('The books are at home. Open the map and go home first.');
     var B2 = BOOKS[bookNext % BOOKS.length]; bookNext++; READING = placeOf() === 'home';
     dialog('Kreos reads ' + B2.title, B2.text + '\n\n— ' + B2.by + ', ' + B2.title + ' (' + B2.year + ')', [{ label: 'Close', run: function () { READING = false; } }, { label: 'Another book', go: true, run: function () { setTimeout(readBook, 0); } }]);
   }
@@ -3411,6 +3413,7 @@
     var s = cv.width / W, p = placeOf();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     if (p === 'market') marketScene(c, t, nowS); else homeScene(c, t, nowS);
+    var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
     if (p === 'market') weatherFx(c, t);
     INDOORS = p === 'home'; tint(c, lightTime(), t); INDOORS = false;
