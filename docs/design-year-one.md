@@ -187,6 +187,75 @@ A simulated winter (days 250 to 372) showed that winter had no stakes: an untend
 - [x] Debug jumps land at 9 AM.
 - [x] At most one fish dies a night, so a slide into bad water gives the player time to act (an untended pond still empties, but over two to three weeks instead of about ten days).
 
+### 38. Places drawn like the pond
+The house, the market and the map are painted on the scene canvas in the same cozy style as the pond, and follow the season, snow, weather and time of day.
+**Done when:**
+- [x] The market: a cobbled square, three stalls with striped awnings, shops behind (bakery, books, café), friends keeping shop
+- [x] The map: the pond with the house and a garage right beside it, the market down the path; walk times removed
+- [x] Scene changes crossfade (travel, bedtime, nightfall at home, morning)
+- [x] The place title shortens to "Pond", "House" or "Market" when it would wrap on a small screen
+
+### 39. Market hours, lights and evening
+The market keeps shop from 9 AM until 3 hours after sunset, so it closes earlier in winter.
+**Done when:**
+- [x] Travel and selling are refused while it is closed, with the hours; the map shows "Market (closed)"
+- [x] String lights, lantern posts and lit shop windows come on at sunset; a sign on Kreos's counter shows closing time
+- [x] Shoppers stroll between the stalls and stop to look
+- [x] As the lights come on, the shoppers wave and walk home one by one, then Oulik and Cogi close up and follow
+- [x] At closing Kreos walks off last, then the game takes him home
+- [x] Test: hours, refusals, closing sends Kreos home, earlier closing in winter
+
+### 40. Pellet delivery
+A standing order at the pond supply stall: 6, 12 or 18 pellets arrive in the morning whenever stock is under 2 days of feed for the carp and ducks, paid on arrival; skipped (with a note) if Kreos can't pay.
+**Done when:**
+- [x] Set up or stop only at the market while it is open; no game time used
+- [x] The order is saved
+- [x] Test: delivery comes when low, not when stocked, not without coins
+
+### 41. Building materials at the market
+Yard sticks run out once the yard is tidy, which left repairs unfixable. The home goods stall sells building materials (3 coins each).
+**Done when:**
+- [x] Buy 1 or 3 at the stall; repair messages say where to get more
+- [x] Test: buy materials, then fix the leaky roof
+
+### 42. Kreos's house: open plan and a bedroom
+**Done when:**
+- [x] One open room: kitchen (fridge, stove, sink under a window), a dining table with four chairs and a hanging lamp, and the living room
+- [x] Perspective floorboards, kitchen tiles, crown molding and wainscoting; a painted front door with a doormat; the bookshelf stands in front of the curtain
+- [x] Tap the front door to open the map
+- [x] At night Kreos walks home from the pond and the house shows his bedroom: tucked in bed, a nightstand lamp, the moon through the window with phases on a 29.5-day cycle
+- [x] No fireflies indoors, including in the sleep animation
+
+### 43. The bookshelf
+**Done when:**
+- [x] Tap the bookshelf (or Read a book on the Home tab): Kreos walks to the shelf, takes a book, sits in the armchair and the passage opens; he walks back when it closes. No armchair: he reads standing.
+- [x] No reading at night
+- [x] About 1,000 passages, audited for 5th to 8th graders: Alice, Buster Bear, Stories to Tell to Children, The Parent's Assistant, 22 hand-picked sea passages from Moby-Dick, and 8 hand-picked quotes. Made by `scripts/extract_passages.py` and `scripts/audit_passages.py`; loads the first time a book is opened.
+
+### 44. Rain gear
+On rainy days Kreos and his friends wear a raincoat, rubber boots and a sou'wester outdoors, each in their own colour (Efikas skips the hat for the horn). Not indoors.
+**Done when:**
+- [x] At the pond, the market and on the map
+
+### 45. Mulberries like real life
+**Done when:**
+- [x] Ripe in July and August (days 103 to 165), as in northwest Ohio; visitors only ask for them then
+- [x] Picked fruit keeps 2 days, then goes soft onto the compost (+1 mud); the stall and the Farm tab warn on the last day
+- [x] Mulberries sell for 6 a cup; leaves go to the café for tea at 2 (1 at the gate)
+- [x] Test: season, prices, spoiling
+
+### 46. Pond readings explain themselves
+**Done when:**
+- [x] Each pond reading shows a tip on hover, focus or tap: what it means and how to fix it, matching the rules
+
+### 47. Upgrades show on the chores they do
+**Done when:**
+- [x] A chore's button carries an "auto" tag when an upgrade does it nightly (rain barrel, solar aerator, mud pump, grass cart, nest); the button still works
+
+### 48. Smaller changes
+- [x] Travel between places takes no game time
+- [x] The ducks-on-the-pond checkbox works at once, even while Kreos is busy
+
 ## Phase 2: the workshop and the entrepreneurship hub
 
 ### 8. Garage toy workshop: build your own toy
@@ -383,6 +452,6 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 ## Open questions
 
 - **A 365-day year at the current pace** is long (a day takes about 3 minutes). Options: keep it and let Sleep skip calm days, or add "skip to the next event". Decide after playtesting Phase 1.
-- **Travel time:** an hour each way is a first guess; it may feel slow once a year has 365 days.
+- **Travel time:** decided: travel takes no game time (section 48).
 - **Prices and costs** in this document are first guesses for playtesting.
 - **Time stops when the page isn't drawing.** The clock runs on `requestAnimationFrame`, so it pauses in a hidden tab. That's fine for a player at the screen, but a "Paused" label might help when someone comes back to a background tab.
