@@ -920,7 +920,24 @@
   var HK = { x: HSPOT[0], y: HSPOT[1], path: [], phase: 'idle', until: 0, then: null, last: 0, dir: 1, carry: false };
   function hkGo(pts, then) { if (prefs.reducedMotion) { var e = pts[pts.length - 1]; HK.x = e[0]; HK.y = e[1]; HK.phase = 'idle'; return then && then(); } HK.path = pts.slice(); HK.phase = 'walk'; HK.then = then; }
   function hkPause(sec, then) { HK.phase = 'pause'; HK.until = performance.now() / 1000 + (prefs.reducedMotion ? 0 : sec); HK.then = then; }
-  function hkReset() { HK.x = HSPOT[0]; HK.y = HSPOT[1]; HK.path = []; HK.phase = 'idle'; HK.then = null; HK.carry = false; READING = false; }
+  function hkReset() { HK.x = HSPOT[0]; HK.y = HSPOT[1]; HK.path = []; HK.phase = 'idle'; HK.then = null; HK.carry = false; HK.free = false; READING = false; }
+  // what Kreos can't walk through in the house: the furniture that's out, as footprints on the floor
+  function hkObstacles() {
+    var P = S.house.placed, o = [{ r: [250, 358, 476, 462] }];   // the dining table and its chairs
+    if (P.plant) o.push({ e: [515, 341, 20, 7] });
+    if (P.shelf) o.push({ r: [662, 296, 774, 334] });
+    if (P.lamp) o.push({ e: [752, 404, 18, 6] });
+    if (P.chair) o.push({ r: [552, 396, 704, 456] });
+    if (M.openRepairs(S).some(function (r) { return r.id === 'roof'; })) o.push({ r: [456, 380, 496, 406] });   // the bucket under the leak
+    return o;
+  }
+  var HBOX = [24, 324, W - 24, H - 12];   // the open floor
+  // tap the floor and Kreos walks there, round the furniture; tap a piece of furniture and he stops beside it
+  function hkWalk(x, y) {
+    if (placeOf() !== 'home' || isNight(S.time || 0) || SLEEP.start) return;
+    if (READING || HK.carry || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy with a book. Tap again in a moment.');
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], hkObstacles(), HBOX), function () { HK.free = false; });
+  }
   function hkStep() {
     var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - HK.last)); HK.last = now;
     if (HK.phase === 'walk') {
@@ -940,10 +957,12 @@
   function readBook() {
     if (isNight(S.time || 0) || SLEEP.start) return toast('Kreos is asleep. He can read in the morning.');
     if (placeOf() !== 'home') return toast('The books are at home. Open the map and go home first.');
-    if (HK.phase !== 'idle' || READING) return;
+    if ((HK.phase !== 'idle' && !HK.free) || READING) return;
+    HK.free = false;
     loadShelf(function () {});   // start loading the shelf while he walks over
-    var chair = !!S.house.placed.chair, fromChair = HK.x === HCHAIR[0] && HK.y === HCHAIR[1];
-    hkGo(fromChair ? [[744, 440], HSHELF] : [[540, 362], HSHELF], function () {
+    var chair = !!S.house.placed.chair, fromChair = HK.x === HCHAIR[0] && HK.y === HCHAIR[1], atSpot = HK.x === HSPOT[0] && HK.y === HSPOT[1];
+    // from wherever he was tapped to, he finds a way round the furniture to the shelf
+    hkGo(fromChair ? [[744, 440], HSHELF] : atSpot ? [[540, 362], HSHELF] : findPath([HK.x, HK.y], [540, 362], hkObstacles(), HBOX).concat([HSHELF]), function () {
       hkPause(0.8, function () {
         HK.carry = true;
         hkGo(chair ? [[744, 440], HCHAIR] : [[540, 362], HSPOT], function () { HK.carry = false; READING = true; loadShelf(showPassage); });
@@ -968,7 +987,7 @@
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); return; }   // pond taps don't reach through the house or the market
+    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
     // the record player: tap it to play or stop; tap the song name to skip
     if (Math.abs(x - RP.x) < 60 && y > RP.y + 24 && y < RP.y + 44 && prefs.music && !audio.paused) return musicJob('skip');
     if (Math.hypot((x - RP.x) / 40, (y - RP.y) / 26) < 1) return musicJob('toggle');
@@ -984,12 +1003,15 @@
     for (var i = 0; i < SPOTS.length; i++) {
       var s = SPOTS[i];
       if (s.id === 'visitor' && !M.visitor(S)) continue;
-      if (Math.hypot(x - s.x, y - s.y) < s.r) {
+      if (s.id === 'pond' ? inWater(x, y) : Math.hypot(x - s.x, y - s.y) < s.r) {
         tab = (s.id === 'pond' && !S.flags.filled) ? 'pond' : s.tab; render('tab-' + tab);
         var sec = s.sec && $(s.sec); if (sec) sec.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' });
-        return;
+        // and Kreos heads over, to where he stands for jobs there (the water: to its edge)
+        var ti = /^tree(\d)$/.exec(s.id), st = ti ? [TREES[+ti[1]][0] + 32, TREES[+ti[1]][1] + 24] : s.id === 'ducks' ? [170, 163] : s.id === 'pond' ? [x, y] : pathPoint(angleTo(s.x, s.y));
+        return walkKreos(st[0], st[1], true);
       }
     }
+    walkKreos(x, y);   // open ground: Kreos walks there
   });
 
   // Cozy farm-game look: a tilted 3/4 view, soft light from the top left, a shadow
@@ -2615,6 +2637,7 @@
     // to skip stones Kreos first walks round to the far (back) side of the pond, so the stones fly out
     // across the water in front of Kreos instead of over Kreos
     var look = trickLook(tr);
+    if (!first && KW.off > 0 && KW.at) { KW.pending = id; KW.repick = true; KW.trick = null; KW.wave = 0; KW.goal = KW.a; KW.mode = 'stroll'; return; }   // off the path (he walked to a tapped spot): back onto it first
     // snow angel and skating: Kreos walks round the bank to the spot first, never across the pond
     var bankTo = !there && look.len ? (look.name === 'Snow angel' ? angelSpot(angelsToday().length) : look.name === 'Ice skate' ? skateSeat() : null) : null;
     if (bankTo) { var ga = angleTo(bankTo[0], bankTo[1]), gap = Math.atan2(Math.sin(ga - KW.a), Math.cos(ga - KW.a));
@@ -2635,6 +2658,102 @@
   // Kreos walks the path around the pond. When the player does a job, Kreos walks to that
   // spot and works there for a moment; otherwise Kreos strolls, pauses, and sometimes waves.
   var KW = { a: -1.8, goal: -1.8, mode: 'idle', until: 0, phase: 0, flip: 1, last: 0, wave: 0 };
+
+  // ---------- tap to walk (pond and house) ----------
+  // Tap a spot and Kreos walks there in a straight line. If something is in the way (a tree, the
+  // duck house, the water, a table), he stops just short of it. Obstacles are footprints on the
+  // ground: { r: [x0, y0, x1, y1] } boxes, { e: [cx, cy, rx, ry] } ellipses, or { water: true }.
+  var KFOOT = { x: 16, y: 6 };   // room Kreos needs around his feet
+  function inWater(x, y, k) {   // k > 1 takes in a strip of the bank too
+    var dx = (x - POND.x) / POND.rx, dy = (y - POND.y) / POND.ry, a = Math.atan2(dy, dx);
+    return dx * dx + dy * dy < Math.pow(wobble(a) * (k || 0.98), 2);
+  }
+  function hits(x, y, o) {
+    if (o.water) return inWater(x, y, 1.05);   // he keeps his feet on the bank
+    if (o.r) return x > o.r[0] - KFOOT.x && x < o.r[2] + KFOOT.x && y > o.r[1] - KFOOT.y && y < o.r[3] + KFOOT.y;
+    var ex = (x - o.e[0]) / (o.e[2] + KFOOT.x), ey = (y - o.e[1]) / (o.e[3] + KFOOT.y); return ex * ex + ey * ey < 1;
+  }
+  // walk the straight line from a to b and return how far Kreos gets before bumping into something.
+  // Anything he is already standing in is ignored, so he can always step away from it.
+  function reach(a, b, obs) {
+    var live = obs.filter(function (o) { return !hits(a[0], a[1], o); });
+    var d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 3)), last = [a[0], a[1]];
+    for (var i = 1; i <= n; i++) {
+      var p = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n];
+      if (live.some(function (o) { return hits(p[0], p[1], o); })) return { pt: last, blocked: true };
+      last = p;
+    }
+    return { pt: last, blocked: false };
+  }
+  function clampTo(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  var WATER = { water: true };
+  // what Kreos can't walk through at the pond
+  function pondObstacles() {
+    var o = [WATER,
+      { r: [56, 30, 184, 150] },    // the duck house (or its build site)
+      { r: [180, 40, 232, 122] },   // the hay bale
+      { r: [582, 30, 752, 152] },   // the crop bed
+      { r: [702, 462, 786, 514] }   // the record player
+    ];
+    TREES.forEach(function (tr, i) { if (S.trees[i] && S.trees[i].planted) o.push({ e: [tr[0], tr[1] + 12, 20, 8] }); });
+    stream().forEach(function (p, i) { if (Math.abs(i - 37) > 7) o.push({ e: [p.x, p.y, p.w, p.w * 0.8] }); });   // the stream, except at the footbridge
+    return o;
+  }
+  // Kreos has arrived somewhere off the path: he stands there a while before he wanders again
+  function settleGlide(t, stay) {
+    if (KW.mode !== 'glide') return;
+    KW.a = KW.goal = angleTo(KW.gx, KW.gy); KW.at = { x: KW.gx, y: KW.gy }; KW.off = 1; KW.side = null;
+    KW.mode = 'idle'; KW.until = t + (stay ? 10 + Math.random() * 6 : 0.5);
+  }
+  // Finding a way: the ground is cut into small squares and Kreos takes the shortest way through the open
+  // ones, then the corners are smoothed off. If the tapped spot is inside something (or can't be reached),
+  // he goes to the nearest open spot to it instead, so he stops right beside it.
+  var GRID = 10;
+  function findPath(a, b, obs, box) {
+    var live = obs.filter(function (o) { return !hits(a[0], a[1], o); });
+    var cols = Math.ceil(W / GRID), rows = Math.ceil(H / GRID), n = cols * rows, open = new Uint8Array(n), dist = new Float64Array(n).fill(Infinity), from = new Int32Array(n).fill(-1);
+    for (var r = 0; r < rows; r++) for (var q = 0; q < cols; q++) {
+      var x = (q + 0.5) * GRID, y = (r + 0.5) * GRID;
+      open[r * cols + q] = x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3] && !live.some(function (o) { return hits(x, y, o); }) ? 1 : 0;
+    }
+    var cell = function (p) { return clampTo(Math.floor(p[1] / GRID), 0, rows - 1) * cols + clampTo(Math.floor(p[0] / GRID), 0, cols - 1); };
+    var mid = function (k) { return [(k % cols + 0.5) * GRID, (Math.floor(k / cols) + 0.5) * GRID]; };
+    var s0 = cell(a); open[s0] = 1; dist[s0] = 0;
+    var heap = [s0];   // a small binary heap on dist
+    var push = function (k) { heap.push(k); var i = heap.length - 1; while (i) { var pi = (i - 1) >> 1; if (dist[heap[pi]] <= dist[k]) break; heap[i] = heap[pi]; i = pi; } heap[i] = k; };
+    var pop = function () { var top = heap[0], last = heap.pop(); if (heap.length) { var i = 0; for (;;) { var l = 2 * i + 1, rr = l + 1, m = i; if (l < heap.length && dist[heap[l]] < dist[last] && (rr >= heap.length || dist[heap[l]] <= dist[heap[rr]])) m = l; else if (rr < heap.length && dist[heap[rr]] < dist[last]) m = rr; if (m === i) break; heap[i] = heap[m]; i = m; } heap[i] = last; } return top; };
+    var done = new Uint8Array(n);
+    while (heap.length) {
+      var k = pop(); if (done[k]) continue; done[k] = 1;
+      var kq = k % cols, kr = Math.floor(k / cols);
+      for (var dr = -1; dr <= 1; dr++) for (var dq = -1; dq <= 1; dq++) {
+        if (!dr && !dq) continue; var nq = kq + dq, nr = kr + dr; if (nq < 0 || nr < 0 || nq >= cols || nr >= rows) continue;
+        var m = nr * cols + nq; if (!open[m] || done[m]) continue;
+        if (dr && dq && (!open[kr * cols + nq] || !open[nr * cols + kq])) continue;   // no squeezing past a corner
+        var nd = dist[k] + (dr && dq ? 1.414 : 1); if (nd < dist[m]) { dist[m] = nd; from[m] = k; push(m); }
+      }
+    }
+    // the goal: the tapped spot if it's open and reachable, else the reachable square nearest to it
+    var g = cell(b), end = [b[0], b[1]];
+    if (!(done[g] && b[0] >= box[0] && b[0] <= box[2] && b[1] >= box[1] && b[1] <= box[3] && !live.some(function (o) { return hits(b[0], b[1], o); }))) {
+      var bd = Infinity; for (var c2 = 0; c2 < n; c2++) if (done[c2]) { var p2 = mid(c2), d2 = Math.hypot(p2[0] - b[0], p2[1] - b[1]); if (d2 < bd) { bd = d2; g = c2; } }
+      end = mid(g);
+    }
+    var pts = [end]; for (var k2 = from[g]; k2 >= 0 && k2 !== s0; k2 = from[k2]) pts.unshift(mid(k2)); pts.unshift([a[0], a[1]]);
+    // smooth: from each corner, walk straight to the farthest point in plain sight
+    var out = [pts[0]], at = 0;
+    while (at < pts.length - 1) { var nx = pts.length - 1; while (nx > at + 1 && reach(pts[at], pts[nx], live).blocked) nx--; out.push(pts[nx]); at = nx; }
+    out.shift(); return out.filter(function (p, i) { return i === out.length - 1 || Math.hypot(p[0] - a[0], p[1] - a[1]) > 0.5; });
+  }
+  function walkKreos(x, y, quiet) {
+    if (placeOf() !== 'pond' || INTRO.on || SLEEP.start) return;
+    if (KW.mode === 'away' || KW.leaving || isNight(S.time || 0)) return quiet || toast('Kreos has gone home for the night.');
+    if (JQ.length || KW.job || /toWork|out|work|back/.test(KW.mode)) return quiet || toast('Kreos is busy. Tap again when the job is done.');
+    var t = performance.now() / 1000, cur = kreosPos(), pts = findPath(cur, [x, y], pondObstacles(), [20, 58, W - 20, H - 14]);
+    KW.pending = null; KW.repick = false; KW.trick = null; KW.wave = 0; if (TRAY.open) toggleTray(false);
+    KW.gx = cur[0]; KW.gy = cur[1]; KW.pts = pts; KW.mode = 'glide';
+    if (prefs.reducedMotion) { var e = pts[pts.length - 1]; KW.gx = e[0]; KW.gy = e[1]; settleGlide(t, true); }
+  }
   // the Care card's jobs change with the season (design section 33)
   function careCard() {
     var se = M.season(S).id, T = SV().today, winter = se === 'winter';
@@ -2696,11 +2815,13 @@
   }
   function kreosGo(name, args) {
     var side = sideFor(name, args), sp = spotFor(name, args); if (!sp) return false;
+    settleGlide(performance.now() / 1000, false);
     KW.pending = null; KW.job = name; KW.leaving = false; KW.side = side; KW.goal = angleTo(sp.x, sp.y); KW.mode = 'toWork'; KW.long = /clearInlet|repairBank|fillPond|buildDucks|plantTree/.test(name); KW.lookX = side ? side.lookX : sp.x;
     if (prefs.reducedMotion) { KW.a = KW.goal; KW.at = side; KW.off = side ? 1 : 0; KW.mode = 'work'; KW.until = performance.now() / 1000 + 2.5; }
     return true;
   }
   function kreosPos() {
+    if (KW.mode === 'glide') return [KW.gx, KW.gy];
     var pt = pathPoint(KW.a), o = KW.off || 0;
     if (!o || !KW.at) return pt;
     return [pt[0] + (KW.at.x - pt[0]) * o, pt[1] + (KW.at.y - pt[1]) * o];
@@ -2713,7 +2834,7 @@
   }
   function updateKreos(t) {
     var night = isNight(S.time || 0);
-    if (night && !KW.leaving && !JQ.length && (KW.mode === 'idle' || KW.mode === 'stroll')) { KW.pending = null; KW.side = EXIT; KW.at = null; KW.goal = angleTo(EXIT.x, EXIT.y); KW.mode = 'toWork'; KW.leaving = true; KW.lookX = EXIT.lookX; }
+    if (night && !KW.leaving && !JQ.length && (KW.mode === 'idle' || KW.mode === 'stroll')) { KW.pending = null; KW.side = EXIT; if (!(KW.off > 0)) KW.at = null; KW.goal = angleTo(EXIT.x, EXIT.y); KW.mode = 'toWork'; KW.leaving = true; KW.lookX = EXIT.lookX; }
     if (!night && KW.mode === 'away') { KW.mode = 'back'; }
     if (prefs.reducedMotion && night && KW.leaving) { KW.mode = 'away'; KW.leaving = false; KW.at = EXIT; KW.off = 1; bedtimeHome(); }
     var dt = Math.min(0.1, Math.max(0, t - KW.last)); KW.last = t;
@@ -2726,7 +2847,7 @@
           if (KW.side) { KW.at = KW.side; KW.mode = 'out'; }
           else { KW.mode = 'work'; KW.until = t + (KW.job === 'clearInlet' ? CLEAR_LEN + 0.4 : KW.long ? 4.5 : 2.5); arrive(); }
         }
-        else if (KW.pending) { var pk = KW.pending; KW.pending = null; KW.mode = 'idle'; playTrick(pk, true, true); }
+        else if (KW.pending) { var pk = KW.pending, rp = KW.repick; KW.pending = null; KW.repick = false; KW.mode = 'idle'; playTrick(pk, true, !rp); }
         else { KW.mode = 'idle'; KW.until = t + 3 + Math.random() * 4; KW.trick = null; KW.wave = Math.random() < 0.4 ? t + 1 : 0; var nt = !JQ.length && !night && !INTRO.on ? newTrick() : null; if (nt) playTrick(nt, true); }
       } else {
         var speed = KW.mode === 'toWork' ? 0.42 : 0.2;
@@ -2743,14 +2864,21 @@
     } else if (KW.mode === 'back') {
       KW.off = Math.max(0, KW.off - dt * OFF); KW.phase += dt * 10;
       if (KW.off <= 0) { KW.mode = 'idle'; KW.until = t + 2; KW.side = null; if (KW.job) nextJob(); }
+    } else if (KW.mode === 'glide') {   // tapped somewhere: walk straight there
+      var gto = KW.pts[0], gdx = gto[0] - KW.gx, gdy = gto[1] - KW.gy, gd = Math.hypot(gdx, gdy), gst = 95 * dt; KW.phase += dt * 11;
+      if (gd <= gst) { KW.gx = gto[0]; KW.gy = gto[1]; KW.pts.shift(); if (!KW.pts.length) settleGlide(t, true); }
+      else { KW.gx += gdx / gd * gst; KW.gy += gdy / gd * gst; }
     }
     var pt = kreosPos();
     if (KW.mode !== 'work' && KW.mode !== 'sleep') { var dx = pt[0] - before; if (Math.abs(dx) > 0.01) KW.flip = dx > 0 ? 1 : -1; }
     if (KW.mode === 'work' && !KW.bed) { if (KW.lookX !== undefined) KW.flip = KW.lookX >= pt[0] ? 1 : -1; if (t > KW.until && !jobBusy()) { if (KW.job) finishJob(); if (KW.off > 0) KW.mode = 'back'; else { KW.mode = 'idle'; KW.until = t + 2; if (KW.job) nextJob(); } } }
     if (!JQ.length && VS && KW.mode !== 'toWork' && KW.mode !== 'out') reveal(null);
     if (KW.mode === 'away') return null;
-    var walking = KW.mode === 'stroll' || KW.mode === 'toWork' || KW.mode === 'out' || KW.mode === 'back';
-    return { x: pt[0], y: pt[1], k: 0.95 + 0.22 * (Math.sin(KW.a) + 1) / 2, pose: { walk: walking ? KW.phase : undefined, work: KW.mode === 'work', flip: KW.flip, wave: KW.mode === 'idle' && KW.wave && t > KW.wave && t < KW.wave + 1.8, trick: KW.mode === 'idle' && !JQ.length && KW.trick && t > KW.trick.at && t < KW.until - 0.2 ? { id: KW.trick.id, e: t - KW.trick.at, dir: KW.trick.dir, reach: KW.trick.reach, skate: KW.trick.skate, angel: KW.trick.angel } : undefined } };
+    var walking = KW.mode === 'stroll' || KW.mode === 'toWork' || KW.mode === 'out' || KW.mode === 'back' || KW.mode === 'glide';
+    // size by depth: on the path it follows the path; off it, it follows how far down the screen he is
+    var kPath = 0.95 + 0.22 * (Math.sin(KW.a) + 1) / 2, kY = 0.95 + 0.22 * (clampTo((pt[1] - POND.y - 4) / (POND.ry + 16), -1.1, 1.6) + 1) / 2;
+    var kk = KW.mode === 'glide' ? kY : kPath + (kY - kPath) * Math.min(1, KW.off || 0);
+    return { x: pt[0], y: pt[1], k: kk, pose: { walk: walking ? KW.phase : undefined, work: KW.mode === 'work', flip: KW.flip, wave: KW.mode === 'idle' && KW.wave && t > KW.wave && t < KW.wave + 1.8, trick: KW.mode === 'idle' && !JQ.length && KW.trick && t > KW.trick.at && t < KW.until - 0.2 ? { id: KW.trick.id, e: t - KW.trick.at, dir: KW.trick.dir, reach: KW.trick.reach, skate: KW.trick.skate, angel: KW.trick.angel } : undefined } };
   }
   // Ducks going onto the pond: one by one they waddle from the yard to the bank and paddle out
   // to their place on the water. Coming off, the reverse. Starts when Kreos opens the yard.
@@ -3253,22 +3381,6 @@
   }
   function roomFront(c, t) {
     var P = S.house.placed, rep = M.openRepairs(S).map(function (r) { return r.id; }), r = rng(87);
-    if (P.shelf) bookshelf(c, 676, 330);   // stands out on the floor, in front of the curtain
-    if (P.plant) plantPot(c, 512, 340, 1.0, t);
-    if (P.lamp) { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, isNight(S.time || 0)); }
-    diningTable(c);
-    if (!(READING && P.chair) && HK.y < 440) homeKreos(c, t);   // behind the armchair on his way to the shelf
-    if (P.chair) {
-      var ax = 556, ay = 326;
-      c.fillStyle = 'rgba(40,25,10,.3)'; c.beginPath(); c.ellipse(ax + 72, ay + 128, 86, 12, 0, 0, 7); c.fill();
-      var soft = function (x, y, w, h, rr, a, b) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, rr); else c.rect(x, y, w, h); c.fillStyle = rad(c, x + w * 0.5, y + h * 0.45, Math.max(w, h) * 0.75, a, b); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke(); };
-      soft(ax + 14, ay, 116, 84, 22, '#58cdb4', '#24806c');
-      if (READING) drawKreos(c, ax + 72, ay + 96, t, 1.0, {});   // settled into the chair; the seat cushion hides his legs
-      soft(ax + 12, ay + 70, 120, 40, 14, '#4cc2a8', '#24806c');
-      soft(ax - 4, ay + 46, 30, 76, 13, '#4cc2a8', '#1f6e5c'); soft(ax + 118, ay + 46, 30, 76, 13, '#3fb59a', '#1a6252');
-      c.fillStyle = '#5a3a1e'; [[ax + 6, ay + 120], [ax + 134, ay + 120]].forEach(function (l) { c.fillRect(l[0], l[1], 6, 10); });
-      if (READING) openBook(c, ax + 72, ay + 62, 1);
-    }
     c.save(); c.translate(0, ROOM_DY);
     if (rep.indexOf('pipe') >= 0) {
       c.strokeStyle = '#8fa6b6'; c.lineWidth = 9; c.beginPath(); c.moveTo(244, 0); c.lineTo(244, 240); c.stroke(); c.strokeStyle = '#c9dce8'; c.lineWidth = 3; c.beginPath(); c.moveTo(242, 0); c.lineTo(242, 240); c.stroke();
@@ -3284,11 +3396,31 @@
       var dp = (t * 0.6) % 1; c.fillStyle = 'rgba(120,170,200,.8)'; c.beginPath(); c.ellipse(620, 50 + dp * 130, 1.6, 3, 0, 0, 7); c.fill();
     }
     c.restore();
-    if (rep.indexOf('roof') >= 0) {
+    // the furniture and Kreos, drawn back to front by where they stand on the floor, so Kreos can walk
+    // behind the table and the armchair as well as in front of them
+    var items = [];
+    if (P.shelf) items.push({ y: 330, d: function () { bookshelf(c, 676, 330); } });   // stands out on the floor, in front of the curtain
+    if (P.plant) items.push({ y: 341, d: function () { plantPot(c, 512, 340, 1.0, t); } });
+    if (P.lamp) items.push({ y: 404, d: function () { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, isNight(S.time || 0)); } });
+    if (rep.indexOf('roof') >= 0) items.push({ y: 406, d: function () {
       var dr = (t * 0.8) % 1; c.fillStyle = 'rgba(80,140,190,.25)'; c.beginPath(); c.ellipse(476, 2, 22, 6, 0, 0, 7); c.fill();
       c.fillStyle = '#5aa7d8'; c.beginPath(); c.ellipse(476, 6 + dr * 368, 2.2, 3.6, 0, 0, 7); c.fill();
       barrel(c, 458, 380, 36, 26, r);
-    }
+    } });
+    items.push({ y: 460, d: function () { diningTable(c); } });
+    if (!(READING && P.chair)) items.push({ y: HK.y, d: function () { homeKreos(c, t); } });   // reading in the armchair, he's drawn with the chair
+    if (P.chair) items.push({ y: 456, d: function () {
+      var ax = 556, ay = 326;
+      c.fillStyle = 'rgba(40,25,10,.3)'; c.beginPath(); c.ellipse(ax + 72, ay + 128, 86, 12, 0, 0, 7); c.fill();
+      var soft = function (x, y, w, h, rr, a, b) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, rr); else c.rect(x, y, w, h); c.fillStyle = rad(c, x + w * 0.5, y + h * 0.45, Math.max(w, h) * 0.75, a, b); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke(); };
+      soft(ax + 14, ay, 116, 84, 22, '#58cdb4', '#24806c');
+      if (READING) drawKreos(c, ax + 72, ay + 96, t, 1.0, {});   // settled into the chair; the seat cushion hides his legs
+      soft(ax + 12, ay + 70, 120, 40, 14, '#4cc2a8', '#24806c');
+      soft(ax - 4, ay + 46, 30, 76, 13, '#4cc2a8', '#1f6e5c'); soft(ax + 118, ay + 46, 30, 76, 13, '#3fb59a', '#1a6252');
+      c.fillStyle = '#5a3a1e'; [[ax + 6, ay + 120], [ax + 134, ay + 120]].forEach(function (l) { c.fillRect(l[0], l[1], 6, 10); });
+      if (READING) openBook(c, ax + 72, ay + 62, 1);
+    } });
+    items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
   }
   function homeScene(c, t, nowS) {
     var s = cv.width / W, night = isNight(S.time || 0), P = S.house.placed;
@@ -3311,8 +3443,6 @@
     }
     roomFront(c, t);
     if (night) { var kx = 640, ky = 474, kk = 1.1; /* asleep on the rug */ drawKreos(c, kx, ky, t, kk, { sleep: true }); zzz(c, { x: kx, y: ky, k: kk }, nowS); }
-    else if (READING && P.chair) { /* reading in the armchair (drawn with the chair) */ }
-    else if (HK.y >= 440) homeKreos(c, t);
     if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
   }
   // the kitchen: a fridge, a stove, base cabinets with a counter and a sink under a small window, cupboards above
@@ -3748,10 +3878,10 @@
     var awayNow = nightBlocked('aerate', []) ; if (awayNow !== frame.away) { frame.away = awayNow; render(); }   // grey out pond jobs as Kreos heads home (and back in the morning)
     var sid = 'season-' + M.season(S).id; if (!pvn.classList.contains(sid)) { pvn.classList.remove('season-spring', 'season-summer', 'season-fall', 'season-winter'); pvn.classList.add(sid); }
     [{ y: 464, d: function () { tree(c, 90, 446, V.trees[0], 0, t); } }, { y: 513, d: function () { tree(c, 260, 495, V.trees[1], 1, t); } }, { y: 342, d: function () { tree(c, 735, 324, V.trees[2], 2, t); } },
-     { y: kz ? kz.y : -1, d: function () { if (!kz) return; drawKreos(c, kz.x, kz.y, t, kz.k, kz.pose); if (kz.pose.work) workBits(c, kz, t); if (kz.pose.sleep) zzz(c, kz, nowS); } }]
+     { y: kz ? kz.y : -1, d: function () { if (!kz) return; drawKreos(c, kz.x, kz.y, t, kz.k, kz.pose); if (kz.pose.work) workBits(c, kz, t); if (kz.pose.sleep) zzz(c, kz, nowS); } },
+     { y: RP.y + 20, d: function () { recordPlayer(c, t); } }]   // the record player too, so Kreos can stand in front of it (still before the visitors)
       .sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
     monarchs(c, t);
-    recordPlayer(c, t);   // drawn before visitors so they walk in front of it
     // today's visitor, waiting by the pond with a purple "!" bubble
     var introOn = drawIntro(c, t, nowS);
     var vis = introOn ? null : shownVisitor();
