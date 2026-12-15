@@ -262,18 +262,18 @@ On rainy days Kreos and his friends wear a raincoat, rubber boots and a sou'west
 **Problem:** Kreos only sells raw goods.
 **Change:** Fix up the garage to open a workshop. The workshop is a toy builder: the player picks a body (boat, duck, car, top, kite), wheels or not, a paint colour, and a decoration. Pond materials are optional parts (duck feathers, mulberry dye, fish-scale glitter, reed sails) that raise a toy's value. Players name their toys.
 **Done when:**
-- [ ] Garage repair unlocks the workshop
-- [ ] Builder lets the player combine parts freely and see the toy before making it
-- [ ] Making a toy uses parts and adds it to inventory
-- [ ] Optional pond materials raise value; the toy card says why
+- [x] Garage repair unlocks the workshop
+- [x] Builder lets the player combine parts freely and see the toy before making it
+- [x] Making a toy uses parts and adds it to inventory
+- [x] Optional pond materials raise value; the toy card says why
 
 ### 9. Selling toys at the market
 **Problem:** Toys need a place to be sold where customer choice matters.
 **Change:** Customers at the market each have tastes (likes boats, likes bright colours, wants something cheap). They buy toys that match. The player sets a price for each toy.
 **Done when:**
-- [ ] Toys can be priced and put on the stall
-- [ ] Customers choose by taste and price; unmatched toys stay unsold
-- [ ] Daily sales summary shows what sold, what didn't, and to whom
+- [x] Toys can be priced and put on the stall
+- [x] Customers choose by taste and price; unmatched toys stay unsold
+- [x] Daily sales summary shows what sold, what didn't, and to whom
 
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.

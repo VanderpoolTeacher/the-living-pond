@@ -227,6 +227,7 @@
         (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
     h += (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>';
+    h += toyStallCards();
     // the pond supply stall takes a standing pellet order
     var DL = S.delivery.packs, per = M.pelletsPerDay(S), pk = M.BALANCE.pelletPack;
     h += '<div class="card" id="sec-delivery"><h3>Pellet delivery <small>from the pond supply stall</small></h3><p>' +
@@ -247,7 +248,29 @@
       var D = M.DECOR[k];
       h += '<div class="shop-row"><p><b>' + D.name + '</b><br>Cozy +' + D.cozy + '</p><div class="row">' + (S.house.owned[k] ? '<span class="owned">Owned</span>' : btn('Buy ' + D.cost + ' {coin}', 'buyDecor', [k])) + '</div></div>';
     });
-    return h + '</div><div class="card"><h3>Coming to the market</h3><p>Toy stalls, friends’ shops, customer research and festivals arrive in the next update.</p></div>';
+    return h + '</div><div class="card"><h3>Coming to the market</h3><p>Friends’ shops, customer research and festivals arrive in a later update.</p></div>';
+  }
+  // ---------- the toy stall (design section 9) ----------
+  function toyStallCards() {
+    var h = '<div class="card" id="sec-toystall"><h3>Toy stall <small>' + (M.marketDay(S) ? 'market day: more shoppers' : 'shoppers come by all day') + '</small></h3>';
+    if (!S.house.workshop) return h + '<p>Make toys in a workshop to sell here. Fix up the garage at home to open one.</p></div>';
+    if (!S.toys.length) h += '<p>No toys to sell yet. Make some in the garage workshop.</p>';
+    else h += '<p>Set a price and put toys on the stall. Each shopper likes some kinds of toys and has a price they’re happy to pay. Toys stay on the stall until they sell, and you’ll see what sold each night.</p>';
+    S.toys.forEach(function (t) {
+      h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · <span class="price-tag">' + t.price + ' ' + COIN + '</span>' + (t.stall ? ' · <span class="owned">on the stall</span>' : '') + '</p><div class="row">' +
+        btn('−1', 'setToyPrice', [t.id, t.price - 1]) + btn('+1', 'setToyPrice', [t.id, t.price + 1]) +
+        (t.stall ? btn('Take back', 'stallToy', [t.id, false]) : btn('Put on stall', 'stallToy', [t.id, true], 'go')) + '</div></div>';
+    });
+    h += '</div>';
+    var T = S.toySales;
+    if (T) {
+      h += '<div class="card" id="sec-toysales"><h3>Toy sales <small>day ' + M.dayOfYear({ day: T.day }) + '</small></h3>' +
+        '<p><b>Shoppers who came:</b> ' + T.shoppers.map(function (x) { return esc(x.name) + ' the ' + esc(x.animal); }).join(', ') + '.</p>';
+      h += T.sold.length ? '<ul class="list">' + T.sold.map(function (x) { return '<li><b>Sold:</b> ' + esc(x.name) + ' to ' + esc(x.buyer) + ' the ' + esc(x.animal) + ' for ' + x.price + ' coins.</li>'; }).join('') + '</ul><p><b>Earned ' + T.earned + ' coins.</b></p>' : '<p>Nothing sold that day.</p>';
+      if (T.unsold.length) h += '<ul class="list">' + T.unsold.map(function (x) { return '<li><b>Didn’t sell:</b> ' + esc(x.name) + ' (' + x.price + ' coins). ' + esc(x.note) + '</li>'; }).join('') + '</ul>';
+      h += '</div>';
+    }
+    return h;
   }
   // ---------- places and the map (Year One) ----------
   var TABS_AT = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], market: ['market', 'guide'] };
@@ -312,8 +335,90 @@
       h += '</div>';
     }
     if (S.house.placed.shelf) h += '<div class="card"><h3>Bookshelf</h3><p>Tap the bookshelf in the living room, or here, to read a little.</p><div class="row">' + (isNight(S.time || 0) ? '<button class="btn off" aria-disabled="true" data-read="1">Read a book</button>' : '<button class="btn" data-read="1">Read a book</button>') + '</div></div>';
-    return h + '<div class="card"><h3>The garage</h3><p>Full of old junk for now. In the next update Kreos clears it out and opens a toy workshop.</p></div>';
+    return h + workshopCards();
   }
+
+  // ---------- the garage toy workshop (design section 8) ----------
+  // the toy being designed: kept on screen only, until Kreos makes it
+  var DRAFT = { body: 'boat', wheels: false, paint: 'red', deco: 'none', extras: [], name: '' };
+  function draftSpec() { return { body: DRAFT.body, wheels: DRAFT.wheels, paint: DRAFT.paint, deco: DRAFT.deco, extras: DRAFT.extras.slice(), name: DRAFT.name }; }
+  function chip(group, val, label, on, why) {
+    return '<button class="chip' + (why ? ' off' : '') + '" id="c-' + group + '-' + esc(val) + '" data-draft="' + group + '" data-val="' + esc(val) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (why ? ' aria-disabled="true" data-why="' + esc(why) + '"' : '') + '>' + esc(label) + '</button>';
+  }
+  function toyCanvas(t, big) { return '<canvas class="toy-pic' + (big ? ' big' : '') + '" width="' + (big ? 168 : 84) + '" height="' + (big ? 108 : 54) + '" data-toy="' + esc(JSON.stringify(t)) + '" role="img" aria-label="' + esc(toyWords(t)) + '"></canvas>'; }
+  function toyWords(t) {
+    var T = M.TOY, w = [T.paints[t.paint].name.toLowerCase() + ' ' + T.bodies[t.body].toLowerCase()];
+    if (t.wheels) w.push('wheels'); if (t.deco !== 'none') w.push(T.decos[t.deco].name.toLowerCase());
+    (t.extras || []).forEach(function (k) { w.push(T.extras[k].name.toLowerCase()); });
+    return w.join(', ');
+  }
+  function workshopCards() {
+    var T = M.TOY, G = M.GARAGE;
+    if (!S.house.workshop) return '<div class="card" id="sec-garage"><h3>The garage</h3><p>Full of old junk for now. Clear it out and set up a workbench to open a toy workshop. Toys sell at the market for more than the parts cost.</p>' +
+      '<div class="row">' + btn('Fix up the garage (' + G.materials + ' materials, ' + G.coins + ' {coin})', 'fixGarage', [], 'go') + '</div></div>';
+    var x = M.toySpec(draftSpec()), v = M.toyValue(x), c = M.toyCost(x);
+    var h = '<div class="card" id="sec-workshop"><h3>Toy workshop <small>shelf ' + S.toys.length + '/' + T.maxToys + '</small></h3>' +
+      '<p>Mix any parts you like. Pond materials are optional, but they make a toy worth more.</p>' +
+      '<div class="builder"><div class="builder-pic">' + toyCanvas(x, true) + '<p class="toy-worth">Worth about <b>' + v.value + '</b> ' + COIN + '</p></div><div class="builder-parts">' +
+      '<p class="part-label" id="pl-body">Body</p><div class="chips" role="group" aria-labelledby="pl-body">' + T.bodyOrder.map(function (b) { return chip('body', b, T.bodies[b], DRAFT.body === b); }).join('') + '</div>' +
+      '<p class="part-label" id="pl-wheels">Wheels</p><div class="chips" role="group" aria-labelledby="pl-wheels">' + chip('wheels', 'no', 'No wheels', !DRAFT.wheels) + chip('wheels', 'yes', 'Wheels (+' + T.wheels.value + ', costs ' + T.wheels.coins + ')', DRAFT.wheels) + '</div>' +
+      '<p class="part-label" id="pl-paint">Paint</p><div class="chips" role="group" aria-labelledby="pl-paint">' + T.paintOrder.map(function (p) { var P = T.paints[p], no = P.pond && Math.floor(S.inv[P.pond] || 0) < 1; return chip('paint', p, P.name + (P.pond ? ' (' + Math.floor(S.inv[P.pond] || 0) + ' cups)' : ''), DRAFT.paint === p, no ? 'Mulberry dye is made from a cup of mulberries. Pick them in July and August.' : ''); }).join('') + '</div>' +
+      '<p class="part-label" id="pl-decoration">Decoration</p><div class="chips" role="group" aria-labelledby="pl-decoration">' + T.decoOrder.map(function (d) { return chip('deco', d, T.decos[d].name, DRAFT.deco === d); }).join('') + '</div>' +
+      '<p class="part-label" id="pl-pond">Pond materials <small>optional</small></p><div class="chips" role="group" aria-labelledby="pl-pond">' + T.extraOrder.map(function (k) { var E = T.extras[k], have = Math.floor(S.inv[E.inv] || 0); return chip('extras', k, E.name + ' (' + have + ')', DRAFT.extras.indexOf(k) >= 0, have < 1 && DRAFT.extras.indexOf(k) < 0 ? 'Kreos has none yet. ' + E.from : ''); }).join('') + '</div>' +
+      '<label class="part-label" for="toy-name">Name</label><input id="toy-name" class="toy-name" maxlength="' + T.nameMax + '" autocomplete="off" placeholder="' + esc(x.name) + '" value="' + esc(DRAFT.name) + '">' +
+      '</div></div>' +
+      '<p class="toy-why"><b>Why it’s worth ' + v.value + ':</b> ' + v.parts.map(function (p) { return esc(p.label) + ' ' + (p === v.parts[0] ? '' : '+') + p.value + (p.pond ? ' <span class="pond-tag">pond</span>' : ''); }).join(' · ') + '</p>' +
+      '<p class="toy-why"><b>Uses:</b> 1 building material (you have ' + Math.floor(SV().inv.materials) + ')' + (c.coins ? ', ' + c.coins + ' coin' + (c.coins > 1 ? 's' : '') : '') + Object.keys(c.use).map(function (k) { return ', 1 ' + ({ berries: 'cup of mulberries', feathers: 'feather', scales: 'fish scales', reeds: 'reed' })[k]; }).join('') + '.</p>' +
+      '<div class="row">' + btn('Make this toy', 'makeToy', [draftSpec()], 'go') + '</div></div>';
+    h += '<div class="card" id="sec-shelf"><h3>Toy shelf <small>' + (S.toys.length ? S.toys.length + ' made' : 'empty') + '</small></h3>';
+    if (!S.toys.length) h += '<p>Toys you make wait here until you put them on the toy stall at the market.</p>';
+    S.toys.forEach(function (t) { h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · priced ' + t.price + (t.stall ? ' · <span class="owned">on the stall</span>' : '') + '</p></div>'; });
+    return h + '</div>';
+  }
+  // a toy drawn in the workshop and on the stall: body, wheels, paint, decoration and pond materials
+  var TOY_PAINT = { plain: ['#e3c393', '#b48a55'], red: ['#ef5a4a', '#a8281d'], yellow: ['#ffd84a', '#c99a00'], blue: ['#4f8fe0', '#1f4f99'], green: ['#4fbf68', '#1f7a35'], mulberry: ['#8a3b7a', '#4e1745'] };
+  function drawToy(c, t, W2, H2) {
+    var P = TOY_PAINT[t.paint] || TOY_PAINT.plain, k = Math.min(W2 / 112, H2 / 72), ex = t.extras || [];
+    c.clearRect(0, 0, W2, H2); c.save(); c.translate(W2 / 2, H2 / 2 + 4 * k); c.scale(k, k);
+    c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 2.2; c.strokeStyle = '#1b1b1b';
+    var fill = function () { var g = c.createLinearGradient(0, -24, 0, 22); g.addColorStop(0, P[0]); g.addColorStop(1, P[1]); c.fillStyle = g; c.fill(); c.stroke(); };
+    var area = { x: -26, y: -8, w: 52, h: 16 };   // where the pattern goes
+    c.fillStyle = 'rgba(0,0,0,.15)'; c.beginPath(); c.ellipse(0, 25, 34, 4, 0, 0, 7); c.fill();
+    if (t.body === 'boat') {
+      if (ex.indexOf('sail') >= 0) { c.beginPath(); c.moveTo(2, -30); c.lineTo(2, -2); c.lineTo(24, -4); c.closePath(); c.fillStyle = '#d7cf8a'; c.fill(); c.stroke(); c.strokeStyle = 'rgba(110,100,40,.6)'; c.lineWidth = 1; for (var r = -26; r < -4; r += 4) { c.beginPath(); c.moveTo(3, r); c.lineTo(3 + (r + 30) * 0.75, r + 1); c.stroke(); } c.strokeStyle = '#1b1b1b'; c.lineWidth = 2.2; }
+      else { c.beginPath(); c.moveTo(2, -26); c.lineTo(16, -21); c.lineTo(2, -16); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.stroke(); }
+      c.beginPath(); c.moveTo(0, -30); c.lineTo(0, 0); c.stroke();
+      c.beginPath(); c.moveTo(-34, -2); c.lineTo(34, -2); c.lineTo(24, 14); c.lineTo(-24, 14); c.closePath(); fill(); area = { x: -30, y: -1, w: 60, h: 14 };
+    } else if (t.body === 'duck') {
+      c.beginPath(); c.ellipse(-4, 4, 26, 14, 0, 0, 7); fill();
+      c.beginPath(); c.arc(18, -12, 10, 0, 7); fill();
+      c.beginPath(); c.moveTo(27, -13); c.lineTo(37, -10); c.lineTo(27, -7); c.closePath(); c.fillStyle = '#ff9a2e'; c.fill(); c.stroke();
+      c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(21, -14, 1.8, 0, 7); c.fill(); area = { x: -26, y: -4, w: 40, h: 16 };
+    } else if (t.body === 'car') {
+      c.beginPath(); c.moveTo(-14, -6); c.lineTo(-8, -18); c.lineTo(12, -18); c.lineTo(18, -6); c.closePath(); fill();
+      c.fillStyle = '#cfeefb'; c.beginPath(); c.rect(-6, -15, 7, 8); c.rect(4, -15, 8, 8); c.fill(); c.lineWidth = 1.4; c.stroke(); c.lineWidth = 2.2;
+      c.beginPath(); c.rect(-32, -6, 64, 18); fill(); area = { x: -30, y: -4, w: 60, h: 14 };
+    } else if (t.body === 'top') {
+      c.beginPath(); c.moveTo(0, -30); c.lineTo(0, -20); c.stroke();
+      c.beginPath(); c.moveTo(-28, -6); c.quadraticCurveTo(0, -26, 28, -6); c.lineTo(0, 22); c.closePath(); fill(); area = { x: -22, y: -12, w: 44, h: 12 };
+    } else {   // kite
+      c.beginPath(); c.moveTo(14, 12); c.quadraticCurveTo(24, 20, 30, 16); c.quadraticCurveTo(36, 12, 42, 18); c.stroke();
+      c.beginPath(); c.moveTo(0, -30); c.lineTo(22, -4); c.lineTo(0, 18); c.lineTo(-22, -4); c.closePath(); fill();
+      c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -30); c.lineTo(0, 18); c.moveTo(-22, -4); c.lineTo(22, -4); c.stroke(); c.lineWidth = 2.2; area = { x: -14, y: -12, w: 28, h: 16 };
+    }
+    // the pattern, kept inside the body
+    c.save(); c.beginPath(); c.rect(area.x, area.y, area.w, area.h); c.clip();
+    if (t.deco === 'stripes') { c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; for (var sx = area.x - 20; sx < area.x + area.w + 20; sx += 9) { c.beginPath(); c.moveTo(sx, area.y + area.h); c.lineTo(sx + 10, area.y); c.stroke(); } }
+    if (t.deco === 'dots') { c.fillStyle = 'rgba(255,255,255,.9)'; for (var dx = area.x + 5; dx < area.x + area.w; dx += 10) for (var dy = area.y + 4; dy < area.y + area.h; dy += 8) { c.beginPath(); c.arc(dx + (dy % 16 ? 4 : 0), dy, 2, 0, 7); c.fill(); } }
+    if (t.deco === 'stars') { c.fillStyle = '#fff6a8'; for (var st = 0; st < 3; st++) { var cx = area.x + area.w * (st + 0.5) / 3, cy = area.y + area.h / 2; c.beginPath(); for (var j = 0; j < 10; j++) { var rr = j % 2 ? 2 : 5, a = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.fill(); } }
+    c.restore();
+    if (t.deco === 'face') { var fx = area.x + area.w / 2, fy = area.y + area.h / 2; c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(fx - 5, fy - 2, 1.8, 0, 7); c.arc(fx + 5, fy - 2, 1.8, 0, 7); c.fill(); c.lineWidth = 1.6; c.beginPath(); c.arc(fx, fy, 5, 0.3, Math.PI - 0.3); c.stroke(); c.lineWidth = 2.2; }
+    if (ex.indexOf('feathers') >= 0) { [[-14, -10, -0.5], [-8, -12, -0.2], [-2, -11, 0.15]].forEach(function (f) { c.save(); c.translate(f[0], f[1] - (t.body === 'kite' ? 6 : t.body === 'boat' ? 4 : 0)); c.rotate(f[2]); c.beginPath(); c.ellipse(0, -7, 3, 8, 0, 0, 7); c.fillStyle = '#f7f3ea'; c.fill(); c.lineWidth = 1.2; c.stroke(); c.beginPath(); c.moveTo(0, 1); c.lineTo(0, -14); c.stroke(); c.restore(); }); }
+    if (ex.indexOf('glitter') >= 0) { c.fillStyle = '#e9fbff'; [[-20, -2], [-8, 6], [6, -4], [18, 4], [26, -6], [-28, 8], [12, 10]].forEach(function (g) { c.beginPath(); c.moveTo(g[0], g[1] - 3); c.lineTo(g[0] + 1, g[1]); c.lineTo(g[0], g[1] + 3); c.lineTo(g[0] - 1, g[1]); c.closePath(); c.fill(); c.beginPath(); c.moveTo(g[0] - 3, g[1]); c.lineTo(g[0], g[1] + 1); c.lineTo(g[0] + 3, g[1]); c.lineTo(g[0], g[1] - 1); c.closePath(); c.fill(); }); }
+    if (t.wheels) { [-20, 20].forEach(function (wx) { c.beginPath(); c.arc(wx, 16, 7, 0, 7); c.fillStyle = '#2b2b2b'; c.fill(); c.stroke(); c.fillStyle = '#bdbdbd'; c.beginPath(); c.arc(wx, 16, 2.6, 0, 7); c.fill(); }); }
+    c.restore();
+  }
+  function drawToys() { document.querySelectorAll('canvas[data-toy]').forEach(function (cv2) { try { drawToy(cv2.getContext('2d'), JSON.parse(cv2.dataset.toy), cv2.width, cv2.height); } catch (e) {} }); }
 
   function forecast() {
     var c = M.validate(JSON.parse(JSON.stringify(S))); if (!c.ok) return '';
@@ -393,6 +498,7 @@
     uid = 0;
     $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, home: homePanel, guide: guidePanel }[tab]();
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
+    drawToys();
     if (active && $(active)) $(active).focus();
     else if (active && /^(b|t)-/.test(active)) $('panel').focus();
   }
@@ -422,8 +528,8 @@
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'setDelivery', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(/^(sellGood|buyUpgrade|buyDecor|buyMaterials)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour
+      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'setDelivery' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      if (owesHour && !queued) advance(/^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         if (!JQ.length) { VS = before; LS = before; }
@@ -434,6 +540,7 @@
         toast(doing(name, args) + '…' + (JQ.length > 1 ? ' (next in line)' : ''));
       } else if (!JQ.length) reveal(null);
     }
+    if (r.ok && name === 'makeToy') { DRAFT.name = ''; DRAFT.extras = DRAFT.extras.filter(function (k) { return Math.floor(S.inv[M.TOY.extras[k].inv] || 0) >= 1; }); }
     render();
     maybeComplete();
     // after netting, Kreos buries the fish at a mulberry (fish feed the tree) or by the crop bed
@@ -577,10 +684,25 @@
   $('panel').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.getAttribute('aria-disabled') === 'true') return toast(b.dataset.why);
+    if (b.dataset.draft) return pickPart(b.dataset.draft, b.dataset.val, b.id);
+    if (b.dataset.act === 'makeToy') { doAct('makeToy', [draftSpec()]); return; }
     if (b.dataset.act) doAct(b.dataset.act, JSON.parse(b.dataset.args));
     else if (b.dataset.ui === 'export') exportSave();
     else if (b.dataset.ui === 'import') $('import-file').click();
     else if (b.dataset.ui === 'restart') restart();
+  });
+  // the workshop builder: picking parts redraws the toy; typing a name doesn't redraw, so the cursor stays put
+  function pickPart(group, val, id) {
+    if (group === 'body') DRAFT.body = val;
+    else if (group === 'wheels') DRAFT.wheels = val === 'yes';
+    else if (group === 'paint') DRAFT.paint = val;
+    else if (group === 'deco') DRAFT.deco = val;
+    else if (group === 'extras') { var i = DRAFT.extras.indexOf(val); if (i >= 0) DRAFT.extras.splice(i, 1); else DRAFT.extras.push(val); }
+    render(id);
+  }
+  $('panel').addEventListener('input', function (e) {
+    if (e.target.id !== 'toy-name') return;
+    DRAFT.name = e.target.value.slice(0, M.TOY.nameMax);
   });
   $('panel').addEventListener('change', function (e) {
     var t = e.target;

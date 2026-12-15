@@ -604,4 +604,146 @@ test('mulberries ripen in July and August, keep 2 days, and are worth more than 
   var back = M.validate(JSON.parse(JSON.stringify(t))); assert.ok(back.ok);
 });
 
+// ---- Phase 2: the garage toy workshop (section 8) and selling toys (section 9) ----
+function workshop(day) { var s = at(day || 22, 'home'); s.time = 0.3; assert.ok(M.act(s, 'fixGarage').ok); return s; }
+
+test('fixing up the garage opens the workshop, and only at home once the pond is alive', function () {
+  var s = M.newState(); s.place = 'home';
+  assert.strictEqual(M.act(s, 'fixGarage').ok, false, 'not before the town opens');
+  var t = at(22, 'pond'); assert.strictEqual(M.act(t, 'fixGarage').ok, false, 'Kreos has to be home');
+  var u = at(22, 'home'); u.inv.materials = 1; assert.strictEqual(M.act(u, 'fixGarage').ok, false, 'needs materials');
+  var w = at(22, 'home'), coins = w.coins, mats = w.inv.materials;
+  assert.strictEqual(M.act(w, 'makeToy', { body: 'boat' }).ok, false, 'no toys before the workshop');
+  assert.ok(M.act(w, 'fixGarage').ok);
+  assert.strictEqual(w.coins, coins - M.GARAGE.coins); assert.strictEqual(w.inv.materials, mats - M.GARAGE.materials);
+  assert.ok(w.house.workshop); assert.strictEqual(M.act(w, 'fixGarage').ok, false, 'only once');
+});
+
+test('the builder combines any parts freely and making a toy uses its parts', function () {
+  var s = workshop(); s.inv.materials = 40; s.coins = 500;
+  M.TOY.bodyOrder.forEach(function (b) { [true, false].forEach(function (wh) { ['plain', 'red', 'blue'].forEach(function (p) { M.TOY.decoOrder.forEach(function (d) {
+    assert.ok(M.toySpec({ body: b, wheels: wh, paint: p, deco: d }), b + ' ' + p + ' ' + d);
+  }); }); }); });
+  assert.strictEqual(M.toySpec({ body: 'rocket' }), null, 'unknown parts are refused');
+  var coins = s.coins, mats = s.inv.materials;
+  var r = M.act(s, 'makeToy', { body: 'car', wheels: true, paint: 'red', deco: 'stripes', name: '  Zoomer   <b>' });
+  assert.ok(r.ok, r.msg);
+  assert.strictEqual(s.toys.length, 1); assert.strictEqual(s.toys[0].name, 'Zoomer b', 'names are tidied');
+  assert.strictEqual(s.inv.materials, mats - 1); assert.strictEqual(s.coins, coins - 3, 'wheels 2 + paint 1');
+  assert.ok(M.act(s, 'makeToy', { body: 'kite', paint: 'yellow' }).ok); assert.strictEqual(s.toys[1].name, 'Yellow kite', 'a default name');
+});
+
+test('pond materials are optional, come from pond chores, and raise a toy’s value with reasons', function () {
+  var s = workshop(); s.inv.feathers = 0; s.inv.scales = 0; s.inv.reeds = 0;
+  assert.strictEqual(M.act(s, 'makeToy', { body: 'boat', extras: ['sail'] }).ok, false, 'no reed yet');
+  s.place = 'pond'; s.today.grass = false; assert.ok(/reed/.test(M.act(s, 'gatherGrass').msg)); assert.strictEqual(s.inv.reeds, 1);
+  s.ducks.nest = 2; M.act(s, 'collectEggs'); assert.strictEqual(s.inv.feathers, 1);
+  s.pond.sediment = 40; M.act(s, 'recoverMud'); assert.strictEqual(s.inv.scales, 1);
+  s.place = 'home';
+  var plain = M.toyValue(M.toySpec({ body: 'boat' })), rich = M.toyValue(M.toySpec({ body: 'boat', extras: ['sail', 'feathers', 'glitter'] }));
+  assert.strictEqual(rich.value, plain.value + 9);
+  assert.strictEqual(rich.parts.filter(function (p) { return p.pond; }).length, 3, 'the card lists each pond material');
+  assert.ok(M.act(s, 'makeToy', { body: 'boat', extras: ['sail', 'feathers', 'glitter'] }).ok);
+  assert.strictEqual(s.inv.reeds + s.inv.feathers + s.inv.scales, 0, 'used up');
+  assert.strictEqual(s.toys[0].value, rich.value); assert.strictEqual(s.toys[0].price, rich.value, 'priced at its value to start');
+  var t = at(22); t.ducks.nest = 2; M.act(t, 'collectEggs'); assert.strictEqual(t.inv.feathers, 0, 'no saving feathers before the workshop');
+});
+
+test('mulberry dye uses a cup of mulberries', function () {
+  var s = workshop(120); s.inv.berries = 0;
+  assert.strictEqual(M.act(s, 'makeToy', { body: 'duck', paint: 'mulberry' }).ok, false);
+  s.inv.berries = 2; assert.ok(M.act(s, 'makeToy', { body: 'duck', paint: 'mulberry' }).ok); assert.strictEqual(s.inv.berries, 1);
+});
+
+function stocked(toys) {
+  var s = workshop(); s.inv.materials = 40; s.coins = 500; s.inv.feathers = 9; s.inv.scales = 9; s.inv.reeds = 9;
+  toys.forEach(function (t) { assert.ok(M.act(s, 'makeToy', t).ok); });
+  s.place = 'market'; s.time = 0.2;
+  return s;
+}
+test('toys can be priced and put on the stall, only at the market while it is open', function () {
+  var s = stocked([{ body: 'car', wheels: true }]), id = s.toys[0].id;
+  assert.ok(M.act(s, 'setToyPrice', id, 15).ok); assert.strictEqual(s.toys[0].price, 15);
+  assert.strictEqual(M.act(s, 'setToyPrice', id, 0).ok, false, 'at least 1 coin');
+  assert.ok(M.act(s, 'stallToy', id, true).ok); assert.ok(s.toys[0].stall);
+  var h = JSON.parse(JSON.stringify(s)); h.place = 'home'; assert.strictEqual(M.act(h, 'stallToy', id, false).ok, false, 'only at the market');
+  var n = JSON.parse(JSON.stringify(s)); n.time = 0.98; assert.strictEqual(M.act(n, 'stallToy', id, false).ok, false, 'closed at night');
+  assert.ok(M.act(s, 'stallToy', id, false).ok);
+});
+
+test('shoppers choose by taste and price; unmatched toys stay unsold; the summary says who bought what', function () {
+  // pick a day whose shoppers we know, and make one toy each shopper loves and one nobody wants
+  var s = stocked([]), sh = M.shoppersToday(s), fan = sh[0];
+  var want = { wheels: { wheels: true }, sparkly: { extras: ['glitter'] }, bright: { paint: 'red' }, natural: { paint: 'plain' }, decorated: { deco: 'dots' }, cheap: {} }[fan.wants];
+  var good = Object.assign({ body: fan.likes, name: 'Just right' }, want);
+  var nobody = M.TOY.bodyOrder.filter(function (b) { return !sh.some(function (x) { return x.likes === b; }); })[0];
+  s.place = 'home'; assert.ok(M.act(s, 'makeToy', good).ok);
+  if (nobody) assert.ok(M.act(s, 'makeToy', { body: nobody, paint: 'blue', name: 'Odd one' }).ok);
+  s.place = 'market';
+  s.toys.forEach(function (t) { if (t.name === 'Just right') t.price = Math.min(t.price, 8); else t.price = 10; M.act(s, 'stallToy', t.id, true); });   // 10 is no bargain, so the bargain hunter passes too
+  var coins = s.coins, r = M.nextDay(s);
+  assert.ok(s.toySales, 'a sales summary');
+  assert.ok(s.toySales.sold.some(function (x) { return x.name === 'Just right' && x.buyer; }), 'the matching toy sold, to someone');
+  assert.ok(s.coins > coins);
+  if (nobody) {
+    assert.ok(s.toys.some(function (t) { return t.name === 'Odd one' && t.stall; }), 'unmatched toy stays on the stall');
+    assert.ok(s.toySales.unsold.some(function (x) { return x.name === 'Odd one' && /Nobody/.test(x.note); }));
+  }
+  assert.ok(s.toySales.shoppers.length >= 3); assert.ok(r.news.some(function (n) { return /Toy stall/.test(n); }));
+});
+
+test('a toy priced too high stays unsold, and the summary says it was too much', function () {
+  var s = stocked([]), fan = M.shoppersToday(s)[0];
+  s.place = 'home'; M.act(s, 'makeToy', { body: fan.likes }); s.place = 'market';
+  var t = s.toys[0]; t.price = 60; M.act(s, 'stallToy', t.id, true);
+  M.nextDay(s);
+  assert.strictEqual(s.toySales.sold.length, 0);
+  assert.ok(/more than .* wanted to pay/.test(s.toySales.unsold[0].note), s.toySales.unsold[0].note);
+  // the same toy at a fair price sells
+  s.place = 'market'; s.time = 0.2; s.day = s.toySales.day; s.toys[0].price = 5;
+  M.nextDay(s); assert.strictEqual(s.toySales.sold.length, 1);
+});
+
+test('each shopper buys at most one toy; market day brings more shoppers', function () {
+  var s = stocked([{ body: 'car', wheels: true }, { body: 'car', wheels: true }, { body: 'car', wheels: true }]);
+  s.toys.forEach(function (t) { t.price = 1; M.act(s, 'stallToy', t.id, true); });
+  var sh = M.shoppersToday(s);
+  M.nextDay(s);
+  var buyers = s.toySales.sold.map(function (x) { return x.buyer; });
+  assert.strictEqual(buyers.length, new Set(buyers).size, 'one each');
+  var md = at(28); assert.ok(M.marketDay(md)); assert.strictEqual(M.shoppersToday(md).length, M.STALL.marketDayShoppers);
+  assert.strictEqual(sh.length, M.marketDay(at(22)) ? 5 : 3);
+});
+
+test('toys, the workshop and the last sales summary survive a save', function () {
+  var s = stocked([{ body: 'boat', extras: ['sail'], name: 'Sea Breeze' }, { body: 'top' }]);
+  M.act(s, 'stallToy', s.toys[0].id, true); M.nextDay(s);
+  var back = M.validate(JSON.parse(JSON.stringify(s))); assert.ok(back.ok, back.msg);
+  assert.ok(back.state.house.workshop); assert.deepStrictEqual(back.state.toys, s.toys); assert.deepStrictEqual(back.state.toySales, s.toySales);
+  assert.strictEqual(back.state.toyNext, s.toyNext);
+  var bad = JSON.parse(JSON.stringify(s)); bad.toys.push({ id: 99, body: 'rocket' }); bad.toys.push(null);
+  assert.ok(M.validate(bad).ok); assert.strictEqual(M.validate(bad).state.toys.length, s.toys.length, 'broken toys are dropped');
+  var old = JSON.parse(JSON.stringify(at(22))); delete old.toys; delete old.toySales; delete old.house.workshop; delete old.inv.feathers;
+  var o = M.validate(old); assert.ok(o.ok); assert.deepStrictEqual(o.state.toys, []); assert.strictEqual(o.state.house.workshop, 0);
+});
+
+test('the objective leads to the workshop and the toy stall once the house is set up', function () {
+  var s = at(22); s.house.owned.rug = true; s.upgrades.cart = 22;
+  assert.ok(/garage/.test(M.objective(s)), M.objective(s));
+  s.house.workshop = 22; assert.ok(/first toy/.test(M.objective(s)));
+  s.place = 'home'; s.time = 0.3; M.act(s, 'makeToy', { body: 'duck' }); assert.ok(/toy stall/.test(M.objective(s)));
+});
+
+test('a shopper picks the kind of toy they like over one that only looks right, and the summary says who bought something else', function () {
+  var s = stocked([]), sh = M.shoppersToday(s)[0], look = { wheels: { wheels: true }, sparkly: { extras: ['glitter'] }, bright: { paint: 'red' }, natural: { paint: 'plain' }, decorated: { deco: 'dots' }, cheap: {} }[sh.wants];
+  var other = M.TOY.bodyOrder.filter(function (b) { return b !== sh.likes; })[0];
+  s.place = 'home'; M.act(s, 'makeToy', Object.assign({ body: other, name: 'Looks right' }, look)); M.act(s, 'makeToy', { body: sh.likes, paint: 'blue', name: 'Right kind' }); s.place = 'market';
+  s.toys.forEach(function (t) { t.price = 5; M.act(s, 'stallToy', t.id, true); });
+  var only = JSON.parse(JSON.stringify(s)); only.day = s.day;
+  M.nextDay(s);
+  var mine = s.toySales.sold.filter(function (x) { return x.buyer === sh.name; })[0];
+  assert.strictEqual(mine.name, 'Right kind');
+  s.toySales.unsold.forEach(function (u) { assert.ok(!/more than/.test(u.note), 'a cheap toy is never called too dear: ' + u.note); });
+});
+
 console.log(passed + ' tests passed');
