@@ -44,8 +44,8 @@
     seasons: {
       spring: { evaporation: 3, phyto: 0, zoo: 0, sediment: 0, oxygen: 0, growth: 1, food: 1,
         weather: { id: 'rain', chance: 25, water: 6, today: 'Spring rain today: it will top up the pond a little.', after: 'Spring rain topped up the pond.' } },
-      summer: { evaporation: 5, phyto: 3, zoo: 1, sediment: 0, oxygen: -4, growth: 1.15, food: 1,
-        weather: { id: 'hot', chance: 30, evaporation: 4, oxygen: -8, phyto: 3, today: 'Hot day: the water will evaporate faster and hold less oxygen. Top up, aerate, or shade the pond.', after: 'Hot day: the water evaporated faster and held less oxygen.' } },
+      summer: { evaporation: 5, phyto: 2, zoo: 1, sediment: 0, oxygen: -2, growth: 1.15, food: 1,
+        weather: { id: 'hot', chance: 30, evaporation: 3, oxygen: -5, phyto: 1, today: 'Hot day: the water will evaporate faster and hold less oxygen. Top up the water and run the aerator.', after: 'Hot day: the water evaporated faster and held less oxygen.' } },
       fall: { evaporation: 2, phyto: -2, zoo: 0, sediment: 1, oxygen: 0, growth: 0.8, food: 1,
         weather: { id: 'leaves', chance: 40, sediment: 2, today: 'Windy day: falling leaves will blow into the pond. Skim them off before they rot into sediment.', after: 'Falling leaves blew into the pond and added sediment.' } },
       winter: { evaporation: 1, phyto: -6, zoo: -2, sediment: 0, oxygen: 0, growth: 0.3, food: 0.5, load: 0.25,   // cold water: waste builds up slowly
@@ -443,7 +443,7 @@
     };
   }
   function freshToday() {
-    return { feedCommon: true, feedGrass: true, feedDucks: true, aerated: false, mud: false, grass: false, topped: false, helped: false, friendUsed: false, stirred: false, shaded: false, skimmed: false, cleared: false, straw: false, aeratedAt: 0 };
+    return { feedCommon: true, feedGrass: true, feedDucks: true, aerated: false, mud: false, grass: false, topped: false, helped: false, friendUsed: false, stirred: false, skimmed: false, cleared: false, straw: false, aeratedAt: 0 };
   }
 
   function totalFish(s) { return ORDER.reduce(function (t, k) { return t + s.fish[k].n; }, 0); }
@@ -519,7 +519,7 @@
   }
   // a visitor's hello: about today's weather if there is any, otherwise about the season
   var GREET = {
-    hot: ['Phew! It’s a scorcher today.', 'Hot one! Your fish must love the shade.', 'Even the dragonflies are resting in this heat.'],
+    hot: ['Phew! It’s a scorcher today.', 'Hot one! I could jump right in your pond.', 'Even the dragonflies are resting in this heat.'],
     rain: ['Listen to that rain on the pond!', 'Puddles everywhere! Good day for a frog.', 'A little rain never hurt a pond.'],
     leaves: ['Whoa, hold onto your hat. The wind is blowing leaves everywhere!', 'Windy! Leaves are flying all over.'],
     snow: ['Snowflakes! I caught one on my tongue.', 'Look at it come down. Everything’s white!'],
@@ -687,13 +687,6 @@
     return ok('The aerator paddle will run through the next day.');
   };
   // seasonal care (design section 33)
-  A.shade = function (s) {
-    if (!s.flags.full) return no('Wait until the pond is full.');
-    if (season(s).id !== 'summer') return no('Shade cloth is for summer heat.');
-    if (s.today.shaded) return no('The pond is already shaded today.');
-    s.today.shaded = true;
-    return ok('Kreos stretched shade cloth over part of the pond. Tonight it loses less water and holds more oxygen.');
-  };
   A.skimLeaves = function (s) {
     if (!s.flags.full) return no('Wait until the pond is full.');
     if (season(s).id !== 'fall') return no('There are only leaves to skim in fall.');
@@ -1169,7 +1162,7 @@
       var access = s.ducks.built && s.ducks.access && !ducksOffIce(s);
       if (s.ducks.built && s.ducks.access && !access) notes.push('The pond is frozen, so the ducks stayed on the bank.');
       // 2 natural food
-      p.phyto = clamp(p.phyto + 8 + p.sediment * 0.05 + (access ? 4 : 0) + SR.phyto + wx('phyto') - (t.shaded ? 3 : 0) + (t.cleared ? 3 : 0), 0, 100);
+      p.phyto = clamp(p.phyto + 8 + p.sediment * 0.05 + (access ? 4 : 0) + SR.phyto + wx('phyto') + (t.cleared ? 3 : 0), 0, 100);
       p.zoo = clamp(p.zoo + 4 + p.phyto * 0.04 + SR.zoo, 0, 100);
       // 3 eating
       var ratio = { common: commonRatio, grass: grassRatio };
@@ -1198,7 +1191,7 @@
       p.phyto = clamp(p.phyto + rot * B.rot.phyto, 0, 100);
       p.sediment = clamp(p.sediment + load * 0.5 * (SR.load || 1) - 2 + (t.skimmed ? 0 : SR.sediment + wx('sediment')), 0, 100);
       // 5 oxygen and water
-      var target = 75 - n * 1.2 - p.sediment * 0.35 - Math.max(0, p.phyto - 70) * 0.5 - (access ? 5 : 0) + (t.aerated ? B.aerateBonus : 0) + (t.stirred ? 10 : 0) - rot * B.rot.oxygen + SR.oxygen + (t.shaded ? 5 : 0) + (t.cleared ? 4 : 0);
+      var target = 75 - n * 1.2 - p.sediment * 0.35 - Math.max(0, p.phyto - 70) * 0.5 - (access ? 5 : 0) + (t.aerated ? B.aerateBonus : 0) + (t.stirred ? 10 : 0) - rot * B.rot.oxygen + SR.oxygen + (t.cleared ? 4 : 0);
       // weather: a hot day holds less oxygen; ice cuts off fresh air unless the aerator keeps a hole open
       // ice cuts off fresh air in proportion to how much of the pond it covers, unless the aerator keeps a hole open
       var iceNow = iceCover(s), iceOpen = iceNow > 0 && t.aerated;
@@ -1211,7 +1204,7 @@
       if (WX && WX.id !== 'ice') notes.push(WX.after);
       if (iceNow > 0) notes.push(iceNow >= 0.95 ? (iceOpen ? 'Ice covers the pond, but the aerator kept a hole open for air.' : 'Ice covers the whole pond and cut off fresh air.') : iceNow > 0.5 ? 'Ice reaches well out from the banks' + (iceOpen ? '; the aerator kept a hole open.' : ' and is cutting off fresh air.') : 'A rim of ice formed along the banks.');
       p.oxygen = clamp(p.oxygen + (target - p.oxygen) * 0.6, 0, 100);
-      if (!s.flags.filling) p.water = clamp(p.water - Math.max(0, SR.evaporation + wx('evaporation') - (t.shaded ? 3 : 0)) + wx('water'), 0, 100);
+      if (!s.flags.filling) p.water = clamp(p.water - Math.max(0, SR.evaporation + wx('evaporation')) + wx('water'), 0, 100);
       // 6 welfare
       var wt = 100 - Math.max(0, 60 - p.water) - Math.max(0, 50 - p.oxygen) * 1.5 - Math.max(0, p.sediment - 50) * 0.8 - Math.max(0, p.phyto - 80) * 0.5 - rot * B.rot.ammonia;
       p.welfare = clamp(p.welfare + (clamp(wt, 0, 100) - p.welfare) * 0.7, 0, 100);
