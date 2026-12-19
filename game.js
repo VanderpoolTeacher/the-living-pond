@@ -1103,7 +1103,7 @@
   function hkReset() { HK.x = HSPOT[0]; HK.y = HSPOT[1]; HK.path = []; HK.phase = 'idle'; HK.then = null; HK.carry = false; HK.box = false; HK.free = false; READING = false; }
   // what Kreos can't walk through in the house: the furniture that's out, as footprints on the floor
   function hkObstacles() {
-    var P = S.house.placed, o = [{ r: [138, 358, 364, 462] }];   // the dining table and its chairs
+    var P = S.house.placed, o = [{ r: [78, 358, 304, 462] }];   // the dining table and its chairs
     if (P.plant) o.push({ e: [515, 341, 20, 7] });
     if (P.shelf) o.push({ r: [662, 296, 774, 334] });
     if (P.lamp) o.push({ e: [752, 404, 18, 6] });
@@ -4234,7 +4234,7 @@
   }
   // the dining table: a long plank table with chairs on both sides and a lamp hanging over it
   function diningTable(c) {
-    var r = rng(89), tx = 150, ty = 386, tw = 200;
+    var r = rng(89), tx = 90, ty = 386, tw = 200;
     function backChair(x) {   // a chair on the far side: only its back shows over the table
       plank(c, x, ty - 62, 6, 60, '#b8834f', '#7a4e28', r, true); plank(c, x + 30, ty - 62, 6, 60, '#b8834f', '#7a4e28', r, true);
       for (var k = 0; k < 3; k++) plank(c, x + 2, ty - 58 + k * 14, 32, 6, '#c99a63', '#8e5f30', r, false);
