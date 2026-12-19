@@ -66,9 +66,8 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .map { background: #e9dcb8; z-index: 3; }
 .map .mp { cursor: pointer; }
 .map .mp:focus, .map .mp:focus-visible { outline: none; }
-.map .mp:focus .ring { stroke: var(--purple); stroke-width: 6; }
 @media (max-width: 440px) { .scene-head h2 { font-size: 11px; letter-spacing: .1em; line-height: 1; } .map-btn { margin-left: 6px; padding: 0 6px; } .map-btn span { display: none; } .season-badge { font-size: 10px; padding: 0 6px; margin-right: 4px; } .day-badge { min-width: 0; padding: 0 7px; } .day-badge > span:first-child { display: none; } }
-.map .mp:focus-visible .ring, .map .mp:hover .ring { stroke: var(--purple); stroke-width: 6; }
+.map .mp:focus-visible .pill, .map .mp:hover .pill { stroke: #ffd23f; stroke-width: 6; }   /* the circle round each place is only a tap area */
 .map .mp.locked { cursor: help; }
 .map-close { position: absolute; right: 8px; top: 8px; min-height: 38px; padding: 4px 14px; border-radius: 20px; border: 3px solid var(--line); background: #fff; font: 800 13px var(--font); text-transform: uppercase; letter-spacing: .08em; cursor: pointer; z-index: 1; }
 .scene .primary, .scene .save { z-index: 2; }
@@ -242,3 +241,26 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .btn.off .auto-tag { opacity: .8; }
 #dialog-text { white-space: pre-line; }
 .warn-text { color: #b45309; }
+/* Year One phase 2: the garage toy workshop and the toy stall */
+.builder { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px; align-items: start; }
+.builder-pic { display: grid; gap: 4px; justify-items: center; position: sticky; top: 0; }
+.builder-parts { display: grid; gap: 4px; min-width: 0; }
+.part-label { margin: 4px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+.part-label small { font-weight: 600; letter-spacing: 0; text-transform: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { min-height: 36px; padding: 4px 11px; border-radius: 18px; border: 2.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; font: 700 13px var(--font); }
+.chip[aria-pressed="true"] { background: var(--purple); color: #fff; }
+.chip.off { background: #ececec; color: #777; border-color: #9a9a9a; cursor: help; }
+.chip:focus-visible, .toy-name:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.toy-name { min-height: 38px; padding: 4px 12px; border-radius: 12px; border: 2.5px solid var(--line); font: 700 14px var(--font); width: 100%; max-width: 260px; }
+.toy-pic { display: block; background: #f3ead8; border: 2.5px solid var(--line); border-radius: 12px; width: 84px; height: 54px; }
+.toy-pic.big { width: 168px; height: 108px; }
+.toy-worth { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 4px; }
+.toy-why { margin: 0; font-size: 13px; }
+.pond-tag { display: inline-block; padding: 0 6px; border-radius: 8px; background: #bfe9f5; border: 1.5px solid var(--line); font-size: 11px; font-weight: 800; }
+.toy-row { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1.5px dashed rgba(59,42,26,.25); }
+.toy-row p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.toy-row .row { justify-content: flex-end; }
+.toy-row .btn { min-height: 40px; padding: 4px 11px; font-size: 13px; }
+.price-tag { font-weight: 800; }
+@media (max-width: 520px) { .builder { grid-template-columns: 1fr; } .builder-pic { position: static; } .toy-row { grid-template-columns: auto minmax(0,1fr); } .toy-row .row { grid-column: 1 / -1; } }

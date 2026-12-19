@@ -262,18 +262,42 @@ On rainy days Kreos and his friends wear a raincoat, rubber boots and a sou'west
 **Problem:** Kreos only sells raw goods.
 **Change:** Fix up the garage to open a workshop. The workshop is a toy builder: the player picks a body (boat, duck, car, top, kite), wheels or not, a paint colour, and a decoration. Pond materials are optional parts (duck feathers, mulberry dye, fish-scale glitter, reed sails) that raise a toy's value. Players name their toys.
 **Done when:**
-- [ ] Garage repair unlocks the workshop
-- [ ] Builder lets the player combine parts freely and see the toy before making it
-- [ ] Making a toy uses parts and adds it to inventory
-- [ ] Optional pond materials raise value; the toy card says why
+- [x] Garage repair unlocks the workshop
+- [x] Builder lets the player combine parts freely and see the toy before making it
+- [x] Making a toy uses parts and adds it to inventory
+- [x] Optional pond materials raise value; the toy card says why
 
 ### 9. Selling toys at the market
 **Problem:** Toys need a place to be sold where customer choice matters.
 **Change:** Customers at the market each have tastes (likes boats, likes bright colours, wants something cheap). They buy toys that match. The player sets a price for each toy.
 **Done when:**
-- [ ] Toys can be priced and put on the stall
-- [ ] Customers choose by taste and price; unmatched toys stay unsold
-- [ ] Daily sales summary shows what sold, what didn't, and to whom
+- [x] Toys can be priced and put on the stall
+- [x] Customers choose by taste and price; unmatched toys stay unsold
+- [x] Daily sales summary shows what sold, what didn't, and to whom
+
+### 49. The garage is a place: clean it out, find a treasure
+**Problem:** The garage was only a panel of buttons. Fixing it up changed nothing on screen.
+**Change:** The garage is its own place, beside the house on the map. It starts dim and full of 17 pieces of junk, on the floor and on its one shelf. Kreos clears it like the litter at the pond: tap a piece (or use the button) and Kreos carries it out of the big door, out of sight, and comes back empty-handed. Boards are building materials, cans and bottles recycle for a coin, and the whole job takes about a day. One of six treasures, picked at random, is hidden in one of the five floor boxes or the two things on the shelf (never in the rest of the junk). It turns up by the last hiding place and Kreos puts it on top of the garage shelves, where it stays. The garage has one shelf to start with. Once the junk is gone and the workshop is paid for, Kreos goes out and brings in each piece, one at a time: the workbench, the toolbox (already indoors), the pegboard and tools, more shelves, jars that fill with pond materials, and paint. Progress is saved if night falls partway.
+**Done when:**
+- [x] The garage is on the map and has its own scene before and after the workshop
+- [x] The workshop can't be set up until all the junk is cleared
+- [x] Exactly one treasure turns up per farm, at random, and survives a save
+- [x] Finished toys stand on the shelf; toys on the stall don't
+
+Toys put up for sale stand on a display in front of Kreos's stall at the market, each with its price.
+
+### 50. Mornings start in the house
+Kreos goes to bed at home, so each new day starts at home too. Before the house opens, mornings still start at the pond. The Home tab has buttons to the pond and the garage.
+
+The living room has the kitchen on the right, with a door to the garage at its far end: tap it and Kreos walks through (the garage is to the right of the house on the map).
+
+### 51. Friends help define the market
+**Problem:** Shoppers decide overnight, so the player has little to go on when choosing what to make and what to charge.
+**Change:** While there are toys on the stall, two of Kreos's friends come by each day (three on market day, and all five within three days). Each looks at one toy and says what they think. If it suits them and the price is right, they buy it, and say if they would have paid more. If it costs too much, they name the price they'd pay and the player can take the offer or keep the price. If it isn't for them, they say what would be. Every sale to a friend gets people talking: today's shoppers will pay 1 coin more (up to 3). Each friend also gives a tip about one of today's shoppers. Everything learned is kept in Kreos's notebook, shown at the market and in the workshop. This is a first step toward section 10.
+**Done when:**
+- [x] Friends walk over, judge a toy, and buy, make an offer or pass, following their own tastes
+- [x] Tips are about shoppers who really come that day
+- [x] The notebook survives a save and shows in the workshop
 
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.

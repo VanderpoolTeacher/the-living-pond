@@ -227,6 +227,7 @@
         (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
     h += (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>';
+    h += toyStallCards();
     // the pond supply stall takes a standing pellet order
     var DL = S.delivery.packs, per = M.pelletsPerDay(S), pk = M.BALANCE.pelletPack;
     h += '<div class="card" id="sec-delivery"><h3>Pellet delivery <small>from the pond supply stall</small></h3><p>' +
@@ -247,30 +248,58 @@
       var D = M.DECOR[k];
       h += '<div class="shop-row"><p><b>' + D.name + '</b><br>Cozy +' + D.cozy + '</p><div class="row">' + (S.house.owned[k] ? '<span class="owned">Owned</span>' : btn('Buy ' + D.cost + ' {coin}', 'buyDecor', [k])) + '</div></div>';
     });
-    return h + '</div><div class="card"><h3>Coming to the market</h3><p>Toy stalls, friends’ shops, customer research and festivals arrive in the next update.</p></div>';
+    return h + '</div><div class="card"><h3>Coming to the market</h3><p>Friends’ shops, customer research and festivals arrive in a later update.</p></div>';
+  }
+  // ---------- the toy stall (design section 9) ----------
+  function toyStallCards() {
+    var h = '<div class="card" id="sec-toystall"><h3>Toy stall <small>' + (M.marketDay(S) ? 'market day: more shoppers' : 'shoppers come by all day') + '</small></h3>';
+    if (!S.house.workshop) return h + '<p>Make toys in a workshop to sell here. Clear out the garage beside the house to open one.</p></div>';
+    if (!S.toys.length) h += '<p>No toys to sell yet. Make some in the garage workshop.</p>';
+    else h += '<p>Set a price and put toys on the stall. Each shopper likes some kinds of toys and has a price they’re happy to pay. Toys stay on the stall until they sell, and you’ll see what sold each night.</p>';
+    S.toys.forEach(function (t) {
+      h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · <span class="price-tag">' + t.price + ' ' + COIN + '</span>' + (t.stall ? '<br><span class="owned">at the market</span>' : '') + '</p><div class="row">' +
+        btn('−1', 'setToyPrice', [t.id, t.price - 1]) + btn('+1', 'setToyPrice', [t.id, t.price + 1]) +
+        (t.stall ? btn('Take back', 'stallToy', [t.id, false]) : btn('Put on stall', 'stallToy', [t.id, true], 'go')) + '</div></div>';
+    });
+    var fd = M.friendsDue(S).map(friendName);
+    if (fd.length) h += '<p><b>' + fd.join(' and ').replace(/ and (?=.* and )/g, ', ') + '</b> ' + (fd.length > 1 ? 'are' : 'is') + ' coming by to see your toys.</p>';
+    else if (!S.toys.some(function (t) { return t.stall; }) && S.toys.length) h += '<p>Put a toy out and your friends will come and tell you what they think.</p>';
+    if (S.market.buzz) h += '<p>Your friends are talking about your toys! Shoppers will pay up to ' + S.market.buzz + ' more today.</p>';
+    h += '</div>' + notebookCard();
+    var T = S.toySales;
+    if (T) {
+      h += '<div class="card" id="sec-toysales"><h3>Toy sales <small>day ' + M.dayOfYear({ day: T.day }) + '</small></h3>' +
+        '<p><b>Shoppers who came:</b> ' + T.shoppers.map(function (x) { return esc(x.name) + ' the ' + esc(x.animal); }).join(', ') + '.</p>';
+      h += T.sold.length ? '<ul class="list">' + T.sold.map(function (x) { return '<li><b>Sold:</b> ' + esc(x.name) + ' to ' + esc(x.buyer) + ' the ' + esc(x.animal) + ' for ' + x.price + ' coins.</li>'; }).join('') + '</ul><p><b>Earned ' + T.earned + ' coins.</b></p>' : '<p>Nothing sold that day.</p>';
+      if (T.unsold.length) h += '<ul class="list">' + T.unsold.map(function (x) { return '<li><b>Didn’t sell:</b> ' + esc(x.name) + ' (' + x.price + ' coins). ' + esc(x.note) + '</li>'; }).join('') + '</ul>';
+      h += '</div>';
+    }
+    return h;
   }
   // ---------- places and the map (Year One) ----------
-  var TABS_AT = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], market: ['market', 'guide'] };
+  var TABS_AT = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], market: ['market', 'guide'] };
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
   // the map: the pond, the house and the market, joined by footpaths
   function mapSVG() {
     var here = placeOf(), open = M.townOpen(S), F = 'font-family="Avenir Next, Montserrat, system-ui, sans-serif"';
     var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><image href="' + mapImage() + '" x="0" y="0" width="800" height="560"/>';
-    function place(id, x, y, label, art) {
+    function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
+      var R = small ? 58 : 92, pw = small ? 60 : 80;
       var locked = id !== 'pond' && !open, me = here === id;
-      return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="92" fill="' + (locked ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,0)') + '" stroke="rgba(0,0,0,.35)" stroke-width="2"/>' + art +
+      return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>' + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
-        '<rect x="' + (x - 80) + '" y="' + (y + 66) + '" width="160" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text>' +
+        '<rect class="pill" x="' + (x - pw) + '" y="' + (y + 66) + '" width="' + pw * 2 + '" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text>' +
         (me ? '<g><path d="M' + x + ' ' + (y - 70) + 'c-16-20-16-40 0-40s16 20 0 40z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y - 94) + '" r="6" fill="#fff"/></g>' : '') + '</g>';
     }
     o += place('pond', 240, 300, 'Pond', '');
-    o += place('home', 470, 175, 'Home', '');
+    o += place('home', 448, 172, 'Home', '', true);
+    o += place('garage', 580, 172, 'Garage', '', true);
     o += place('market', 640, 425, 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
   // the place's name over the scene; on a narrow screen where it would wrap, just "Pond", "House" or "Market"
-  var SHORT_TITLE = { pond: 'Pond', home: 'House', market: 'Market' };
+  var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market' };
   function fitTitle() {
     var h = $('place-title'), p = placeOf();
     h.textContent = M.PLACES[p].title; h.style.whiteSpace = '';
@@ -291,8 +320,11 @@
   function goTo(id) {
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
     var r = probe('travel', id); if (!r.ok) return toast(r.msg);
+    if (id === 'garage' && isNight(S.time || 0)) return toast('Kreos is asleep. The garage can wait until morning.');
     if (JQ.length) release();
-    hkReset(); MAP.open = false; doAct('travel', [id]); tab = TABS_AT[placeOf()][0]; render('tab-' + tab);
+    garageStop();
+    hkReset(); if (id === 'garage') { HK.x = 610; HK.y = 430; }   // just in from the yard
+    MAP.open = false; doAct('travel', [id]); tab = TABS_AT[placeOf()][0]; render('tab-' + tab);
   }
   $('map-btn').addEventListener('click', function () { toggleMap(!MAP.open); });
   $('map').addEventListener('click', function (e) { if (e.target.closest('#map-close')) return toggleMap(false); var g = e.target.closest('.mp'); if (g) goTo(g.dataset.go); });
@@ -312,8 +344,93 @@
       h += '</div>';
     }
     if (S.house.placed.shelf) h += '<div class="card"><h3>Bookshelf</h3><p>Tap the bookshelf in the living room, or here, to read a little.</p><div class="row">' + (isNight(S.time || 0) ? '<button class="btn off" aria-disabled="true" data-read="1">Read a book</button>' : '<button class="btn" data-read="1">Read a book</button>') + '</div></div>';
-    return h + '<div class="card"><h3>The garage</h3><p>Full of old junk for now. In the next update Kreos clears it out and opens a toy workshop.</p></div>';
+    return h + '<div class="card" id="sec-togarage"><h3>The garage</h3><p>' + (S.house.workshop ? 'The toy workshop is next door.' : M.junkLeft(S) ? 'It’s full of old junk. Clear it out to make room for a workshop.' : 'It’s clear now, and ready for a workshop.') + '</p><div class="row"><button class="btn" data-go="garage">Go to the garage</button></div></div>' +
+      '<div class="card"><div class="row"><button class="btn go" data-go="pond">Go to the pond</button></div></div>';
   }
+
+  // ---------- the garage toy workshop (design section 8) ----------
+  // the toy being designed: kept on screen only, until Kreos makes it
+  var DRAFT = { body: 'boat', wheels: false, paint: 'red', deco: 'none', extras: [], name: '' };
+  function draftSpec() { return { body: DRAFT.body, wheels: DRAFT.wheels, paint: DRAFT.paint, deco: DRAFT.deco, extras: DRAFT.extras.slice(), name: DRAFT.name }; }
+  function chip(group, val, label, on, why) {
+    return '<button class="chip' + (why ? ' off' : '') + '" id="c-' + group + '-' + esc(val) + '" data-draft="' + group + '" data-val="' + esc(val) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (why ? ' aria-disabled="true" data-why="' + esc(why) + '"' : '') + '>' + esc(label) + '</button>';
+  }
+  function toyCanvas(t, big) { return '<canvas class="toy-pic' + (big ? ' big' : '') + '" width="' + (big ? 168 : 84) + '" height="' + (big ? 108 : 54) + '" data-toy="' + esc(JSON.stringify(t)) + '" role="img" aria-label="' + esc(toyWords(t)) + '"></canvas>'; }
+  function toyWords(t) {
+    var T = M.TOY, w = [T.paints[t.paint].name.toLowerCase() + ' ' + T.bodies[t.body].toLowerCase()];
+    if (t.wheels) w.push('wheels'); if (t.deco !== 'none') w.push(T.decos[t.deco].name.toLowerCase());
+    (t.extras || []).forEach(function (k) { w.push(T.extras[k].name.toLowerCase()); });
+    return w.join(', ');
+  }
+  function workshopCards() {
+    var T = M.TOY, G = M.GARAGE;
+    if (!S.house.workshop && S.house.kit) return '<div class="card" id="sec-setup"><h3>Setting up the workshop <small>' + S.house.setup + ' of ' + M.SETUP.length + ' in place</small></h3><p>Everything is paid for and waiting outside. Kreos brings it in one piece at a time.</p><div class="row">' +
+      (garageBusy('bringIn') ? '<p>Kreos is on it…</p>' : btn('Bring in the rest', 'bringIn', [], 'go')) + '</div></div>';
+    if (!S.house.workshop) return M.junkLeft(S) ? '' : '<div class="card" id="sec-setup"><h3>The garage is clear!</h3><p>There’s room for a workbench now. Set one up to open a toy workshop. Toys sell at the market for more than the parts cost.</p>' +
+      '<div class="row">' + btn('Set up the workshop (' + G.materials + ' materials, ' + G.coins + ' {coin})', 'fixGarage', [], 'go') + '</div></div>';
+    var x = M.toySpec(draftSpec()), v = M.toyValue(x), c = M.toyCost(x);
+    var h = '<div class="card" id="sec-workshop"><h3>Toy workshop <small>shelf ' + S.toys.length + '/' + T.maxToys + '</small></h3>' +
+      '<p>Mix any parts you like. Pond materials are optional, but they make a toy worth more.</p>' +
+      '<div class="builder"><div class="builder-pic">' + toyCanvas(x, true) + '<p class="toy-worth">Worth about <b>' + v.value + '</b> ' + COIN + '</p></div><div class="builder-parts">' +
+      '<p class="part-label" id="pl-body">Body</p><div class="chips" role="group" aria-labelledby="pl-body">' + T.bodyOrder.map(function (b) { return chip('body', b, T.bodies[b], DRAFT.body === b); }).join('') + '</div>' +
+      '<p class="part-label" id="pl-wheels">Wheels</p><div class="chips" role="group" aria-labelledby="pl-wheels">' + chip('wheels', 'no', 'No wheels', !DRAFT.wheels) + chip('wheels', 'yes', 'Wheels (+' + T.wheels.value + ', costs ' + T.wheels.coins + ')', DRAFT.wheels) + '</div>' +
+      '<p class="part-label" id="pl-paint">Paint</p><div class="chips" role="group" aria-labelledby="pl-paint">' + T.paintOrder.map(function (p) { var P = T.paints[p], no = P.pond && Math.floor(S.inv[P.pond] || 0) < 1; return chip('paint', p, P.name + (P.pond ? ' (' + Math.floor(S.inv[P.pond] || 0) + ' cups)' : ''), DRAFT.paint === p, no ? 'Mulberry dye is made from a cup of mulberries. Pick them in July and August.' : ''); }).join('') + '</div>' +
+      '<p class="part-label" id="pl-decoration">Decoration</p><div class="chips" role="group" aria-labelledby="pl-decoration">' + T.decoOrder.map(function (d) { return chip('deco', d, T.decos[d].name, DRAFT.deco === d); }).join('') + '</div>' +
+      '<p class="part-label" id="pl-pond">Pond materials <small>optional</small></p><div class="chips" role="group" aria-labelledby="pl-pond">' + T.extraOrder.map(function (k) { var E = T.extras[k], have = Math.floor(S.inv[E.inv] || 0); return chip('extras', k, E.name + ' (' + have + ')', DRAFT.extras.indexOf(k) >= 0, have < 1 && DRAFT.extras.indexOf(k) < 0 ? 'Kreos has none yet. ' + E.from : ''); }).join('') + '</div>' +
+      '<label class="part-label" for="toy-name">Name</label><input id="toy-name" class="toy-name" maxlength="' + T.nameMax + '" autocomplete="off" placeholder="' + esc(x.name) + '" value="' + esc(DRAFT.name) + '">' +
+      '</div></div>' +
+      '<p class="toy-why"><b>Why it’s worth ' + v.value + ':</b> ' + v.parts.map(function (p) { return esc(p.label) + ' ' + (p === v.parts[0] ? '' : '+') + p.value + (p.pond ? ' <span class="pond-tag">pond</span>' : ''); }).join(' · ') + '</p>' +
+      '<p class="toy-why"><b>Uses:</b> 1 building material (you have ' + Math.floor(SV().inv.materials) + ')' + (c.coins ? ', ' + c.coins + ' coin' + (c.coins > 1 ? 's' : '') : '') + Object.keys(c.use).map(function (k) { return ', 1 ' + ({ berries: 'cup of mulberries', feathers: 'feather', scales: 'fish scales', reeds: 'reed' })[k]; }).join('') + '.</p>' +
+      '<div class="row">' + (garageBusy('makeToy') ? '<p>Kreos is building it…</p>' : btn('Make this toy', 'makeToy', [draftSpec()], 'go')) + '</div></div>';
+    h += '<div class="card" id="sec-shelf"><h3>Toy shelf <small>' + (S.toys.length ? S.toys.length + ' made' : 'empty') + '</small></h3>';
+    if (!S.toys.length) h += '<p>Toys you make wait here until you put them on the toy stall at the market.</p>';
+    S.toys.forEach(function (t) { h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · priced ' + t.price + (t.stall ? '<br><span class="owned">at the market</span>' : '') + '</p></div>'; });
+    return h + '</div>' + notebookCard();
+  }
+  // a toy drawn in the workshop and on the stall: body, wheels, paint, decoration and pond materials
+  var TOY_PAINT = { plain: ['#e3c393', '#b48a55'], red: ['#ef5a4a', '#a8281d'], yellow: ['#ffd84a', '#c99a00'], blue: ['#4f8fe0', '#1f4f99'], green: ['#4fbf68', '#1f7a35'], mulberry: ['#8a3b7a', '#4e1745'] };
+  function drawToy(c, t, W2, H2) {
+    var P = TOY_PAINT[t.paint] || TOY_PAINT.plain, k = Math.min(W2 / 112, H2 / 72), ex = t.extras || [];
+    c.clearRect(0, 0, W2, H2); c.save(); c.translate(W2 / 2, H2 / 2 + 4 * k); c.scale(k, k);
+    c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 2.2; c.strokeStyle = '#1b1b1b';
+    var fill = function () { var g = c.createLinearGradient(0, -24, 0, 22); g.addColorStop(0, P[0]); g.addColorStop(1, P[1]); c.fillStyle = g; c.fill(); c.stroke(); };
+    var area = { x: -26, y: -8, w: 52, h: 16 };   // where the pattern goes
+    c.fillStyle = 'rgba(0,0,0,.15)'; c.beginPath(); c.ellipse(0, 25, 34, 4, 0, 0, 7); c.fill();
+    if (t.body === 'boat') {
+      if (ex.indexOf('sail') >= 0) { c.beginPath(); c.moveTo(2, -30); c.lineTo(2, -2); c.lineTo(24, -4); c.closePath(); c.fillStyle = '#d7cf8a'; c.fill(); c.stroke(); c.strokeStyle = 'rgba(110,100,40,.6)'; c.lineWidth = 1; for (var r = -26; r < -4; r += 4) { c.beginPath(); c.moveTo(3, r); c.lineTo(3 + (r + 30) * 0.75, r + 1); c.stroke(); } c.strokeStyle = '#1b1b1b'; c.lineWidth = 2.2; }
+      else { c.beginPath(); c.moveTo(2, -26); c.lineTo(16, -21); c.lineTo(2, -16); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.stroke(); }
+      c.beginPath(); c.moveTo(0, -30); c.lineTo(0, 0); c.stroke();
+      c.beginPath(); c.moveTo(-34, -2); c.lineTo(34, -2); c.lineTo(24, 14); c.lineTo(-24, 14); c.closePath(); fill(); area = { x: -30, y: -1, w: 60, h: 14 };
+    } else if (t.body === 'duck') {
+      c.beginPath(); c.ellipse(-4, 4, 26, 14, 0, 0, 7); fill();
+      c.beginPath(); c.arc(18, -12, 10, 0, 7); fill();
+      c.beginPath(); c.moveTo(27, -13); c.lineTo(37, -10); c.lineTo(27, -7); c.closePath(); c.fillStyle = '#ff9a2e'; c.fill(); c.stroke();
+      c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(21, -14, 1.8, 0, 7); c.fill(); area = { x: -26, y: -4, w: 40, h: 16 };
+    } else if (t.body === 'car') {
+      c.beginPath(); c.moveTo(-14, -6); c.lineTo(-8, -18); c.lineTo(12, -18); c.lineTo(18, -6); c.closePath(); fill();
+      c.fillStyle = '#cfeefb'; c.beginPath(); c.rect(-6, -15, 7, 8); c.rect(4, -15, 8, 8); c.fill(); c.lineWidth = 1.4; c.stroke(); c.lineWidth = 2.2;
+      c.beginPath(); c.rect(-32, -6, 64, 18); fill(); area = { x: -30, y: -4, w: 60, h: 14 };
+    } else if (t.body === 'top') {
+      c.beginPath(); c.moveTo(0, -30); c.lineTo(0, -20); c.stroke();
+      c.beginPath(); c.moveTo(-28, -6); c.quadraticCurveTo(0, -26, 28, -6); c.lineTo(0, 22); c.closePath(); fill(); area = { x: -22, y: -12, w: 44, h: 12 };
+    } else {   // kite
+      c.beginPath(); c.moveTo(14, 12); c.quadraticCurveTo(24, 20, 30, 16); c.quadraticCurveTo(36, 12, 42, 18); c.stroke();
+      c.beginPath(); c.moveTo(0, -30); c.lineTo(22, -4); c.lineTo(0, 18); c.lineTo(-22, -4); c.closePath(); fill();
+      c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -30); c.lineTo(0, 18); c.moveTo(-22, -4); c.lineTo(22, -4); c.stroke(); c.lineWidth = 2.2; area = { x: -14, y: -12, w: 28, h: 16 };
+    }
+    // the pattern, kept inside the body
+    c.save(); c.beginPath(); c.rect(area.x, area.y, area.w, area.h); c.clip();
+    if (t.deco === 'stripes') { c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; for (var sx = area.x - 20; sx < area.x + area.w + 20; sx += 9) { c.beginPath(); c.moveTo(sx, area.y + area.h); c.lineTo(sx + 10, area.y); c.stroke(); } }
+    if (t.deco === 'dots') { c.fillStyle = 'rgba(255,255,255,.9)'; for (var dx = area.x + 5; dx < area.x + area.w; dx += 10) for (var dy = area.y + 4; dy < area.y + area.h; dy += 8) { c.beginPath(); c.arc(dx + (dy % 16 ? 4 : 0), dy, 2, 0, 7); c.fill(); } }
+    if (t.deco === 'stars') { c.fillStyle = '#fff6a8'; for (var st = 0; st < 3; st++) { var cx = area.x + area.w * (st + 0.5) / 3, cy = area.y + area.h / 2; c.beginPath(); for (var j = 0; j < 10; j++) { var rr = j % 2 ? 2 : 5, a = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.fill(); } }
+    c.restore();
+    if (t.deco === 'face') { var fx = area.x + area.w / 2, fy = area.y + area.h / 2; c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(fx - 5, fy - 2, 1.8, 0, 7); c.arc(fx + 5, fy - 2, 1.8, 0, 7); c.fill(); c.lineWidth = 1.6; c.beginPath(); c.arc(fx, fy, 5, 0.3, Math.PI - 0.3); c.stroke(); c.lineWidth = 2.2; }
+    if (ex.indexOf('feathers') >= 0) { [[-14, -10, -0.5], [-8, -12, -0.2], [-2, -11, 0.15]].forEach(function (f) { c.save(); c.translate(f[0], f[1] - (t.body === 'kite' ? 6 : t.body === 'boat' ? 4 : 0)); c.rotate(f[2]); c.beginPath(); c.ellipse(0, -7, 3, 8, 0, 0, 7); c.fillStyle = '#f7f3ea'; c.fill(); c.lineWidth = 1.2; c.stroke(); c.beginPath(); c.moveTo(0, 1); c.lineTo(0, -14); c.stroke(); c.restore(); }); }
+    if (ex.indexOf('glitter') >= 0) { c.fillStyle = '#e9fbff'; [[-20, -2], [-8, 6], [6, -4], [18, 4], [26, -6], [-28, 8], [12, 10]].forEach(function (g) { c.beginPath(); c.moveTo(g[0], g[1] - 3); c.lineTo(g[0] + 1, g[1]); c.lineTo(g[0], g[1] + 3); c.lineTo(g[0] - 1, g[1]); c.closePath(); c.fill(); c.beginPath(); c.moveTo(g[0] - 3, g[1]); c.lineTo(g[0], g[1] + 1); c.lineTo(g[0] + 3, g[1]); c.lineTo(g[0], g[1] - 1); c.closePath(); c.fill(); }); }
+    if (t.wheels) { [-20, 20].forEach(function (wx) { c.beginPath(); c.arc(wx, 16, 7, 0, 7); c.fillStyle = '#2b2b2b'; c.fill(); c.stroke(); c.fillStyle = '#bdbdbd'; c.beginPath(); c.arc(wx, 16, 2.6, 0, 7); c.fill(); }); }
+    c.restore();
+  }
+  function drawToys() { document.querySelectorAll('canvas[data-toy]').forEach(function (cv2) { try { drawToy(cv2.getContext('2d'), JSON.parse(cv2.dataset.toy), cv2.width, cv2.height); } catch (e) {} }); }
 
   function forecast() {
     var c = M.validate(JSON.parse(JSON.stringify(S))); if (!c.ok) return '';
@@ -391,8 +508,9 @@
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, home: homePanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, home: homePanel, garage: garagePanel, guide: guidePanel }[tab]();
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
+    drawToys();
     if (active && $(active)) $(active).focus();
     else if (active && /^(b|t)-/.test(active)) $('panel').focus();
   }
@@ -408,7 +526,8 @@
   function nightBlocked(name, args) {
     return placeOf() === 'pond' && name !== 'setFeed' && !!spotFor(name, args) && (isNight(S.time || 0) || KW.mode === 'away' || KW.leaving);
   }
-  function doAct(name, args) {
+  function doAct(name, args, now) {   // now: Kreos has already done the work for it in the garage
+    if (!now && placeOf() === 'garage' && GARAGE_DOING[name]) return garageDo(name, args);
     // the ducks-on-the-pond checkbox works right away, even while Kreos is busy: the ducks go by themselves
     if (name === 'duckAccess') {
       var rd = M.act(S, 'duckAccess', args[0]); toast(rd.msg);
@@ -422,8 +541,8 @@
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'setDelivery', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(/^(sellGood|buyUpgrade|buyDecor|buyMaterials)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour
+      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'fixGarage' && name !== 'setDelivery' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 6 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 10 minutes on top of the carrying
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         if (!JQ.length) { VS = before; LS = before; }
@@ -434,7 +553,9 @@
         toast(doing(name, args) + '…' + (JQ.length > 1 ? ' (next in line)' : ''));
       } else if (!JQ.length) reveal(null);
     }
+    if (r.ok && name === 'makeToy') { DRAFT.name = ''; DRAFT.extras = DRAFT.extras.filter(function (k) { return Math.floor(S.inv[M.TOY.extras[k].inv] || 0) >= 1; }); }
     render();
+    if (r.ok && r.find) { if (GJ) GJ.find = r.find; else showFind(r.find); }   // in the garage, Kreos carries it to the shelf first
     maybeComplete();
     // after netting, Kreos buries the fish at a mulberry (fish feed the tree) or by the crop bed
     if (r.ok && name === 'netDead') {
@@ -577,10 +698,27 @@
   $('panel').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.getAttribute('aria-disabled') === 'true') return toast(b.dataset.why);
+    if (b.dataset.draft) return pickPart(b.dataset.draft, b.dataset.val, b.id);
+    if (b.dataset.act === 'makeToy') { doAct('makeToy', [draftSpec()]); return; }
+    if (b.dataset.go) return goTo(b.dataset.go);
+    if (b.dataset.act === 'cleanJunk') { doAct('cleanJunk', JSON.parse(b.dataset.args).concat([Math.random()])); return; }   // the roll that may turn up the treasure
     if (b.dataset.act) doAct(b.dataset.act, JSON.parse(b.dataset.args));
     else if (b.dataset.ui === 'export') exportSave();
     else if (b.dataset.ui === 'import') $('import-file').click();
     else if (b.dataset.ui === 'restart') restart();
+  });
+  // the workshop builder: picking parts redraws the toy; typing a name doesn't redraw, so the cursor stays put
+  function pickPart(group, val, id) {
+    if (group === 'body') DRAFT.body = val;
+    else if (group === 'wheels') DRAFT.wheels = val === 'yes';
+    else if (group === 'paint') DRAFT.paint = val;
+    else if (group === 'deco') DRAFT.deco = val;
+    else if (group === 'extras') { var i = DRAFT.extras.indexOf(val); if (i >= 0) DRAFT.extras.splice(i, 1); else DRAFT.extras.push(val); }
+    render(id);
+  }
+  $('panel').addEventListener('input', function (e) {
+    if (e.target.id !== 'toy-name') return;
+    DRAFT.name = e.target.value.slice(0, M.TOY.nameMax);
   });
   $('panel').addEventListener('change', function (e) {
     var t = e.target;
@@ -596,7 +734,7 @@
     S.time = Math.max(S.time || 0, kreosOut() - 0.01);   // wake just before Kreos heads out: no long dark winter mornings to wait through
     save(); render();
     var died = M.ORDER.filter(function (k) { return S.fish[k].n < before[k]; });
-    if (died.length) { toast('A sick ' + M.SPECIES[died[0]].name.toLowerCase() + ' died overnight and sank. Net it out before it rots and fouls the water. Tap it, or use the Pond tab.'); maybeComplete(); return; }
+    if (died.length) { toast('A sick ' + M.SPECIES[died[0]].name.toLowerCase() + ' died overnight and sank. Net it out before it rots and fouls the water' + (placeOf() === 'pond' ? '. Tap it, or use the Pond tab.' : ': Kreos is needed at the pond.')); maybeComplete(); return; }
     toast(r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' : r.news && r.news.length ? r.news.join(' ') : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
     maybeComplete();
   }
@@ -608,7 +746,7 @@
     release(); startSleep();
   }
   // called when Kreos reaches the bed spot
-  function startSleep() { SLEEP.start = performance.now() / 1000; SLEEP.done = false; SLEEP.ff = Math.max(4, fireflyCount(skyTime(S.time || 0))); SLEEP.indoors = placeOf() !== 'pond'; }   // where he fell asleep, since the new day starts him at the pond
+  function startSleep() { SLEEP.start = performance.now() / 1000; SLEEP.done = false; SLEEP.ff = Math.max(4, fireflyCount(skyTime(S.time || 0))); SLEEP.indoors = placeOf() !== 'pond'; }   // where he fell asleep, since the new day may start somewhere else
   function stepSleep(c) {
     if (!SLEEP.start) return;
     var e = performance.now() / 1000 - SLEEP.start, a = e < 1.2 ? 0 : e < 2.6 ? (e - 1.2) / 1.4 : e < 6.4 ? 1 : Math.max(0, 1 - (e - 6.4) / 1.6);
@@ -923,7 +1061,7 @@
   function hkReset() { HK.x = HSPOT[0]; HK.y = HSPOT[1]; HK.path = []; HK.phase = 'idle'; HK.then = null; HK.carry = false; HK.free = false; READING = false; }
   // what Kreos can't walk through in the house: the furniture that's out, as footprints on the floor
   function hkObstacles() {
-    var P = S.house.placed, o = [{ r: [250, 358, 476, 462] }];   // the dining table and its chairs
+    var P = S.house.placed, o = [{ r: [138, 358, 364, 462] }];   // the dining table and its chairs
     if (P.plant) o.push({ e: [515, 341, 20, 7] });
     if (P.shelf) o.push({ r: [662, 296, 774, 334] });
     if (P.lamp) o.push({ e: [752, 404, 18, 6] });
@@ -934,14 +1072,15 @@
   var HBOX = [24, 324, W - 24, H - 12];   // the open floor
   // tap the floor and Kreos walks there, round the furniture; tap a piece of furniture and he stops beside it
   function hkWalk(x, y) {
-    if (placeOf() !== 'home' || isNight(S.time || 0) || SLEEP.start) return;
+    var g = placeOf() === 'garage'; if ((!g && placeOf() !== 'home') || isNight(S.time || 0) || SLEEP.start) return;
+    if (g && (GJ || GQ.length)) return toast('Kreos is busy. Tap again in a moment.');
     if (READING || HK.carry || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy with a book. Tap again in a moment.');
-    HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], hkObstacles(), HBOX), function () { HK.free = false; });
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : hkObstacles(), g ? GBOX : HBOX), function () { HK.free = false; });
   }
   function hkStep() {
     var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - HK.last)); HK.last = now;
     if (HK.phase === 'walk') {
-      var tg = HK.path[0], dx = tg[0] - HK.x, dy = tg[1] - HK.y, d = Math.hypot(dx, dy), step = 170 * dt;
+      var tg = HK.path[0], dx = tg[0] - HK.x, dy = tg[1] - HK.y, d = Math.hypot(dx, dy), step = (GJ ? 235 : 170) * dt;   // brisker when there's a job to do in the garage
       if (Math.abs(dx) > 1) HK.dir = dx < 0 ? -1 : 1;
       if (d <= step) { HK.x = tg[0]; HK.y = tg[1]; HK.path.shift(); if (!HK.path.length) { HK.phase = 'idle'; var f = HK.then; HK.then = null; if (f) f(); } }
       else { HK.x += dx / d * step; HK.y += dy / d * step; }
@@ -978,16 +1117,26 @@
     ]);
   }
   // the front door in the living room (on the wall, moved down by ROOM_DY): tap it to open the map
-  function onDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 246 && x < 346 && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
+  function onDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 246 + DOOR_DX && x < 346 + DOOR_DX && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
+  // the garage door at the other end of the kitchen: Kreos walks over and goes through
+  function onHouseGarageDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 12 && x < 114 && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
+  function throughGarageDoor() {
+    if (SLEEP.start) return;
+    if (READING || HK.carry || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy with a book. Tap again in a moment.');
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [64, 332], hkObstacles(), HBOX), function () { HK.free = false; goTo('garage'); });
+  }
   function onShelf(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && S.house.placed.shelf && x > 660 && x < 776 && y > 128 && y < 334; }
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    cv.style.cursor = onShelf(x, y) || onDoor(x, y) ? 'pointer' : '';
+    x = roomX(x);   // the living room is drawn flipped
+    cv.style.cursor = onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
+    x = roomX(x);   // the living room is drawn flipped
+    if (placeOf() === 'garage') return garageTap(x, y);
+    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onHouseGarageDoor(x, y)) throughGarageDoor(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
     // the record player: tap it to play or stop; tap the song name to skip
     if (Math.abs(x - RP.x) < 60 && y > RP.y + 24 && y < RP.y + 44 && prefs.music && !audio.paused) return musicJob('skip');
     if (Math.hypot((x - RP.x) / 40, (y - RP.y) / 26) < 1) return musicJob('toggle');
@@ -3007,7 +3156,7 @@
   var TOWN_TREE = { planted: true, growth: 100, leaf: 100, fruit: 0, fert: true };
   function townTree(c, x, y, i, t) { if (PLANT[i] === undefined) PLANT[i] = -99; tree(c, x, y, TOWN_TREE, i, t); }
   function placeLayer(id, draw) {
-    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day : M.marketDay(S)].join('|');
+    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day : id === 'garage' ? !!S.house.workshop + '' + S.house.setup + isNight(S.time || 0) : M.marketDay(S)].join('|');
     var hit = PLACE_CACHE[id]; if (hit && hit.key === key) return hit.cv;
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -3181,7 +3330,7 @@
   var STALLS = [{ x: 42, cols: ['#e04e40', '#b7372d'], label: 'Kreos’s stall' }, { x: 300, cols: ['#3fa7c9', '#1f7a9c'], label: 'Pond supply' }, { x: 558, cols: ['#f0a020', '#c07810'], label: 'Home goods' }];
   var STALL_Y = 318;
   var MKT = { lit: null, at: -99 };
-  var SHOP = {}, SHOP_SPOTS = [[146, 440], [404, 446], [662, 440], [260, 500], [540, 506], [400, 480], [120, 500], [700, 500]];   // shoppers: where they are, and places to stop and look
+  var SHOP = {}, SHOP_SPOTS = [[480, 452], [404, 446], [662, 440], [360, 520], [540, 506], [400, 480], [112, 534], [700, 500]];   // shoppers: where they are, and places to stop and look
   var CLOSE = { at: 0, done: false };   // closing time: everyone walks off before Kreos goes home   // when the market lights came on, for the shoppers heading home
   // the market's lights: lantern posts at the front of the square and strings of bulbs from post to post
   var POSTS = [[22, 520], [286, 540], [514, 540], [778, 520]];
@@ -3245,6 +3394,69 @@
     lampShape(c, hx + 40, y, 50, false); rolledRug(c, hx + 74, y); plantPot(c, hx + 172, y + 2, 0.55, 0);
     bunting(c, 0, 800, 172, 14);
   }
+  // the toys for sale, on a low display in front of Kreos's stall: six to a step, each with its price
+  function toyDisplay(c, mid) {
+    var toys = S.toys.filter(function (x) { return x.stall; }); if (!toys.length) return;
+    var rows = Math.ceil(toys.length / 6), r = rng(161), gap = 36, w = 226, x = mid - w / 2;
+    c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(mid + 4, 390 + (rows - 1) * 38 + 16, w * 0.54, 8, 0, 0, 7); c.fill();
+    for (var q = 0; q < rows; q++) {
+      var y = 390 + q * 38, line = toys.slice(q * 6, q * 6 + 6), x0 = mid - (line.length - 1) * gap / 2;
+      c.beginPath(); c.moveTo(x + 5, y - 8); c.lineTo(x + w - 5, y - 8); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fillStyle = '#ecc795'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+      plank(c, x, y, w, q === rows - 1 ? 15 : 38, '#d8a866', '#a3733e', r, false);
+      line.forEach(function (toy, i) {
+        var tx = x0 + i * gap; c.drawImage(toyPix(toy), tx - 26, y - 33, 52, 33.4);
+        c.fillStyle = '#fffaf0'; c.beginPath(); if (c.roundRect) c.roundRect(tx - 11, y + 1, 22, 13, 3); else c.rect(tx - 11, y + 1, 22, 13); c.fill(); c.strokeStyle = 'rgba(60,35,15,.5)'; c.lineWidth = 0.8; c.stroke();
+        c.fillStyle = '#18202b'; c.font = '800 11px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(toy.price, tx, y + 8);
+      });
+    }
+  }
+  // ---------- a friend comes over to look at the toys (design section 51) ----------
+  // One at a time, today's friends walk to the toy display, look, and say what they think. Cogi and Oulik step
+  // out from their stalls; a friend already strolling round the square comes from wherever they are.
+  var FB = null, FBAT = 0, TAPPED = 0, FBSPOT = [290, 446], FBSTALL = { cogi: [288, 392], oulik: [536, 392] };
+  document.addEventListener('pointerdown', function () { TAPPED = performance.now() / 1000; }, true);
+  function stepToyFriend(nowS, dt, lit, md) {
+    if (!FB) {
+      var due = M.friendsDue(S); if (!due.length) { FBAT = nowS; return; }
+      // wait a few seconds, and never pop up while the player is tapping
+      if (lit || MAP.open || SLEEP.start || !$('dialog').hidden || nowS - FBAT < 4 || nowS - TAPPED < 1.5) return;
+      var id = due[0], P = SHOP[id], at = FBSTALL[id] || (P ? [P.x, P.y] : [W + 60, 470]);
+      FB = { id: id, x: at[0], y: at[1], from: at, to: FBSPOT, phase: 'in', dir: -1, toy: null, until: 0 };
+      if (prefs.reducedMotion) { FB.x = FBSPOT[0]; FB.y = FBSPOT[1]; }
+      toast(friendName(id) + ' is coming over to look at the toys.'); return;
+    }
+    if (FB.phase === 'in' || FB.phase === 'out') {
+      var g = FB.phase === 'in' ? FBSPOT : FB.back, dx = g[0] - FB.x, dy = g[1] - FB.y, d = Math.hypot(dx, dy), st = (prefs.reducedMotion ? 1e4 : 105) * dt;
+      if (Math.abs(dx) > 1) FB.dir = dx < 0 ? -1 : 1;
+      if (d > st) { FB.x += dx / d * st; FB.y += dy / d * st; return; }
+      FB.x = g[0]; FB.y = g[1];
+      if (FB.phase === 'in') { FB.phase = 'look'; FB.dir = -1; FB.until = nowS + (prefs.reducedMotion ? 0.3 : 1.6); return; }
+      if (SHOP[FB.id]) Object.assign(SHOP[FB.id], { x: FB.x, y: FB.y, tx: null, wait: 2 }); FB = null; FBAT = nowS; return;
+    }
+    if (FB.phase === 'look' && nowS >= FB.until && nowS - TAPPED > 1 && $('dialog').hidden && !MAP.open && !SLEEP.start) toyTalk();
+  }
+  function toyTalk() {
+    var F = FB, r = M.act(S, 'friendLook', F.id), nm = friendName(F.id);
+    var leave = function () { F.phase = 'out'; F.back = F.from[0] > W ? F.from : FBSTALL[F.id] || [F.x + 130, F.y + 14]; save(); render(); };
+    if (!r.ok) return leave();   // the toys sold or were taken back while the friend was on the way
+    F.phase = 'talk'; save(); render();
+    var tip = function () { if (!r.tip) return leave(); dialog(nm + ' has a tip', r.tip + ' It’s in your notebook now.', [{ label: 'Thanks, ' + nm + '!', go: true, run: leave }], furl(F.id)); };
+    var next = function () { setTimeout(tip, 0); };
+    if (r.kind === 'offer') return dialog(nm + ' looks at ' + r.name, '“' + r.msg + '”', [
+      { label: 'Sell it for ' + r.offer, go: true, run: function () { var k = M.act(S, 'takeOffer', F.id, r.toy); toast(k.msg); if (k.ok) F.toy = r.pix; save(); render(); next(); } },
+      { label: 'Keep my price', run: function () { toast('Kreos kept the price. Maybe someone else will pay it.'); next(); } }
+    ], furl(F.id));
+    if (r.kind === 'buy') F.toy = r.pix;
+    dialog(r.kind === 'buy' ? nm + ' buys ' + r.name + '!' : nm + ' looks at ' + r.name, '“' + r.msg + '”', [{ label: r.kind === 'buy' ? 'Sold!' : 'Good to know', go: true, run: next }], furl(F.id));
+  }
+  // what Kreos has learned about who likes what, from the friends' own words and their tips
+  function notebookCard() {
+    var f = M.FRIENDS.filter(function (x) { return S.notebook.friends[x.id]; }), sh = M.SHOPPERS.filter(function (x) { return S.notebook.shoppers[x.id]; }); if (!f.length && !sh.length) return '';
+    var today = M.shoppersToday(S).map(function (x) { return x.id; });
+    var row = function (x, name, here) { return '<li><b>' + esc(name) + ':</b> ' + esc(M.KINDS[x.likes]) + ', ' + esc(M.WANTS[x.wants]) + '. About ' + x.budget + ' coins.' + (here ? ' <span class="owned">here today</span>' : '') + '</li>'; };
+    return '<div class="card" id="sec-notebook"><h3>Kreos’s notebook <small>what people want</small></h3>' + (f.length ? '<p><b>Friends</b></p><ul class="list">' + f.map(function (x) { return row(M.TASTES[x.id], x.name, false); }).join('') + '</ul>' : '') +
+      (sh.length ? '<p><b>Shoppers</b></p><ul class="list">' + sh.map(function (x) { return row(x, x.name + ' the ' + x.animal, today.indexOf(x.id) >= 0); }).join('') + '</ul>' : '') + '</div>';
+  }
   function marketScene(c, t, nowS) {
     var s = cv.width / W, md = M.marketDay(S), lit = marketLit();
     LIGHTS = [];
@@ -3266,17 +3478,19 @@
     }
     var kr = leaving(2, STALLS[0].x + 104, -1), cg = leaving(1, STALLS[1].x + 104, 1), ou = leaving(0, STALLS[2].x + 104, 1);
     if (kr) drawKreos(c, kr.x, STALL_Y + 22, t, 1, kr.pose || { wave: (t % 11) < 1.3 }); else if (CLOSE.at) CLOSE.done = true;
-    if (cg) drawFriend(c, 'cogi', cg.x, STALL_Y + 26, t, 0.95, cg.pose || { flip: -1 });
-    if (ou) drawFriend(c, 'oulik', ou.x, STALL_Y + 22, t, 0.95, ou.pose || {});
+    if (cg && !(FB && FB.id === 'cogi')) drawFriend(c, 'cogi', cg.x, STALL_Y + 26, t, 0.95, cg.pose || { flip: -1 });
+    if (ou && !(FB && FB.id === 'oulik')) drawFriend(c, 'oulik', ou.x, STALL_Y + 22, t, 0.95, ou.pose || {});
     c.drawImage(placeLayer('market-front', function (cc) { marketFront(cc); }), 0, 0, W, H);
     var eggs = Math.min(8, Math.floor(S.inv.eggs)), leaves = Math.min(5, Math.floor(S.inv.leaves)), kx = STALLS[0].x, ky = STALL_Y - 6;
     if (eggs) { basket(c, kx + 46, ky, 46); for (var e = 0; e < eggs; e++) egg(c, kx + 30 + (e % 4) * 10, ky - 13 - Math.floor(e / 4) * 4); }
     for (var l = 0; l < leaves; l++) mulberryLeaf(c, kx + 130 + l * 12, ky - 2, 11, -0.3 + l * 0.15, mix('#4f9f40', AUTUMN[1], LOOK ? LOOK.leafTurn : 0), '#245a20');
+    toyDisplay(c, STALLS[0].x + 104);
     // shoppers in the square; more of them on market day, and they head home after dark
     // shoppers browse the square: each strolls to a spot in front of a stall or across the square, stops to
     // look (sometimes waving), then moves on. More of them on market day. When the lights come on they head
     // home one by one from wherever they are: a wave goodbye, then a walk off the nearest side.
     var ids = ['kwaai', 'slim'].concat(md ? ['efikas'] : []), dt = Math.min(0.1, Math.max(0, nowS - (MKT.last || nowS))); MKT.last = nowS;
+    stepToyFriend(nowS, dt, lit, md);
     var people = ids.map(function (id, i) {
       var P = SHOP[id] || (SHOP[id] = { x: [232, 560, 712][i], y: [470, 488, 462][i], tx: null, ty: null, wait: 1 + i * 1.5, dir: i ? -1 : 1, wave: false });
       if (!lit && !prefs.reducedMotion) {
@@ -3291,9 +3505,14 @@
         }
       }
       return { id: id, P: P, i: i };
-    }).sort(function (a2, b2) { return a2.P.y - b2.P.y; });
+    }).filter(function (o) { return !(FB && FB.id === o.id); }).concat(FB ? [{ toyFriend: true, P: FB }] : []).sort(function (a2, b2) { return a2.P.y - b2.P.y; });
     people.forEach(function (o) {
       var P = o.P;
+      if (o.toyFriend) {
+        drawFriend(c, P.id, P.x, P.y, t, 1, P.phase === 'in' || P.phase === 'out' ? { flip: P.dir, walk: t * 7 } : { flip: -1 });
+        if (P.toy) c.drawImage(toyPix(P.toy), P.x + P.dir * 6 - 34, P.y - 58, 68, 44);   // carrying the new toy home
+        return;
+      }
       if (!lit) return drawFriend(c, o.id, P.x, P.y, t, 1, P.tx !== null ? { flip: P.dir, walk: t * 7 } : { flip: P.dir, wave: P.wave && (t + o.i * 3) % 6 < 1.2 });
       var e = prefs.reducedMotion ? 99 : nowS - MKT.at - o.i * 1.4, out = P.x < 400 ? -1 : 1;
       if (e < 0) return drawFriend(c, o.id, P.x, P.y, t, 1, { flip: P.dir });
@@ -3316,7 +3535,12 @@
 
   // --- Kreos's house: one open room, kitchen on the left, dining in the middle, living room on the right.
   // It starts plain and fills up as he decorates.
-  var HW = { x: 540, y: 44, w: 150, h: 150 };   // the living-room window (on the wall, before ROOM_DY)
+  // The living room is laid out left to right as: garage door, kitchen, front door, window and bookshelf, and then the
+  // whole picture is flipped, so on screen the kitchen and the garage door are on the right. Every position in the room's
+  // code (furniture, Kreos, taps) is in the unflipped layout; roomX() turns a place on screen into one in the layout.
+  var DOOR_DX = 112, KITCHEN_DX = 106;
+  function roomX(x) { return placeOf() === 'home' && !isNight(S.time || 0) ? W - x : x; }
+  var HW = { x: 590, y: 44, w: 150, h: 150 };   // the living-room window (on the wall, before ROOM_DY)
   var ROOM_DY = 48;   // how far the wall's furniture sits below where it was first drawn
   function roomBack(c) {
     var P = S.house.placed, warm = P.painting || P.curtains, r = rng(83);
@@ -3329,11 +3553,11 @@
     plank(c, wx - 10, wy, 10, wh, '#f3ead8', '#d4c3a2', r2, true); plank(c, wx + ww, wy, 10, wh, '#f3ead8', '#d4c3a2', r2, true);
     plank(c, wx + ww / 2 - 3, wy, 6, wh, '#f3ead8', '#d4c3a2', r2, true); plank(c, wx, wy + wh / 2 - 3, ww, 6, '#f3ead8', '#d4c3a2', r2, false);
     plank(c, wx - 18, wy + wh + 8, ww + 36, 9, '#e2d2b2', '#b9a27a', r2, false);
-    kitchen(c, r);
+    c.save(); c.translate(KITCHEN_DX, 0); kitchen(c, r); c.restore(); garageDoor(c);
     // the front door: painted panels in a trimmed frame, a glass window up top, brass knob and kick plate
-    frontDoor(c, r);
+    c.save(); c.translate(DOOR_DX, 0); frontDoor(c, r); c.restore();
     if (P.painting) {
-      c.save(); c.translate(178, 0);
+      c.save(); c.translate(310, 24); c.scale(0.75, 0.75);
       c.fillStyle = 'rgba(60,40,15,.25)'; c.fillRect(214, 66, 120, 86);
       var pg = c.createLinearGradient(208, 58, 328, 146); pg.addColorStop(0, '#e9c06a'); pg.addColorStop(1, '#a8742a'); c.fillStyle = pg; c.fillRect(208, 58, 120, 86); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.strokeRect(208, 58, 120, 86);
       c.save(); c.beginPath(); c.rect(218, 68, 100, 66); c.clip(); c.fillStyle = lin(c, 0, 68, 0, 100, '#bfe6f6', '#e8f6fb'); c.fillRect(218, 68, 100, 66);
@@ -3353,7 +3577,7 @@
       });
     }
     c.restore();
-    doormat(c);
+    c.save(); c.translate(DOOR_DX, 0); doormat(c); c.restore();
     if (P.rug) {
       c.fillStyle = 'rgba(60,35,15,.22)'; c.beginPath(); c.ellipse(634, 462, 160, 56, 0, 0, 7); c.fill();
       ['#b8452a', '#f2b45a', '#e0703c', '#d9c08a', '#b8452a', '#f2b45a', '#e0703c'].forEach(function (col, k) {
@@ -3383,17 +3607,23 @@
     var P = S.house.placed, rep = M.openRepairs(S).map(function (r) { return r.id; }), r = rng(87);
     c.save(); c.translate(0, ROOM_DY);
     if (rep.indexOf('pipe') >= 0) {
+      c.save(); c.translate(DOOR_DX, 0);
       c.strokeStyle = '#8fa6b6'; c.lineWidth = 9; c.beginPath(); c.moveTo(244, 0); c.lineTo(244, 240); c.stroke(); c.strokeStyle = '#c9dce8'; c.lineWidth = 3; c.beginPath(); c.moveTo(242, 0); c.lineTo(242, 240); c.stroke();
       c.fillStyle = 'rgba(235,246,252,.95)'; [[244, 120, 8], [244, 132, 6]].forEach(function (f) { c.beginPath(); c.ellipse(f[0], f[1], f[2], f[2] * 1.4, 0, 0, 7); c.fill(); });
       c.fillStyle = 'rgba(220,238,250,.95)'; [[238, 140, 10], [246, 142, 14], [252, 139, 7]].forEach(function (k) { c.beginPath(); c.moveTo(k[0] - 2, k[1]); c.lineTo(k[0] + 2, k[1]); c.lineTo(k[0], k[1] + k[2]); c.closePath(); c.fill(); });
+      c.restore();
     }
     if (rep.indexOf('screen') >= 0) {
+      c.save(); c.translate(DOOR_DX, 0);
       c.fillStyle = 'rgba(60,40,20,.55)'; c.beginPath(); c.moveTo(286, 104); c.lineTo(302, 112); c.lineTo(294, 128); c.lineTo(282, 120); c.closePath(); c.fill();
       var fx = 310 + Math.sin(t * 3) * 22, fy = 190 + Math.cos(t * 4.4) * 16; c.fillStyle = '#1c1c1c'; c.beginPath(); c.arc(fx, fy, 1.8, 0, 7); c.fill();
+      c.restore();
     }
     if (rep.indexOf('gutter') >= 0) {
+      c.save(); c.translate(50, 0);
       [[556, 46], [576, 44], [606, 47], [646, 45], [672, 46]].forEach(function (p, i) { mulberryLeaf(c, p[0], p[1] + 6, 9, 2.6 + i, AUTUMN[i % 4], 'rgba(90,40,10,.35)'); });
       var dp = (t * 0.6) % 1; c.fillStyle = 'rgba(120,170,200,.8)'; c.beginPath(); c.ellipse(620, 50 + dp * 130, 1.6, 3, 0, 0, 7); c.fill();
+      c.restore();
     }
     c.restore();
     // the furniture and Kreos, drawn back to front by where they stand on the floor, so Kreos can walk
@@ -3433,7 +3663,7 @@
       return;
     }
     hkStep();
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('home', roomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.setTransform(1, 0, 0, 1, 0, 0); var layer = placeLayer('home', roomBack); c.setTransform(-1, 0, 0, 1, cv.width, 0); c.drawImage(layer, 0, 0); c.setTransform(-s, 0, 0, s, cv.width, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     var wx = M.weather(S);
     if (wx && !prefs.reducedMotion && (wx.id === 'rain' || wx.id === 'snow')) {
       c.save(); c.beginPath(); c.rect(HW.x, HW.y + ROOM_DY, HW.w, HW.h); c.clip();
@@ -3444,6 +3674,296 @@
     roomFront(c, t);
     if (night) { var kx = 640, ky = 474, kk = 1.1; /* asleep on the rug */ drawKreos(c, kx, ky, t, kk, { sleep: true }); zzz(c, { x: kx, y: ky, k: kk }, nowS); }
     if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
+  }
+  // ---------- the garage: full of junk at first, then a toy workshop (design sections 8 and 49) ----------
+  // Back wall, left to right: the toy shelf, the pegboard over the workbench, a window, and the big door to
+  // the yard. Before the workshop opens there is only junk. Junk is cleared like the litter at the pond:
+  // tap a piece (or use the button) and Kreos walks over, picks it up and carries it out of the door.
+  var GDOOR = { x: 584, y: 78, w: 184, h: 222 }, GWIN = { x: 428, y: 84, w: 112, h: 92 }, GSTAND = [292, 378], GOUT = [676, 352], GYARD = [[676, 304], [692, 288], [830, 286]], WEB_S = 1.8, GBOX = [24, 346, W - 24, H - 12];
+  var GQ = [], GJ = null;   // jobs waiting, and the one Kreos is doing: { name, args, stage: 'go' | 'work' | 'carry' | 'back' | 'bring' }
+  var GARAGE_DOING = { cleanJunk: 'Clearing out the junk', fixGarage: 'Building the workbench', makeToy: 'Building the toy', bringIn: 'Bringing in the workshop' };
+  function garageStop() { var was = GJ; GQ = []; GJ = null; if (was) { hkReset(); if (was.find) showFind(was.find); } }
+  function garageBusy(name, arg) { return (GJ ? [GJ] : []).concat(GQ).some(function (j) { return j.name === name && (arg === undefined || j.args[0] === arg); }); }
+  function garageDo(name, args) {
+    var r = probe.apply(null, [name].concat(args || [])); if (!r.ok) return toast(r.msg);
+    if (garageBusy(name, name === 'cleanJunk' ? args[0] : undefined)) return toast('Kreos is already on it.');
+    if (name === 'fixGarage' || name === 'bringIn') {   // pay once, then every piece that's left is fetched in turn
+      if (name === 'fixGarage') doAct(name, args, true);
+      for (var n = S.house.setup; n < M.SETUP.length; n++) if (prefs.reducedMotion) doAct('bringIn', [n], true); else GQ.push({ name: 'bringIn', args: [n], stage: 'go' });
+      return render();
+    }
+    if (prefs.reducedMotion) return doAct(name, args, true);
+    GQ.push({ name: name, args: args || [], stage: 'go' });
+    toast(GARAGE_DOING[name] + '…' + (GJ || GQ.length > 1 ? ' (next in line)' : '')); render();
+  }
+  function garageStep() {
+    if (GJ || !GQ.length || !$('dialog').hidden || SLEEP.start || isNight(S.time || 0) || (HK.phase !== 'idle' && !HK.free)) return;
+    var j = GJ = GQ.shift(), J = j.name === 'cleanJunk' ? M.JUNK[j.args[0]] : null;
+    var mine = function (f) { return function () { if (GJ === j) f(); }; };   // a job that was called off does nothing more
+    var walk = function (to, then) { hkGo(findPath([HK.x, HK.y], to, garageObstacles(), GBOX), mine(then)); };
+    var end = function () { GJ = null; HK.free = false; render(); };
+    // the work is done and counted; anything new (a treasure, a toy) is carried to its place before it shows there
+    var finish = function (then) {
+      j.stage = 'back'; doAct(j.name, j.args, true);
+      if (j.name === 'makeToy' && S.toys.length) j.toy = S.toys[S.toys.length - 1];
+      then();
+    };
+    var settle = function () {
+      if (j.find) return walk([114, 360], function () { var f = j.find; end(); showFind(f); });
+      if (j.toy) return walk([116, 364], end);
+      end();
+    };
+    HK.free = false;
+    if (j.name === 'bringIn') {
+      var id = M.SETUP[j.args[0]].id, K = KIT[id], put = function () { j.stage = 'bring'; walk(K.at, function () { hkPause(0.8, mine(function () { finish(end); })); }); };
+      if (id === 'toolbox') return walk([516, 352], function () { hkPause(0.5, mine(put)); });   // it's already indoors, by the wall
+      return walk(GOUT, function () { hkGo(GYARD, mine(function () { hkPause(0.7, mine(function () { j.stage = 'bring'; hkGo([GYARD[1], GYARD[0], GOUT], mine(put)); })); })); });
+    }
+    walk(J ? [J.x + (J.x < 400 ? 26 : -26), Math.max(GBOX[1] + 2, J.y + 4)] : GSTAND, function () {
+      j.stage = 'work'; j.at = performance.now() / 1000; HK.dir = J ? (J.x >= HK.x ? 1 : -1) : 1;
+      hkPause(J ? (J.sweep ? WEB_S : 0.8) : 2.6, mine(function () {
+        if (!J || J.sweep) return finish(settle);
+        j.stage = 'carry';
+        if (J.kind === 'toolbox') return walk([516, 352], function () { finish(settle); });   // kept: set down by the wall
+        // out of the big door, round the corner and out of sight, then back empty-handed
+        walk(GOUT, function () { hkGo(GYARD, mine(function () { hkPause(0.7, mine(function () { finish(function () { hkGo([GYARD[1], GYARD[0], GOUT], mine(settle)); }); })); })); });
+      }));
+    });
+  }
+  function garageObstacles() { return (inPlace('bench') ? [{ r: [222, 300, 474, 358] }] : []).concat(inPlace('paint') ? [{ r: [24, 300, 204, 350] }] : []); }
+  function junkHidden(i) { return S.house.junk[i] || (GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'carry'); }
+  function junkAt(x, y) {
+    if (placeOf() !== 'garage' || S.house.workshop) return -1;
+    var best = -1, bd = 1; M.JUNK.forEach(function (J, i) { if (junkHidden(i)) return; var d = Math.hypot((x - J.x) / 44, (y - (J.y - (J.sweep ? 0 : 16))) / 36); if (d < bd) { bd = d; best = i; } }); return best;
+  }
+  function onGarageDoor(x, y) { return placeOf() === 'garage' && x > GDOOR.x && x < GDOOR.x + GDOOR.w && y > GDOOR.y && y < GDOOR.y + GDOOR.h; }
+  function onFind(x, y) { return placeOf() === 'garage' && !!S.house.find && Math.abs(x - 114) < 32 && y > 34 && y < 92; }
+  var FINDTAP = -99;
+  function garageTap(x, y) {
+    var i = junkAt(x, y); if (i >= 0) return doAct('cleanJunk', [i, Math.random()]);
+    if (onFind(x, y)) { FINDTAP = performance.now() / 1000; return toast(M.FINDS[S.house.find].tap); }
+    if (onGarageDoor(x, y)) return GJ ? toast('Kreos is busy. Tap again in a moment.') : toggleMap(true);
+    hkWalk(x, y);
+  }
+  // the treasure's own moment: a picture and a few words
+  function showFind(id) {
+    var F = M.FINDS[id], cv2 = document.createElement('canvas'); cv2.width = 288; cv2.height = 216; var c = cv2.getContext('2d'); c.scale(2, 2); c.lineJoin = 'round'; c.lineCap = 'round';
+    var g = c.createRadialGradient(72, 56, 4, 72, 56, 64); g.addColorStop(0, '#fff3b8'); g.addColorStop(1, 'rgba(255,220,110,0)'); c.fillStyle = g; c.fillRect(0, 0, 144, 108);
+    drawFind(c, id, 72, 92, 1.75, 0.6);
+    dialog('Kreos found something!', F.name + '. ' + F.text + ' It’s on top of the garage shelves now. Tap it any time.', [{ label: 'Wow!', go: true }], cv2.toDataURL());
+  }
+  function garagePanel() {
+    if (!M.townOpen(S)) return lockedCard('The garage');
+    var left = M.junkLeft(S), h = '', F = S.house.find ? M.FINDS[S.house.find] : null;
+    if (left) {
+      var next = M.JUNK.map(function (J, i) { return i; }).filter(function (i) { return !S.house.junk[i] && !garageBusy('cleanJunk', i); });
+      h += '<div class="card" id="sec-garage"><h3>Clear out the garage <small>' + left + ' left</small></h3><p>Tap the junk to pick it up. Old boards are building materials, and cans and bottles recycle for a coin. Check the boxes and the shelf: there might be something good!</p><div class="row">' +
+        (next.length ? btn('Clear the next piece', 'cleanJunk', [next[0]], 'go') : '<p>Kreos is on it…</p>') + '</div></div>';
+    }
+    if (F) h += '<div class="card" id="sec-find"><h3>Found in the garage</h3><p><b>' + esc(F.name) + '.</b> ' + esc(F.text) + '</p></div>';
+    return h + workshopCards() + '<div class="card"><div class="row"><button class="btn" data-go="home">Go to the house</button></div></div>';
+  }
+
+  // one piece of junk, standing on (x, y); i keeps two of a kind from looking the same
+  function drawJunk(c, kind, x, y, i, k, t) {
+    var r = rng(700 + i * 13); c.save(); c.translate(x, y); c.scale(k, k); c.lineWidth = 1; c.strokeStyle = SOFT;
+    var shadow = function (w) { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(2, 1, w, w * 0.2, 0, 0, 7); c.fill(); };
+    if (kind === 'planks') {
+      shadow(44); [[-40, -8, -0.05], [-36, -15, 0.04], [-42, -22, -0.09]].forEach(function (b, n) { c.save(); c.translate(b[0], b[1]); c.rotate(b[2]); plank(c, 0, 0, 80 - n * 6, 8, ['#c79a62', '#b98a54', '#d3a870'][n], '#86603a', r, false); c.fillStyle = '#5c5f66'; c.beginPath(); c.arc(6, 4, 1.2, 0, 7); c.arc(70 - n * 6, 4, 1.2, 0, 7); c.fill(); c.restore(); });
+    } else if (kind === 'box') {
+      shadow(32); c.beginPath(); c.moveTo(24, -36); c.lineTo(34, -42); c.lineTo(34, -8); c.lineTo(24, 0); c.closePath(); c.fillStyle = '#a5794a'; c.fill(); c.stroke();
+      c.beginPath(); c.rect(-28, -36, 52, 36); c.fillStyle = lin(c, -28, -36, 24, 0, '#dcb27c', '#bd8d57'); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-28, -36); c.lineTo(-18, -42); c.lineTo(34, -42); c.lineTo(24, -36); c.closePath(); c.fillStyle = '#6b4a2a'; c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-28, -36); c.lineTo(-40, -47); c.lineTo(12, -48); c.lineTo(24, -36); c.closePath(); c.fillStyle = '#e6c08c'; c.fill(); c.stroke();
+      c.fillStyle = 'rgba(240,225,190,.75)'; c.fillRect(-7, -36, 9, 36); if (i % 2) { c.fillStyle = 'rgba(90,60,30,.25)'; c.beginPath(); c.ellipse(-14, -3, 13, 5, 0, 0, 7); c.fill(); }
+    } else if (kind === 'chair') {
+      shadow(30); c.rotate(-0.12); var leg = function (a, b, d, e) { c.strokeStyle = SOFT; c.lineWidth = 7; c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); c.strokeStyle = '#a8703c'; c.lineWidth = 5; c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); };
+      leg(-18, -26, -20, 0); leg(16, -26, 18, -6); leg(-18, -28, -24, -68); leg(14, -30, 10, -70); leg(-23, -62, 10, -64); leg(-21, -46, 12, -48);
+      c.lineWidth = 1; c.strokeStyle = SOFT; c.beginPath(); c.moveTo(-26, -24); c.lineTo(20, -24); c.lineTo(26, -32); c.lineTo(-18, -32); c.closePath(); c.fillStyle = '#c48a50'; c.fill(); c.stroke(); c.save(); c.translate(30, -2); c.rotate(0.3); c.fillStyle = '#a8703c'; c.fillRect(-14, -5, 30, 5); c.restore();
+    } else if (kind === 'cans') {
+      shadow(30); [[-18, 0, '#4f8fe0'], [10, 0, '#e0564a'], [-4, -22, '#ffd84a']].forEach(function (p) {
+        c.beginPath(); c.rect(p[0] - 12, p[1] - 22, 24, 21); c.fillStyle = lin(c, p[0] - 12, 0, p[0] + 12, 0, '#d7dce0', '#8d959c'); c.fill(); c.stroke(); c.fillStyle = p[2]; c.fillRect(p[0] - 11, p[1] - 16, 22, 10); c.fillRect(p[0] - 6, p[1] - 7, 3, 5);
+        c.beginPath(); c.ellipse(p[0], p[1] - 22, 12, 3.6, 0, 0, 7); c.fillStyle = mix(p[2], '#ffffff', 0.25); c.fill(); c.stroke(); });
+    } else if (kind === 'tire') {
+      shadow(34); c.beginPath(); c.ellipse(0, -13, 34, 15, 0, 0, 7); c.fillStyle = '#2c2f33'; c.fill(); c.beginPath(); c.rect(-34, -22, 68, 9); c.fill(); c.beginPath(); c.ellipse(0, -22, 34, 15, 0, 0, 7); c.fillStyle = '#3d4147'; c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(0, -22, 18, 7.5, 0, 0, 7); c.fillStyle = '#17181a'; c.fill(); c.strokeStyle = '#5c6169'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(0, -22, 26, 11, 0, 0, 7); c.stroke();
+    } else if (kind === 'papers') {
+      shadow(28); for (var n = 0; n < 7; n++) { c.save(); c.translate((r() - 0.5) * 6, -4 - n * 4); c.rotate((r() - 0.5) * 0.08); c.fillStyle = n % 2 ? '#e6e0d0' : '#f4f0e4'; c.fillRect(-25, -4, 50, 5); c.strokeStyle = 'rgba(90,80,60,.45)'; c.lineWidth = 0.7; c.strokeRect(-25, -4, 50, 5); c.restore(); }
+      c.strokeStyle = 'rgba(80,80,80,.6)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-18, -35); c.lineTo(12, -35); c.stroke(); c.save(); c.translate(34, -3); c.rotate(0.35); c.fillStyle = '#efeadb'; c.fillRect(-12, -5, 26, 7); c.restore();
+    } else if (kind === 'toolbox') { shadow(34); toolbox(c, 0, 0); }
+    else if (kind === 'clutter') {   // an old lantern leaning on a few books
+      shadow(30); [['#7a4a3a', 34, 8], ['#4a6a7a', 30, 7], ['#8a7a3a', 32, 7]].forEach(function (b, n) { var by = -n * 8 - b[2]; c.beginPath(); c.rect(-30 + n * 2, by, b[1], b[2]); c.fillStyle = b[0]; c.fill(); c.stroke(); c.fillStyle = '#e8dfc8'; c.fillRect(-29 + n * 2 + b[1] - 3, by + 1.5, 2, b[2] - 3); });
+      c.beginPath(); c.rect(10, -6, 24, 6); c.fillStyle = '#5c6268'; c.fill(); c.stroke(); c.beginPath(); c.ellipse(22, -18, 10, 13, 0, 0, 7); c.fillStyle = 'rgba(205,220,210,.75)'; c.fill(); c.stroke(); c.beginPath(); c.rect(13, -37, 18, 7); c.fillStyle = '#5c6268'; c.fill(); c.stroke(); c.lineWidth = 2; c.strokeStyle = '#4a4f55'; c.beginPath(); c.arc(22, -38, 10, Math.PI, 0); c.stroke();
+    } else if (kind === 'bottles') {
+      shadow(34); [[-20, '#3f9a5a'], [-7, '#a8702c'], [6, '#4f9fc0'], [19, '#3f9a5a']].forEach(function (b) { c.fillStyle = b[1]; c.beginPath(); c.rect(b[0] - 5, -34, 10, 22); c.rect(b[0] - 2, -45, 4, 12); c.fill(); c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(b[0] - 3, -32, 2, 16); });
+      for (var q = 0; q < 2; q++) plank(c, -31, -23 + q * 12, 62, 10, '#c79a62', '#8e6a40', r, false); plank(c, -31, -26, 6, 26, '#b98a54', '#7e5a34', r, true); plank(c, 25, -26, 6, 26, '#b98a54', '#7e5a34', r, true);
+    } else if (kind === 'leaves') { for (var l = 0; l < 22; l++) { var a = r() * 6.3, d = Math.sqrt(r()); mulberryLeaf(c, Math.cos(a) * 38 * d, Math.sin(a) * 11 * d - (1 - d) * 9, 8, r() * 6.3, AUTUMN[l % 4], 'rgba(90,40,10,.35)'); } }
+    else if (kind === 'cobweb') {
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1; for (var s = 0; s < 6; s++) { var an = s / 5 * Math.PI; c.beginPath(); c.moveTo(0, -26); c.lineTo(Math.cos(an) * 46, -26 + Math.sin(an) * 44); c.stroke(); }
+      for (var w = 1; w < 4; w++) { c.beginPath(); for (var e = 0; e < 6; e++) { var ae = e / 5 * Math.PI, px = Math.cos(ae) * 13 * w, py = -26 + Math.sin(ae) * 12 * w; if (e) c.quadraticCurveTo(Math.cos(ae - 0.31) * 10.5 * w, -26 + Math.sin(ae - 0.31) * 9.6 * w, px, py); else c.moveTo(px, py); } c.stroke(); }
+      var sy = 26 + Math.sin(t * 1.2) * 7; c.beginPath(); c.moveTo(0, -10); c.lineTo(0, sy); c.stroke(); c.fillStyle = '#33302e'; c.beginPath(); c.arc(0, sy + 4, 4, 0, 7); c.fill(); c.strokeStyle = '#33302e'; for (var g = -1; g <= 1; g++) { c.beginPath(); c.moveTo(-8, sy + 2 + g * 4); c.lineTo(8, sy + 6 - g * 4); c.stroke(); }
+    }
+    c.restore();
+  }
+  function toolbox(c, x, y) {
+    c.strokeStyle = SOFT; c.lineWidth = 4; c.beginPath(); c.moveTo(x - 14, y - 26); c.lineTo(x - 14, y - 36); c.lineTo(x + 14, y - 36); c.lineTo(x + 14, y - 26); c.stroke(); c.lineWidth = 1;
+    c.beginPath(); c.rect(x - 30, y - 18, 60, 18); c.fillStyle = lin(c, 0, y - 18, 0, y, '#d63a3a', '#96201e'); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x - 32, y - 18); c.lineTo(x - 24, y - 28); c.lineTo(x + 24, y - 28); c.lineTo(x + 32, y - 18); c.closePath(); c.fillStyle = '#ea5a4c'; c.fill(); c.stroke(); c.fillStyle = '#d8dde2'; c.fillRect(x - 18, y - 21, 7, 8); c.fillRect(x + 11, y - 21, 7, 8);
+  }
+  // the six treasures, standing on (x, y), about 40 tall at k = 1. e: seconds since it was tapped
+  function drawFind(c, id, x, y, k, e) {
+    var on = e >= 0 && e < 2.4, wig = on && !prefs.reducedMotion ? Math.sin(e * 9) : 0; c.save(); c.translate(x, y); c.scale(k, k); c.strokeStyle = SOFT; c.lineWidth = 1;
+    if (id === 'robot') {
+      c.rotate(wig * 0.05); c.fillStyle = '#8d979f'; c.fillRect(-9, -5, 7, 5); c.fillRect(2, -5, 7, 5);
+      c.beginPath(); c.rect(-11, -25, 22, 20); c.fillStyle = lin(c, -11, 0, 11, 0, '#7fd0cf', '#3f8f95'); c.fill(); c.stroke(); c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(-4, -15, 3, 0, 7); c.fill(); c.fillStyle = '#e0564a'; c.beginPath(); c.arc(5, -15, 3, 0, 7); c.fill();
+      c.strokeStyle = '#6c757c'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(-12, -21); c.lineTo(-18, -12); c.moveTo(12, -21); c.lineTo(19, on ? -30 - wig * 3 : -12); c.stroke(); c.strokeStyle = SOFT; c.lineWidth = 1;
+      c.beginPath(); c.rect(-9, -39, 18, 13); c.fillStyle = lin(c, -9, 0, 9, 0, '#d5dce1', '#97a2aa'); c.fill(); c.stroke(); c.fillStyle = '#ffe45a'; c.beginPath(); c.arc(-4, -33, 2.6, 0, 7); c.arc(4, -33, 2.6, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#4a5258'; c.fillRect(-4, -29, 8, 1.4);
+      c.beginPath(); c.moveTo(0, -39); c.lineTo(0, -44); c.stroke(); c.fillStyle = '#e0564a'; c.beginPath(); c.arc(0, -45, 2, 0, 7); c.fill();
+    } else if (id === 'telescope') {
+      c.strokeStyle = '#6b4622'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(0, -20); c.lineTo(-13, 0); c.moveTo(0, -20); c.lineTo(13, 0); c.moveTo(0, -20); c.lineTo(1, -1); c.stroke(); c.strokeStyle = SOFT; c.lineWidth = 1;
+      c.translate(0, -22); c.rotate(-0.42 + wig * 0.06); [[-25, 14, 7], [-11, 16, 9], [5, 22, 12]].forEach(function (s) { c.beginPath(); c.rect(s[0], -s[2] / 2, s[1], s[2]); c.fillStyle = lin(c, 0, -6, 0, 6, '#f6d67c', '#a87822'); c.fill(); c.stroke(); }); c.beginPath(); c.ellipse(27, 0, 2.6, 6, 0, 0, 7); c.fillStyle = '#c3ebfa'; c.fill(); c.stroke();
+    } else if (id === 'fossil') {
+      c.beginPath(); c.moveTo(-25, -3); c.lineTo(-23, -24); c.lineTo(-8, -33); c.lineTo(16, -30); c.lineTo(25, -14); c.lineTo(20, 0); c.lineTo(-14, 0); c.closePath(); c.fillStyle = lin(c, 0, -33, 0, 0, '#dcccab', '#ab9670'); c.fill(); c.stroke();
+      c.strokeStyle = '#6f573a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-16, -16); c.lineTo(10, -16); for (var b = -10; b < 9; b += 4) { var bh = 6.5 - Math.abs(b) * 0.28; c.moveTo(b, -16); c.lineTo(b - 2.5, -16 - bh); c.moveTo(b, -16); c.lineTo(b - 2.5, -16 + bh); } c.moveTo(-16, -16); c.lineTo(-21, -22); c.moveTo(-16, -16); c.lineTo(-21, -10); c.stroke(); c.beginPath(); c.ellipse(13, -16, 5.5, 4.6, 0, 0, 7); c.stroke(); c.fillStyle = '#6f573a'; c.beginPath(); c.arc(14.5, -17, 1.2, 0, 7); c.fill();
+    } else if (id === 'radio') {
+      c.strokeStyle = '#8d979f'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(16, -28); c.lineTo(25, -44); c.stroke(); c.strokeStyle = SOFT; c.beginPath(); if (c.roundRect) c.roundRect(-25, -29, 50, 29, 8); else c.rect(-25, -29, 50, 29); c.fillStyle = lin(c, 0, -29, 0, 0, '#b8713a', '#74401c'); c.fill(); c.stroke();
+      c.beginPath(); c.arc(-10, -14, 10, 0, 7); c.fillStyle = '#ead7ad'; c.fill(); c.stroke(); c.strokeStyle = 'rgba(100,60,25,.6)'; for (var g = -6; g <= 6; g += 3) { c.beginPath(); c.moveTo(-18, -14 + g); c.lineTo(-2, -14 + g); c.stroke(); } c.fillStyle = '#ffe9a3'; c.fillRect(5, -23, 15, 7); c.fillStyle = '#d63a3a'; c.fillRect(12 + wig * 3, -23, 1.6, 7); c.fillStyle = '#f2dfb4'; c.beginPath(); c.arc(8, -8, 3, 0, 7); c.arc(17, -8, 3, 0, 7); c.fill();
+      if (on) { c.fillStyle = '#5a35b0'; c.font = '700 14px sans-serif'; c.textAlign = 'center'; c.fillText('♪', -6 + wig * 3, -32 - e * 7); c.fillText('♫', 14 - wig * 3, -38 - e * 5); }
+    } else if (id === 'map') {
+      c.rotate(-0.06); c.beginPath(); c.moveTo(-27, -36); c.quadraticCurveTo(-13, -40, 0, -36); c.quadraticCurveTo(14, -32, 27, -37); c.lineTo(26, -1); c.quadraticCurveTo(12, 3, 0, -1); c.quadraticCurveTo(-14, -4, -26, 0); c.closePath(); c.fillStyle = lin(c, -27, 0, 27, 0, '#f1dca8', '#d3b474'); c.fill(); c.stroke();
+      c.fillStyle = '#6fb6cc'; c.beginPath(); c.ellipse(-10, -16, 10, 6, 0, 0, 7); c.fill(); c.strokeStyle = '#7a5230'; c.lineWidth = 1.4; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(-2, -12); c.quadraticCurveTo(8, -6, 14, -18); c.stroke(); c.setLineDash([]); c.strokeStyle = '#d02a2a'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(11, -29); c.lineTo(19, -21); c.moveTo(19, -29); c.lineTo(11, -21); c.stroke(); c.fillStyle = '#5b9a4a'; c.beginPath(); c.arc(-18, -29, 3.4, 0, 7); c.arc(-11, -31, 3, 0, 7); c.fill();
+    } else {
+      c.beginPath(); c.moveTo(-23, -2); c.lineTo(-25, -18); c.lineTo(-12, -32); c.lineTo(9, -34); c.lineTo(24, -20); c.lineTo(22, -3); c.lineTo(8, 0); c.lineTo(-12, 0); c.closePath(); c.fillStyle = '#8d8a88'; c.fill(); c.stroke(); c.beginPath(); c.ellipse(0, -17, 17, 11.5, -0.1, 0, 7); c.fillStyle = '#eee2f5'; c.fill();
+      [[-11, -13, -0.7, 10], [-5, -10, -0.3, 13], [2, -9, 0.1, 14], [8, -11, 0.5, 11], [0, -17, -0.15, 11], [11, -15, 0.9, 7]].forEach(function (g, n) { c.save(); c.translate(g[0], g[1]); c.rotate(g[2]); c.beginPath(); c.moveTo(-3.4, 1); c.lineTo(-3, -g[3] * 0.6); c.lineTo(0, -g[3]); c.lineTo(3, -g[3] * 0.6); c.lineTo(3.4, 1); c.closePath(); c.fillStyle = lin(c, -3, 0, 3, 0, ['#c79af2', '#9a5fe0'][n % 2], '#6a35b0'); c.fill(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 0.7; c.stroke(); c.restore(); });
+    }
+    c.restore();
+    if (on) { c.fillStyle = '#fff6c0'; for (var sp = 0; sp < 5; sp++) { var sa = sp * 1.26 + e, rr = (26 + e * 5) * k, sx = x + Math.cos(sa) * rr, sy = y - 20 * k + Math.sin(sa) * rr * 0.8, z = (2.4 - e) * 2.2 * Math.min(1, k); c.beginPath(); c.moveTo(sx, sy - z); c.lineTo(sx + z * 0.3, sy); c.lineTo(sx, sy + z); c.lineTo(sx - z * 0.3, sy); c.closePath(); c.fill(); c.beginPath(); c.moveTo(sx - z, sy); c.lineTo(sx, sy + z * 0.3); c.lineTo(sx + z, sy); c.lineTo(sx, sy - z * 0.3); c.closePath(); c.fill(); } }
+  }
+
+  function garageBack(c) {
+    var r = rng(131), FY = 300, u = S.house.workshop ? 1 : S.house.setup / M.SETUP.length;   // u: brighter with each piece brought in
+    for (var i = 0; i < 27; i++) plank(c, i * 30, 0, 30, FY, mix(['#b7a283', '#ad987a', '#bca98b'][i % 3], ['#e2c79c', '#dabd90', '#e6cda6'][i % 3], u), mix('#95815f', '#c4a373', u), r, true);
+    plank(c, 0, 0, W, 14, mix('#8f7552', '#b98a54', u), '#6b4a2a', r, false); plank(c, 0, FY - 12, W, 12, mix('#8f7552', '#b98a54', u), '#6b4a2a', r, false);
+    // a concrete floor with a few cracks
+    c.fillStyle = lin(c, 0, FY, 0, H, mix('#8c8a84', '#a9aaa6', u), mix('#aeaba3', '#cfcfc9', u)); c.fillRect(0, FY, W, H - FY);
+    for (var d = 0; d < 260; d++) { c.fillStyle = d % 2 ? 'rgba(255,255,255,.14)' : 'rgba(50,50,50,.1)'; c.beginPath(); c.arc(r() * W, FY + r() * 260, 0.6 + r() * 1.1, 0, 7); c.fill(); }
+    c.strokeStyle = 'rgba(70,70,66,.35)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 404); c.lineTo(W, 404); c.moveTo(390, FY); c.lineTo(366, H); c.stroke();
+    c.lineWidth = 1; c.beginPath(); c.moveTo(560, 560); c.lineTo(572, 524); c.lineTo(560, 500); c.lineTo(580, 470); c.moveTo(100, 420); c.lineTo(128, 432); c.lineTo(134, 452); c.stroke();
+    c.fillStyle = lin(c, 0, FY, 0, FY + 50, 'rgba(40,30,20,.35)', 'rgba(40,30,20,0)'); c.fillRect(0, FY, W, 50);
+    // the big door, rolled up, with the yard outside and daylight on the floor
+    var D = GDOOR; c.save(); c.beginPath(); c.rect(D.x, D.y, D.w, D.h); c.clip(); outside(c, D.x, D.y, D.w, D.h); c.restore();
+    for (var sl = 0; sl < 3; sl++) plank(c, D.x - 2, D.y - 8 + sl * 13, D.w + 4, 13, '#a87444', '#7a4e2a', r, false);
+    plank(c, D.x - 14, D.y - 12, 14, D.h + 12, '#f3ead8', '#cdbb98', r, true); plank(c, D.x + D.w, D.y - 12, 14, D.h + 12, '#f3ead8', '#cdbb98', r, true); plank(c, D.x - 14, D.y - 24, D.w + 28, 14, '#f3ead8', '#cdbb98', r, false);
+    c.beginPath(); c.moveTo(D.x, FY); c.lineTo(D.x + D.w, FY); c.lineTo(D.x + D.w - 60, H); c.lineTo(D.x - 190, H); c.closePath(); c.fillStyle = lin(c, 0, FY, 0, H, 'rgba(255,246,210,.42)', 'rgba(255,246,210,0)'); c.fill();
+    // the window
+    var N = GWIN; c.save(); c.beginPath(); c.rect(N.x, N.y, N.w, N.h); c.clip(); outside(c, N.x, N.y, N.w, N.h); if (u < 1) { c.fillStyle = 'rgba(150,135,100,' + (0.34 * (1 - u)).toFixed(3) + ')'; c.fillRect(N.x, N.y, N.w, N.h); } c.restore();
+    plank(c, N.x - 9, N.y - 9, N.w + 18, 9, '#f3ead8', '#d4c3a2', r, false); plank(c, N.x - 9, N.y, 9, N.h, '#f3ead8', '#d4c3a2', r, true); plank(c, N.x + N.w, N.y, 9, N.h, '#f3ead8', '#d4c3a2', r, true);
+    plank(c, N.x + N.w / 2 - 2.5, N.y, 5, N.h, '#f3ead8', '#d4c3a2', r, true); plank(c, N.x - 16, N.y + N.h, N.w + 32, 11, '#f3ead8', '#b9a27a', r, false);
+    // one shelf from the start; the rest of the shelves and the pegboard are brought in later
+    if (inPlace('shelves')) wallShelves(c); else oneShelf(c, u);
+    if (inPlace('pegboard')) pegboard(c);
+    else { c.lineWidth = 2; c.strokeStyle = 'rgba(70,50,30,.2)'; c.strokeRect(262, 96, 52, 70); c.strokeRect(330, 110, 52, 70); }   // pale marks where things once hung
+  }
+  function oneShelf(c, u) {
+    var r = rng(133), L = mix('#a98f68', '#d8a866', u), D = mix('#7d6443', '#a3733e', u);
+    c.fillStyle = 'rgba(60,35,15,.22)'; c.fillRect(26, 92, 186, 7); c.strokeStyle = '#55493a'; c.lineWidth = 4;
+    [46, 186].forEach(function (x) { c.beginPath(); c.moveTo(x, 92); c.lineTo(x, 118); c.moveTo(x, 114); c.lineTo(x + (x < 100 ? 16 : -16), 93); c.stroke(); });
+    plank(c, 20, 84, 192, 8, L, D, r, false);
+  }
+  function wallShelves(c) {   // the treasure stands on top, and below there's room for 12 toys
+    var r = rng(135);
+    c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(32, 92, 182, 168); plank(c, 24, 84, 184, 168, '#8f6236', '#6b4626', r, true);
+    for (var sh = 0; sh < 4; sh++) plank(c, 20, 84 + sh * 56, 192, 8, '#d8a866', '#a3733e', r, false); plank(c, 20, 84, 8, 176, '#d8a866', '#a3733e', r, true); plank(c, 204, 84, 8, 176, '#d8a866', '#a3733e', r, true);
+  }
+  function pegboard(c) {
+    // the pegboard and its tools
+    c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(240, 92, 168, 100); c.fillStyle = lin(c, 0, 84, 0, 184, '#e9cf9e', '#d6b67e'); c.fillRect(234, 84, 168, 100); c.strokeStyle = '#8e5f30'; c.lineWidth = 4; c.strokeRect(234, 84, 168, 100);
+    c.fillStyle = 'rgba(90,60,25,.45)'; for (var py = 95; py < 180; py += 11) for (var px = 245; px < 396; px += 11) { c.beginPath(); c.arc(px, py, 1.1, 0, 7); c.fill(); }
+    var tool = function (x, y, a, f) { c.save(); c.translate(x, y); c.rotate(a); c.strokeStyle = SOFT; c.lineWidth = 1; f(); c.restore(); }, steel = function () { return lin(c, -20, 0, 20, 0, '#e3e8ec', '#929ca4'); };
+    tool(262, 98, 0, function () { c.fillStyle = '#c07a3c'; c.fillRect(-3, 8, 6, 56); c.strokeRect(-3, 8, 6, 56); c.fillStyle = steel(); c.beginPath(); c.moveTo(-14, 0); c.lineTo(12, 0); c.lineTo(12, 11); c.lineTo(-8, 11); c.closePath(); c.fill(); c.stroke(); });
+    tool(306, 100, 0, function () { c.beginPath(); c.moveTo(-11, 16); c.lineTo(11, 16); c.lineTo(5, 72); c.lineTo(-3, 72); c.closePath(); c.fillStyle = steel(); c.fill(); c.stroke(); c.fillStyle = '#d63a3a'; c.beginPath(); c.rect(-12, -4, 24, 20); c.fill(); c.stroke(); c.fillStyle = '#e2c690'; c.fillRect(-6, 1, 12, 9); });
+    tool(344, 98, 0, function () { c.fillStyle = '#f0a020'; c.fillRect(-5, 0, 10, 24); c.strokeRect(-5, 0, 10, 24); c.fillStyle = '#aeb7bd'; c.fillRect(-1.6, 24, 3.2, 34); });
+    tool(378, 102, 0, function () { c.strokeStyle = SOFT; c.lineWidth = 9; c.beginPath(); c.moveTo(0, 14); c.lineTo(0, 60); c.stroke(); c.strokeStyle = '#b9c2c9'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, 14); c.lineTo(0, 60); c.stroke(); c.lineWidth = 6; c.beginPath(); c.arc(0, 6, 8, 0.6, Math.PI - 0.6, true); c.stroke(); });
+  }
+  // a toy picture for the shelf or the bench, drawn once per design
+  var TOYPIX = {};
+  function toyPix(t) {
+    var key = JSON.stringify([t.body, t.wheels, t.paint, t.deco, t.extras]), p = TOYPIX[key]; if (p) return p;
+    p = document.createElement('canvas'); p.width = 168; p.height = 108; drawToy(p.getContext('2d'), t, 168, 108); return (TOYPIX[key] = p);
+  }
+  function workbench(c, bare) {   // bare: on its way in, with nothing on it
+    var r = rng(141), x = 226, y = 256, w = 244;
+    c.fillStyle = 'rgba(30,25,20,.32)'; c.beginPath(); c.ellipse(x + w / 2, 348, w * 0.54, 9, 0, 0, 7); c.fill();
+    [x + 6, x + w - 18].forEach(function (lx) { plank(c, lx, y + 30, 12, 62, '#c08c52', '#85592e', r, true); }); plank(c, x + 14, y + 66, w - 28, 8, '#b98a54', '#85592e', r, false);
+    c.beginPath(); c.moveTo(x + 10, y); c.lineTo(x + w - 10, y); c.lineTo(x + w, y + 20); c.lineTo(x, y + 20); c.closePath(); c.fillStyle = lin(c, 0, y, 0, y + 20, '#d9a868', '#eec488'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke(); plank(c, x, y + 20, w, 12, '#cf9a5a', '#96683a', r, false);
+    if (!bare && inPlace('toolbox')) toolbox(c, x + 54, y + 64);
+    // spare wood under the bench: up to eight boards, one for each building material
+    var n = bare ? 0 : Math.min(8, Math.floor(SV().inv.materials)); for (var b = 0; b < n; b++) plank(c, x + 104 + (b % 2) * 3, y + 60 - b * 4.4, 112, 5, '#e0b378', '#a3733e', r, false);
+  }
+  function benchJars(c) {
+    var x = 226, y = 256;
+    // a jar for each pond material, filling up as Kreos saves them
+    [['feathers', '#f7f3ea'], ['scales', '#8fdcec'], ['reeds', '#a9b04a'], ['berries', '#8a3b7a']].forEach(function (j, i) {
+      var jx = x + 30 + i * 26, jy = y + 14, have = Math.floor(S.inv[j[0]] || 0), u = Math.min(1, have / 6), jr = rng(150 + i);
+      if (have) { c.save(); c.beginPath(); c.rect(jx - 9, jy - 26, 18, 25); c.clip(); var m = 2 + Math.ceil(u * 12); for (var q = 0; q < m; q++) { var fx = jx - 7 + jr() * 14, fy = jy - 3 - (q / 14) * 22; c.fillStyle = q % 3 ? j[1] : mix(j[1], '#ffffff', 0.35); c.beginPath(); if (j[0] === 'reeds') c.rect(jx - 7 + q * 1.1, jy - 22 + jr() * 4, 1.8, 22); else if (j[0] === 'feathers') c.ellipse(fx, fy, 2.2, 6, jr() * 3, 0, 7); else c.arc(fx, fy, j[0] === 'berries' ? 3 : 2.2, 0, 7); c.fill(); } c.restore(); }
+      c.fillStyle = 'rgba(210,236,245,.35)'; c.strokeStyle = 'rgba(80,110,125,.75)'; c.lineWidth = 1.2; c.beginPath(); if (c.roundRect) c.roundRect(jx - 10, jy - 27, 20, 27, 4); else c.rect(jx - 10, jy - 27, 20, 27); c.fill(); c.stroke(); c.fillStyle = '#c9934f'; c.fillRect(jx - 8, jy - 32, 16, 6); c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(jx - 7, jy - 23, 2, 17);
+    });
+  }
+  function paintCans(c) {
+    [[46, '#ef5a4a'], [84, '#ffd84a'], [122, '#4f8fe0'], [160, '#4fbf68']].forEach(function (p) { c.save(); c.translate(p[0], 340); c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(1, 1, 17, 4, 0, 0, 7); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.beginPath(); c.rect(-14, -27, 28, 27); c.fillStyle = lin(c, -14, 0, 14, 0, '#e3e8ec', '#929ca4'); c.fill(); c.stroke(); c.fillStyle = p[1]; c.fillRect(-13, -20, 26, 12); c.beginPath(); c.ellipse(0, -27, 14, 4, 0, 0, 7); c.fill(); c.stroke(); c.restore(); });
+  }
+  // the pieces of the workshop: where each one's middle is, how it's drawn, how big it looks in Kreos's arms, and where he stands to put it down
+  var KIT = {
+    bench: { mid: [348, 300], k: 0.5, at: [348, 378], draw: function (c) { workbench(c, true); } }, toolbox: { mid: [280, 306], k: 0.9, at: [290, 378], draw: function (c) { toolbox(c, 280, 320); } },
+    pegboard: { mid: [318, 134], k: 0.52, at: [318, 378], draw: function (c) { pegboard(c); } }, shelves: { mid: [116, 172], k: 0.46, at: [116, 362], draw: function (c) { wallShelves(c); } },
+    jars: { mid: [295, 254], k: 0.8, at: [292, 378], draw: function (c) { benchJars(c); } }, paint: { mid: [103, 326], k: 0.62, at: [104, 364], draw: function (c) { paintCans(c); } }
+  };
+  function kitIndex(id) { for (var i = 0; i < M.SETUP.length; i++) if (M.SETUP[i].id === id) return i; return 99; }
+  function inPlace(id) { return !!S.house.workshop || S.house.setup > kitIndex(id); }
+  function bringing() { return GJ && GJ.name === 'bringIn' && GJ.stage === 'bring' ? KIT[M.SETUP[GJ.args[0]].id] : null; }
+  function broom(c, hx, hy, ex, ey) { c.strokeStyle = '#8e5f30'; c.lineWidth = 4; c.beginPath(); c.moveTo(hx, hy); c.lineTo(ex, ey); c.stroke(); c.fillStyle = '#e0b04a'; c.beginPath(); c.ellipse(ex, ey, 14, 7, 0, 0, 7); c.fill(); }
+  function garageKreos(c, t) {
+    var k = hkScale(HK.y) * (1 - 0.16 * Math.max(0, Math.min(1, (330 - HK.y) / 42))), walking = HK.phase === 'walk', working = !!GJ && GJ.stage === 'work', J = GJ && GJ.name === 'cleanJunk' ? M.JUNK[GJ.args[0]] : null, i = J ? GJ.args[0] : 0;
+    drawKreos(c, HK.x, HK.y, t, k, walking ? { walk: t * 7, flip: HK.dir } : { work: working, flip: working ? HK.dir : undefined, wave: !GJ && (t % 12) < 1.3 });
+    if (J && GJ.stage === 'carry') {
+      if (J.kind === 'leaves') { broom(c, HK.x + HK.dir * 20 * k, HK.y - 44 * k, HK.x + HK.dir * 40 * k + Math.sin(t * 9) * 4, HK.y - 2); drawJunk(c, 'leaves', HK.x + HK.dir * 58 * k, HK.y - 2, i, 0.9 * k, t); }   // swept along in front
+      else drawJunk(c, J.kind, HK.x + HK.dir * 8, HK.y - 20 * k, i, 0.82 * k, t);
+    }
+    var K = bringing(); if (K) { c.save(); c.translate(HK.x + HK.dir * 4, HK.y - 44 * k); c.scale(K.k * k, K.k * k); c.translate(-K.mid[0], -K.mid[1]); K.draw(c); c.restore(); }
+    if (GJ && GJ.stage === 'back' && GJ.find) drawFind(c, GJ.find, HK.x + HK.dir * 4, HK.y - 22 * k, 0.95 * k, -1);
+    if (GJ && GJ.stage === 'back' && GJ.toy) c.drawImage(toyPix(GJ.toy), HK.x - 38 * k + HK.dir * 4, HK.y - 62 * k, 76 * k, 49 * k);
+    if (working && J && J.sweep) {   // a broom, reaching up for the cobwebs
+      var up = J.kind === 'cobweb', sw = Math.sin(t * 9) * 10, hx = HK.x + HK.dir * 24 * k, hy = HK.y - 44 * k, ex = up ? J.x + sw : hx + HK.dir * 22 + sw, ey = up ? J.y + 10 : HK.y + 2;
+      broom(c, hx, hy, ex, ey);
+    }
+    if (working) workBits(c, { x: HK.x, y: HK.y - (J ? 0 : 50), k: k, pose: { flip: HK.dir } }, t);
+  }
+  function garageScene(c, t, nowS) {
+    var s = cv.width / W, ws = !!S.house.workshop; LIGHTS = []; GLOWS = [];
+    if (isNight(S.time || 0) && !GJ && !SLEEP.start && !MAP.open) {   // nightfall: Kreos finishes the job in hand and walks home to bed
+      GQ = []; var go = M.act(S, 'travel', 'home'); if (go.ok) { hkReset(); toast('Kreos walked home and went to bed.'); tab = 'home'; save(); render('tab-home'); }
+    }
+    hkStep(); garageStep();
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114, 86, 1.05, nowS - FINDTAP);
+    var items = [{ y: HK.y, d: function () {
+      c.save(); if (HK.y < 306) { c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 8); c.clip(); }   // out in the yard: only seen through the door
+      garageKreos(c, t); c.restore();
+    } }];
+    if (inPlace('paint')) items.push({ y: 344, d: function () { paintCans(c); } });
+    if (inPlace('bench')) items.push({ y: 350, d: function () { workbench(c); if (inPlace('jars')) benchJars(c); if (GJ && GJ.name === 'makeToy' && GJ.stage === 'work') { var x = M.toySpec(GJ.args[0]); c.drawImage(toyPix(x), 354, 214, 84, 54); } } });
+    if (ws) {
+      var shelf = S.toys.filter(function (x) { return !x.stall && !(GJ && GJ.toy && GJ.toy.id === x.id); }).slice(0, M.TOY.maxToys);   // toys on the stall are at the market
+      shelf.forEach(function (toy, i) { c.drawImage(toyPix(toy), 21 + (i % 4) * 43, 97 + Math.floor(i / 4) * 56, 61, 39); });
+    } else {
+      var left = 0; M.JUNK.forEach(function (J, i) { if (!S.house.junk[i]) left++; if (junkHidden(i)) return; items.push({ y: J.y, d: function () { var gone = J.sweep && GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'work' ? Math.min(1, (nowS - GJ.at) / WEB_S) : 0; c.globalAlpha = 1 - gone; drawJunk(c, J.kind, J.x, J.y, i, J.up ? 0.78 : 1.12, t); c.globalAlpha = 1; } }); });
+      if (S.house.junk[7] && !inPlace('toolbox') && bringing() !== KIT.toolbox) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(542, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 540, 330); } });   // the toolbox waits by the wall for its workbench
+    }
+    items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
+    if (!ws && left) {   // dim and dusty, brighter with every piece that goes
+      var f = left / M.JUNK.length; c.fillStyle = 'rgba(46,38,30,' + (0.06 + 0.2 * f).toFixed(3) + ')'; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(255,244,205,.55)'; for (var m = 0; m < Math.round(26 * f); m++) { var mx = 470 + (m * 61 + t * 5) % 290, my = 110 + (m * 47 + t * (4 + m % 4)) % 400; c.beginPath(); c.arc(mx + Math.sin(t * 0.6 + m) * 8, my, 1.3, 0, 7); c.fill(); }
+    }
   }
   // the kitchen: a fridge, a stove, base cabinets with a counter and a sink under a small window, cupboards above
   // the walls and floor of a room: plaster, molding, wainscoting and floorboards in perspective
@@ -3467,19 +3987,19 @@
       for (var j = 0; j < 3; j++) { var jy = FY + 14 + ((k * 37 + j * 89) % 240); if (jy > H) continue; c.beginPath(); c.moveTo(fx(xw, jy), jy); c.lineTo(fx(xw + 30, jy), jy); c.stroke(); }
     }
     // kitchen tiles under the kitchen side
-    if (tiles) {
-    c.save(); c.beginPath(); c.moveTo(-10, FY); c.lineTo(250, FY); c.lineTo(fx(250, H), H); c.lineTo(fx(-10, H) - 400, H); c.closePath(); c.clip();
+    var TE = 356; if (tiles) {
+    c.save(); c.beginPath(); c.moveTo(-10, FY); c.lineTo(TE, FY); c.lineTo(fx(TE, H), H); c.lineTo(fx(-10, H) - 400, H); c.closePath(); c.clip();
     for (var ty = FY, row = 0; ty < H; row++) {
       var th = 16 + row * 5;
-      for (var tx = -300, q = 0; tx < 250; tx += 32, q++) { c.beginPath(); c.moveTo(fx(tx, ty), ty); c.lineTo(fx(tx + 32, ty), ty); c.lineTo(fx(tx + 32, ty + th), ty + th); c.lineTo(fx(tx, ty + th), ty + th); c.closePath(); c.fillStyle = (q + row) % 2 ? '#f2ede2' : '#c9d6da'; c.fill(); c.strokeStyle = 'rgba(120,120,110,.35)'; c.lineWidth = 0.8; c.stroke(); }
+      for (var tx = -300, q = 0; tx < TE; tx += 32, q++) { c.beginPath(); c.moveTo(fx(tx, ty), ty); c.lineTo(fx(tx + 32, ty), ty); c.lineTo(fx(tx + 32, ty + th), ty + th); c.lineTo(fx(tx, ty + th), ty + th); c.closePath(); c.fillStyle = (q + row) % 2 ? '#f2ede2' : '#c9d6da'; c.fill(); c.strokeStyle = 'rgba(120,120,110,.35)'; c.lineWidth = 0.8; c.stroke(); }
       ty += th;
     }
     c.restore();
-    c.strokeStyle = 'rgba(120,90,50,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(250, FY); c.lineTo(fx(250, H), H); c.stroke();
+    c.strokeStyle = 'rgba(120,90,50,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(TE, FY); c.lineTo(fx(TE, H), H); c.stroke();
     }
     var fl = c.createLinearGradient(0, FY, 0, FY + 60); fl.addColorStop(0, 'rgba(60,35,15,.35)'); fl.addColorStop(1, 'rgba(60,35,15,0)'); c.fillStyle = fl; c.fillRect(0, FY, W, 60);
     // daylight from the living-room window falling across the floor
-    if (!isNight(S.time || 0)) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,240,200,.08)'; c.beginPath(); c.moveTo(540, FY); c.lineTo(690, FY); c.lineTo(640, H); c.lineTo(420, H); c.closePath(); c.fill(); c.restore(); }
+    if (!isNight(S.time || 0)) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,240,200,.08)'; c.beginPath(); c.moveTo(590, FY); c.lineTo(740, FY); c.lineTo(690, H); c.lineTo(470, H); c.closePath(); c.fill(); c.restore(); }
   }
   // Kreos's bedroom, shown at night: a bed with a quilt, a nightstand with a lamp, a window on the night sky
   function bedroomBack(c) {
@@ -3580,6 +4100,15 @@
     c.fillStyle = '#3b2a1a'; c.fillRect(x + w - 12, 171, 2, 4);
     c.fillStyle = '#8a8f96'; c.fillRect(x + 1, 90, 3, 12); c.fillRect(x + 1, 220, 3, 12);
   }
+  // the door to the garage, at the kitchen end: planks with a cross brace, like the garage's own door on the map
+  function garageDoor(c) {
+    var r = rng(93), x = 26, y = 64, w = 74, h = 188;
+    plank(c, x - 12, y - 12, w + 24, 12, '#f3ead8', '#cdbb98', r, false); plank(c, x - 12, y, 12, h, '#f3ead8', '#cdbb98', r, true); plank(c, x + w, y, 12, h, '#f3ead8', '#cdbb98', r, true);
+    for (var i = 0; i < 5; i++) plank(c, x + i * w / 5, y, w / 5, h, i % 2 ? '#b07a48' : '#bb8652', '#80532e', r, true);
+    c.strokeStyle = SOFT; c.lineWidth = 11; c.lineCap = 'butt'; c.beginPath(); c.moveTo(x + 6, y + h - 20); c.lineTo(x + w - 6, y + 62); c.stroke(); c.strokeStyle = '#d3a066'; c.lineWidth = 9; c.beginPath(); c.moveTo(x + 6, y + h - 20); c.lineTo(x + w - 6, y + 62); c.stroke(); c.lineCap = 'round';
+    [y + 52, y + h - 24].forEach(function (by) { plank(c, x + 2, by, w - 4, 11, '#d8a86e', '#9c6c3a', r, false); });
+    c.beginPath(); c.arc(x + w - 11, y + 98, 4.6, 0, 7); c.fillStyle = rad(c, x + w - 11, y + 98, 5, '#fff0b0', '#b8902e'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+  }
   function doormat(c) {   // on the floor in front of the door
     var y = 314; c.beginPath(); c.moveTo(262, y); c.lineTo(342, y); c.lineTo(346, y + 16); c.lineTo(256, y + 16); c.closePath();
     c.fillStyle = lin(c, 0, y, 0, y + 16, '#b9864a', '#8e5f30'); c.fill(); c.strokeStyle = 'rgba(60,35,15,.5)'; c.lineWidth = 1; c.stroke();
@@ -3635,7 +4164,7 @@
   }
   // the dining table: a long plank table with chairs on both sides and a lamp hanging over it
   function diningTable(c) {
-    var r = rng(89), tx = 262, ty = 386, tw = 200;
+    var r = rng(89), tx = 150, ty = 386, tw = 200;
     function backChair(x) {   // a chair on the far side: only its back shows over the table
       plank(c, x, ty - 62, 6, 60, '#b8834f', '#7a4e28', r, true); plank(c, x + 30, ty - 62, 6, 60, '#b8834f', '#7a4e28', r, true);
       for (var k = 0; k < 3; k++) plank(c, x + 2, ty - 58 + k * 14, 32, 6, '#c99a63', '#8e5f30', r, false);
@@ -3686,13 +4215,13 @@
   function placeFrame(c, t, nowS, now) {
     var s = cv.width / W, p = placeOf();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
-    INDOORS_DRAW = p === 'home';
-    if (p === 'market') marketScene(c, t, nowS); else homeScene(c, t, nowS);
+    INDOORS_DRAW = p === 'home' || p === 'garage';
+    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
     if (p === 'market') weatherFx(c, t);
-    INDOORS = p === 'home'; tint(c, lightTime(), t); INDOORS = false;
+    INDOORS = p !== 'market'; tint(c, lightTime(), t); INDOORS = false;
     placeGlow(c);
     sceneFade(c);
     stepSleep(c);
@@ -3715,7 +4244,7 @@
     }
     if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,' + Math.min(1, sn).toFixed(2) + ')'; c.beginPath(); c.ellipse(x - 2 * k, y - (cover > 0.3 ? 36 : 34) * k, 8 * k, 2.6 * k, 0, 0, 7); c.fill(); }
   }
-  var MAPAT = { pond: [240, 300], home: [470, 175], market: [640, 425] };
+  var MAPAT = { pond: [240, 300], home: [448, 172], garage: [580, 172], market: [640, 425] };
   var MAPATHS = ['M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M352 344C440 400 510 424 556 430'];
   function mapArt(mc) {
     var s = mc.width / W, c = mc.getContext('2d'), sn = LOOK ? LOOK.snow : 0;
@@ -3736,7 +4265,8 @@
     if (V.ducks.built) { c.save(); c.translate(150, 214); c.scale(0.45, 0.45); duckHouse(c, -52, -64); if (sn > 0.12) roofSnow(c, -52, -64, sn); c.restore(); }
     c.save(); c.translate(200, 226); c.scale(0.45, 0.45); hay(c, 0, 0); c.restore();
     // Kreos's house right by the pond, with the garage beside it
-    garage(c, 486, 172, 54, 36, 67);
+    c.strokeStyle = '#e2cc94'; c.lineWidth = 16; c.beginPath(); c.moveTo(470, 222); c.quadraticCurveTo(530, 238, 578, 212); c.stroke();
+    garage(c, 548, 162, 62, 42, 67);
     cottage(c, 418, 156, 64, 42, ['#f2e2c4', '#c9b08a', '#8a5434'], 61);
     var fr = rng(63); for (var f = 0; f < 5; f++) plank(c, 404 + f * 18, 206, 4, 12, '#e2b882', '#8e5f30', fr, true); plank(c, 402, 210, 80, 3, '#d8ad75', '#9c6c3a', fr, false);
     c.save(); c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fillStyle = lin(c, 0, 405, 0, 495, '#e3cf9e', '#d2b884'); c.fill(); c.clip(); cobbles(c, 71, 550, 405, 740, 495); c.restore();
@@ -3746,7 +4276,7 @@
     var spots = [], tr = rng(91); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.lineWidth = 64 * s;
     var paths = MAPATHS.map(function (d) { var P2 = new Path2D(); P2.addPath(new Path2D(d), new DOMMatrix([s, 0, 0, s, 0, 0])); return P2; });
     for (var n = 0; n < 70; n++) { var tx = 20 + tr() * 760, ty = 30 + tr() * 520;
-      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 474) / 120, (ty - 180) / 76) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1) continue;
+      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1) continue;
       if (paths.some(function (P2) { return c.isPointInStroke(P2, tx * s, ty * s); })) continue;
       if (tx < 200 && Math.abs(ty - (72 + tx * 0.95)) < 40) continue;
       spots.push([tx, ty]); }
@@ -3765,7 +4295,8 @@
     if (SCN.key !== null && key !== SCN.key && !prefs.reducedMotion) {
       SCN.img.width = cv.width; SCN.img.height = cv.height; SCN.img.getContext('2d').drawImage(cv, 0, 0); SCN.at = performance.now() / 1000;
     }
-    if (key !== SCN.key) { MKT.lit = null; CLOSE.at = 0; CLOSE.done = false; SHOP = {}; }   // a fresh look at the market each time you arrive
+    if (key !== SCN.key) { MKT.lit = null; CLOSE.at = 0; CLOSE.done = false; SHOP = {}; FB = null; FBAT = performance.now() / 1000; }   // a fresh look at the market each time you arrive
+    if (key !== SCN.key && placeOf() !== 'garage') garageStop();
     SCN.key = key;
   }
   function sceneFade(c) {
