@@ -2772,8 +2772,9 @@
       sparkle(c, 10, -88, 5, 1);
     } else {
       c.fillStyle = '#d23a30'; c.beginPath(); c.moveTo(-4, -46); c.bezierCurveTo(6, -78, 34, -74, 40, -56); c.quadraticCurveTo(24, -62, 10, -44); c.closePath(); c.fill(); c.strokeStyle = '#7e1c16'; c.lineWidth = 1.2; c.stroke();   // plume
-      var hg = c.createLinearGradient(-30, -50, 30, -18); hg.addColorStop(0, '#f4f7fa'); hg.addColorStop(0.45, '#aab4c0'); hg.addColorStop(1, '#5d6874');
-      c.beginPath(); c.moveTo(-31, -16); c.bezierCurveTo(-32, -54, 32, -54, 31, -16); c.closePath(); c.fillStyle = hg; c.fill(); c.strokeStyle = '#3c444d'; c.lineWidth = 2; c.stroke();
+      var hg = c.createLinearGradient(-30, -50, 30, -18); hg.addColorStop(0, 'rgba(244,247,250,.75)'); hg.addColorStop(0.45, 'rgba(170,180,192,.6)'); hg.addColorStop(1, 'rgba(93,104,116,.7)');
+      c.beginPath(); c.moveTo(-31, -16); c.bezierCurveTo(-32, -54, 32, -54, 31, -16); c.closePath(); c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(-34, -56, 68, 42); c.fillStyle = hg; c.fillRect(-34, -56, 68, 42); c.restore(); c.strokeStyle = '#3c444d'; c.lineWidth = 2; c.stroke();
+      gem(c, -14, -34, 3.5, '#4fd1ff'); gem(c, 14, -34, 3.5, '#ff4fa3');
       c.fillStyle = '#c9a23a'; c.fillRect(-32, -21, 64, 6); c.strokeRect(-32, -21, 64, 6); c.fillRect(-2.5, -48, 5, 28);   // brass rim and crest
       c.fillStyle = '#8f99a5'; c.beginPath(); c.moveTo(-3.5, -15); c.lineTo(3.5, -15); c.lineTo(2.5, -3); c.lineTo(-2.5, -3); c.closePath(); c.fill(); c.stroke();   // nose guard
       [-22, -12, 12, 22].forEach(function (rx) { c.fillStyle = '#e8eef2'; c.beginPath(); c.arc(rx, -18, 1.5, 0, TAU); c.fill(); });
@@ -2851,7 +2852,7 @@
     }
     arm(-1, armL); if (!waving) arm(1, armR);
     if (pose.costume === 'warrior') {   // a round wooden shield on his arm: iron rim, iron boss
-      var shx = -w * 0.95, shy = (tp + bt) / 2 + 2, sr = w * 0.62; c.beginPath(); c.arc(shx, shy, sr, 0, TAU); c.fillStyle = '#8a5a2e'; c.fill();
+      var shx = -w * 0.95, shy = (tp + bt) / 2 + 2, sr = w * 0.62; c.beginPath(); c.arc(shx, shy, sr, 0, TAU); c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(shx - sr, shy - sr, sr * 2, sr * 2); c.fillStyle = 'rgba(160,40,30,.45)'; c.fillRect(shx - sr, shy - sr, sr * 2, sr * 2); c.restore();
       c.strokeStyle = 'rgba(60,35,15,.6)'; c.lineWidth = 1; for (var pl = -2; pl <= 2; pl++) { var px = shx + pl * sr * 0.38; c.beginPath(); c.moveTo(px, shy - Math.sqrt(Math.max(0, sr * sr - Math.pow(px - shx, 2)))); c.lineTo(px, shy + Math.sqrt(Math.max(0, sr * sr - Math.pow(px - shx, 2)))); c.stroke(); }
       c.beginPath(); c.arc(shx, shy, sr, 0, TAU); c.strokeStyle = '#59626c'; c.lineWidth = 3.5; c.stroke();
       var bo = c.createRadialGradient(shx - 2, shy - 2, 1, shx, shy, sr * 0.3); bo.addColorStop(0, '#f0f3f6'); bo.addColorStop(1, '#6a747e'); c.fillStyle = bo; c.beginPath(); c.arc(shx, shy, sr * 0.28, 0, TAU); c.fill();
@@ -4516,18 +4517,19 @@
     return woodsPaths(T).some(function (d) { var E = WEXIT[d]; for (var u = 0; u <= 1; u += 0.05) { var px = WMID[0] + (E[0] - WMID[0]) * u, py = WMID[1] + (E[1] - WMID[1]) * u; if (Math.hypot(x - px, (y - py) * 1.3) < gap) return true; } return false; }) || Math.hypot(x - WMID[0], (y - WMID[1]) * 1.3) < gap + 40;
   }
   var WT_CACHE = {};
+  function nearLine(x, y, a, b, gap) { for (var u = 0; u <= 1; u += 0.05) if (Math.hypot(x - (a[0] + (b[0] - a[0]) * u), (y - (a[1] + (b[1] - a[1]) * u)) * 1.3) < gap) return true; return false; }
   function woodsTrees(T) {   // x, y (foot of the trunk), size, pine?, for this clearing
     var key = S.cave.seed + '-' + T.id; if (WT_CACHE[key]) return WT_CACHE[key];
     var r = rng(700 + T.id * 37 + S.cave.seed % 1000), out = [];
     for (var n = 0; n < 120 && out.length < 15; n++) {
       var x = 20 + r() * 760, y = 200 + r() * 360, k = 0.9 + (y - 200) / 360 * 1.1 + r() * 0.2;
-      if (nearPath(T, x, y, 80) || (T.cave && Math.hypot(x - CAVE.x, (y - CAVE.y) * 1.2) < 150) || (y > 500 && T.id === M.woodsMap(S.cave.seed).start && Math.abs(x - 400) < 140)) continue;
+      if (nearPath(T, x, y, 80) || (y > 400 && nearPath(T, x, y - 70 * k, 70)) || (T.cave && (Math.hypot(x - CAVE.x, (y - CAVE.y) * 1.2) < 190 || (Math.abs(x - CAVE.x) < 190 && y > CAVE.y && y < CAVE.y + 320) || nearLine(x, y, WMID, [CAVE.x - 40, CAVE.y + 40], 90))) || (y > 500 && T.id === M.woodsMap(S.cave.seed).start && Math.abs(x - 400) < 140)) continue;
       if (out.some(function (o) { return Math.hypot(x - o[0], (y - o[1]) * 1.6) < 70; })) continue;
       out.push([x, y, k, r() < 0.5 ? 1 : 0]);
     }
     return (WT_CACHE[key] = out);
   }
-  function woodsObst() { var T = woodsHere(); return woodsTrees(T).map(function (o) { return { e: [o[0], o[1], 22 * o[2], 9 * o[2]] }; }).concat(T.id === M.woodsMap(S.cave.seed).start ? [{ r: [0, 528, 352, 560] }, { r: [448, 528, W, 560] }] : []).concat(T.cave ? [{ e: [CAVE.x, CAVE.y - 10, 96, 30] }] : []); }
+  function woodsObst() { var T = woodsHere(); return woodsTrees(T).map(function (o) { return { e: [o[0], o[1], 22 * o[2], 9 * o[2]] }; }).concat(T.id === M.woodsMap(S.cave.seed).start ? [{ r: [0, 528, 352, 560] }, { r: [448, 528, W, 560] }] : []).concat(T.cave ? [{ e: [CAVE.x, CAVE.y - 10, 134, 36] }] : []); }
   function pineTree(c, x, y, k, i) {
     var sn = LOOK ? LOOK.snow : 0;
     c.fillStyle = 'rgba(20,45,15,.3)'; c.beginPath(); c.ellipse(x + 14 * k, y + 3 * k, 46 * k, 12 * k, 0, 0, 7); c.fill();
@@ -4575,17 +4577,22 @@
   // a cave in a rocky bank, up the slope to the right of the path. It will lead to a small dungeon one day.
   var CAVE = { x: 600, y: 300 };
   function caveMouth(c) {
+    c.save(); c.translate(CAVE.x, CAVE.y); c.scale(1.4, 1.4); c.translate(-CAVE.x, -CAVE.y); caveMouth0(c); c.restore();
+  }
+  function caveMouth0(c) {
     var x = CAVE.x, y = CAVE.y, r = rng(61);
+    c.fillStyle = 'rgba(120,90,50,.45)'; c.beginPath(); c.ellipse(x - 30, y + 26, 70, 16, -0.25, 0, 7); c.fill();   // a trodden patch of dirt at the way in
     c.fillStyle = 'rgba(25,35,20,.35)'; c.beginPath(); c.ellipse(x, y + 4, 96, 18, 0, 0, 7); c.fill();
     c.beginPath(); c.moveTo(x - 96, y); c.quadraticCurveTo(x - 90, y - 70, x - 30, y - 92); c.quadraticCurveTo(x + 20, y - 108, x + 64, y - 80); c.quadraticCurveTo(x + 100, y - 52, x + 96, y); c.closePath();
     c.fillStyle = lin(c, 0, y - 104, 0, y, '#9a9890', '#6b6a62'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke();
     for (var i = 0; i < 9; i++) { c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.ellipse(x - 70 + r() * 140, y - 20 - r() * 64, 10 + r() * 12, 5 + r() * 4, r() - 0.5, 0, 7); c.fill(); }
     c.fillStyle = 'rgba(110,160,60,.75)'; c.beginPath(); c.ellipse(x - 20, y - 96, 40, 9, -0.1, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 48, y - 80, 26, 7, 0.4, 0, 7); c.fill();   // moss on top
     c.beginPath(); c.moveTo(x - 34, y + 1); c.quadraticCurveTo(x - 36, y - 50, x, y - 56); c.quadraticCurveTo(x + 36, y - 50, x + 34, y + 1); c.closePath();
-    var g = c.createRadialGradient(x, y - 10, 4, x, y - 20, 50); g.addColorStop(0, '#07090a'); g.addColorStop(1, '#262a2a'); c.fillStyle = g; c.fill(); c.strokeStyle = '#4c4b45'; c.lineWidth = 3; c.stroke();
+    var g = c.createRadialGradient(x, y - 10, 4, x, y - 20, 50); g.addColorStop(0, '#000000'); g.addColorStop(0.7, '#050606'); g.addColorStop(1, '#1c1f1f'); c.fillStyle = g; c.fill(); c.strokeStyle = '#3a3934'; c.lineWidth = 4; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 38, y - 4); c.quadraticCurveTo(x - 40, y - 56, x, y - 62); c.quadraticCurveTo(x + 40, y - 56, x + 38, y - 4); c.stroke();   // a light rim of rock around the hole
     [[-44, 2, 12], [40, 3, 10], [-58, 4, 8]].forEach(function (p) { stone(c, x + p[0], y + p[1], p[2], p[2] * 0.6, r, true); });
   }
-  function onCave(x, y) { return placeOf() === 'forest' && woodsHere().cave && Math.abs(x - CAVE.x) < 60 && y > CAVE.y - 70 && y < CAVE.y + 10; }
+  function onCave(x, y) { return placeOf() === 'forest' && woodsHere().cave && Math.abs(x - CAVE.x) < 90 && y > CAVE.y - 110 && y < CAVE.y + 20; }
   function fern(c, x, y, k, r) {
     c.fillStyle = 'rgba(20,50,10,.22)'; c.beginPath(); c.ellipse(x, y + 2, 22 * k, 5 * k, 0, 0, 7); c.fill();
     for (var i = 0; i < 6; i++) { var a = -Math.PI / 2 + (i - 2.5) * 0.42, L = (22 + r() * 8) * k; c.strokeStyle = i % 2 ? '#4f9a3a' : '#3d8530'; c.lineWidth = 2.4 * k; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * L * 0.5, y + Math.sin(a) * L * 0.8, x + Math.cos(a) * L, y + Math.sin(a) * L * 0.55 + 4 * k); c.stroke(); }
@@ -4614,7 +4621,10 @@
       if (T.id === Wm.start) { c.fillStyle = '#e2b882'; c.fillRect(x + cs / 2 - 4, y + cs - 3, 8, 3); } });
     c.restore();
   }
-  function woodsExitAt(x, y) { var T = woodsHere(); return woodsPaths(T).filter(function (d) { var E = WEDGE[d]; return Math.hypot(x - E[0], y - E[1]) < (d === 'n' ? 70 : 90); })[0] || null; }
+  function woodsExitAt(x, y) {   // a tap on the far end of a path, where it runs off between the trees
+    var T = woodsHere(), hit = { n: y < 330 && Math.abs(x - WEDGE.n[0]) < 90, e: x > 700 && Math.abs(y - WEDGE.e[1]) < 100, w: x < 100 && Math.abs(y - WEDGE.w[1]) < 100, s: y > 510 && Math.abs(x - WEDGE.s[0]) < 100 };
+    return woodsPaths(T).filter(function (d) { return hit[d]; })[0] || null;
+  }
   function onWoodsGate(x, y) { return placeOf() === 'forest' && woodsExitAt(x, y) === 's' && woodsHere().id === M.woodsMap(S.cave.seed).start; }
   // walk to the edge along the path, then on to the next clearing (or out through the gate)
   function woodsGo(d) {
@@ -4657,7 +4667,7 @@
     HK.walkT = now;
   }
   function woodsTap(x, y) {
-    if (onCave(x, y)) { hkWalk(CAVE.x - 50, CAVE.y + 40); tab = 'forest'; render('tab-forest'); var sc = $('sec-cave'); if (sc) sc.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); return toast('A dark cave in the rocks. Cool air drifts out. Pick warrior or magician to go in.'); }
+    if (onCave(x, y)) { hkWalk(CAVE.x - 50, CAVE.y + 40); tab = 'forest'; render('tab-forest'); var sc = $('sec-cave'); if (sc) sc.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); return toast('A dark cave in the rocks. Cool air drifts out. Go in as a warrior, a magician, or just explore.'); }
     var ex = woodsExitAt(x, y); if (ex) return woodsGo(ex);
     hkWalk(x, y);
   }
@@ -4781,29 +4791,29 @@
     if (real) {
       // just exploring: a real cave. Layered brown rock, damp stone, a puddle, drips
       c.fillStyle = '#14100d'; c.fillRect(0, 0, W, H);
-      c.save(); c.clip(wall); c.fillStyle = lin(c, 0, 0, 0, 420, '#3e342c', '#5b4d40'); c.fillRect(0, 0, W, H);
+      c.save(); c.clip(wall); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.globalAlpha = 0.72; c.fillStyle = lin(c, 0, 0, 0, 420, '#3e342c', '#5b4d40'); c.fillRect(0, 0, W, H); c.globalAlpha = 1;
       for (i = 0; i < 14; i++) { var sy = 20 + i * 28 + rr() * 10; c.strokeStyle = i % 2 ? 'rgba(25,18,12,.35)' : 'rgba(150,125,100,.18)'; c.lineWidth = 2 + rr() * 3; c.beginPath(); c.moveTo(0, sy); for (x = 0; x <= 800; x += 80) c.lineTo(x, sy + Math.sin(x / 120 + i) * 8 + rr() * 6); c.stroke(); }
       for (i = 0; i < 6; i++) { x = 80 + rr() * 640; var cy = 60 + rr() * 220; c.strokeStyle = 'rgba(15,10,6,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, cy); c.lineTo(x + 8 - rr() * 16, cy + 22); c.lineTo(x + 4 - rr() * 16, cy + 46); c.stroke(); }
       c.restore();
-      c.save(); c.clip(floor); c.fillStyle = lin(c, 0, 260, 0, 600, '#3a3029', '#5a4b3e'); c.fillRect(0, 0, W, H); c.restore();
+      c.save(); c.clip(floor); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.globalAlpha = 0.66; c.fillStyle = lin(c, 0, 260, 0, 600, '#3a3029', '#5a4b3e'); c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.restore();
       c.strokeStyle = 'rgba(10,6,3,.6)'; c.lineWidth = 3; c.stroke(floor);
       var px = 180 + rr() * 440, py = 470 + rr() * 40; c.fillStyle = 'rgba(20,26,30,.85)'; c.beginPath(); c.ellipse(px, py, 60, 14, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(180,200,210,.18)'; c.beginPath(); c.ellipse(px - 14, py - 4, 26, 4, 0, 0, 7); c.fill();   // a puddle
       for (i = 0; i < 11; i++) {   // stalactites, and a few stalagmites growing up from the floor
         x = 40 + rr() * 720; h = 30 + rr() * 70; var sg = c.createLinearGradient(x - 12, 0, x + 12, 0); sg.addColorStop(0, '#6b5a4a'); sg.addColorStop(0.5, '#8a7663'); sg.addColorStop(1, '#4a3d31');
-        c.fillStyle = sg; c.beginPath(); c.moveTo(x - 12 - rr() * 6, 0); c.quadraticCurveTo(x - 4, h * 0.6, x, h); c.quadraticCurveTo(x + 4, h * 0.6, x + 12 + rr() * 6, 0); c.closePath(); c.fill();
+        var stp = new Path2D(); stp.moveTo(x - 12 - rr() * 6, 0); stp.quadraticCurveTo(x - 4, h * 0.6, x, h); stp.quadraticCurveTo(x + 4, h * 0.6, x + 12 + rr() * 6, 0); stp.closePath(); cutout(c, stp, 'rgba(70,58,48,.6)');
         c.fillStyle = 'rgba(200,220,230,.5)'; c.beginPath(); c.arc(x, h + 3, 1.8, 0, 7); c.fill();   // a drip on the tip
       }
-      [[90, 380], [712, 372], [150, 300], [650, 296]].forEach(function (q, j) { var hh = 30 + rr() * 40, sg2 = c.createLinearGradient(q[0] - 14, 0, q[0] + 14, 0); sg2.addColorStop(0, '#5a4b3e'); sg2.addColorStop(0.5, '#7d6a58'); sg2.addColorStop(1, '#3e332a'); c.fillStyle = sg2; c.beginPath(); c.moveTo(q[0] - 16, q[1]); c.quadraticCurveTo(q[0] - 4, q[1] - hh * 0.6, q[0], q[1] - hh); c.quadraticCurveTo(q[0] + 4, q[1] - hh * 0.6, q[0] + 16, q[1]); c.closePath(); c.fill(); });
+      [[90, 380], [712, 372], [150, 300], [650, 296]].forEach(function (q, j) { var hh = 30 + rr() * 40, sg2 = c.createLinearGradient(q[0] - 14, 0, q[0] + 14, 0); sg2.addColorStop(0, '#5a4b3e'); sg2.addColorStop(0.5, '#7d6a58'); sg2.addColorStop(1, '#3e332a'); var sgp = new Path2D(); sgp.moveTo(q[0] - 16, q[1]); sgp.quadraticCurveTo(q[0] - 4, q[1] - hh * 0.6, q[0], q[1] - hh); sgp.quadraticCurveTo(q[0] + 4, q[1] - hh * 0.6, q[0] + 16, q[1]); sgp.closePath(); cutout(c, sgp, 'rgba(70,58,48,.6)'); });
       for (i = 0; i < 9; i++) stone(c, 80 + rr() * 640, 380 + rr() * 140, 6 + rr() * 10, 4 + rr() * 5, rr, false);
       return;
     }
     // make-believe: the same cave turned magical. Violet cardboard walls with glowing veins, giant glued-on crystals,
     // glowing mushrooms, and a rune circle chalked on the floor
     c.fillStyle = '#120822'; c.fillRect(0, 0, W, H);
-    c.save(); c.clip(wall); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(48,16,96,.62)'; c.fillRect(0, 0, W, H);
+    c.save(); c.clip(wall); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(60,24,110,.38)'; c.fillRect(0, 0, W, H);
     c.lineCap = 'round'; for (i = 0; i < 7; i++) { var vx = rr() * 800, vy = rr() * 300, col = ['#4fd1ff', '#ff4fa3', '#b56bff'][i % 3]; c.save(); c.shadowColor = col; c.shadowBlur = 10; c.strokeStyle = col; c.globalAlpha = 0.55; c.lineWidth = 2; c.beginPath(); c.moveTo(vx, vy); for (var q = 0; q < 5; q++) { vx += 20 + rr() * 40; vy += rr() * 40 - 20; c.lineTo(vx, vy); } c.stroke(); c.restore(); }
     c.restore();
-    c.save(); c.clip(floor); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(40,18,78,.5)'; c.fillRect(0, 0, W, H); c.restore();
+    c.save(); c.clip(floor); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(50,22,90,.3)'; c.fillRect(0, 0, W, H); c.restore();
     c.strokeStyle = 'rgba(20,8,40,.7)'; c.lineWidth = 3; c.stroke(floor);
     c.save(); c.translate(400, 400); c.scale(1, 0.32); c.strokeStyle = 'rgba(150,230,255,.28)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 110, 0, 7); c.stroke(); c.beginPath(); c.arc(0, 0, 88, 0, 7); c.stroke();
     for (i = 0; i < 6; i++) { var a = i / 6 * Math.PI * 2; c.beginPath(); c.moveTo(Math.cos(a) * 88, Math.sin(a) * 88); c.lineTo(Math.cos(a + 2.1) * 88, Math.sin(a + 2.1) * 88); c.stroke(); } c.restore();
@@ -4814,18 +4824,20 @@
       var col = GEMS[(j * 2 + 1) % GEMS.length], gl = c.createRadialGradient(cl[0], cl[1] - 30 * cl[2], 4, cl[0], cl[1] - 30 * cl[2], 90 * cl[2]); gl.addColorStop(0, col + '88'); gl.addColorStop(1, col + '00'); c.fillStyle = gl; c.fillRect(cl[0] - 100 * cl[2], cl[1] - 130 * cl[2], 200 * cl[2], 200 * cl[2]);
       for (var q2 = 0; q2 < 5; q2++) { var cx2 = cl[0] + (q2 - 2) * 13 * cl[2], ch = (30 + rr() * 50) * cl[2] * (q2 === 2 ? 1.4 : 1), lean = (q2 - 2) * 0.12, cr = new Path2D();
         cr.moveTo(cx2 - 8 * cl[2], cl[1]); cr.lineTo(cx2 - 8 * cl[2] + Math.sin(lean) * ch, cl[1] - ch * 0.8); cr.lineTo(cx2 + Math.sin(lean) * ch * 1.1, cl[1] - ch); cr.lineTo(cx2 + 8 * cl[2] + Math.sin(lean) * ch, cl[1] - ch * 0.8); cr.lineTo(cx2 + 8 * cl[2], cl[1]); cr.closePath();
-        c.fillStyle = col; c.globalAlpha = 0.9; c.fill(cr); c.globalAlpha = 1; c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(cx2 - 3 * cl[2], cl[1] - 4); c.lineTo(cx2 + Math.sin(lean) * ch, cl[1] - ch * 0.9); c.lineTo(cx2 + 1, cl[1] - 4); c.fill(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; c.stroke(cr); }
+        cutout(c, cr, col + 'b0');   // cardboard, painted, with a gem glued on and a stripe of glitter
+        c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.moveTo(cx2 - 3 * cl[2], cl[1] - 4); c.lineTo(cx2 + Math.sin(lean) * ch, cl[1] - ch * 0.9); c.lineTo(cx2 + 1, cl[1] - 4); c.fill();
+        if (q2 % 2 === 0) gem(c, cx2 + Math.sin(lean) * ch * 0.5, cl[1] - ch * 0.5, 3.2 * cl[2], GEMS[(j + q2 + 2) % GEMS.length]); }
     });
     for (i = 0; i < 8; i++) {   // glowing mushrooms around the edge of the floor
       var an = Math.PI * (0.05 + rr() * 0.9), mx = 400 + Math.cos(an) * 360 * (rr() < 0.5 ? 1 : -1), my = 430 + Math.sin(an) * 150, ms = 0.7 + rr() * 0.7, mc = rr() < 0.5 ? '#4fe8ff' : '#ff7ad9';
       var mg = c.createRadialGradient(mx, my - 14 * ms, 2, mx, my - 14 * ms, 34 * ms); mg.addColorStop(0, mc + '77'); mg.addColorStop(1, mc + '00'); c.fillStyle = mg; c.fillRect(mx - 40 * ms, my - 50 * ms, 80 * ms, 80 * ms);
       c.fillStyle = '#e9e0f5'; c.fillRect(mx - 2.5 * ms, my - 14 * ms, 5 * ms, 14 * ms);
-      c.fillStyle = mc; c.beginPath(); c.ellipse(mx, my - 14 * ms, 12 * ms, 7 * ms, 0, Math.PI, 0); c.fill(); c.fillStyle = 'rgba(255,255,255,.8)'; [[-5, -17], [3, -19], [6, -15]].forEach(function (d) { c.beginPath(); c.arc(mx + d[0] * ms, my + d[1] * ms, 1.3 * ms, 0, 7); c.fill(); });
+      var cap = new Path2D(); cap.ellipse(mx, my - 14 * ms, 12 * ms, 7 * ms, 0, Math.PI, 0); cap.closePath(); cutout(c, cap, mc + 'a8'); c.fillStyle = 'rgba(255,255,255,.8)'; [[-5, -17], [3, -19], [6, -15]].forEach(function (d) { c.beginPath(); c.arc(mx + d[0] * ms, my + d[1] * ms, 1.3 * ms, 0, 7); c.fill(); });
     }
   }
   function caveDoor(c, d, R) {
     var p = CDOOR[d], out = caveOut(R, d), N = out ? null : M.caveMap(S.cave.seed).rooms[R.doors[d]], r = rng(300 + R.id * 7 + d.charCodeAt(0)), dark = N && N.dark && !M.hasLight(S);
-    var REAL = S.cave.role === 'explorer', boulder = function (P, tint) { if (!REAL) return cutout(c, P, tint); c.fillStyle = '#4e4238'; c.fill(P); c.strokeStyle = '#241c16'; c.lineWidth = 2; c.stroke(P); c.save(); c.clip(P); c.fillStyle = 'rgba(255,240,220,.12)'; c.translate(-6, -6); c.fill(P); c.restore(); };
+    var REAL = S.cave.role === 'explorer', boulder = function (P, tint) { cutout(c, P, REAL ? 'rgba(70,62,56,.62)' : tint); };
     c.save(); c.translate(p[0], p[1]);
     if (d === 's') {   // toward the viewer: the floor runs off the bottom between two piles of rock
       var g = c.createLinearGradient(0, -40, 0, 20); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, out ? 'rgba(255,236,180,.75)' : 'rgba(0,0,0,.85)');
