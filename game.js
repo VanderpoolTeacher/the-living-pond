@@ -2830,6 +2830,10 @@
     if (kRain) boots(c, p, step, lift, pose.walk !== undefined, mix(RAIN.kreos, '#e04e40', 0.5));
     c.save(); c.translate(0, bob * 0.4);
     var w = p.bodyW, tp = p.bodyTop, bt = p.bodyBot;
+    if (pose.costume === 'warrior' && pose.shieldBack) {   // his hands are full (a light and the sword), so the shield goes on his back, peeking out behind him
+      var sbx = w * 0.95, sby = tp + 6, sbr = w * 0.62; c.beginPath(); c.arc(sbx, sby, sbr, 0, TAU); c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(sbx - sbr, sby - sbr, sbr * 2, sbr * 2); c.fillStyle = 'rgba(160,40,30,.45)'; c.fillRect(sbx - sbr, sby - sbr, sbr * 2, sbr * 2); c.restore();
+      c.strokeStyle = '#59626c'; c.lineWidth = 3.5; c.stroke(); c.strokeStyle = '#5a3a1e'; c.lineWidth = 3; c.beginPath(); c.moveTo(-w * 0.5, tp + 6); c.lineTo(w * 0.6, bt - 10); c.stroke();   // and its strap across his chest
+    }
     if (pose.costume === 'magician') {   // a starry cape behind him
       c.beginPath(); c.moveTo(-w * 0.5, tp + 4); c.quadraticCurveTo(-w * 1.5, bt - 4, -w * 1.25, bt + 6); c.lineTo(w * 1.25, bt + 6); c.quadraticCurveTo(w * 1.5, bt - 4, w * 0.5, tp + 4); c.closePath();
       c.fillStyle = '#5b2a9e'; c.fill(); c.strokeStyle = '#2e1356'; c.lineWidth = 1.5; c.stroke();
@@ -2853,7 +2857,7 @@
       [[-w * 0.55, tp + 16, 3.5], [w * 0.5, tp + 24, 3], [-w * 0.45, bt - 6, 3], [w * 0.6, bt - 10, 3.5]].forEach(function (q) { c.beginPath(); for (var si = 0; si < 10; si++) { var rr = si % 2 ? q[2] * 0.4 : q[2], an = si * Math.PI / 5; c.lineTo(q[0] + Math.cos(an) * rr, q[1] + Math.sin(an) * rr); } c.fill(); });
     }
     arm(-1, armL); if (!waving) arm(1, armR);
-    if (pose.costume === 'warrior') {   // a round wooden shield on his arm: iron rim, iron boss
+    if (pose.costume === 'warrior' && !pose.shieldBack) {   // a round cardboard shield on his arm, painted, with an iron boss
       var shx = -w * 0.95, shy = (tp + bt) / 2 + 2, sr = w * 0.62; c.beginPath(); c.arc(shx, shy, sr, 0, TAU); c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(shx - sr, shy - sr, sr * 2, sr * 2); c.fillStyle = 'rgba(160,40,30,.45)'; c.fillRect(shx - sr, shy - sr, sr * 2, sr * 2); c.restore();
       c.strokeStyle = 'rgba(60,35,15,.6)'; c.lineWidth = 1; for (var pl = -2; pl <= 2; pl++) { var px = shx + pl * sr * 0.38; c.beginPath(); c.moveTo(px, shy - Math.sqrt(Math.max(0, sr * sr - Math.pow(px - shx, 2)))); c.lineTo(px, shy + Math.sqrt(Math.max(0, sr * sr - Math.pow(px - shx, 2)))); c.stroke(); }
       c.beginPath(); c.arc(shx, shy, sr, 0, TAU); c.strokeStyle = '#59626c'; c.lineWidth = 3.5; c.stroke();
@@ -4956,7 +4960,8 @@
       zzz(c, { x: x + 24 * bk, y: y - 18 * bk, k: k }, nowS);
       return [x, y];
     }
-    drawKreos(c, x + lunge * fdir, y, t, k, walking ? { walk: t * 7, flip: HK.dir, costume: role } : { flip: fdir, costume: role });
+    var lightOut = !!(R && R.dark && (S.gear.lantern || S.gear.flashlight));
+    drawKreos(c, x + lunge * fdir, y, t, k, walking ? { walk: t * 7, flip: HK.dir, costume: role, shieldBack: lightOut } : { flip: fdir, costume: role, shieldBack: lightOut });
     var walkPh = walking ? t * 7 : undefined, flipNow = walking ? HK.dir : fdir, hand = kreosHand(x + lunge * fdir, y, k, flipNow, t, walkPh, 1);
     var hx = hand.x, hy = hand.y, a = (mage ? -1.1 : -0.7 + (lunge ? 0.9 : 0)) + hand.swing * 0.9;   // the sword or wand swings with his arm as he walks
     fdir = flipNow; if (fdir < 0) a = Math.PI - a;
