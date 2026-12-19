@@ -536,7 +536,7 @@
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'setDelivery' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(name === 'cleanJunk' ? HOUR / 2 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour, a piece of junk half an hour
+      if (owesHour && !queued) advance(name === 'cleanJunk' ? HOUR / 4 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour, and so does a piece of junk (carrying it out takes time too)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         if (!JQ.length) { VS = before; LS = before; }
@@ -549,7 +549,7 @@
     }
     if (r.ok && name === 'makeToy') { DRAFT.name = ''; DRAFT.extras = DRAFT.extras.filter(function (k) { return Math.floor(S.inv[M.TOY.extras[k].inv] || 0) >= 1; }); }
     render();
-    if (r.ok && r.find) showFind(r.find);
+    if (r.ok && r.find) { if (GJ) GJ.find = r.find; else showFind(r.find); }   // in the garage, Kreos carries it to the shelf first
     maybeComplete();
     // after netting, Kreos buries the fish at a mulberry (fish feed the tree) or by the crop bed
     if (r.ok && name === 'netDead') {
@@ -3583,10 +3583,10 @@
   // Back wall, left to right: the toy shelf, the pegboard over the workbench, a window, and the big door to
   // the yard. Before the workshop opens there is only junk. Junk is cleared like the litter at the pond:
   // tap a piece (or use the button) and Kreos walks over, picks it up and carries it out of the door.
-  var GDOOR = { x: 584, y: 78, w: 184, h: 222 }, GWIN = { x: 428, y: 84, w: 112, h: 92 }, GSTAND = [292, 378], GOUT = [676, 352], GBOX = [24, 346, W - 24, H - 12];
-  var GQ = [], GJ = null;   // jobs waiting, and the one Kreos is doing: { name, args, stage: 'go' | 'work' | 'carry' }
+  var GDOOR = { x: 584, y: 78, w: 184, h: 222 }, GWIN = { x: 428, y: 84, w: 112, h: 92 }, GSTAND = [292, 378], GOUT = [676, 352], GYARD = [[676, 304], [692, 288], [830, 286]], WEB_S = 1.8, GBOX = [24, 346, W - 24, H - 12];
+  var GQ = [], GJ = null;   // jobs waiting, and the one Kreos is doing: { name, args, stage: 'go' | 'work' | 'carry' | 'back' }
   var GARAGE_DOING = { cleanJunk: 'Clearing out the junk', fixGarage: 'Building the workbench', makeToy: 'Building the toy' };
-  function garageStop() { var was = GJ; GQ = []; GJ = null; if (was) hkReset(); }
+  function garageStop() { var was = GJ; GQ = []; GJ = null; if (was) { hkReset(); if (was.find) showFind(was.find); } }
   function garageBusy(name, arg) { return (GJ ? [GJ] : []).concat(GQ).some(function (j) { return j.name === name && (arg === undefined || j.args[0] === arg); }); }
   function garageDo(name, args) {
     var r = probe.apply(null, [name].concat(args || [])); if (!r.ok) return toast(r.msg);
@@ -3599,16 +3599,30 @@
     if (GJ || !GQ.length || !$('dialog').hidden || SLEEP.start || (HK.phase !== 'idle' && !HK.free)) return;
     var j = GJ = GQ.shift(), J = j.name === 'cleanJunk' ? M.JUNK[j.args[0]] : null;
     var mine = function (f) { return function () { if (GJ === j) f(); }; };   // a job that was called off does nothing more
-    var done = mine(function () { GJ = null; HK.free = false; doAct(j.name, j.args, true); });
-    var to = J ? [J.x + (J.x < 400 ? 26 : -26), Math.max(GBOX[1] + 2, J.y + 4)] : GSTAND;
+    var walk = function (to, then) { hkGo(findPath([HK.x, HK.y], to, garageObstacles(), GBOX), mine(then)); };
+    var end = function () { GJ = null; HK.free = false; render(); };
+    // the work is done and counted; anything new (a treasure, a toy) is carried to its place before it shows there
+    var finish = function (then) {
+      j.stage = 'back'; doAct(j.name, j.args, true);
+      if (j.name === 'makeToy' && S.toys.length) j.toy = S.toys[S.toys.length - 1];
+      then();
+    };
+    var settle = function () {
+      if (j.find) return walk([114, 360], function () { var f = j.find; end(); showFind(f); });
+      if (j.toy) return walk([116, 364], end);
+      end();
+    };
     HK.free = false;
-    hkGo(findPath([HK.x, HK.y], to, garageObstacles(), GBOX), mine(function () {
-      j.stage = 'work'; HK.dir = J ? (J.x >= HK.x ? 1 : -1) : 1;
-      hkPause(J ? (J.sweep ? 1.8 : 0.8) : j.name === 'fixGarage' ? 3.6 : 2.6, mine(function () {
-        if (!J || J.sweep || J.kind === 'toolbox') return done();
-        j.stage = 'carry'; hkGo(findPath([HK.x, HK.y], GOUT, garageObstacles(), GBOX), done);
+    walk(J ? [J.x + (J.x < 400 ? 26 : -26), Math.max(GBOX[1] + 2, J.y + 4)] : GSTAND, function () {
+      j.stage = 'work'; j.at = performance.now() / 1000; HK.dir = J ? (J.x >= HK.x ? 1 : -1) : 1;
+      hkPause(J ? (J.sweep ? WEB_S : 0.8) : j.name === 'fixGarage' ? 3.6 : 2.6, mine(function () {
+        if (!J || J.sweep) return finish(settle);
+        j.stage = 'carry';
+        if (J.kind === 'toolbox') return walk([516, 352], function () { finish(settle); });   // kept: set down by the wall
+        // out of the big door, round the corner and out of sight, then back empty-handed
+        walk(GOUT, function () { hkGo(GYARD, mine(function () { hkPause(0.7, mine(function () { finish(function () { hkGo([GYARD[1], GYARD[0], GOUT], mine(settle)); }); })); })); });
       }));
-    }));
+    });
   }
   function garageObstacles() { return S.house.workshop ? [{ r: [222, 300, 474, 358] }, { r: [24, 300, 204, 350] }] : []; }
   function junkHidden(i) { return S.house.junk[i] || (GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'carry'); }
@@ -3617,7 +3631,7 @@
     var best = -1, bd = 1; M.JUNK.forEach(function (J, i) { if (junkHidden(i)) return; var d = Math.hypot((x - J.x) / 44, (y - (J.y - (J.sweep ? 0 : 16))) / 36); if (d < bd) { bd = d; best = i; } }); return best;
   }
   function onGarageDoor(x, y) { return placeOf() === 'garage' && x > GDOOR.x && x < GDOOR.x + GDOOR.w && y > GDOOR.y && y < GDOOR.y + GDOOR.h; }
-  function onFind(x, y) { return placeOf() === 'garage' && !!S.house.find && Math.abs(x - 484) < 30 && y > 128 && y < 188; }
+  function onFind(x, y) { return placeOf() === 'garage' && !!S.house.find && Math.abs(x - 114) < 32 && y > 34 && y < 92; }
   var FINDTAP = -99;
   function garageTap(x, y) {
     var i = junkAt(x, y); if (i >= 0) return doAct('cleanJunk', [i, Math.random()]);
@@ -3630,7 +3644,7 @@
     var F = M.FINDS[id], cv2 = document.createElement('canvas'); cv2.width = 288; cv2.height = 216; var c = cv2.getContext('2d'); c.scale(2, 2); c.lineJoin = 'round'; c.lineCap = 'round';
     var g = c.createRadialGradient(72, 56, 4, 72, 56, 64); g.addColorStop(0, '#fff3b8'); g.addColorStop(1, 'rgba(255,220,110,0)'); c.fillStyle = g; c.fillRect(0, 0, 144, 108);
     drawFind(c, id, 72, 92, 1.75, 0.6);
-    dialog('Kreos found something!', F.name + '. ' + F.text + ' It’s on the garage windowsill now. Tap it any time.', [{ label: 'Wow!', go: true }], cv2.toDataURL());
+    dialog('Kreos found something!', F.name + '. ' + F.text + ' It’s on top of the garage shelves now. Tap it any time.', [{ label: 'Wow!', go: true }], cv2.toDataURL());
   }
   function garagePanel() {
     if (!M.townOpen(S)) return lockedCard('The garage');
@@ -3732,14 +3746,14 @@
     for (var sl = 0; sl < 3; sl++) plank(c, D.x - 2, D.y - 8 + sl * 13, D.w + 4, 13, '#a87444', '#7a4e2a', r, false);
     plank(c, D.x - 14, D.y - 12, 14, D.h + 12, '#f3ead8', '#cdbb98', r, true); plank(c, D.x + D.w, D.y - 12, 14, D.h + 12, '#f3ead8', '#cdbb98', r, true); plank(c, D.x - 14, D.y - 24, D.w + 28, 14, '#f3ead8', '#cdbb98', r, false);
     c.beginPath(); c.moveTo(D.x, FY); c.lineTo(D.x + D.w, FY); c.lineTo(D.x + D.w - 60, H); c.lineTo(D.x - 190, H); c.closePath(); c.fillStyle = lin(c, 0, FY, 0, H, 'rgba(255,246,210,.42)', 'rgba(255,246,210,0)'); c.fill();
-    // the window, with a deep sill for the treasure
+    // the window
     var N = GWIN; c.save(); c.beginPath(); c.rect(N.x, N.y, N.w, N.h); c.clip(); outside(c, N.x, N.y, N.w, N.h); if (!ws) { c.fillStyle = 'rgba(150,135,100,.34)'; c.fillRect(N.x, N.y, N.w, N.h); } c.restore();
     plank(c, N.x - 9, N.y - 9, N.w + 18, 9, '#f3ead8', '#d4c3a2', r, false); plank(c, N.x - 9, N.y, 9, N.h, '#f3ead8', '#d4c3a2', r, true); plank(c, N.x + N.w, N.y, 9, N.h, '#f3ead8', '#d4c3a2', r, true);
     plank(c, N.x + N.w / 2 - 2.5, N.y, 5, N.h, '#f3ead8', '#d4c3a2', r, true); plank(c, N.x - 16, N.y + N.h, N.w + 32, 11, '#f3ead8', '#b9a27a', r, false);
-    if (!ws) { c.strokeStyle = 'rgba(255,245,220,.35)'; c.lineWidth = 2; [[60, 96], [130, 130], [330, 110]].forEach(function (n) { c.strokeStyle = 'rgba(70,50,30,.2)'; c.strokeRect(n[0], n[1], 52, 70); }); return; }   // pale marks where things once hung
-    // the toy shelf: room for 12
-    c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(32, 92, 182, 168); plank(c, 24, 84, 184, 168, '#8f6236', '#6b4626', r, true);
-    for (var sh = 0; sh < 4; sh++) plank(c, 20, 84 + sh * 56, 192, 8, '#d8a866', '#a3733e', r, false); plank(c, 20, 84, 8, 176, '#d8a866', '#a3733e', r, true); plank(c, 204, 84, 8, 176, '#d8a866', '#a3733e', r, true);
+    // the wall shelves, there from the start: the treasure stands on top, and below there's room for 12 toys
+    c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(32, 92, 182, 168); plank(c, 24, 84, 184, 168, ws ? '#8f6236' : '#6f5a40', ws ? '#6b4626' : '#54442f', r, true);
+    for (var sh = 0; sh < 4; sh++) plank(c, 20, 84 + sh * 56, 192, 8, ws ? '#d8a866' : '#a98f68', ws ? '#a3733e' : '#7d6443', r, false); plank(c, 20, 84, 8, 176, ws ? '#d8a866' : '#a98f68', ws ? '#a3733e' : '#7d6443', r, true); plank(c, 204, 84, 8, 176, ws ? '#d8a866' : '#a98f68', ws ? '#a3733e' : '#7d6443', r, true);
+    if (!ws) { c.strokeStyle = 'rgba(255,245,220,.35)'; c.lineWidth = 2; [[262, 96], [330, 110]].forEach(function (n) { c.strokeStyle = 'rgba(70,50,30,.2)'; c.strokeRect(n[0], n[1], 52, 70); }); return; }   // pale marks where things once hung
     // the pegboard and its tools
     c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(240, 92, 168, 100); c.fillStyle = lin(c, 0, 84, 0, 184, '#e9cf9e', '#d6b67e'); c.fillRect(234, 84, 168, 100); c.strokeStyle = '#8e5f30'; c.lineWidth = 4; c.strokeRect(234, 84, 168, 100);
     c.fillStyle = 'rgba(90,60,25,.45)'; for (var py = 95; py < 180; py += 11) for (var px = 245; px < 396; px += 11) { c.beginPath(); c.arc(px, py, 1.1, 0, 7); c.fill(); }
@@ -3770,13 +3784,19 @@
       c.fillStyle = 'rgba(210,236,245,.35)'; c.strokeStyle = 'rgba(80,110,125,.75)'; c.lineWidth = 1.2; c.beginPath(); if (c.roundRect) c.roundRect(jx - 10, jy - 27, 20, 27, 4); else c.rect(jx - 10, jy - 27, 20, 27); c.fill(); c.stroke(); c.fillStyle = '#c9934f'; c.fillRect(jx - 8, jy - 32, 16, 6); c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(jx - 7, jy - 23, 2, 17);
     });
   }
+  function broom(c, hx, hy, ex, ey) { c.strokeStyle = '#8e5f30'; c.lineWidth = 4; c.beginPath(); c.moveTo(hx, hy); c.lineTo(ex, ey); c.stroke(); c.fillStyle = '#e0b04a'; c.beginPath(); c.ellipse(ex, ey, 14, 7, 0, 0, 7); c.fill(); }
   function garageKreos(c, t) {
-    var k = hkScale(HK.y), walking = HK.phase === 'walk', working = !!GJ && GJ.stage === 'work', J = GJ && GJ.name === 'cleanJunk' ? M.JUNK[GJ.args[0]] : null, i = J ? GJ.args[0] : 0;
+    var k = hkScale(HK.y) * (1 - 0.16 * Math.max(0, Math.min(1, (330 - HK.y) / 42))), walking = HK.phase === 'walk', working = !!GJ && GJ.stage === 'work', J = GJ && GJ.name === 'cleanJunk' ? M.JUNK[GJ.args[0]] : null, i = J ? GJ.args[0] : 0;
     drawKreos(c, HK.x, HK.y, t, k, walking ? { walk: t * 7, flip: HK.dir } : { work: working, flip: working ? HK.dir : undefined, wave: !GJ && (t % 12) < 1.3 });
-    if (J && GJ.stage === 'carry') drawJunk(c, J.kind, HK.x + HK.dir * 8, HK.y - 20 * k, i, 0.82 * k, t);
+    if (J && GJ.stage === 'carry') {
+      if (J.kind === 'leaves') { broom(c, HK.x + HK.dir * 20 * k, HK.y - 44 * k, HK.x + HK.dir * 40 * k + Math.sin(t * 9) * 4, HK.y - 2); drawJunk(c, 'leaves', HK.x + HK.dir * 58 * k, HK.y - 2, i, 0.9 * k, t); }   // swept along in front
+      else drawJunk(c, J.kind, HK.x + HK.dir * 8, HK.y - 20 * k, i, 0.82 * k, t);
+    }
+    if (GJ && GJ.stage === 'back' && GJ.find) drawFind(c, GJ.find, HK.x + HK.dir * 4, HK.y - 22 * k, 0.95 * k, -1);
+    if (GJ && GJ.stage === 'back' && GJ.toy) c.drawImage(toyPix(GJ.toy), HK.x - 38 * k + HK.dir * 4, HK.y - 62 * k, 76 * k, 49 * k);
     if (working && J && J.sweep) {   // a broom, reaching up for the cobwebs
       var up = J.kind === 'cobweb', sw = Math.sin(t * 9) * 10, hx = HK.x + HK.dir * 24 * k, hy = HK.y - 44 * k, ex = up ? J.x + sw : hx + HK.dir * 22 + sw, ey = up ? J.y + 10 : HK.y + 2;
-      c.strokeStyle = '#8e5f30'; c.lineWidth = 4; c.beginPath(); c.moveTo(hx, hy); c.lineTo(ex, ey); c.stroke(); c.fillStyle = '#e0b04a'; c.beginPath(); c.ellipse(ex, ey, 14, 7, 0, 0, 7); c.fill();
+      broom(c, hx, hy, ex, ey);
     }
     if (working) workBits(c, { x: HK.x, y: HK.y - (J ? 0 : 50), k: k, pose: { flip: HK.dir } }, t);
   }
@@ -3787,15 +3807,18 @@
     }
     hkStep(); garageStep();
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    if (S.house.find) drawFind(c, S.house.find, 484, GWIN.y + GWIN.h + 3, 0.95, nowS - FINDTAP);
-    var items = [{ y: HK.y, d: function () { garageKreos(c, t); } }];
+    if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114, 86, 1.05, nowS - FINDTAP);
+    var items = [{ y: HK.y, d: function () {
+      c.save(); if (HK.y < 306) { c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 8); c.clip(); }   // out in the yard: only seen through the door
+      garageKreos(c, t); c.restore();
+    } }];
     if (ws) {
-      var shelf = S.toys.filter(function (x) { return !x.stall; }).slice(0, M.TOY.maxToys);   // toys on the stall are at the market
+      var shelf = S.toys.filter(function (x) { return !x.stall && !(GJ && GJ.toy && GJ.toy.id === x.id); }).slice(0, M.TOY.maxToys);   // toys on the stall are at the market
       shelf.forEach(function (toy, i) { c.drawImage(toyPix(toy), 21 + (i % 4) * 43, 97 + Math.floor(i / 4) * 56, 61, 39); });
       items.push({ y: 350, d: function () { workbench(c); if (GJ && GJ.name === 'makeToy' && GJ.stage === 'work') { var x = M.toySpec(GJ.args[0]); c.drawImage(toyPix(x), 354, 214, 84, 54); } } });
       items.push({ y: 344, d: function () { [[46, '#ef5a4a'], [84, '#ffd84a'], [122, '#4f8fe0'], [160, '#4fbf68']].forEach(function (p) { c.save(); c.translate(p[0], 340); c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(1, 1, 17, 4, 0, 0, 7); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.beginPath(); c.rect(-14, -27, 28, 27); c.fillStyle = lin(c, -14, 0, 14, 0, '#e3e8ec', '#929ca4'); c.fill(); c.stroke(); c.fillStyle = p[1]; c.fillRect(-13, -20, 26, 12); c.beginPath(); c.ellipse(0, -27, 14, 4, 0, 0, 7); c.fill(); c.stroke(); c.restore(); }); } });
     } else {
-      var left = 0; M.JUNK.forEach(function (J, i) { if (!S.house.junk[i]) left++; if (junkHidden(i)) return; items.push({ y: J.y, d: function () { drawJunk(c, J.kind, J.x, J.y, i, 1.12, t); } }); });
+      var left = 0; M.JUNK.forEach(function (J, i) { if (!S.house.junk[i]) left++; if (junkHidden(i)) return; items.push({ y: J.y, d: function () { var gone = J.sweep && GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'work' ? Math.min(1, (nowS - GJ.at) / WEB_S) : 0; c.globalAlpha = 1 - gone; drawJunk(c, J.kind, J.x, J.y, i, 1.12, t); c.globalAlpha = 1; } }); });
       if (S.house.junk[7]) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(542, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 540, 330); } });   // the toolbox waits by the wall for its workbench
     }
     items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });

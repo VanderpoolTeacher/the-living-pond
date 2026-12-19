@@ -135,11 +135,11 @@
     { kind: 'toolbox', x: 352, y: 486, text: 'Found the old toolbox under the junk. Kreos is keeping this for the workshop!' },
     { kind: 'bottles', x: 486, y: 462, gain: 'coin', text: 'Took a crate of bottles to recycling: +1 coin.' },
     { kind: 'planks', x: 640, y: 486, gain: 'wood', text: 'Stacked the last of the old boards: +1 building material.' },
-    { kind: 'leaves', x: 712, y: 396, sweep: true, text: 'Swept up the leaves that blew in.' },
+    { kind: 'leaves', x: 712, y: 396, text: 'Swept out the leaves that blew in.' },
     { kind: 'cobweb', x: 250, y: 40, sweep: true, text: 'Brushed down the cobwebs. The spider moved to the fence.' }
   ];
   // Somewhere in the junk is one good thing, different from farm to farm. It turns up at random while
-  // Kreos cleans (always by the last piece) and then lives on the garage windowsill.
+  // Kreos cleans (always by the last piece) and then lives on top of the garage shelves.
   var FINDS = {
     robot: { name: 'A wind-up tin robot', text: 'It was wrapped in an old scarf at the bottom of the pile. The key still turns, and its eyes still light up!', tap: 'Whirr, click, click! The tin robot waves.' },
     telescope: { name: 'A brass telescope', text: 'Dusty, but the glass is perfect. On a clear day Kreos can see all the way to the market.', tap: 'Kreos can see the market from here. Is that Oulik waving?' },
