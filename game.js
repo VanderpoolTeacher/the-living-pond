@@ -542,7 +542,7 @@
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'fixGarage' && name !== 'setDelivery' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 6 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 10 minutes on top of the carrying
+      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         if (!JQ.length) { VS = before; LS = before; }
@@ -790,7 +790,7 @@
     var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs;
     var night = (S.time || 0) >= kreosHome() - 0.02 && !SLEEP.start; if ($('next-day').hidden === night) $('next-day').hidden = !night;
     if (!document.hidden && $('dialog').hidden && !SLEEP.start) {
-      advance(dt / DAY_SECONDS);
+      if (!(GJ && /^(cleanJunk|bringIn)$/.test(GJ.name))) advance(dt / DAY_SECONDS);   // each trip in or out of the garage has its own set time, so the whole clear-out fits in a day
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
     }
     maybeFishTalk(); maybeSeasonTalk();
@@ -1058,7 +1058,7 @@
   var HK = { x: HSPOT[0], y: HSPOT[1], path: [], phase: 'idle', until: 0, then: null, last: 0, dir: 1, carry: false };
   function hkGo(pts, then) { if (prefs.reducedMotion) { var e = pts[pts.length - 1]; HK.x = e[0]; HK.y = e[1]; HK.phase = 'idle'; return then && then(); } HK.path = pts.slice(); HK.phase = 'walk'; HK.then = then; }
   function hkPause(sec, then) { HK.phase = 'pause'; HK.until = performance.now() / 1000 + (prefs.reducedMotion ? 0 : sec); HK.then = then; }
-  function hkReset() { HK.x = HSPOT[0]; HK.y = HSPOT[1]; HK.path = []; HK.phase = 'idle'; HK.then = null; HK.carry = false; HK.free = false; READING = false; }
+  function hkReset() { HK.x = HSPOT[0]; HK.y = HSPOT[1]; HK.path = []; HK.phase = 'idle'; HK.then = null; HK.carry = false; HK.box = false; HK.free = false; READING = false; }
   // what Kreos can't walk through in the house: the furniture that's out, as footprints on the floor
   function hkObstacles() {
     var P = S.house.placed, o = [{ r: [138, 358, 364, 462] }];   // the dining table and its chairs
@@ -1080,7 +1080,7 @@
   function hkStep() {
     var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - HK.last)); HK.last = now;
     if (HK.phase === 'walk') {
-      var tg = HK.path[0], dx = tg[0] - HK.x, dy = tg[1] - HK.y, d = Math.hypot(dx, dy), step = (GJ ? 235 : 170) * dt;   // brisker when there's a job to do in the garage
+      var tg = HK.path[0], dx = tg[0] - HK.x, dy = tg[1] - HK.y, d = Math.hypot(dx, dy), step = (GJ ? 290 : 170) * dt;   // brisker when there's a job to do in the garage
       if (Math.abs(dx) > 1) HK.dir = dx < 0 ? -1 : 1;
       if (d <= step) { HK.x = tg[0]; HK.y = tg[1]; HK.path.shift(); if (!HK.path.length) { HK.phase = 'idle'; var f = HK.then; HK.then = null; if (f) f(); } }
       else { HK.x += dx / d * step; HK.y += dy / d * step; }
@@ -3715,29 +3715,29 @@
     };
     HK.free = false;
     if (j.name === 'bringIn') {
-      var id = M.SETUP[j.args[0]].id, K = KIT[id], put = function () { j.stage = 'bring'; walk(K.at, function () { hkPause(0.8, mine(function () { finish(end); })); }); };
+      var id = M.SETUP[j.args[0]].id, K = KIT[id], put = function () { j.stage = 'bring'; walk(K.at, function () { hkPause(0.8, mine(function () { finish(end); HK.box = id === 'jars'; })); }); };   // the empty box goes out on the next trip
       if (id === 'toolbox') return walk([516, 352], function () { hkPause(0.5, mine(put)); });   // it's already indoors, by the wall
-      return walk(GOUT, function () { hkGo(GYARD, mine(function () { hkPause(0.7, mine(function () { j.stage = 'bring'; hkGo([GYARD[1], GYARD[0], GOUT], mine(put)); })); })); });
+      return walk(GOUT, function () { hkGo(GYARD, mine(function () { HK.box = false; hkPause(0.4, mine(function () { j.stage = 'bring'; hkGo([GYARD[1], GYARD[0], GOUT], mine(put)); })); })); });
     }
     walk(J ? [J.x + (J.x < 400 ? 26 : -26), Math.max(GBOX[1] + 2, J.y + 4)] : GSTAND, function () {
       j.stage = 'work'; j.at = performance.now() / 1000; HK.dir = J ? (J.x >= HK.x ? 1 : -1) : 1;
-      hkPause(J ? (J.sweep ? WEB_S : 0.8) : 2.6, mine(function () {
+      hkPause(J ? (J.sweep ? WEB_S : 0.5) : 2.6, mine(function () {
         if (!J || J.sweep) return finish(settle);
         j.stage = 'carry';
         if (J.kind === 'toolbox') return walk([516, 352], function () { finish(settle); });   // kept: set down by the wall
         // out of the big door, round the corner and out of sight, then back empty-handed
-        walk(GOUT, function () { hkGo(GYARD, mine(function () { hkPause(0.7, mine(function () { finish(function () { hkGo([GYARD[1], GYARD[0], GOUT], mine(settle)); }); })); })); });
+        walk(GOUT, function () { hkGo(GYARD, mine(function () { hkPause(0.4, mine(function () { finish(function () { hkGo([GYARD[1], GYARD[0], GOUT], mine(settle)); }); })); })); });
       }));
     });
   }
-  function garageObstacles() { return (inPlace('bench') ? [{ r: [222, 300, 474, 358] }] : []).concat(inPlace('paint') ? [{ r: [24, 300, 204, 350] }] : []); }
+  function garageObstacles() { return (inPlace('bench') ? [{ r: [222, 300, 474, 358] }] : []).concat(inPlace('paint1') ? [{ r: [24, 300, inPlace('paint2') ? 182 : 106, 350] }] : []); }
   function junkHidden(i) { return S.house.junk[i] || (GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'carry'); }
   function junkAt(x, y) {
     if (placeOf() !== 'garage' || S.house.workshop) return -1;
     var best = -1, bd = 1; M.JUNK.forEach(function (J, i) { if (junkHidden(i)) return; var d = Math.hypot((x - J.x) / 44, (y - (J.y - (J.sweep ? 0 : 16))) / 36); if (d < bd) { bd = d; best = i; } }); return best;
   }
   function onGarageDoor(x, y) { return placeOf() === 'garage' && x > GDOOR.x && x < GDOOR.x + GDOOR.w && y > GDOOR.y && y < GDOOR.y + GDOOR.h; }
-  function onFind(x, y) { return placeOf() === 'garage' && !!S.house.find && Math.abs(x - 114) < 32 && y > 34 && y < 92; }
+  function onFind(x, y) { return placeOf() === 'garage' && !!S.house.find && Math.abs(x - 114) < 32 && y > SHELF_Y - 50 && y < SHELF_Y + 8; }
   var FINDTAP = -99;
   function garageTap(x, y) {
     var i = junkAt(x, y); if (i >= 0) return doAct('cleanJunk', [i, Math.random()]);
@@ -3864,16 +3864,18 @@
     if (inPlace('pegboard')) pegboard(c);
     else { c.lineWidth = 2; c.strokeStyle = 'rgba(70,50,30,.2)'; c.strokeRect(262, 96, 52, 70); c.strokeRect(330, 110, 52, 70); }   // pale marks where things once hung
   }
+  // the shelf is at about Kreos's height; the rest of the shelves go under it, down to the floor
+  var SHELF_Y = 160, SHELF_ROW = 44;
   function oneShelf(c, u) {
-    var r = rng(133), L = mix('#a98f68', '#d8a866', u), D = mix('#7d6443', '#a3733e', u);
-    c.fillStyle = 'rgba(60,35,15,.22)'; c.fillRect(26, 92, 186, 7); c.strokeStyle = '#55493a'; c.lineWidth = 4;
-    [46, 186].forEach(function (x) { c.beginPath(); c.moveTo(x, 92); c.lineTo(x, 118); c.moveTo(x, 114); c.lineTo(x + (x < 100 ? 16 : -16), 93); c.stroke(); });
-    plank(c, 20, 84, 192, 8, L, D, r, false);
+    var r = rng(133), y = SHELF_Y, L = mix('#a98f68', '#d8a866', u), D = mix('#7d6443', '#a3733e', u);
+    c.fillStyle = 'rgba(60,35,15,.22)'; c.fillRect(26, y + 8, 186, 7); c.strokeStyle = '#55493a'; c.lineWidth = 4;
+    [46, 186].forEach(function (x) { c.beginPath(); c.moveTo(x, y + 8); c.lineTo(x, y + 34); c.moveTo(x, y + 30); c.lineTo(x + (x < 100 ? 16 : -16), y + 9); c.stroke(); });
+    plank(c, 20, y, 192, 8, L, D, r, false);
   }
   function wallShelves(c) {   // the treasure stands on top, and below there's room for 12 toys
-    var r = rng(135);
-    c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(32, 92, 182, 168); plank(c, 24, 84, 184, 168, '#8f6236', '#6b4626', r, true);
-    for (var sh = 0; sh < 4; sh++) plank(c, 20, 84 + sh * 56, 192, 8, '#d8a866', '#a3733e', r, false); plank(c, 20, 84, 8, 176, '#d8a866', '#a3733e', r, true); plank(c, 204, 84, 8, 176, '#d8a866', '#a3733e', r, true);
+    var r = rng(135), y = SHELF_Y, h = SHELF_ROW * 3;
+    c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(32, y + 8, 186, h); plank(c, 24, y, 184, h, '#8f6236', '#6b4626', r, true);
+    for (var sh = 0; sh < 4; sh++) plank(c, 20, y + sh * SHELF_ROW, 192, 8, '#d8a866', '#a3733e', r, false); plank(c, 20, y, 8, h + 8, '#d8a866', '#a3733e', r, true); plank(c, 204, y, 8, h + 8, '#d8a866', '#a3733e', r, true);
   }
   function pegboard(c) {
     // the pegboard and its tools
@@ -3909,14 +3911,24 @@
       c.fillStyle = 'rgba(210,236,245,.35)'; c.strokeStyle = 'rgba(80,110,125,.75)'; c.lineWidth = 1.2; c.beginPath(); if (c.roundRect) c.roundRect(jx - 10, jy - 27, 20, 27, 4); else c.rect(jx - 10, jy - 27, 20, 27); c.fill(); c.stroke(); c.fillStyle = '#c9934f'; c.fillRect(jx - 8, jy - 32, 16, 6); c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(jx - 7, jy - 23, 2, 17);
     });
   }
-  function paintCans(c) {
-    [[46, '#ef5a4a'], [84, '#ffd84a'], [122, '#4f8fe0'], [160, '#4fbf68']].forEach(function (p) { c.save(); c.translate(p[0], 340); c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(1, 1, 17, 4, 0, 0, 7); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.beginPath(); c.rect(-14, -27, 28, 27); c.fillStyle = lin(c, -14, 0, 14, 0, '#e3e8ec', '#929ca4'); c.fill(); c.stroke(); c.fillStyle = p[1]; c.fillRect(-13, -20, 26, 12); c.beginPath(); c.ellipse(0, -27, 14, 4, 0, 0, 7); c.fill(); c.stroke(); c.restore(); });
+  var CANS = [[46, '#ef5a4a'], [84, '#ffd84a'], [122, '#4f8fe0'], [160, '#4fbf68']];
+  function paintCan(c, x, y, col, held) {
+    c.save(); c.translate(x, y); if (!held) { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(1, 1, 17, 4, 0, 0, 7); c.fill(); }
+    c.strokeStyle = SOFT; c.lineWidth = 1; if (held) { c.strokeStyle = '#6c757c'; c.lineWidth = 1.8; c.beginPath(); c.arc(0, -27, 13, Math.PI, 0); c.stroke(); c.strokeStyle = SOFT; c.lineWidth = 1; }
+    c.beginPath(); c.rect(-14, -27, 28, 27); c.fillStyle = lin(c, -14, 0, 14, 0, '#e3e8ec', '#929ca4'); c.fill(); c.stroke(); c.fillStyle = col; c.fillRect(-13, -20, 26, 12); c.beginPath(); c.ellipse(0, -27, 14, 4, 0, 0, 7); c.fill(); c.stroke(); c.restore();
+  }
+  // the box the jars come in: full on the way in, empty on the way back out
+  function jarBox(c, full) {
+    c.strokeStyle = SOFT; c.lineWidth = 1;
+    c.beginPath(); c.rect(-30, -26, 60, 8); c.fillStyle = '#6b4a2a'; c.fill(); c.stroke();
+    if (full) [-21, -7, 7, 21].forEach(function (x) { c.beginPath(); c.rect(x - 6, -35, 12, 16); c.fillStyle = 'rgba(214,238,246,.95)'; c.fill(); c.stroke(); c.fillStyle = '#c9934f'; c.fillRect(x - 5, -39, 10, 5); c.strokeRect(x - 5, -39, 10, 5); });
+    c.beginPath(); c.rect(-30, -20, 60, 34); c.fillStyle = lin(c, -30, -20, 30, 14, '#dcb27c', '#bd8d57'); c.fill(); c.stroke(); c.fillStyle = 'rgba(240,225,190,.75)'; c.fillRect(-5, -20, 10, 34);
   }
   // the pieces of the workshop: where each one's middle is, how it's drawn, how big it looks in Kreos's arms, and where he stands to put it down
   var KIT = {
     bench: { mid: [348, 300], k: 0.5, at: [348, 378], draw: function (c) { workbench(c, true); } }, toolbox: { mid: [280, 306], k: 0.9, at: [290, 378], draw: function (c) { toolbox(c, 280, 320); } },
-    pegboard: { mid: [318, 134], k: 0.52, at: [318, 378], draw: function (c) { pegboard(c); } }, shelves: { mid: [116, 172], k: 0.46, at: [116, 362], draw: function (c) { wallShelves(c); } },
-    jars: { mid: [295, 254], k: 0.8, at: [292, 378], draw: function (c) { benchJars(c); } }, paint: { mid: [103, 326], k: 0.62, at: [104, 364], draw: function (c) { paintCans(c); } }
+    pegboard: { mid: [318, 134], k: 0.52, at: [318, 378], draw: function (c) { pegboard(c); } }, shelves: { mid: [116, 230], k: 0.5, at: [116, 362], draw: function (c) { wallShelves(c); } },
+    jars: { box: true, at: [292, 378] }, paint1: { cans: [0, 1], at: [66, 364] }, paint2: { cans: [2, 3], at: [142, 364] }
   };
   function kitIndex(id) { for (var i = 0; i < M.SETUP.length; i++) if (M.SETUP[i].id === id) return i; return 99; }
   function inPlace(id) { return !!S.house.workshop || S.house.setup > kitIndex(id); }
@@ -3929,7 +3941,10 @@
       if (J.kind === 'leaves') { broom(c, HK.x + HK.dir * 20 * k, HK.y - 44 * k, HK.x + HK.dir * 40 * k + Math.sin(t * 9) * 4, HK.y - 2); drawJunk(c, 'leaves', HK.x + HK.dir * 58 * k, HK.y - 2, i, 0.9 * k, t); }   // swept along in front
       else drawJunk(c, J.kind, HK.x + HK.dir * 8, HK.y - 20 * k, i, 0.82 * k, t);
     }
-    var K = bringing(); if (K) { c.save(); c.translate(HK.x + HK.dir * 4, HK.y - 44 * k); c.scale(K.k * k, K.k * k); c.translate(-K.mid[0], -K.mid[1]); K.draw(c); c.restore(); }
+    var K = bringing();
+    if (K && K.cans) K.cans.forEach(function (n, i) { c.save(); c.translate(HK.x + (i ? 31 : -31) * k, HK.y - 2 * k); c.scale(0.86 * k, 0.86 * k); paintCan(c, 0, walking ? Math.sin(t * 7 + i * 3) * 2 : 0, CANS[n][1], true); c.restore(); });   // one in each hand
+    else if (K && K.box || HK.box) { c.save(); c.translate(HK.x + HK.dir * 3, HK.y - 34 * k); c.scale(0.85 * k, 0.85 * k); jarBox(c, !!K); c.restore(); }
+    else if (K) { c.save(); c.translate(HK.x + HK.dir * 4, HK.y - 44 * k); c.scale(K.k * k, K.k * k); c.translate(-K.mid[0], -K.mid[1]); K.draw(c); c.restore(); }
     if (GJ && GJ.stage === 'back' && GJ.find) drawFind(c, GJ.find, HK.x + HK.dir * 4, HK.y - 22 * k, 0.95 * k, -1);
     if (GJ && GJ.stage === 'back' && GJ.toy) c.drawImage(toyPix(GJ.toy), HK.x - 38 * k + HK.dir * 4, HK.y - 62 * k, 76 * k, 49 * k);
     if (working && J && J.sweep) {   // a broom, reaching up for the cobwebs
@@ -3945,16 +3960,16 @@
     }
     hkStep(); garageStep();
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114, 86, 1.05, nowS - FINDTAP);
+    if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114, SHELF_Y + 2, 1.05, nowS - FINDTAP);
     var items = [{ y: HK.y, d: function () {
       c.save(); if (HK.y < 306) { c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 8); c.clip(); }   // out in the yard: only seen through the door
       garageKreos(c, t); c.restore();
     } }];
-    if (inPlace('paint')) items.push({ y: 344, d: function () { paintCans(c); } });
+    items.push({ y: 344, d: function () { CANS.forEach(function (p, i) { if (inPlace(i < 2 ? 'paint1' : 'paint2')) paintCan(c, p[0], 340, p[1]); }); } });
     if (inPlace('bench')) items.push({ y: 350, d: function () { workbench(c); if (inPlace('jars')) benchJars(c); if (GJ && GJ.name === 'makeToy' && GJ.stage === 'work') { var x = M.toySpec(GJ.args[0]); c.drawImage(toyPix(x), 354, 214, 84, 54); } } });
     if (ws) {
       var shelf = S.toys.filter(function (x) { return !x.stall && !(GJ && GJ.toy && GJ.toy.id === x.id); }).slice(0, M.TOY.maxToys);   // toys on the stall are at the market
-      shelf.forEach(function (toy, i) { c.drawImage(toyPix(toy), 21 + (i % 4) * 43, 97 + Math.floor(i / 4) * 56, 61, 39); });
+      shelf.forEach(function (toy, i) { c.drawImage(toyPix(toy), 24 + (i % 4) * 43, SHELF_Y + 9 + Math.floor(i / 4) * SHELF_ROW, 56, 36); });
     } else {
       var left = 0; M.JUNK.forEach(function (J, i) { if (!S.house.junk[i]) left++; if (junkHidden(i)) return; items.push({ y: J.y, d: function () { var gone = J.sweep && GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'work' ? Math.min(1, (nowS - GJ.at) / WEB_S) : 0; c.globalAlpha = 1 - gone; drawJunk(c, J.kind, J.x, J.y, i, J.up ? 0.78 : 1.12, t); c.globalAlpha = 1; } }); });
       if (S.house.junk[7] && !inPlace('toolbox') && bringing() !== KIT.toolbox) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(542, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 540, 330); } });   // the toolbox waits by the wall for its workbench

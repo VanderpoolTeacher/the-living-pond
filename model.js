@@ -141,13 +141,14 @@
     { kind: 'box', x: 152, y: 420, hide: true, text: 'Carried out a box of tangled string and dried-up pens.' },
     { kind: 'box', x: 404, y: 428, hide: true, text: 'Carried out a box of single socks. Where are the other ones?' },
     { kind: 'box', x: 742, y: 490, hide: true, text: 'Carried out a box of old wrapping paper.' },
-    { kind: 'box', x: 56, y: 84, hide: true, up: true, text: 'Took down the dusty box from the shelf.' },
-    { kind: 'clutter', x: 174, y: 84, hide: true, up: true, text: 'Cleared the old lantern and books off the shelf.' }
+    { kind: 'box', x: 56, y: 160, hide: true, up: true, text: 'Took down the dusty box from the shelf.' },
+    { kind: 'clutter', x: 174, y: 160, hide: true, up: true, text: 'Cleared the old lantern and books off the shelf.' }
   ];
   // Setting up the workshop is paid for once; then Kreos brings the pieces in, one at a time, in this order.
   var SETUP = [
     { id: 'bench', text: 'Set up the workbench.' }, { id: 'toolbox', text: 'Put the old toolbox under the bench.' }, { id: 'pegboard', text: 'Hung the pegboard and the tools.' },
-    { id: 'shelves', text: 'Put up more shelves, with room for ' + 12 + ' toys.' }, { id: 'jars', text: 'Lined up jars for pond materials.' }, { id: 'paint', text: 'Brought in the paint.' }
+    { id: 'shelves', text: 'Put up more shelves, with room for ' + 12 + ' toys.' }, { id: 'jars', text: 'Unpacked a box of jars for pond materials.' },
+    { id: 'paint1', text: 'Brought in the red and yellow paint.' }, { id: 'paint2', text: 'Brought in the blue and green paint.' }
   ];
   // In one of the boxes or on the shelf is one good thing, different from farm to farm. It turns up at random
   // while Kreos cleans (always by the last hiding place) and then lives on top of the garage shelves.
