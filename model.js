@@ -357,14 +357,14 @@
   }
   // any game object, for free: "lantern", "eggs 20", "coins 500", "map", "solar", "rug"; "items" lists them all
   function debugItems() {
-    return { gear: GEAR_ORDER, things: Object.keys(newState().inv).concat(['coins']), finds: FIND_ORDER, upgrades: UPGRADE_ORDER, house: DECOR_ORDER };
+    return { gear: GEAR_ORDER.map(function (k) { return GEAR[k].name.toLowerCase(); }), things: Object.keys(newState().inv).concat(['coins']), finds: FIND_ORDER, upgrades: UPGRADE_ORDER, house: DECOR_ORDER };
   }
   function debugGive(s, text) {
     var m = String(text || '').trim().toLowerCase().replace(/^\//, '').replace(/^(give|get)\s+/, '').match(/^([a-z][a-z ]*?)(?:\s+(\d+))?$/); if (!m) return null;
     var id = m[1].replace(/^(a|an|the)\s+/, '').replace(/^treasure map$/, 'map').replace(/s$/, function (x, i, w) { return GEAR[w.slice(0, -1)] || FINDS[w.slice(0, -1)] ? '' : x; }), n = m[2] ? Math.min(100000, +m[2]) : 0, L = debugItems();
     var got = function (what) { log(s, 'Debug: got ' + what + '.'); return ok('Debug: Kreos got ' + what + '.'); };
     if (id === 'items' || id === 'list' || id === 'help') return no('Things to give: ' + L.gear.concat(L.things, L.finds, L.upgrades, L.house).join(', ') + '. Add a number for how many, like eggs 20.');
-    if (GEAR[id]) { s.gear[id] = s.gear[id] || s.day; return got('a ' + id); }
+    var gid = id.replace(/\s+/g, ''); if (GEAR[gid]) { s.gear[gid] = s.gear[gid] || s.day; return got('a ' + GEAR[gid].name.toLowerCase()); }
     if (id === 'coins' || id === 'coin') { pay(s, 'debug', n || 100); return got((n || 100) + ' coins'); }
     if (s.inv[id] !== undefined) { s.inv[id] += n || 10; return got((n || 10) + ' ' + id); }
     if (FINDS[id]) { s.house.find = id; if (id === 'map') s.house.dug = 0; return got(FINDS[id].name.toLowerCase()); }
@@ -410,13 +410,17 @@
   };
   var CREATURE_ORDER = ['sprite', 'slime', 'gargoyle', 'golem'];
   var MOVES = {
-    warrior: { attack: { name: 'Swing the stick', dmg: 2 }, guard: { name: 'Block' } },
-    magician: { attack: { name: 'Cast a spark', dmg: 1, spread: 2 }, guard: { name: 'Magic shield' } }
+    warrior: { attack: { name: 'Swing the sword', dmg: 2 }, guard: { name: 'Shield up' } },
+    magician: { attack: { name: 'Cast a spell', dmg: 1, spread: 2 }, guard: { name: 'Magic shield' } }
   };
+  // how Kreos goes into the cave: pretend to be a warrior or a magician (the make-believe cave, with creatures and
+  // treasure), or just explore, where everything stays real: rocks, drips and dark tunnels, no creatures
+  var ROLES = ['warrior', 'magician', 'explorer'];
   var DIRS = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
   var GEAR = { lantern: { name: 'Lantern', cost: 30, text: 'Lights up the whole room around Kreos, so nothing can jump out of the dark.' },
-    flashlight: { name: 'Flashlight', cost: 25, text: 'A focused beam that reaches far: Kreos can see what’s in the rooms next door.' } };
-  var GEAR_ORDER = ['lantern', 'flashlight'];
+    flashlight: { name: 'Flashlight', cost: 25, text: 'A focused beam that reaches far: Kreos can see what’s in the rooms next door.' },
+    sleepingbag: { name: 'Sleeping bag', cost: 20, text: 'Kreos can camp in the cave overnight instead of walking home at bedtime.' } };
+  var GEAR_ORDER = ['lantern', 'flashlight', 'sleepingbag'];
   function seeded(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   var CAVE_CACHE = {};
   // the cave's rooms from its seed: a winding set of rooms on a small grid, entered from the bottom middle.
@@ -444,9 +448,30 @@
     });
     var M2 = { rooms: list, start: 0, chest: deepest.id }; CAVE_CACHE[seed] = M2; return M2;
   }
+  // ---- the woods: a few clearings joined by paths, laid out once per farm like the cave (from the same seed).
+  // Kreos comes in through the back gate at the bottom middle and wanders; the cave is in the farthest clearing.
+  var WOODS = { cols: 3, rows: 3 }, WOODS_CACHE = {};
+  function woodsMap(seed) {
+    if (WOODS_CACHE[seed]) return WOODS_CACHE[seed];
+    var r = seeded(Math.imul(seed ^ 0x5bd1e995, 2654435761) >>> 0), C = WOODS, list = [], at = function (x, y) { return list.filter(function (T) { return T.x === x && T.y === y; })[0]; };
+    for (var y = 0; y < C.rows; y++) for (var x = 0; x < C.cols; x++) list.push({ id: list.length, x: x, y: y, doors: {}, depth: -1, cave: false });
+    var back = { n: 's', s: 'n', e: 'w', w: 'e' }, start = at(Math.floor(C.cols / 2), C.rows - 1), stack = [start], seen = {}; seen[start.id] = true;
+    var link = function (A, d, B) { A.doors[d] = B.id; B.doors[back[d]] = A.id; };
+    while (stack.length) {   // a winding path through every clearing
+      var T = stack[stack.length - 1], opts = Object.keys(DIRS).filter(function (d) { var N = at(T.x + DIRS[d][0], T.y + DIRS[d][1]); return N && !seen[N.id]; });
+      if (!opts.length) { stack.pop(); continue; }
+      var d = opts[Math.floor(r() * opts.length)], N = at(T.x + DIRS[d][0], T.y + DIRS[d][1]); link(T, d, N); seen[N.id] = true; stack.push(N);
+    }
+    for (var k = 0; k < 4; k++) { var A = list[Math.floor(r() * list.length)], dd = Object.keys(DIRS)[Math.floor(r() * 4)], B = at(A.x + DIRS[dd][0], A.y + DIRS[dd][1]); if (B && A.doors[dd] === undefined) link(A, dd, B); }   // a shortcut or two
+    start.depth = 0; var q = [start];
+    while (q.length) { var Q = q.shift(); Object.keys(Q.doors).forEach(function (k2) { var O = list[Q.doors[k2]]; if (O.depth < 0) { O.depth = Q.depth + 1; q.push(O); } }); }
+    var far = list.reduce(function (a, b) { return b.depth > a.depth ? b : a; }, start); far.cave = true;
+    var W2 = { tiles: list, start: start.id, cave: far.id }; WOODS_CACHE[seed] = W2; return W2;
+  }
   function freshCave(seed) { return { seed: seed, at: -1, hp: CAVE.hp, role: null, beaten: {}, seen: {}, foeHp: 0, guard: false, chest: 0, gem: false }; }
+  function woodsTile(s) { var Wm = woodsMap(s.cave.seed); return Wm.tiles[s.woods && s.woods.at >= 0 ? s.woods.at : Wm.start]; }
   function caveRoom(s) { return s.cave.at >= 0 ? caveMap(s.cave.seed).rooms[s.cave.at] : null; }
-  function caveFoe(s) { var R = caveRoom(s); return R && R.foe && !s.cave.beaten[R.id] ? R.foe : null; }
+  function caveFoe(s) { var R = caveRoom(s); return R && R.foe && !s.cave.beaten[R.id] && s.cave.role !== 'explorer' ? R.foe : null; }   // the creatures are make-believe: just exploring, there are none
   function hasLight(s) { return !!(s.gear && (s.gear.lantern || s.gear.flashlight)); }
   // what Kreos can see on the cave map: rooms he's been in, plus the rooms next door when the flashlight is on
   function caveKnown(s, id) {
@@ -457,7 +482,7 @@
   // the treasure the hand-drawn map leads to: buried by the pond's back gate, where the woods begin
   var TREASURE = { coins: 25, name: 'An old tin chest', text: 'Under the X by the back gate, Kreos dug up an old tin chest. Inside: 25 old coins and a brass compass. The compass needle doesn’t point north. It points at the back gate, into the woods.' };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', enterCave: 'forest', leaveCave: 'cave', caveMove: 'cave', caveFight: 'cave', openChest: 'cave', buyGear: 'shops' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', enterCave: 'forest', leaveCave: 'cave', woodsMove: 'forest', caveMove: 'cave', caveFight: 'cave', openChest: 'cave', buyGear: 'shops' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -521,7 +546,7 @@
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
       place: 'pond', market: { sold: {}, earned: 0, looked: {}, buzz: 0 }, notebook: { friends: {}, shoppers: {} }, upgrades: {}, delivery: { packs: 0, materials: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null, dug: 0 }, toys: [], toyNext: 1, toySales: null,
-      cave: freshCave(Math.floor(Math.random() * 4294967295)), gear: { lantern: 0, flashlight: 0 },
+      cave: freshCave(Math.floor(Math.random() * 4294967295)), gear: { lantern: 0, flashlight: 0 }, woods: { at: -1, seen: {}, found: 0 },
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       money: [], journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
@@ -978,6 +1003,7 @@
     if (to !== 'pond' && to !== 'forest' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : to === 'garage' ? 'The garage' : to === 'shops' ? 'The shopping center' : 'The market') + ' opens once your pond is alive.');
     if ((to === 'market' || to === 'shops') && !marketOpen(s)) return no(marketClosedMsg(s).replace('The market is', to === 'shops' ? 'The shopping center is' : 'The market is'));
     if (s.place === 'cave') { s.cave.at = -1; s.cave.guard = false; }
+    if (to === 'forest') { var Ws = woodsMap(s.cave.seed).start; s.woods.at = Ws; s.woods.seen[Ws] = true; }
     s.place = to;
     return ok(to === 'pond' ? 'Kreos walked back to the pond.' : to === 'home' ? 'Kreos walked home.' : to === 'garage' ? 'Kreos went to the garage.' : to === 'forest' ? 'Kreos went through the back gate into the woods.' : to === 'shops' ? 'Kreos walked to the shopping center.' : 'Kreos walked to the market.');
   };
@@ -990,9 +1016,19 @@
     log(s, 'Dug up an old tin chest by the back gate: ' + TREASURE.coins + ' old coins and a brass compass that points into the woods.');
     return ok('Dug up an old tin chest! +' + TREASURE.coins + ' coins and a brass compass.');
   };
+  A.woodsMove = function (s, dir) {
+    var T = woodsTile(s), to = T.doors[dir]; if (to === undefined) return no('The trees are too thick that way.');
+    if (!s.woods) s.woods = { at: T.id, seen: {} };
+    s.woods.at = to; s.woods.seen[to] = true;
+    var N = woodsMap(s.cave.seed).tiles[to], first = !s.woods.found && N.cave;
+    if (N.cave) s.woods.found = s.woods.found || s.day;
+    if (first) log(s, 'Found a cave in the woods!');
+    var r = ok(first ? 'What’s that in the rocks? A cave!' : 'Kreos walked ' + { n: 'north', s: 'south', e: 'east', w: 'west' }[dir] + ' through the trees.'); r.found = first; return r;
+  };
   // into the cave from the woods, with a stick, as a warrior or a magician
   A.enterCave = function (s, role) {
-    if (!MOVES[role]) return no('Pick warrior or magician first.');
+    if (ROLES.indexOf(role) < 0) return no('Pick warrior, magician or explorer first.');
+    if (!woodsTile(s).cave) return no('There’s no cave here. Explore the woods to find it.');
     var c = s.cave; c.role = role; c.hp = CAVE.hp; c.at = caveMap(c.seed).start; c.seen[c.at] = true; c.foeHp = 0; c.guard = false;
     s.place = 'cave';
     return ok('Kreos picked up a good stick and stepped into the cave as a ' + role + '!');
@@ -1009,6 +1045,7 @@
     if (N.dark && !hasLight(s)) return no('It is pitch dark that way. Kreos needs a lantern or a flashlight from the hardware store to go deeper.');
     c.at = to; c.seen[to] = true; c.guard = false;
     var f = caveFoe(s), msg = 'Kreos tiptoed ' + { n: 'north', s: 'south', e: 'east', w: 'west' }[dir] + '.';
+    if (c.role === 'explorer' && N.chest) msg = 'The deepest part of the cave. Just rocks and a drip, drip, drip. Pretending might turn up something more.';
     if (f) {
       c.foeHp = CREATURES[f].hp; msg = 'A ' + CREATURES[f].name + '! ' + CREATURES[f].text.charAt(0).toUpperCase() + CREATURES[f].text.slice(1) + '.';
       if (N.dark && !(s.gear && s.gear.lantern)) {   // the flashlight points ahead, so something can come at Kreos from the side
@@ -1047,7 +1084,7 @@
     return ok(msg);
   };
   A.openChest = function (s) {
-    var c = s.cave, R = caveRoom(s); if (!R || !R.chest) return no('There’s no chest here.');
+    var c = s.cave, R = caveRoom(s); if (!R || !R.chest || c.role === 'explorer') return no('There’s no chest here.');
     if (caveFoe(s)) return no('The ' + CREATURES[caveFoe(s)].name + ' is guarding it!');
     if (c.chest) return no('The chest is empty now. Kreos already has the treasure.');
     c.chest = s.day; c.gem = true; pay(s, 'treasure', CAVE.coins);
@@ -1479,7 +1516,10 @@
     log(s, summary);
     var toyNews = sellToys(s);
     var openBefore = openRepairs(s).map(function (r) { return r.id; });
-    s.day++; s.time = 0; s.market = { sold: {}, earned: 0, looked: {}, buzz: 0 }; s.place = townOpen(s) ? 'home' : 'pond';   // each morning Kreos wakes up in the house (at the pond until the house opens)
+    var camp = s.place === 'cave' && s.gear && s.gear.sleepingbag && s.cave.at >= 0;   // with a sleeping bag, Kreos camps in the cave and wakes up there
+    s.day++; s.time = 0; s.market = { sold: {}, earned: 0, looked: {}, buzz: 0 }; s.place = camp ? 'cave' : townOpen(s) ? 'home' : 'pond';   // each morning Kreos wakes up in the house (at the pond until the house opens)
+    if (camp) s.cave.hp = CAVE.hp;
+    else if (s.cave) { s.cave.at = -1; s.cave.foeHp = 0; s.cave.guard = false; }
     var news = []; if (soft) news.push(soft); if (toyNews) news.push(toyNews);
     var se = season(s);
     if (dayOfYear(s) === se.start) { var ln = dayOfYear(s) === 1 ? 'Year ' + year(s) + ' begins. Spring is back.' : se.name + ' begins.'; log(s, ln); news.push(ln); }
@@ -1608,8 +1648,13 @@
         Object.keys(cv.beaten || {}).forEach(function (k) { if (okId(k)) s.cave.beaten[k] = clamp(Math.floor(cv.beaten[k]) || 1, 1, 1e6); });
         Object.keys(cv.seen || {}).forEach(function (k) { if (okId(k) && cv.seen[k] === true) s.cave.seen[k] = true; });
         s.cave.chest = cv.chest ? clamp(Math.floor(cv.chest), 1, 1e6) : 0; s.cave.gem = !!s.cave.chest;
-        if (obj.place === 'cave' && okId(cv.at) && MOVES[cv.role]) { s.cave.at = cv.at; s.cave.role = cv.role; s.cave.hp = clamp(Math.floor(cv.hp) || CAVE.hp, 1, CAVE.hp); s.cave.foeHp = clamp(Math.floor(cv.foeHp) || 0, 0, 20); s.place = 'cave'; }
+        if (obj.place === 'cave' && okId(cv.at) && ROLES.indexOf(cv.role) >= 0) { s.cave.at = cv.at; s.cave.role = cv.role; s.cave.hp = clamp(Math.floor(cv.hp) || CAVE.hp, 1, CAVE.hp); s.cave.foeHp = clamp(Math.floor(cv.foeHp) || 0, 0, 20); s.place = 'cave'; }
       }
+      var wd = obj.woods || {}, nT = woodsMap(s.cave.seed).tiles.length, okT = function (k) { var n = Number(k); return n >= 0 && n < nT && Math.floor(n) === n; };
+      Object.keys(wd.seen || {}).forEach(function (k) { if (okT(k) && wd.seen[k] === true) s.woods.seen[k] = true; });
+      s.woods.found = wd.found ? clamp(Math.floor(wd.found), 1, 1e6) : 0;
+      s.woods.at = (s.place === 'forest' || s.place === 'cave') && okT(wd.at) ? wd.at : woodsMap(s.cave.seed).start;
+      if (s.place === 'cave') s.woods.at = woodsMap(s.cave.seed).cave;
       var gr = obj.gear || {}; GEAR_ORDER.forEach(function (k) { if (gr[k]) s.gear[k] = clamp(Math.floor(gr[k]), 1, 1e6); });
       s.toys = (Array.isArray(obj.toys) ? obj.toys : []).slice(0, TOY.maxToys).map(function (t) {
         var x = t && toySpec(t); if (!x) return null;
@@ -1679,7 +1724,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
-    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, CREATURES: CREATURES, MOVES: MOVES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, caveFoe: caveFoe, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
+    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
