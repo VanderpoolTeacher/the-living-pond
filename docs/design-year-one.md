@@ -322,6 +322,8 @@ The pond has its record player in the corner. The house gets one too: a **record
 
 Quiet places: the house before the record player (and while Kreos sleeps), the garage before the boombox, the market after the DJ packs up at dusk, the shopping center, the woods and the cave (just the birds and the wind). The top music button still turns all music on or off; pressed in a quiet place, it says why it's quiet there.
 
+**Rain you can hear.** On rainy days the rain makes a soft hiss (made in the browser, no sound file): full outdoors at the pond, the market, the woods and the shopping center, a duller patter inside the house and the garage, nothing in the cave. It goes with the music button. And as a gag, the pond's record player gets its own little striped umbrella in the rain.
+
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.
 **Change:** Three research methods at the market, each giving a different kind of clue:

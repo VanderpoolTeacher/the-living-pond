@@ -989,9 +989,35 @@
   // after a move, a new record, or a new day: the right song for this place, playing or paused
   function syncMusic() {
     var sp = musicSpot(); if (sp) cue(prefs.songs[sp]);
+    rainSound();
     if (!HEARD) return;   // browsers only play sound after the first tap
     if (!prefs.music || quietHere()) { if (!audio.paused) audio.pause(); }
     else if (audio.paused) startMusic();
+  }
+  // Rain you can hear: soft noise from the Web Audio API on rainy days, loud outdoors, muffled indoors, none in
+  // the cave. It goes with the music button, so turning the music off turns everything quiet.
+  var RAINS = null, RAIN_AT = { pond: 1, market: 1, forest: 1, shops: 1, home: 0.3, garage: 0.3 };
+  function rainSound() {
+    var lvl = HEARD && prefs.music && rainingOut() ? RAIN_AT[placeOf()] || 0 : 0;
+    if (!RAINS && !lvl) return;
+    if (!RAINS) {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      var ac = new AC(), len = ac.sampleRate * 3, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0), b0 = 0, b1 = 0, b2 = 0;
+      for (var i = 0; i < len; i++) {   // pink-ish noise, with now and then a louder drop
+        var w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0527;
+        d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.18 + (Math.random() < 0.0004 ? (Math.random() - 0.5) * 0.9 : 0);
+      }
+      var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+      var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 280;
+      var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+      var g = ac.createGain(); g.gain.value = 0;
+      src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(ac.destination); src.start();
+      RAINS = { ac: ac, lp: lp, g: g };
+    }
+    var now = RAINS.ac.currentTime;
+    if (lvl && RAINS.ac.state === 'suspended') RAINS.ac.resume();
+    RAINS.lp.frequency.setTargetAtTime(lvl < 1 ? 1100 : 5200, now, 0.3);   // through a wall it's a duller patter
+    RAINS.g.gain.setTargetAtTime(lvl * 0.22, now, 0.6);
   }
   function pickSong(i, announce) {
     var sp = musicSpot(); if (sp) { prefs.songs[sp] = i; savePrefs(); }
@@ -2045,6 +2071,7 @@
   function recordPlayer(c, t) {
     var x = RP.x, y = RP.y, on = prefs.music && !audio.paused, spin = on && !prefs.reducedMotion ? t * 3.5 : 0;
     c.fillStyle = 'rgba(20,60,10,.3)'; c.beginPath(); c.ellipse(x + 3, y + 22, 40, 9, 0, 0, Math.PI * 2); c.fill();
+    if (rainingOut()) umbrella(c, x, y, t);   // a gag: in the rain the record player gets its own umbrella
     c.fillStyle = '#8a5a2e'; c.fillRect(x - 36, y + 2, 72, 18);                       // cabinet front
     c.fillStyle = '#b98550'; c.beginPath(); c.moveTo(x - 36, y + 2); c.lineTo(x - 30, y - 20); c.lineTo(x + 30, y - 20); c.lineTo(x + 36, y + 2); c.closePath(); c.fill();   // top
     c.fillStyle = '#6b4622'; for (var k = 0; k < 3; k++) { c.beginPath(); c.arc(x - 24 + k * 8, y + 11, 2.2, 0, Math.PI * 2); c.fill(); }
@@ -2138,6 +2165,28 @@
     c.beginPath(); if (c.roundRect) c.roundRect(x - 54, y - 30, 108, 30, 4); else c.rect(x - 54, y - 30, 108, 30); c.fillStyle = lin(c, 0, y - 30, 0, y, '#a77bff', '#6b34d9'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
     c.fillStyle = '#fff'; c.font = '900 13px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(here ? 'DJ EFIKAS' : 'BACK TOMORROW', x, y - 14.5); c.textBaseline = 'alphabetic';
     if (on) musicNotes(c, x, y - 110, t);
+  }
+  function rainingOut() { var wx = M.weather(S); return !!(wx && wx.id === 'rain' && !isNight(S.time || 0)); }
+  // a little striped beach umbrella stuck in the grass behind the pond's record player, rocking in the wind
+  function umbrella(c, x, y, t) {
+    var sway = prefs.reducedMotion ? 0 : Math.sin(t * 1.3) * 0.05, R = 44, n = 6;
+    c.save(); c.translate(x + 30, y - 8); c.rotate(-0.45 + sway);   // the pole, planted behind the cabinet
+    c.strokeStyle = '#6b4a26'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -54); c.stroke();
+    c.translate(0, -54); c.rotate(0.45);   // the canopy stays nearly level
+    var dome = function () {
+      c.beginPath(); c.moveTo(-R, 0); c.bezierCurveTo(-R, -22, -R * 0.45, -30, 0, -30); c.bezierCurveTo(R * 0.45, -30, R, -22, R, 0);
+      for (var k = n - 1; k >= 0; k--) { var xa = -R + (k + 1) * 2 * R / n, xb = xa - 2 * R / n; c.quadraticCurveTo((xa + xb) / 2, -7, xb, 0); }
+      c.closePath();
+    };
+    c.fillStyle = 'rgba(20,40,60,.16)'; c.beginPath(); c.ellipse(0, 4, R, 5, 0, 0, 7); c.fill();
+    c.save(); dome(); c.clip();
+    for (var i = 0; i < n; i++) { c.beginPath(); c.moveTo(0, -46); c.lineTo(-R + i * 2 * R / n, 2); c.lineTo(-R + (i + 1) * 2 * R / n, 2); c.closePath(); c.fillStyle = i % 2 ? '#ffd23f' : '#8c52ff'; c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.ellipse(-14, -20, 16, 5, -0.25, 0, 7); c.fill();
+    c.restore();
+    dome(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#6b4a26'; c.beginPath(); c.arc(0, -31, 2.6, 0, 7); c.fill();
+    if (!prefs.reducedMotion) { c.fillStyle = 'rgba(200,225,245,.85)'; for (var d = 0; d < 4; d++) { var f = (t * 1.4 + d / 4) % 1, dx = [-40, -15, 16, 40][d]; c.globalAlpha = 1 - f; c.beginPath(); c.ellipse(dx, 2 + f * 26, 1.4, 2.4, 0, 0, 7); c.fill(); } c.globalAlpha = 1; }   // drips off the edge
+    c.restore();
   }
   function algae(c, t) {
     var bloom = Math.max(0, Math.min(1, (S.pond.phyto - 65) / 30)); if (bloom <= 0) return;
