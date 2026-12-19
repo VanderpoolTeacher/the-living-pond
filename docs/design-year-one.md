@@ -312,6 +312,9 @@ The living room has the kitchen on the right, with a door to the garage at its f
 **Done when:**
 - [x] Every tab fits on one screen on a developed farm at 1100 by 820, except the money log, long lists of toys and older journal entries
 
+### 54. Automatic building supplies
+Like the pellet delivery: at the home goods stall, the player picks how many building materials to keep (3, 6 or 12). Each morning Kreos is topped up to that number, and the coins are taken automatically. If there aren't enough coins, it buys what it can. The journal and the money log record every purchase.
+
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.
 **Change:** Three research methods at the market, each giving a different kind of clue:
