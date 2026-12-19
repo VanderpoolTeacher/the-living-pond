@@ -141,8 +141,8 @@
     { kind: 'box', x: 152, y: 420, hide: true, text: 'Carried out a box of tangled string and dried-up pens.' },
     { kind: 'box', x: 404, y: 428, hide: true, text: 'Carried out a box of single socks. Where are the other ones?' },
     { kind: 'box', x: 742, y: 490, hide: true, text: 'Carried out a box of old wrapping paper.' },
-    { kind: 'box', x: 56, y: 160, hide: true, up: true, text: 'Took down the dusty box from the shelf.' },
-    { kind: 'clutter', x: 174, y: 160, hide: true, up: true, text: 'Cleared the old lantern and books off the shelf.' }
+    { kind: 'box', x: 162, y: 160, hide: true, up: true, text: 'Took down the dusty box from the shelf.' },
+    { kind: 'clutter', x: 280, y: 160, hide: true, up: true, text: 'Cleared the old lantern and books off the shelf.' }
   ];
   // Setting up the workshop is paid for once; then Kreos brings the pieces in, one at a time, in this order.
   var SETUP = [
