@@ -963,18 +963,28 @@
     { file: 'music/firefly-lullaby.mp3', name: 'Firefly Lullaby' }
   ], song = 0;
   audio.loop = false;
-  // Each place plays its own music from something you can see there: the record player by the pond, the house's
-  // record player (bought at home goods), the boombox found in the garage, and the DJ at the market. A place without
-  // one of its own keeps whatever was already playing. The woods and the cave have no music at all.
-  var QUIET = { forest: 'the woods', cave: 'the cave' };
+  // The music is diegetic (design section 55): it always comes from something in the place that plays it. The record
+  // player by the pond, the house's record player (bought at home goods), the boombox found in the garage, and the DJ
+  // at the market. Each plays its own song. Where nothing plays music (the house before the record player, the garage
+  // before the boombox, the market once the DJ packs up, the woods, the cave), it is quiet.
   function musicSpot() {
     var p = placeOf();
     if (p === 'home') return S.house.placed.records && !isNight(S.time || 0) ? 'home' : null;
     if (p === 'garage') return M.hasBoombox(S) ? 'garage' : null;
+    if (p === 'market') return marketLit() ? null : 'market';
     return SONG_START[p] !== undefined ? p : null;
   }
-  var HEARD = false;
-  function quietHere() { return !!QUIET[placeOf()]; }
+  // why it's quiet here, for when the music button is pressed
+  function whyQuiet() {
+    var p = placeOf();
+    if (p === 'forest' || p === 'cave') return 'There’s no music in ' + M.PLACES[p].name + '. Just the birds and the wind. The music comes back when Kreos heads out.';
+    if (p === 'home') return isNight(S.time || 0) ? 'Kreos is asleep, so the record player is off until morning.' : 'There’s nothing to play music on in the house yet. The home goods stall at the market sells a record player.';
+    if (p === 'garage') return 'Nothing in the garage plays music yet. Keep clearing out the junk.';
+    if (p === 'market') return 'DJ Efikas has packed up for the night, so the market is quiet.';
+    return 'There’s nothing playing music here.';
+  }
+  var HEARD = false, SYNCED = 0;
+  function quietHere() { return !musicSpot(); }
   function cue(i) { if (song === i && audio.getAttribute('src') === SONGS[i].file) return; song = i; audio.src = SONGS[i].file; }
   // after a move, a new record, or a new day: the right song for this place, playing or paused
   function syncMusic() {
@@ -995,7 +1005,7 @@
   function toggleMusic() {
     prefs.music = !prefs.music; savePrefs(); showMusic(prefs.music);
     if (!prefs.music) return audio.pause();
-    if (quietHere()) return toast('There’s no music in ' + QUIET[placeOf()] + '. Just the birds and the wind. It plays again when Kreos heads back.');
+    if (quietHere()) return toast(whyQuiet() + ' The music is on for when there is.');
     syncMusic(); toast('Now playing: ' + SONGS[song].name);
   }
   function showMusic(on) { mbtn.setAttribute('aria-pressed', on ? 'true' : 'false'); mbtn.setAttribute('aria-label', on ? 'Music on. Tap to turn off.' : 'Music off. Tap to turn on.'); }
@@ -1286,7 +1296,7 @@
   function onDJ(x, y) { return placeOf() === 'market' && Math.abs(x - DJ.x) < 100 && y > DJ.y - 120 && y < DJ.y + 10; }
   function askDJ() {
     if (placeOf() !== 'market') return;
-    if (marketLit() || (FB && FB.id === 'efikas')) return toast(marketLit() ? 'DJ Efikas has packed up for the night. The music plays on until Kreos heads home.' : 'DJ Efikas stepped away for a moment. Try again soon.');
+    if (marketLit() || (FB && FB.id === 'efikas')) return toast(marketLit() ? 'DJ Efikas has packed up for the night. Back tomorrow!' : 'DJ Efikas stepped away for a moment. Try again soon.');
     songPicker('DJ Efikas', 'Hey Kreos! What should I spin for the market?');
   }
   function onShelf(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && S.house.placed.shelf && x > 660 && x < 776 && y > 128 && y < 334; }
@@ -4991,6 +5001,7 @@
   }
   function frame(now) {
     sceneChange();
+    if (now - SYNCED > 1000) { SYNCED = now; syncMusic(); }   // a place can go quiet on its own (the DJ packs up at dusk, Kreos falls asleep)
     var t = prefs.reducedMotion ? 0 : now / 1000, c = cx, s = cv.width / W;
     V = VS || S; stepWater(); LASTSWIM = SWIM; SWIM = []; LOOK = M.seasonLook(S);
     var nowS = performance.now() / 1000;
