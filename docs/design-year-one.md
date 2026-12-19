@@ -315,6 +315,9 @@ The living room has the kitchen on the right, with a door to the garage at its f
 ### 54. Automatic building supplies
 Like the pellet delivery: at the home goods stall, the player picks how many building materials to keep (3, 6 or 12). Each morning Kreos is topped up to that number, and the coins are taken automatically. If there aren't enough coins, it buys what it can. The journal and the money log record every purchase.
 
+### 55. Music in each place
+Each place plays its own music from something you can see there. The pond has its record player in the corner. The house gets one too: a **record player** at the home goods stall (35 coins, cozy +8) that sits behind the armchair. The garage has an **old-school boombox**, found under the box of wrapping paper on every farm while Kreos clears out the junk. The market has **DJ Efikas** at a booth in the front of the square (Efikas is the DJ now, not a market-day shopper). Tapping any of them (or the button in that place's tab) opens a list of the songs to pick from, or stop the music. Each one remembers its own song, so walking from the market to the house changes the music. A place without its own player (the house before the record player, the garage before the boombox) keeps whatever was playing. The woods and the cave have no music at all: just the birds and the wind, and the music comes back on the way out. The top music button still turns all music on or off.
+
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.
 **Change:** Three research methods at the market, each giving a different kind of clue:

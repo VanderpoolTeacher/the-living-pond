@@ -11,7 +11,9 @@
   var DEBUG = PREVIEW || location.hash === '#debug';
   var KEY = PREVIEW ? 'living-pond-preview-v1' : 'living-pond-save-v1', PREFS = 'living-pond-prefs-v1';
   var S, tab = 'pond', saveMode = 'none';
-  var prefs = { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, music: false };
+  // songs: the record each music player has on (the pond's record player, the house's, the garage boombox, the market DJ)
+  var SONG_START = { pond: 0, home: 5, garage: 3, market: 4 };
+  var prefs = { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, music: false, songs: Object.assign({}, SONG_START) };
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------- storage ----------
@@ -26,7 +28,7 @@
     $('save-status').textContent = { saved: 'Saved on this device', session: 'Not saving: this browser blocks storage', failed: 'Save failed. Export your save from the Guide tab', none: 'Not saved yet' }[saveMode];
   }
   function load() {
-    try { var p = store && JSON.parse(store.getItem(PREFS)); if (p && typeof p.reducedMotion === 'boolean') prefs.reducedMotion = p.reducedMotion; if (p && typeof p.music === 'boolean') prefs.music = p.music; } catch (e) {}
+    try { var p = store && JSON.parse(store.getItem(PREFS)); if (p && typeof p.reducedMotion === 'boolean') prefs.reducedMotion = p.reducedMotion; if (p && typeof p.music === 'boolean') prefs.music = p.music; if (p && p.songs && typeof p.songs === 'object') Object.keys(SONG_START).forEach(function (k) { var i = p.songs[k]; if (i === Math.floor(i) && i >= 0 && i < SONGS.length) prefs.songs[k] = i; }); } catch (e) {}
     try {
       var raw = store && store.getItem(KEY);
       if (raw) { var v = M.validate(JSON.parse(raw)); if (v.ok) { S = v.state; saveMode = 'saved'; return; } }
@@ -267,7 +269,8 @@
         (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
     h += (rows || '<p>Nothing to sell right now. Collect eggs, pick leaves and berries, or grow your fish.</p>') + (none.length ? '<p class="note">None ready: ' + none.join(', ') + '.</p>' : '') + '<p class="note">Selling a lot of one thing in a day lowers its price.</p>';
-    return h + (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>';
+    return h + (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>' +
+      '<div class="row links"><button class="btn" data-music="dj">Ask DJ Efikas for a song</button></div>';
   }
   function suppliesPanel() {   // Cogi's stall: upgrades for the pond, and the standing pellet order
     var h = '<div class="card" id="sec-upgrades"><h3>Pond upgrades <small>each does a chore every day</small></h3>', own = [];
@@ -394,7 +397,7 @@
     if (owned.length) {
       var away = owned.filter(function (k) { return !S.house.placed[k]; }).length;
       var sleeping = isNight(S.time || 0);
-      h += '<div class="row">' + (S.house.placed.shelf ? '<button class="btn' + (sleeping ? ' off" aria-disabled="true' : '') + '" data-read="1">Read a book</button>' : '') + '<button class="btn" id="b-arrange" data-ui="arrange" aria-expanded="' + ARRANGE + '">' + (ARRANGE ? 'Done' : 'Rearrange') + '</button><span class="note">' + (ARRANGE ? 'Purple is out in the room. Tap to store it or put it back.' : away ? away + ' in storage' : '') + '</span></div>';
+      h += '<div class="row">' + (S.house.placed.shelf ? '<button class="btn' + (sleeping ? ' off" aria-disabled="true' : '') + '" data-read="1">Read a book</button>' : '') + (S.house.placed.records && !sleeping ? '<button class="btn" data-music="records">Play a record</button>' : '') + '<button class="btn" id="b-arrange" data-ui="arrange" aria-expanded="' + ARRANGE + '">' + (ARRANGE ? 'Done' : 'Rearrange') + '</button><span class="note">' + (ARRANGE ? 'Purple is out in the room. Tap to store it or put it back.' : away ? away + ' in storage' : '') + '</span></div>';
       if (ARRANGE) h += '<div class="chips" role="group" aria-label="Things for the house">' + owned.map(function (k) { return '<button class="chip" id="d-' + k + '" data-decor="' + k + '" aria-pressed="' + !!S.house.placed[k] + '">' + M.DECOR[k].name + '</button>'; }).join('') + '</div>';
     }
     h += '</div>';
@@ -597,7 +600,7 @@
     $('r-welfare').className = 'badge ' + (S.flags.filled ? word('welfare', Math.round(S.pond.welfare))[1] : 'green');   // same color as the Pond condition dot
     showObjective(true);
     if (tabsAt().indexOf(tab) < 0) tab = tabsAt()[0];
-    placeView();
+    placeView(); syncMusic();
     var rep = M.report(S); $('report').textContent = rep.text; $('report').className = 'report ' + rep.level;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
@@ -658,7 +661,8 @@
     if (r.ok && name === 'makeToy') { DRAFT.name = ''; DRAFT.extras = DRAFT.extras.filter(function (k) { return Math.floor(S.inv[M.TOY.extras[k].inv] || 0) >= 1; }); }
     render();
     if (r.ok && r.find) { if (GJ) GJ.find = r.find; else showFind(r.find); }
-    if (r.ok && name === 'digTreasure' && prefs.reducedMotion) showTreasure();   // in the garage, Kreos carries it to the shelf first
+    if (r.ok && name === 'digTreasure' && prefs.reducedMotion) showTreasure();
+    if (r.ok && r.boombox) { if (GJ) GJ.boombox = true; else if (r.find) BOOMNEXT = true; else showBoombox(); }   // in the garage, Kreos carries it to the shelf first
     maybeComplete();
     // after netting, Kreos buries the fish at a mulberry (fish feed the tree) or by the crop bed
     if (r.ok && name === 'netDead') {
@@ -959,18 +963,56 @@
     { file: 'music/firefly-lullaby.mp3', name: 'Firefly Lullaby' }
   ], song = 0;
   audio.loop = false;
-  function nextSong(announce) { song = (song + 1) % SONGS.length; audio.src = SONGS[song].file; if (prefs.music) startMusic(); if (announce) toast('Now playing: ' + SONGS[song].name); }
+  // Each place plays its own music from something you can see there: the record player by the pond, the house's
+  // record player (bought at home goods), the boombox found in the garage, and the DJ at the market. A place without
+  // one of its own keeps whatever was already playing. The woods and the cave have no music at all.
+  var QUIET = { forest: 'the woods', cave: 'the cave' };
+  function musicSpot() {
+    var p = placeOf();
+    if (p === 'home') return S.house.placed.records && !isNight(S.time || 0) ? 'home' : null;
+    if (p === 'garage') return M.hasBoombox(S) ? 'garage' : null;
+    return SONG_START[p] !== undefined ? p : null;
+  }
+  var HEARD = false;
+  function quietHere() { return !!QUIET[placeOf()]; }
+  function cue(i) { if (song === i && audio.getAttribute('src') === SONGS[i].file) return; song = i; audio.src = SONGS[i].file; }
+  // after a move, a new record, or a new day: the right song for this place, playing or paused
+  function syncMusic() {
+    var sp = musicSpot(); if (sp) cue(prefs.songs[sp]);
+    if (!HEARD) return;   // browsers only play sound after the first tap
+    if (!prefs.music || quietHere()) { if (!audio.paused) audio.pause(); }
+    else if (audio.paused) startMusic();
+  }
+  function pickSong(i, announce) {
+    var sp = musicSpot(); if (sp) { prefs.songs[sp] = i; savePrefs(); }
+    cue(i); audio.currentTime = 0;
+    if (!prefs.music) { prefs.music = true; savePrefs(); showMusic(true); }
+    if (!quietHere()) startMusic();
+    if (announce) toast('Now playing: ' + SONGS[i].name);
+  }
+  function nextSong(announce) { pickSong((song + 1) % SONGS.length, announce); }
   audio.addEventListener('ended', function () { nextSong(false); });
-  function toggleMusic() { prefs.music = !prefs.music; savePrefs(); showMusic(prefs.music); if (prefs.music) { startMusic(); toast('Now playing: ' + SONGS[song].name); } else audio.pause(); }
+  function toggleMusic() {
+    prefs.music = !prefs.music; savePrefs(); showMusic(prefs.music);
+    if (!prefs.music) return audio.pause();
+    if (quietHere()) return toast('There’s no music in ' + QUIET[placeOf()] + '. Just the birds and the wind. It plays again when Kreos heads back.');
+    syncMusic(); toast('Now playing: ' + SONGS[song].name);
+  }
   function showMusic(on) { mbtn.setAttribute('aria-pressed', on ? 'true' : 'false'); mbtn.setAttribute('aria-label', on ? 'Music on. Tap to turn off.' : 'Music off. Tap to turn on.'); }
   function startMusic() {
     var p = audio.play();
-    if (p && p.catch) p.catch(function () { showMusic(false); toast('The music could not start in this browser.'); });
+    if (p && p.catch) p.catch(function (e) { if (e && e.name === 'AbortError') return; prefs.music = false; showMusic(false); toast('The music could not start in this browser.'); });
+  }
+  // the record list, from the house's record player, the garage boombox or the market DJ
+  function songPicker(title, text) {
+    var on = prefs.music && !audio.paused;
+    dialog(title, text, SONGS.map(function (S2, i) { return { label: (on && i === song ? '♪ ' : '') + S2.name, go: on && i === song, run: function () { pickSong(i, true); } }; })
+      .concat(on ? [{ label: 'Stop the music', run: function () { toggleMusic(); } }] : [{ label: 'Not now' }]));
   }
   mbtn.addEventListener('click', toggleMusic);
   function firstTap() {
-    document.removeEventListener('pointerdown', firstTap, true);
-    if (prefs.music && audio.paused) startMusic();
+    document.removeEventListener('pointerdown', firstTap, true); HEARD = true;
+    syncMusic();
   }
   document.addEventListener('pointerdown', firstTap, true);
 
@@ -1168,6 +1210,7 @@
     if (P.plant) o.push({ e: [515, 341, 20, 7] });
     if (P.shelf) o.push({ r: [662, 296, 774, 334] });
     if (P.lamp) o.push({ e: [752, 404, 18, 6] });
+    if (P.records) o.push({ r: [552, 326, 670, 352] });
     if (P.chair) o.push({ r: [552, 396, 704, 456] });
     if (M.openRepairs(S).some(function (r) { return r.id === 'roof'; })) o.push({ r: [456, 380, 496, 406] });   // the bucket under the leak
     return o;
@@ -1234,13 +1277,29 @@
     if (READING || HK.carry || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy with a book. Tap again in a moment.');
     HK.free = true; hkGo(findPath([HK.x, HK.y], [64, 332], hkObstacles(), HBOX), function () { HK.free = false; goTo('garage'); });
   }
+  function onRecords(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && S.house.placed.records && Math.abs(x - RECP.x) < 62 && y > RECP.y - 80 && y < RECP.y + 6; }
+  function playRecord() {
+    if (placeOf() !== 'home' || !S.house.placed.records || isNight(S.time || 0) || SLEEP.start) return;
+    if (READING || HK.carry || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy with a book. Tap again in a moment.');
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [RECP.x + 76, RECP.y + 22], hkObstacles(), HBOX), function () { HK.free = false; HK.dir = -1; songPicker('Kreos’s record player', 'Kreos flips through the records. Which one?'); });
+  }
+  function onDJ(x, y) { return placeOf() === 'market' && Math.abs(x - DJ.x) < 100 && y > DJ.y - 120 && y < DJ.y + 10; }
+  function askDJ() {
+    if (placeOf() !== 'market') return;
+    if (marketLit() || (FB && FB.id === 'efikas')) return toast(marketLit() ? 'DJ Efikas has packed up for the night. The music plays on until Kreos heads home.' : 'DJ Efikas stepped away for a moment. Try again soon.');
+    songPicker('DJ Efikas', 'Hey Kreos! What should I spin for the market?');
+  }
   function onShelf(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && S.house.placed.shelf && x > 660 && x < 776 && y > 128 && y < 334; }
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-read]')) readBook();
+    var mu = e.target.closest('[data-music]'); if (mu) ({ records: playRecord, boombox: useBoombox, dj: askDJ })[mu.dataset.music]();
+  });
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
@@ -1250,7 +1309,7 @@
     if (placeOf() === 'shops') { if (y > 120 && y < 420 && x > 60 && x < 330) { tab = 'hardware'; return render('tab-hardware'); } return; }
     if (onMapBoard(x, y)) return toggleMap(true);
     var ms = marketSpot(x, y); if (ms) { tab = ms; return render('tab-' + tab); }   // tapping a stall opens its tab
-    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onHouseGarageDoor(x, y)) throughGarageDoor(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
+    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onRecords(x, y)) playRecord(); else if (onDJ(x, y)) askDJ(); else if (onHouseGarageDoor(x, y)) throughGarageDoor(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
     // the record player: tap it to play or stop; tap the song name to skip
     if (Math.abs(x - RP.x) < 60 && y > RP.y + 24 && y < RP.y + 44 && prefs.music && !audio.paused) return musicJob('skip');
     if (Math.hypot((x - RP.x) / 40, (y - RP.y) / 26) < 1) return musicJob('toggle');
@@ -1990,6 +2049,85 @@
     c.font = '800 10px "Avenir Next", system-ui, sans-serif'; var tw = c.measureText(label).width + 14;
     c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.roundRect ? c.roundRect(x - tw / 2, y + 26, tw, 16, 8) : c.rect(x - tw / 2, y + 26, tw, 16); c.fill();
     c.fillStyle = '#18202b'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y + 34.5); c.textBaseline = 'alphabetic';
+  }
+  // music notes rising from whatever is playing. flip: -1 in the living room, which is drawn mirrored
+  function musicNotes(c, x, y, t, flip) {
+    if (prefs.reducedMotion) return;
+    c.save(); c.font = '700 14px system-ui, sans-serif'; c.textAlign = 'center';
+    for (var n = 0; n < 2; n++) { var nf = (t * 0.5 + n / 2) % 1; c.globalAlpha = 1 - nf; c.fillStyle = n ? '#ff5a6e' : '#8c52ff'; c.save(); c.translate(x - 12 + n * 24 + Math.sin(t * 2 + n) * 4, y - nf * 30); c.scale(flip || 1, 1); c.fillText(n ? '♫' : '♪', 0, 0); c.restore(); }
+    c.restore();
+  }
+  function playingHere() { return prefs.music && !audio.paused; }
+  // the house's record player: a wooden console with a speaker grille, a turntable on top and a few records leaning on it
+  var RECP = { x: 605, y: 346 };   // in the living room's unflipped layout, against the back wall behind the armchair
+  function homeRecordPlayer(c, t) {
+    var x = RECP.x, y = RECP.y, on = playingHere(), spin = on && !prefs.reducedMotion ? t * 3.5 : 0, r = rng(61);
+    c.fillStyle = 'rgba(40,25,10,.28)'; c.beginPath(); c.ellipse(x, y + 1, 54, 6, 0, 0, 7); c.fill();
+    c.fillStyle = '#5a3a1e'; [[x - 40, y - 8], [x + 36, y - 8]].forEach(function (l) { c.fillRect(l[0], l[1], 4, 9); });   // legs
+    plank(c, x - 48, y - 50, 96, 44, '#b47a44', '#7e4e26', r, false);   // the cabinet
+    c.fillStyle = lin(c, 0, y - 46, 0, y - 10, '#e9d6b4', '#c9b08a'); c.fillRect(x - 42, y - 44, 40, 32);   // speaker cloth
+    c.strokeStyle = 'rgba(110,80,45,.35)'; c.lineWidth = 0.8; for (var g = 0; g < 7; g++) { c.beginPath(); c.moveTo(x - 41 + g * 6, y - 44); c.lineTo(x - 41 + g * 6, y - 12); c.stroke(); }
+    c.strokeStyle = 'rgba(70,40,15,.5)'; c.lineWidth = 1; c.strokeRect(x + 4, y - 44, 18, 32); c.strokeRect(x + 24, y - 44, 18, 32);   // two little doors
+    c.fillStyle = '#ffd27a'; [[x + 19, y - 28], [x + 27, y - 28]].forEach(function (k) { c.beginPath(); c.arc(k[0], k[1], 1.8, 0, 7); c.fill(); });
+    c.fillStyle = '#d9a86a'; c.fillRect(x - 50, y - 54, 100, 6);   // the top
+    // records leaning against the side
+    [['#3fa7c9', -2], ['#ff5a6e', 2], ['#ffd23f', 6]].forEach(function (rc, i) { c.save(); c.translate(x + 56 + i * 3, y); c.rotate(-0.12 + i * 0.05); c.fillStyle = rc[0]; c.fillRect(-1, -30, 7, 30); c.restore(); });
+    // the turntable
+    c.fillStyle = '#3a3f48'; c.fillRect(x - 38, y - 62, 64, 9); c.fillStyle = '#4b515c'; c.beginPath(); c.ellipse(x - 6, y - 62, 32, 7, 0, 0, 7); c.fill();
+    c.fillStyle = '#16181d'; c.beginPath(); c.ellipse(x - 8, y - 64, 25, 6, 0, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 0.8; [19, 13].forEach(function (rr) { c.beginPath(); c.ellipse(x - 8, y - 64, rr, rr * 0.24, 0, spin, spin + 2.4); c.stroke(); });
+    c.fillStyle = '#ff5a6e'; c.beginPath(); c.ellipse(x - 8, y - 64, 6, 1.6, 0, 0, 7); c.fill();
+    c.strokeStyle = '#d6dbe2'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 22, y - 66); c.lineTo(x + 20, y - 62); c.lineTo(on ? x + 4 : x + 16, on ? y - 63 : y - 58); c.stroke();
+    if (on) musicNotes(c, x - 8, y - 72, t, -1);
+  }
+  // the old-school boombox found in the garage: two big speakers, a tape deck, a handle and an antenna
+  function boombox(c, x, y, k, t, on) {
+    c.save(); c.translate(x, y); c.scale(k, k);
+    c.fillStyle = 'rgba(25,20,15,.3)'; c.beginPath(); c.ellipse(0, 1, 46, 6, 0, 0, 7); c.fill();
+    c.strokeStyle = '#9aa3ae'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(24, -40); c.lineTo(40, -70); c.stroke(); c.fillStyle = '#c9d0d8'; c.beginPath(); c.arc(40, -70, 2, 0, 7); c.fill();   // antenna
+    c.strokeStyle = '#2a2e35'; c.lineWidth = 5; c.beginPath(); c.moveTo(-26, -40); c.lineTo(-22, -52); c.lineTo(22, -52); c.lineTo(26, -40); c.stroke();   // handle
+    c.beginPath(); if (c.roundRect) c.roundRect(-44, -42, 88, 42, 6); else c.rect(-44, -42, 88, 42); c.fillStyle = lin(c, 0, -42, 0, 0, '#c43a3a', '#8a1f24'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
+    var pump = on && !prefs.reducedMotion ? Math.max(0, Math.sin(t * 8.4)) * 1.6 : 0;
+    [-27, 27].forEach(function (sx) {
+      c.fillStyle = '#23262c'; c.beginPath(); c.arc(sx, -20, 14.5, 0, 7); c.fill();
+      c.fillStyle = '#3a3f48'; c.beginPath(); c.arc(sx, -20, 10 + pump, 0, 7); c.fill();
+      c.fillStyle = '#c9d0d8'; c.beginPath(); c.arc(sx, -20, 3.4, 0, 7); c.fill();
+    });
+    c.fillStyle = '#1d2026'; c.fillRect(-10, -34, 20, 13); c.fillStyle = '#fbf0d4'; c.fillRect(-8, -32, 16, 9);   // tape
+    c.fillStyle = '#3a3f48'; [-4, 4].forEach(function (rx) { c.beginPath(); c.arc(rx, -27.5, 2.2, 0, 7); c.fill(); });
+    c.fillStyle = '#ffd23f'; for (var b = 0; b < 4; b++) c.fillRect(-9 + b * 5, -16, 3.6, 4);   // buttons
+    c.fillStyle = on ? '#7cf06a' : '#3a5a34'; c.beginPath(); c.arc(0, -6, 1.8, 0, 7); c.fill();
+    c.restore();
+    if (on) musicNotes(c, x, y - 76 * k, t);
+  }
+  // the DJ booth at the front of the market: Efikas behind two turntables, with a speaker on each side
+  var DJ = { x: 400, y: 548 };
+  function djBooth(c, t, here) {
+    var x = DJ.x, y = DJ.y, on = playingHere(), bop = on && !prefs.reducedMotion ? Math.abs(Math.sin(t * 4.2)) * 3 : 0, spin = on && !prefs.reducedMotion ? t * 3.5 : 0;
+    [-1, 1].forEach(function (sd) {   // the speakers
+      var sx = x + sd * 78; c.fillStyle = 'rgba(30,25,15,.3)'; c.beginPath(); c.ellipse(sx, y + 1, 20, 4, 0, 0, 7); c.fill();
+      c.fillStyle = '#2a2e35'; c.fillRect(sx - 16, y - 54, 32, 54);
+      c.fillStyle = '#3a3f48'; c.beginPath(); c.arc(sx, y - 18, 11 + (on && !prefs.reducedMotion ? Math.max(0, Math.sin(t * 8.4 + sd)) * 1.5 : 0), 0, 7); c.fill(); c.beginPath(); c.arc(sx, y - 42, 6, 0, 7); c.fill();
+      c.fillStyle = '#8c52ff'; c.beginPath(); c.arc(sx, y - 18, 3, 0, 7); c.fill();
+    });
+    if (here) {
+      drawFriend(c, 'efikas', x, y - 26 - bop, t, 0.92, { wave: !on && (t % 9) < 1.2 });
+      // headphones over the head
+      var hy = y - 26 - bop + KP.headY * 0.92;
+      c.strokeStyle = '#2a2e35'; c.lineWidth = 4; c.beginPath(); c.arc(x, hy + 2, 27, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+      c.fillStyle = '#ff5a6e'; [-1, 1].forEach(function (sd) { c.beginPath(); c.ellipse(x + sd * 26, hy + 8, 5.5, 8, 0, 0, 7); c.fill(); c.strokeStyle = '#2a2e35'; c.lineWidth = 1.2; c.stroke(); });
+    }
+    // the table: a purple front with the DJ sign, two decks on top
+    c.fillStyle = 'rgba(30,25,15,.3)'; c.beginPath(); c.ellipse(x, y + 1, 60, 6, 0, 0, 7); c.fill();
+    c.fillStyle = '#3a3f48'; c.fillRect(x - 56, y - 36, 112, 7);
+    [-28, 28].forEach(function (dx) {
+      c.fillStyle = '#16181d'; c.beginPath(); c.ellipse(x + dx, y - 37, 18, 4.5, 0, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 0.8; c.beginPath(); c.ellipse(x + dx, y - 37, 12, 3, 0, spin + dx, spin + dx + 2.2); c.stroke();
+      c.fillStyle = dx < 0 ? '#ffd23f' : '#3fa7c9'; c.beginPath(); c.ellipse(x + dx, y - 37, 4, 1.2, 0, 0, 7); c.fill();
+    });
+    c.beginPath(); if (c.roundRect) c.roundRect(x - 54, y - 30, 108, 30, 4); else c.rect(x - 54, y - 30, 108, 30); c.fillStyle = lin(c, 0, y - 30, 0, y, '#a77bff', '#6b34d9'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#fff'; c.font = '900 13px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(here ? 'DJ EFIKAS' : 'BACK TOMORROW', x, y - 14.5); c.textBaseline = 'alphabetic';
+    if (on) musicNotes(c, x, y - 110, t);
   }
   function algae(c, t) {
     var bloom = Math.max(0, Math.min(1, (S.pond.phyto - 65) / 30)); if (bloom <= 0) return;
@@ -3517,7 +3655,7 @@
   var STALLS = [{ x: 42, cols: ['#e04e40', '#b7372d'], label: 'Kreos’s stall' }, { x: 300, cols: ['#3fa7c9', '#1f7a9c'], label: 'Pond supply' }, { x: 558, cols: ['#f0a020', '#c07810'], label: 'Home goods' }];
   var STALL_Y = 318;
   var MKT = { lit: null, at: -99 };
-  var SHOP = {}, SHOP_SPOTS = [[480, 452], [404, 446], [662, 440], [360, 520], [540, 506], [400, 480], [112, 534], [586, 470]];   // shoppers: where they are, and places to stop and look
+  var SHOP = {}, SHOP_SPOTS = [[480, 452], [404, 418], [662, 440], [180, 500], [560, 506], [600, 466], [112, 534], [586, 470]];   // none behind the DJ booth   // shoppers: where they are, and places to stop and look
   var CLOSE = { at: 0, done: false };   // closing time: everyone walks off before Kreos goes home   // when the market lights came on, for the shoppers heading home
   // the market's lights: lantern posts at the front of the square and strings of bulbs from post to post
   var POSTS = [[22, 520], [286, 540], [514, 540], [778, 520]];
@@ -3600,7 +3738,7 @@
   // ---------- a friend comes over to look at the toys (design section 51) ----------
   // One at a time, today's friends walk to the toy display, look, and say what they think. Cogi and Oulik step
   // out from their stalls; a friend already strolling round the square comes from wherever they are.
-  var FB = null, FBAT = 0, TAPPED = 0, FBSPOT = [290, 446], FBSTALL = { cogi: [288, 392], oulik: [536, 392] };
+  var FB = null, FBAT = 0, TAPPED = 0, FBSPOT = [290, 446], FBSTALL = { cogi: [288, 392], oulik: [536, 392], efikas: [DJ.x, DJ.y - 30] };
   document.addEventListener('pointerdown', function () { TAPPED = performance.now() / 1000; }, true);
   function stepToyFriend(nowS, dt, lit, md) {
     if (!FB) {
@@ -3698,7 +3836,7 @@
     // shoppers browse the square: each strolls to a spot in front of a stall or across the square, stops to
     // look (sometimes waving), then moves on. More of them on market day. When the lights come on they head
     // home one by one from wherever they are: a wave goodbye, then a walk off the nearest side.
-    var ids = ['kwaai', 'slim'].concat(md ? ['efikas'] : []), dt = Math.min(0.1, Math.max(0, nowS - (MKT.last || nowS))); MKT.last = nowS;
+    var ids = ['kwaai', 'slim'], dt = Math.min(0.1, Math.max(0, nowS - (MKT.last || nowS))); MKT.last = nowS;   // Efikas is the market's DJ now, so isn't one of the shoppers
     stepToyFriend(nowS, dt, lit, md);
     var people = ids.map(function (id, i) {
       var P = SHOP[id] || (SHOP[id] = { x: [232, 560, 712][i], y: [470, 488, 462][i], tx: null, ty: null, wait: 1 + i * 1.5, dir: i ? -1 : 1, wave: false });
@@ -3729,6 +3867,7 @@
       var x = P.x + out * (e - 1.1) * 130; if (x < -70 || x > W + 70) return;
       drawFriend(c, o.id, x, P.y, t, 1, { flip: out, walk: t * 7 });
     });
+    djBooth(c, t, !lit && !(FB && FB.id === 'efikas'));
     stringLights(c, t, lit);
     POSTS.forEach(function (p) { lanternPost(c, p[0], p[1], lit); });
     c.drawImage(placeLayer('market-board', function (cc) { mapBoard(cc); }), 0, 0, W, H);
@@ -3841,6 +3980,7 @@
     var items = [];
     if (P.shelf) items.push({ y: 330, d: function () { bookshelf(c, 676, 330); } });   // stands out on the floor, in front of the curtain
     if (P.plant) items.push({ y: 341, d: function () { plantPot(c, 512, 340, 1.0, t); } });
+    if (P.records) items.push({ y: RECP.y, d: function () { homeRecordPlayer(c, t); } });
     if (P.lamp) items.push({ y: 404, d: function () { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, isNight(S.time || 0)); } });
     if (rep.indexOf('roof') >= 0) items.push({ y: 406, d: function () {
       var dr = (t * 0.8) % 1; c.fillStyle = 'rgba(80,140,190,.25)'; c.beginPath(); c.ellipse(476, 2, 22, 6, 0, 0, 7); c.fill();
@@ -3894,7 +4034,8 @@
   var GDX = 106, HDOOR = [64, 352], GDOOR = { x: 584, y: 78, w: 184, h: 222 }, GSTAND = [292 + GDX, 378], GOUT = [676, 352], GYARD = [[676, 304], [692, 288], [830, 286]], WEB_S = 1.8, GBOX = [24, 346, W - 24, H - 12];
   var GQ = [], GJ = null;   // jobs waiting, and the one Kreos is doing: { name, args, stage: 'go' | 'work' | 'carry' | 'back' | 'bring' }
   var GARAGE_DOING = { cleanJunk: 'Clearing out the junk', fixGarage: 'Building the workbench', makeToy: 'Building the toy', bringIn: 'Bringing in the workshop' };
-  function garageStop() { var was = GJ; GQ = []; GJ = null; if (was) { hkReset(); if (was.find) showFind(was.find); } }
+  function garageStop() { var was = GJ; GQ = []; GJ = null; if (was) { hkReset(); if (was.boombox) BOOMNEXT = !!was.find; if (was.find) showFind(was.find); else if (was.boombox) showBoombox(); } }
+  var BOOMNEXT = false;   // a treasure and the boombox turned up together: the boombox's moment follows the treasure's
   function garageBusy(name, arg) { return (GJ ? [GJ] : []).concat(GQ).some(function (j) { return j.name === name && (arg === undefined || j.args[0] === arg); }); }
   function garageDo(name, args) {
     var r = probe.apply(null, [name].concat(args || [])); if (!r.ok) return toast(r.msg);
@@ -3921,7 +4062,8 @@
       then();
     };
     var settle = function () {
-      if (j.find) return walk([114 + GDX, 360], function () { var f = j.find; end(); showFind(f); });
+      if (j.find) return walk([114 + GDX, 360], function () { var f = j.find; end(); if (j.boombox) BOOMNEXT = true; showFind(f); });
+      if (j.boombox) { end(); return showBoombox(); }
       if (j.toy) return walk([116 + GDX, 364], end);
       end();
     };
@@ -3952,8 +4094,24 @@
   function onHouseDoor(x, y) { return placeOf() === 'garage' && x > 12 && x < 114 && y > 100 && y < 300; }
   function onFind(x, y) { return placeOf() === 'garage' && !!S.house.find && Math.abs(x - 114 - GDX) < 32 && y > SHELF_Y - 50 && y < SHELF_Y + 8; }
   var FINDTAP = -99;
+  // the boombox sits where the box of wrapping paper was; it shows as soon as Kreos lifts the box off it
+  var BOOM = { x: 742, y: 490 };
+  function boomboxOut() { return M.hasBoombox(S) || M.JUNK.some(function (J, i) { return J.boombox && junkHidden(i); }); }
+  function onBoombox(x, y) { return placeOf() === 'garage' && M.hasBoombox(S) && Math.abs(x - BOOM.x) < 50 && y > BOOM.y - 76 && y < BOOM.y + 8; }
+  function showBoombox() {
+    var cv2 = document.createElement('canvas'); cv2.width = 288; cv2.height = 216; var c = cv2.getContext('2d'); c.scale(2, 2); c.lineJoin = 'round'; c.lineCap = 'round';
+    var g = c.createRadialGradient(72, 56, 4, 72, 56, 64); g.addColorStop(0, '#fff3b8'); g.addColorStop(1, 'rgba(255,220,110,0)'); c.fillStyle = g; c.fillRect(0, 0, 144, 108);
+    boombox(c, 72, 100, 1.2, 0, false);
+    dialog('An old-school boombox!', 'It was under the box of wrapping paper. Kreos pressed play, and it still works! Tap the boombox any time to change the music in the garage.', [{ label: 'Pick a song', go: true, run: function () { setTimeout(useBoombox, 0); } }, { label: 'Later' }], cv2.toDataURL());
+  }
+  function useBoombox() {
+    if (placeOf() !== 'garage' || !M.hasBoombox(S)) return;
+    if (GJ || GQ.length || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy. Tap again in a moment.');
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [BOOM.x - 62, BOOM.y + 6], garageObstacles(), GBOX), function () { HK.free = false; HK.dir = 1; songPicker('The boombox', 'Kreos pops in a tape. Which song?'); });
+  }
   function garageTap(x, y) {
     var i = junkAt(x, y); if (i >= 0) return doAct('cleanJunk', [i, Math.random()]);
+    if (onBoombox(x, y)) return useBoombox();
     if (onFind(x, y)) { FINDTAP = performance.now() / 1000; return toast(M.FINDS[S.house.find].tap); }
     if (onHouseDoor(x, y)) {
       if (GJ || GQ.length) return toast('Kreos is busy. Tap again in a moment.');
@@ -3967,7 +4125,7 @@
     var F = M.FINDS[id], cv2 = document.createElement('canvas'); cv2.width = 288; cv2.height = 216; var c = cv2.getContext('2d'); c.scale(2, 2); c.lineJoin = 'round'; c.lineCap = 'round';
     var g = c.createRadialGradient(72, 56, 4, 72, 56, 64); g.addColorStop(0, '#fff3b8'); g.addColorStop(1, 'rgba(255,220,110,0)'); c.fillStyle = g; c.fillRect(0, 0, 144, 108);
     drawFind(c, id, 72, 92, 1.75, 0.6);
-    dialog('Kreos found something!', F.name + '. ' + F.text + ' It’s on top of the garage shelves now. Tap it any time.', [{ label: 'Wow!', go: true }], cv2.toDataURL());
+    dialog('Kreos found something!', F.name + '. ' + F.text + ' It’s on top of the garage shelves now. Tap it any time.', [{ label: 'Wow!', go: true, run: function () { if (BOOMNEXT) { BOOMNEXT = false; setTimeout(showBoombox, 0); } } }], cv2.toDataURL());
   }
   function findCard() { var F = S.house.find ? M.FINDS[S.house.find] : null; return F ? '<div class="card" id="sec-find"><h3>Found in the garage</h3><p><b>' + esc(F.name) + '.</b> ' + esc(F.text) + '</p></div>' : ''; }
   function garagePanel() {
@@ -3978,7 +4136,7 @@
       h += '<div class="card" id="sec-garage"><h3>Clear out the garage <small>' + left + ' left</small></h3><p>Tap the junk to pick it up. Old boards are building materials, and cans and bottles recycle for a coin. Check the boxes and the shelf: there might be something good!</p><div class="row">' +
         (next.length ? btn('Clear the next piece', 'cleanJunk', [next[0]], 'go') : '<p>Kreos is on it…</p>') + '</div></div>';
     }
-    return h + workshopCards() + (S.house.workshop ? '' : findCard()) + '<div class="row links"><button class="btn" data-go="home">Go to the house</button></div>';
+    return h + workshopCards() + (S.house.workshop ? '' : findCard()) + '<div class="row links">' + (M.hasBoombox(S) ? '<button class="btn" data-music="boombox">Change the music</button>' : '') + '<button class="btn" data-go="home">Go to the house</button></div>';
   }
 
   // one piece of junk, standing on (x, y); i keeps two of a kind from looking the same
@@ -4191,6 +4349,7 @@
       var left = 0; M.JUNK.forEach(function (J, i) { if (!S.house.junk[i]) left++; if (junkHidden(i)) return; items.push({ y: J.y, d: function () { var gone = J.sweep && GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'work' ? Math.min(1, (nowS - GJ.at) / WEB_S) : 0; c.globalAlpha = 1 - gone; drawJunk(c, J.kind, J.x, J.y, i, J.up ? 0.78 : 1.12, t); c.globalAlpha = 1; } }); });
       if (S.house.junk[7] && !inPlace('toolbox') && bringing() !== KIT.toolbox) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(224, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 222, 330); } });   // the toolbox waits by the wall for its workbench
     }
+    if (boomboxOut()) items.push({ y: BOOM.y, d: function () { boombox(c, BOOM.x, BOOM.y, 1, t, musicSpot() === 'garage' && playingHere()); } });
     items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
     if (!ws && left) {   // dim and dusty, brighter with every piece that goes
       var f = left / M.JUNK.length; c.fillStyle = 'rgba(46,38,30,' + (0.06 + 0.2 * f).toFixed(3) + ')'; c.fillRect(0, 0, W, H);

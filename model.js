@@ -105,9 +105,10 @@
     rug: { name: 'Braided rug', cost: 12, cozy: 8 }, plant: { name: 'Potted fern', cost: 10, cozy: 6 },
     lamp: { name: 'Reading lamp', cost: 15, cozy: 8 }, curtains: { name: 'Curtains', cost: 18, cozy: 8 },
     painting: { name: 'Pond painting', cost: 20, cozy: 10 }, shelf: { name: 'Bookshelf', cost: 25, cozy: 10 },
-    chair: { name: 'Armchair', cost: 30, cozy: 12 }
+    chair: { name: 'Armchair', cost: 30, cozy: 12 },
+    records: { name: 'Record player', cost: 35, cozy: 8, does: 'Pick the music at home.' }   // tap it in the house to put on a record
   };
-  var DECOR_ORDER = ['rug', 'plant', 'lamp', 'curtains', 'painting', 'shelf', 'chair'];
+  var DECOR_ORDER = ['rug', 'plant', 'lamp', 'curtains', 'painting', 'shelf', 'chair', 'records'];
   // one repair a season, on a set day of the year; an open repair costs cozy until it is fixed
   var REPAIRS = [
     { id: 'roof', name: 'Leaky roof', day: 45, materials: 3, coins: 10, text: 'Spring rain is dripping through the roof.' },
@@ -140,7 +141,7 @@
     { kind: 'cobweb', x: 250, y: 40, sweep: true, text: 'Brushed down the cobwebs. The spider moved to the fence.' },
     { kind: 'box', x: 152, y: 420, hide: true, text: 'Carried out a box of tangled string and dried-up pens.' },
     { kind: 'box', x: 404, y: 428, hide: true, text: 'Carried out a box of single socks. Where are the other ones?' },
-    { kind: 'box', x: 742, y: 490, hide: true, text: 'Carried out a box of old wrapping paper.' },
+    { kind: 'box', x: 742, y: 490, hide: true, boombox: true, text: 'Carried out a box of old wrapping paper. Underneath it was an old-school boombox!' },   // the boombox stays in the garage
     { kind: 'box', x: 162, y: 160, hide: true, up: true, text: 'Took down the dusty box from the shelf.' },
     { kind: 'clutter', x: 280, y: 160, hide: true, up: true, text: 'Cleared the old lantern and books off the shelf.' }
   ];
@@ -163,6 +164,8 @@
   var FIND_ORDER = ['robot', 'telescope', 'fossil', 'radio', 'map', 'geode'];
   function hidesLeft(s) { return JUNK.filter(function (J, i) { return J.hide && !s.house.junk[i]; }).length; }
   function junkLeft(s) { return s.house.junk.filter(function (x) { return !x; }).length; }
+  // the old-school boombox is under the box of wrapping paper on every farm: once that box is cleared, it's Kreos's
+  function hasBoombox(s) { return JUNK.some(function (J, i) { return J.boombox && s.house.junk[i]; }); }
   var TOY = {
     maxToys: 12, nameMax: 24, base: 6, minPrice: 1, maxPrice: 60,
     bodies: { boat: 'Boat', duck: 'Duck', car: 'Car', top: 'Spinning top', kite: 'Kite' },
@@ -1097,7 +1100,7 @@
     var first = !DECOR_ORDER.some(function (k) { return s.house.owned[k]; });
     pay(s, 'home', -D.cost); s.house.owned[id] = true; s.house.placed[id] = true;
     if (first) log(s, 'Bought the first thing for the house: a ' + D.name.toLowerCase() + '. It is starting to feel like home.');
-    return ok('Bought the ' + D.name.toLowerCase() + ' and put it in the house. Cozy ' + cozy(s) + '.');
+    return ok('Bought the ' + D.name.toLowerCase() + ' and put it in the house.' + (id === 'records' ? ' Tap it at home to pick a record.' : '') + ' Cozy ' + cozy(s) + '.');
   };
   A.placeDecor = function (s, id, on) {
     var D = DECOR[id]; if (!D || !s.house.owned[id]) return no('Buy it at the market first.');
@@ -1137,8 +1140,9 @@
       got = s.house.find = FIND_ORDER[Math.min(FIND_ORDER.length - 1, Math.floor(r * spots * FIND_ORDER.length))];
       log(s, 'Found something in the garage: ' + FINDS[got].name.replace(/^An? /, function (a) { return a.toLowerCase(); }) + '!');
     }
+    if (J.boombox) log(s, 'Found an old-school boombox in the garage. It still plays!');
     if (left === 1) { pay(s, 'recycling', 5); log(s, 'Cleared all the junk out of the garage.'); msg += ' The garage is empty! +5 coins.'; }
-    res = ok(msg); res.find = got; return res;
+    res = ok(msg); res.find = got; res.boombox = !!J.boombox; return res;
   };
   A.fixGarage = function (s) {
     if (!townOpen(s)) return no('The garage opens once your pond is alive.');
@@ -1679,7 +1683,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
-    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, CREATURES: CREATURES, MOVES: MOVES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, caveFoe: caveFoe, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
+    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, CREATURES: CREATURES, MOVES: MOVES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, caveFoe: caveFoe, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

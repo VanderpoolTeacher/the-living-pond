@@ -973,4 +973,22 @@ test('the debug box gives any game object for free', function () {
   assert.strictEqual(M.debugJump(s, 'summer').ok, true);   // seasons and days still work
 });
 
+test('a record player can be bought at home goods and goes in the house', function () {
+  var s = at(22, 'market'), c0 = s.coins, r = M.act(s, 'buyDecor', 'records');
+  assert.strictEqual(r.ok, true); assert.ok(/pick a record/.test(r.msg));
+  assert.strictEqual(s.coins, c0 - M.DECOR.records.cost);
+  assert.strictEqual(s.house.owned.records, true); assert.strictEqual(s.house.placed.records, true);
+  var v = M.validate(JSON.parse(JSON.stringify(s))); assert.strictEqual(v.state.house.placed.records, true);   // survives a save
+});
+
+test('the boombox turns up under the box of wrapping paper on every farm, and stays found', function () {
+  var s = at(22, 'garage'), i = M.JUNK.map(function (J) { return !!J.boombox; }).indexOf(true);
+  assert.ok(i >= 0); assert.strictEqual(M.hasBoombox(s), false);
+  var r = M.act(s, 'cleanJunk', i, 0.99);
+  assert.strictEqual(r.ok, true); assert.strictEqual(r.boombox, true); assert.ok(/boombox/.test(r.msg));
+  assert.strictEqual(M.hasBoombox(s), true);
+  assert.strictEqual(M.hasBoombox(M.validate(JSON.parse(JSON.stringify(s))).state), true);
+  var other = at(22, 'garage'); assert.strictEqual(M.act(other, 'cleanJunk', 0).boombox, false);
+});
+
 console.log(passed + ' tests passed');
