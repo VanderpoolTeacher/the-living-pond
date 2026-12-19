@@ -1180,13 +1180,14 @@
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = marketSpot(x, y) || onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
     if (placeOf() === 'garage') return garageTap(x, y);
+    if (onMapBoard(x, y)) return toggleMap(true);
     var ms = marketSpot(x, y); if (ms) { tab = ms; return render('tab-' + tab); }   // tapping a stall opens its tab
     if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onHouseGarageDoor(x, y)) throughGarageDoor(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
     // the record player: tap it to play or stop; tap the song name to skip
@@ -3381,7 +3382,7 @@
   var STALLS = [{ x: 42, cols: ['#e04e40', '#b7372d'], label: 'Kreos’s stall' }, { x: 300, cols: ['#3fa7c9', '#1f7a9c'], label: 'Pond supply' }, { x: 558, cols: ['#f0a020', '#c07810'], label: 'Home goods' }];
   var STALL_Y = 318;
   var MKT = { lit: null, at: -99 };
-  var SHOP = {}, SHOP_SPOTS = [[480, 452], [404, 446], [662, 440], [360, 520], [540, 506], [400, 480], [112, 534], [700, 500]];   // shoppers: where they are, and places to stop and look
+  var SHOP = {}, SHOP_SPOTS = [[480, 452], [404, 446], [662, 440], [360, 520], [540, 506], [400, 480], [112, 534], [586, 470]];   // shoppers: where they are, and places to stop and look
   var CLOSE = { at: 0, done: false };   // closing time: everyone walks off before Kreos goes home   // when the market lights came on, for the shoppers heading home
   // the market's lights: lantern posts at the front of the square and strings of bulbs from post to post
   var POSTS = [[22, 520], [286, 540], [514, 540], [778, 520]];
@@ -3508,6 +3509,28 @@
     return '<div class="card" id="sec-notebook"><h3>Kreos’s notebook <small>what people want</small></h3>' + (f.length ? '<p><b>Friends</b></p><ul class="list">' + f.map(function (x) { return row(M.TASTES[x.id], x.name, false); }).join('') + '</ul>' : '') +
       (sh.length ? '<p><b>Shoppers</b></p><ul class="list">' + sh.map(function (x) { return row(x, x.name + ' the ' + x.animal, today.indexOf(x.id) >= 0); }).join('') + '</ul>' : '') + '</div>';
   }
+  // the "You are here" board at the front of the square: a little map of the farm and town. Tap it to open the real one.
+  var BOARD = { x: 684, y: 544, w: 124, h: 84 };
+  function onMapBoard(x, y) { return placeOf() === 'market' && Math.abs(x - BOARD.x) < BOARD.w / 2 + 10 && y > BOARD.y - 136 && y <= BOARD.y + 4; }
+  function mapBoard(c) {
+    var r = rng(171), x = BOARD.x - BOARD.w / 2, w = BOARD.w, h = BOARD.h, top = BOARD.y - 128;
+    c.fillStyle = 'rgba(40,30,15,.32)'; c.beginPath(); c.ellipse(BOARD.x + 4, BOARD.y, w * 0.56, 7, 0, 0, 7); c.fill();
+    [x + 6, x + w - 16].forEach(function (px) { plank(c, px, top + 10, 10, 118, '#b98a54', '#7e5a34', r, true); });
+    plank(c, x - 4, top, w + 8, 24, '#d8a866', '#a3733e', r, false); plank(c, x - 4, top + 24, w + 8, h, '#c08c52', '#85592e', r, false);
+    c.fillStyle = INK; c.font = '800 14px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('You are here', BOARD.x, top + 12.5);
+    // the map itself, in the same places as on the real one
+    var mx = x + 3, my = top + 29, mw = w - 6, mh = h - 10, at = function (u, v) { return [mx + u * mw, my + v * mh]; };
+    c.save(); c.beginPath(); c.rect(mx, my, mw, mh); c.clip(); c.fillStyle = '#a9d672'; c.fillRect(mx, my, mw, mh);
+    var pond = at(0.22, 0.66), home = at(0.52, 0.34), gar = at(0.72, 0.34), mkt = at(0.76, 0.74);
+    c.strokeStyle = '#ecd9a4'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(pond[0], pond[1]); c.lineTo(home[0], home[1] + 10); c.lineTo(mkt[0], mkt[1]); c.stroke();
+    c.beginPath(); c.ellipse(pond[0], pond[1], 17, 11, -0.1, 0, 7); c.fillStyle = '#4fa8d0'; c.fill(); c.strokeStyle = '#b5673a'; c.lineWidth = 2; c.stroke();
+    var hut = function (p, k, wall, roof) { c.fillStyle = wall; c.fillRect(p[0] - 8 * k, p[1] - 4 * k, 16 * k, 10 * k); c.beginPath(); c.moveTo(p[0] - 11 * k, p[1] - 4 * k); c.lineTo(p[0], p[1] - 13 * k); c.lineTo(p[0] + 11 * k, p[1] - 4 * k); c.closePath(); c.fillStyle = roof; c.fill(); };
+    hut(home, 1, '#fbf0d4', '#d0503c'); hut(gar, 0.75, '#e2c08a', '#8a5a30');
+    for (var i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#e0564a'; c.fillRect(mkt[0] - 14 + i * 7, mkt[1] - 2, 7, 7); } c.fillStyle = '#a3733e'; c.fillRect(mkt[0] - 14, mkt[1] + 5, 28, 6);
+    c.restore(); c.strokeStyle = 'rgba(60,35,15,.6)'; c.lineWidth = 1.5; c.strokeRect(mx, my, mw, mh);
+    // the red pin, on the market
+    c.beginPath(); c.arc(mkt[0], mkt[1] - 17, 7, Math.PI * 0.85, Math.PI * 0.15); c.lineTo(mkt[0], mkt[1] - 2); c.closePath(); c.fillStyle = '#e02a2a'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.4; c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(mkt[0], mkt[1] - 17, 2.4, 0, 7); c.fill();
+  }
   function marketScene(c, t, nowS) {
     var s = cv.width / W, md = M.marketDay(S), lit = marketLit();
     LIGHTS = [];
@@ -3573,6 +3596,7 @@
     });
     stringLights(c, t, lit);
     POSTS.forEach(function (p) { lanternPost(c, p[0], p[1], lit); });
+    c.drawImage(placeLayer('market-board', function (cc) { mapBoard(cc); }), 0, 0, W, H);
     if (md) {
       c.save(); c.translate(471, 140); c.rotate(-0.04);
       c.beginPath(); c.moveTo(-58, 0); c.lineTo(58, 0); c.lineTo(50, 9); c.lineTo(58, 18); c.lineTo(-58, 18); c.lineTo(-50, 9); c.closePath(); c.fillStyle = lin(c, 0, 0, 0, 18, '#a77bff', '#6b34d9'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
