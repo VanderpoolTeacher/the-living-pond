@@ -264,3 +264,14 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .toy-row .btn { min-height: 40px; padding: 4px 11px; font-size: 13px; }
 .price-tag { font-weight: 800; }
 @media (max-width: 520px) { .builder { grid-template-columns: 1fr; } .builder-pic { position: static; } .toy-row { grid-template-columns: auto minmax(0,1fr); } .toy-row .row { grid-column: 1 / -1; } }
+/* the money log */
+#r-coins { cursor: pointer; } #r-coins:hover { filter: brightness(1.06); } #r-coins:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+#sec-money h4 { margin: 10px 0 4px; font-size: 14px; } #sec-money .up { color: #14702f; } #sec-money .down { color: #a33a12; }
+.money-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.money-sum div { border: 2.5px solid var(--line); border-radius: 12px; padding: 4px 8px; text-align: center; }
+.money-sum dt { font-size: 12px; font-weight: 700; } .money-sum dd { margin: 0; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.money-bars { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.money-bars li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 2.8em; gap: 8px; align-items: center; margin: 3px 0; }
+.money-bars i { display: block; height: 12px; border-radius: 6px; background: rgba(59,42,26,.1); overflow: hidden; } .money-bars i b { display: block; height: 100%; border-radius: 6px; }
+.money-bars.in i b { background: #1f9d4d; } .money-bars.out i b { background: #e07a2a; } .money-bars em { font-style: normal; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.money-days { display: grid; gap: 6px; } .money-days p { margin: 0; font-size: 13px; }

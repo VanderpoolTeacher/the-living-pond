@@ -299,6 +299,13 @@ The living room has the kitchen on the right, with a door to the garage at its f
 - [x] Tips are about shoppers who really come that day
 - [x] The notebook survives a save and shows in the workshop
 
+### 52. Money log
+**Problem:** Coins went up and down with no record of why. The journal mentions some sales, but not what was spent.
+**Change:** Every coin in or out goes through one function (`pay`), which records it by day and by what it was for. The Guide tab shows the last 7 days: what came in, what went out, what earned the most, where the coins went, and a day-by-day list. Tapping the coins at the top opens it. The log keeps 30 days in the save.
+**Done when:**
+- [x] The log always adds up to the coins Kreos has (tested with thousands of random actions)
+- [x] It survives a save; older saves start a new log
+
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.
 **Change:** Three research methods at the market, each giving a different kind of clue:
