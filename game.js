@@ -925,8 +925,9 @@
 
   // ---------- debug: jump to a season ----------
   // Press "/" (outside a text box), type a season name or a day of the year (1-365) and press Enter. For testing seasonal content.
+  // Or the name of any game object to get it free: "lantern", "eggs 20", "coins 500", "map", "solar", "rug". "items" lists them all.
   var dbg = document.createElement('form'); dbg.className = 'debug-box'; dbg.hidden = true;
-  dbg.innerHTML = '<label for="debug-input">Debug</label><input id="debug-input" autocomplete="off" spellcheck="false" placeholder="a season, a day like 120, or snow">';
+  dbg.innerHTML = '<label for="debug-input">Debug</label><input id="debug-input" autocomplete="off" spellcheck="false" placeholder="a season, a day, snow, or a thing like lantern (items lists them)">';
   document.body.appendChild(dbg);
   var dbgIn = dbg.querySelector('input');
   function debugBox(open) { dbg.hidden = !open; if (open) { dbgIn.value = ''; dbgIn.focus(); } }

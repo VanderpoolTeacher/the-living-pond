@@ -355,8 +355,26 @@
     DEBUG_SNOW[s.day] = (DEBUG_SNOW[s.day] || 0) + 3; DEBUG_SNOW_LAST = Math.max(DEBUG_SNOW_LAST, s.day); WINTER_MEMO = {};
     return ok('Debug: it’s snowing. ' + Math.round(snowDepth(s)) + ' in of snow on the ground.');
   }
+  // any game object, for free: "lantern", "eggs 20", "coins 500", "map", "solar", "rug"; "items" lists them all
+  function debugItems() {
+    return { gear: GEAR_ORDER, things: Object.keys(newState().inv).concat(['coins']), finds: FIND_ORDER, upgrades: UPGRADE_ORDER, house: DECOR_ORDER };
+  }
+  function debugGive(s, text) {
+    var m = String(text || '').trim().toLowerCase().replace(/^\//, '').replace(/^(give|get)\s+/, '').match(/^([a-z][a-z ]*?)(?:\s+(\d+))?$/); if (!m) return null;
+    var id = m[1].replace(/^(a|an|the)\s+/, '').replace(/^treasure map$/, 'map').replace(/s$/, function (x, i, w) { return GEAR[w.slice(0, -1)] || FINDS[w.slice(0, -1)] ? '' : x; }), n = m[2] ? Math.min(100000, +m[2]) : 0, L = debugItems();
+    var got = function (what) { log(s, 'Debug: got ' + what + '.'); return ok('Debug: Kreos got ' + what + '.'); };
+    if (id === 'items' || id === 'list' || id === 'help') return no('Things to give: ' + L.gear.concat(L.things, L.finds, L.upgrades, L.house).join(', ') + '. Add a number for how many, like eggs 20.');
+    if (GEAR[id]) { s.gear[id] = s.gear[id] || s.day; return got('a ' + id); }
+    if (id === 'coins' || id === 'coin') { pay(s, 'debug', n || 100); return got((n || 100) + ' coins'); }
+    if (s.inv[id] !== undefined) { s.inv[id] += n || 10; return got((n || 10) + ' ' + id); }
+    if (FINDS[id]) { s.house.find = id; if (id === 'map') s.house.dug = 0; return got(FINDS[id].name.toLowerCase()); }
+    if (UPGRADES[id]) { s.upgrades[id] = s.upgrades[id] || s.day; return got('the ' + UPGRADES[id].name.toLowerCase()); }
+    if (DECOR[id]) { s.house.owned[id] = true; s.house.placed[id] = true; return got('the ' + DECOR[id].name.toLowerCase()); }
+    return null;
+  }
   function debugJump(s, text) {
     if (/^snow$/i.test(String(text || '').trim())) return debugSnow(s);
+    var g = debugGive(s, text); if (g) return g;
     var m = String(text || '').trim().toLowerCase().match(/^(?:day\s*)?(\d+)$/);
     return m ? jumpToDay(s, m[1]) : jumpToSeason(s, text);
   }
@@ -524,7 +542,7 @@
   // Every coin in or out goes through pay(), so the log always adds up to the coins Kreos has. Days are
   // newest first: { day, start: coins when the day's first coin moved, items: { what: coins, + or - } }.
   var MONEY = { toys: 'Toys', eggs: 'Eggs', leaves: 'Mulberry leaves', berries: 'Mulberries', fish: 'Grown fish', visitors: 'Helping visitors', recycling: 'Recycling and tidying', milestones: 'Milestones',
-    stock: 'New fish', pellets: 'Pellets', ducks: 'Duck house', trees: 'Mulberry trees', upgrades: 'Pond upgrades', home: 'House items', materials: 'Building materials', repairs: 'House repairs', workshop: 'Workshop setup', parts: 'Toy parts', treasure: 'Treasure', gear: 'Hardware store' };
+    stock: 'New fish', pellets: 'Pellets', ducks: 'Duck house', trees: 'Mulberry trees', upgrades: 'Pond upgrades', home: 'House items', materials: 'Building materials', repairs: 'House repairs', workshop: 'Workshop setup', parts: 'Toy parts', treasure: 'Treasure', gear: 'Hardware store', debug: 'Debug' };
   var MONEY_DAYS = 30;
   function pay(s, what, coins) {
     if (!coins) return;

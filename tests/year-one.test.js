@@ -960,4 +960,17 @@ test('the hardware store sells a lantern and a flashlight once the town is open'
   assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.gear.flashlight, 30);
 });
 
+test('the debug box gives any game object for free', function () {
+  var s = M.newState(), c = s.coins;
+  assert.strictEqual(M.debugJump(s, 'lantern').ok, true); assert.ok(s.gear.lantern); assert.strictEqual(s.coins, c);
+  assert.strictEqual(M.debugJump(s, '/flashlight').ok, true); assert.ok(s.gear.flashlight);
+  var e = s.inv.eggs; M.debugJump(s, 'eggs 20'); assert.strictEqual(s.inv.eggs, e + 20);
+  M.debugJump(s, 'coins 500'); assert.strictEqual(s.coins, c + 500);
+  M.debugJump(s, 'treasure map'); assert.strictEqual(s.house.find, 'map');
+  M.debugJump(s, 'solar'); assert.ok(s.upgrades.solar);
+  M.debugJump(s, 'rug'); assert.ok(s.house.owned.rug && s.house.placed.rug);
+  assert.ok(/lantern.*eggs.*geode.*solar.*chair/.test(M.debugJump(s, 'items').msg));
+  assert.strictEqual(M.debugJump(s, 'summer').ok, true);   // seasons and days still work
+});
+
 console.log(passed + ' tests passed');
