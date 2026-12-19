@@ -609,7 +609,8 @@ test('mulberries ripen in July and August, keep 2 days, and are worth more than 
 });
 
 // ---- Phase 2: the garage toy workshop (section 8) and selling toys (section 9) ----
-function workshop(day) { var s = garage(day); assert.ok(M.act(s, 'fixGarage').ok); return s; }
+function workshop(day) { var s = garage(day); setUp(s); return s; }
+function setUp(s) { assert.ok(M.act(s, 'fixGarage').ok); M.SETUP.forEach(function () { assert.ok(!s.house.workshop); assert.ok(M.act(s, 'bringIn').ok); }); }
 function garage(day) { var s = at(day || 22, 'garage'); s.time = 0.3; s.house.junk = M.JUNK.map(function () { return true; }); return s; }   // cleared out, not set up yet
 
 test('fixing up the garage opens the workshop, and only in the garage once the pond is alive', function () {
@@ -619,7 +620,8 @@ test('fixing up the garage opens the workshop, and only in the garage once the p
   var u = garage(); u.inv.materials = 1; assert.strictEqual(M.act(u, 'fixGarage').ok, false, 'needs materials');
   var w = garage(), coins = w.coins, mats = w.inv.materials;
   assert.strictEqual(M.act(w, 'makeToy', { body: 'boat' }).ok, false, 'no toys before the workshop');
-  assert.ok(M.act(w, 'fixGarage').ok);
+  assert.strictEqual(M.act(w, 'bringIn').ok, false, 'nothing to bring in before it is paid for');
+  setUp(w); assert.strictEqual(M.act(w, 'bringIn').ok, false);
   assert.strictEqual(w.coins, coins - M.GARAGE.coins); assert.strictEqual(w.inv.materials, mats - M.GARAGE.materials);
   assert.ok(w.house.workshop); assert.strictEqual(M.act(w, 'fixGarage').ok, false, 'only once');
 });
@@ -638,20 +640,29 @@ test('the junk is cleared piece by piece: wood and recycling pay, and the worksh
   assert.ok(M.act(s, 'fixGarage').ok);
 });
 
-test('exactly one treasure turns up, in any piece, and every treasure is possible', function () {
+test('a half set-up workshop is saved and can be finished later, without paying twice', function () {
+  var s = garage(); M.act(s, 'fixGarage'); M.act(s, 'bringIn'); M.act(s, 'bringIn'); var c = s.coins;
+  assert.strictEqual(M.act(s, 'makeToy', { body: 'boat' }).ok, false, 'not open yet');
+  s = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(s.house.setup, 2); assert.strictEqual(M.act(s, 'fixGarage').ok, false);
+  while (!s.house.workshop) assert.ok(M.act(s, 'bringIn').ok);
+  assert.strictEqual(s.coins, c); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.house.setup, M.SETUP.length);
+});
+
+test('exactly one treasure turns up, in any box or on the shelf but nowhere else, and every treasure is possible', function () {
   var where = {}, what = {}, seed = 7, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
   for (var k = 0; k < 3000; k++) {
     var s = at(22, 'garage'), finds = 0;
     M.JUNK.forEach(function (J, i) { var r = M.act(s, 'cleanJunk', i, rnd()); if (r.find) { finds++; where[i] = (where[i] || 0) + 1; what[r.find] = (what[r.find] || 0) + 1; assert.strictEqual(s.house.find, r.find); } });
     assert.strictEqual(finds, 1);
   }
-  M.JUNK.forEach(function (J, i) { assert.ok(where[i] > 150 && where[i] < 350, 'piece ' + i + ': ' + where[i]); });
+  var hides = M.JUNK.filter(function (J) { return J.hide; }).length; assert.strictEqual(hides, 7);
+  M.JUNK.forEach(function (J, i) { if (!J.hide) return assert.ok(!where[i], J.kind + ' hides nothing'); assert.ok(/box|clutter/.test(J.kind)); assert.ok(Math.abs(where[i] - 3000 / hides) < 90, 'piece ' + i + ': ' + where[i]); });
   M.FIND_ORDER.forEach(function (f) { assert.ok(what[f] > 400 && what[f] < 600, f + ': ' + what[f]); });
   var last = at(22, 'garage'); M.JUNK.forEach(function (J, i) { M.act(last, 'cleanJunk', i, 0.999); }); assert.ok(last.house.find, 'the last piece is certain');
 });
 
 test('a half-cleared garage and the treasure survive a save; a save with a workshop has no junk', function () {
-  var s = at(22, 'garage'); M.act(s, 'cleanJunk', 0, 0); M.act(s, 'cleanJunk', 4, 0.5);
+  var s = at(22, 'garage'); M.act(s, 'cleanJunk', 0, 0); assert.strictEqual(s.house.find, null); M.act(s, 'cleanJunk', 1, 0); assert.ok(s.house.find);
   var b = M.validate(JSON.parse(JSON.stringify(s))).state;
   assert.deepStrictEqual(b.house.junk, s.house.junk); assert.strictEqual(b.house.find, s.house.find); assert.strictEqual(b.place, 'garage');
   var o = JSON.parse(JSON.stringify(s)); o.house.workshop = 20; delete o.house.junk; o.house.find = 'dragon';

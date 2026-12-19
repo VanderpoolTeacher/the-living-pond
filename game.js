@@ -257,7 +257,7 @@
     if (!S.toys.length) h += '<p>No toys to sell yet. Make some in the garage workshop.</p>';
     else h += '<p>Set a price and put toys on the stall. Each shopper likes some kinds of toys and has a price they’re happy to pay. Toys stay on the stall until they sell, and you’ll see what sold each night.</p>';
     S.toys.forEach(function (t) {
-      h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · <span class="price-tag">' + t.price + ' ' + COIN + '</span>' + (t.stall ? ' · <span class="owned">on the stall</span>' : '') + '</p><div class="row">' +
+      h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · <span class="price-tag">' + t.price + ' ' + COIN + '</span>' + (t.stall ? '<br><span class="owned">at the market</span>' : '') + '</p><div class="row">' +
         btn('−1', 'setToyPrice', [t.id, t.price - 1]) + btn('+1', 'setToyPrice', [t.id, t.price + 1]) +
         (t.stall ? btn('Take back', 'stallToy', [t.id, false]) : btn('Put on stall', 'stallToy', [t.id, true], 'go')) + '</div></div>';
     });
@@ -360,8 +360,10 @@
   }
   function workshopCards() {
     var T = M.TOY, G = M.GARAGE;
+    if (!S.house.workshop && S.house.kit) return '<div class="card" id="sec-setup"><h3>Setting up the workshop <small>' + S.house.setup + ' of ' + M.SETUP.length + ' in place</small></h3><p>Everything is paid for and waiting outside. Kreos brings it in one piece at a time.</p><div class="row">' +
+      (garageBusy('bringIn') ? '<p>Kreos is on it…</p>' : btn('Bring in the rest', 'bringIn', [], 'go')) + '</div></div>';
     if (!S.house.workshop) return M.junkLeft(S) ? '' : '<div class="card" id="sec-setup"><h3>The garage is clear!</h3><p>There’s room for a workbench now. Set one up to open a toy workshop. Toys sell at the market for more than the parts cost.</p>' +
-      '<div class="row">' + (garageBusy('fixGarage') ? '<p>Kreos is building it…</p>' : btn('Set up the workshop (' + G.materials + ' materials, ' + G.coins + ' {coin})', 'fixGarage', [], 'go')) + '</div></div>';
+      '<div class="row">' + btn('Set up the workshop (' + G.materials + ' materials, ' + G.coins + ' {coin})', 'fixGarage', [], 'go') + '</div></div>';
     var x = M.toySpec(draftSpec()), v = M.toyValue(x), c = M.toyCost(x);
     var h = '<div class="card" id="sec-workshop"><h3>Toy workshop <small>shelf ' + S.toys.length + '/' + T.maxToys + '</small></h3>' +
       '<p>Mix any parts you like. Pond materials are optional, but they make a toy worth more.</p>' +
@@ -378,7 +380,7 @@
       '<div class="row">' + (garageBusy('makeToy') ? '<p>Kreos is building it…</p>' : btn('Make this toy', 'makeToy', [draftSpec()], 'go')) + '</div></div>';
     h += '<div class="card" id="sec-shelf"><h3>Toy shelf <small>' + (S.toys.length ? S.toys.length + ' made' : 'empty') + '</small></h3>';
     if (!S.toys.length) h += '<p>Toys you make wait here until you put them on the toy stall at the market.</p>';
-    S.toys.forEach(function (t) { h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · priced ' + t.price + (t.stall ? ' · <span class="owned">on the stall</span>' : '') + '</p></div>'; });
+    S.toys.forEach(function (t) { h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · priced ' + t.price + (t.stall ? '<br><span class="owned">at the market</span>' : '') + '</p></div>'; });
     return h + '</div>';
   }
   // a toy drawn in the workshop and on the stall: body, wheels, paint, decoration and pond materials
@@ -535,8 +537,8 @@
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'setDelivery' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(name === 'cleanJunk' ? HOUR / 4 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour, and so does a piece of junk (carrying it out takes time too)
+      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'fixGarage' && name !== 'setDelivery' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 6 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 10 minutes on top of the carrying
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         if (!JQ.length) { VS = before; LS = before; }
@@ -1074,7 +1076,7 @@
   function hkStep() {
     var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - HK.last)); HK.last = now;
     if (HK.phase === 'walk') {
-      var tg = HK.path[0], dx = tg[0] - HK.x, dy = tg[1] - HK.y, d = Math.hypot(dx, dy), step = 170 * dt;
+      var tg = HK.path[0], dx = tg[0] - HK.x, dy = tg[1] - HK.y, d = Math.hypot(dx, dy), step = (GJ ? 235 : 170) * dt;   // brisker when there's a job to do in the garage
       if (Math.abs(dx) > 1) HK.dir = dx < 0 ? -1 : 1;
       if (d <= step) { HK.x = tg[0]; HK.y = tg[1]; HK.path.shift(); if (!HK.path.length) { HK.phase = 'idle'; var f = HK.then; HK.then = null; if (f) f(); } }
       else { HK.x += dx / d * step; HK.y += dy / d * step; }
@@ -3141,7 +3143,7 @@
   var TOWN_TREE = { planted: true, growth: 100, leaf: 100, fruit: 0, fert: true };
   function townTree(c, x, y, i, t) { if (PLANT[i] === undefined) PLANT[i] = -99; tree(c, x, y, TOWN_TREE, i, t); }
   function placeLayer(id, draw) {
-    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day : id === 'garage' ? !!S.house.workshop + '' + isNight(S.time || 0) : M.marketDay(S)].join('|');
+    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day : id === 'garage' ? !!S.house.workshop + '' + S.house.setup + isNight(S.time || 0) : M.marketDay(S)].join('|');
     var hit = PLACE_CACHE[id]; if (hit && hit.key === key) return hit.cv;
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -3315,7 +3317,7 @@
   var STALLS = [{ x: 42, cols: ['#e04e40', '#b7372d'], label: 'Kreos’s stall' }, { x: 300, cols: ['#3fa7c9', '#1f7a9c'], label: 'Pond supply' }, { x: 558, cols: ['#f0a020', '#c07810'], label: 'Home goods' }];
   var STALL_Y = 318;
   var MKT = { lit: null, at: -99 };
-  var SHOP = {}, SHOP_SPOTS = [[146, 440], [404, 446], [662, 440], [260, 500], [540, 506], [400, 480], [120, 500], [700, 500]];   // shoppers: where they are, and places to stop and look
+  var SHOP = {}, SHOP_SPOTS = [[286, 446], [404, 446], [662, 440], [326, 512], [540, 506], [400, 480], [112, 534], [700, 500]];   // shoppers: where they are, and places to stop and look
   var CLOSE = { at: 0, done: false };   // closing time: everyone walks off before Kreos goes home   // when the market lights came on, for the shoppers heading home
   // the market's lights: lantern posts at the front of the square and strings of bulbs from post to post
   var POSTS = [[22, 520], [286, 540], [514, 540], [778, 520]];
@@ -3379,6 +3381,22 @@
     lampShape(c, hx + 40, y, 50, false); rolledRug(c, hx + 74, y); plantPot(c, hx + 172, y + 2, 0.55, 0);
     bunting(c, 0, 800, 172, 14);
   }
+  // the toys for sale, on a low display in front of Kreos's stall: six to a step, each with its price
+  function toyDisplay(c, mid) {
+    var toys = S.toys.filter(function (x) { return x.stall; }); if (!toys.length) return;
+    var rows = Math.ceil(toys.length / 6), r = rng(161), gap = 36, w = 226, x = mid - w / 2;
+    c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(mid + 4, 390 + (rows - 1) * 38 + 16, w * 0.54, 8, 0, 0, 7); c.fill();
+    for (var q = 0; q < rows; q++) {
+      var y = 390 + q * 38, line = toys.slice(q * 6, q * 6 + 6), x0 = mid - (line.length - 1) * gap / 2;
+      c.beginPath(); c.moveTo(x + 5, y - 8); c.lineTo(x + w - 5, y - 8); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fillStyle = '#ecc795'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
+      plank(c, x, y, w, q === rows - 1 ? 15 : 38, '#d8a866', '#a3733e', r, false);
+      line.forEach(function (toy, i) {
+        var tx = x0 + i * gap; c.drawImage(toyPix(toy), tx - 26, y - 33, 52, 33.4);
+        c.fillStyle = '#fffaf0'; c.beginPath(); if (c.roundRect) c.roundRect(tx - 11, y + 1, 22, 13, 3); else c.rect(tx - 11, y + 1, 22, 13); c.fill(); c.strokeStyle = 'rgba(60,35,15,.5)'; c.lineWidth = 0.8; c.stroke();
+        c.fillStyle = '#18202b'; c.font = '800 11px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(toy.price, tx, y + 8);
+      });
+    }
+  }
   function marketScene(c, t, nowS) {
     var s = cv.width / W, md = M.marketDay(S), lit = marketLit();
     LIGHTS = [];
@@ -3406,6 +3424,7 @@
     var eggs = Math.min(8, Math.floor(S.inv.eggs)), leaves = Math.min(5, Math.floor(S.inv.leaves)), kx = STALLS[0].x, ky = STALL_Y - 6;
     if (eggs) { basket(c, kx + 46, ky, 46); for (var e = 0; e < eggs; e++) egg(c, kx + 30 + (e % 4) * 10, ky - 13 - Math.floor(e / 4) * 4); }
     for (var l = 0; l < leaves; l++) mulberryLeaf(c, kx + 130 + l * 12, ky - 2, 11, -0.3 + l * 0.15, mix('#4f9f40', AUTUMN[1], LOOK ? LOOK.leafTurn : 0), '#245a20');
+    toyDisplay(c, STALLS[0].x + 104);
     // shoppers in the square; more of them on market day, and they head home after dark
     // shoppers browse the square: each strolls to a spot in front of a stall or across the square, stops to
     // look (sometimes waving), then moves on. More of them on market day. When the lights come on they head
@@ -3584,19 +3603,24 @@
   // the yard. Before the workshop opens there is only junk. Junk is cleared like the litter at the pond:
   // tap a piece (or use the button) and Kreos walks over, picks it up and carries it out of the door.
   var GDOOR = { x: 584, y: 78, w: 184, h: 222 }, GWIN = { x: 428, y: 84, w: 112, h: 92 }, GSTAND = [292, 378], GOUT = [676, 352], GYARD = [[676, 304], [692, 288], [830, 286]], WEB_S = 1.8, GBOX = [24, 346, W - 24, H - 12];
-  var GQ = [], GJ = null;   // jobs waiting, and the one Kreos is doing: { name, args, stage: 'go' | 'work' | 'carry' | 'back' }
-  var GARAGE_DOING = { cleanJunk: 'Clearing out the junk', fixGarage: 'Building the workbench', makeToy: 'Building the toy' };
+  var GQ = [], GJ = null;   // jobs waiting, and the one Kreos is doing: { name, args, stage: 'go' | 'work' | 'carry' | 'back' | 'bring' }
+  var GARAGE_DOING = { cleanJunk: 'Clearing out the junk', fixGarage: 'Building the workbench', makeToy: 'Building the toy', bringIn: 'Bringing in the workshop' };
   function garageStop() { var was = GJ; GQ = []; GJ = null; if (was) { hkReset(); if (was.find) showFind(was.find); } }
   function garageBusy(name, arg) { return (GJ ? [GJ] : []).concat(GQ).some(function (j) { return j.name === name && (arg === undefined || j.args[0] === arg); }); }
   function garageDo(name, args) {
     var r = probe.apply(null, [name].concat(args || [])); if (!r.ok) return toast(r.msg);
     if (garageBusy(name, name === 'cleanJunk' ? args[0] : undefined)) return toast('Kreos is already on it.');
+    if (name === 'fixGarage' || name === 'bringIn') {   // pay once, then every piece that's left is fetched in turn
+      if (name === 'fixGarage') doAct(name, args, true);
+      for (var n = S.house.setup; n < M.SETUP.length; n++) if (prefs.reducedMotion) doAct('bringIn', [n], true); else GQ.push({ name: 'bringIn', args: [n], stage: 'go' });
+      return render();
+    }
     if (prefs.reducedMotion) return doAct(name, args, true);
     GQ.push({ name: name, args: args || [], stage: 'go' });
     toast(GARAGE_DOING[name] + '…' + (GJ || GQ.length > 1 ? ' (next in line)' : '')); render();
   }
   function garageStep() {
-    if (GJ || !GQ.length || !$('dialog').hidden || SLEEP.start || (HK.phase !== 'idle' && !HK.free)) return;
+    if (GJ || !GQ.length || !$('dialog').hidden || SLEEP.start || isNight(S.time || 0) || (HK.phase !== 'idle' && !HK.free)) return;
     var j = GJ = GQ.shift(), J = j.name === 'cleanJunk' ? M.JUNK[j.args[0]] : null;
     var mine = function (f) { return function () { if (GJ === j) f(); }; };   // a job that was called off does nothing more
     var walk = function (to, then) { hkGo(findPath([HK.x, HK.y], to, garageObstacles(), GBOX), mine(then)); };
@@ -3613,9 +3637,14 @@
       end();
     };
     HK.free = false;
+    if (j.name === 'bringIn') {
+      var id = M.SETUP[j.args[0]].id, K = KIT[id], put = function () { j.stage = 'bring'; walk(K.at, function () { hkPause(0.8, mine(function () { finish(end); })); }); };
+      if (id === 'toolbox') return walk([516, 352], function () { hkPause(0.5, mine(put)); });   // it's already indoors, by the wall
+      return walk(GOUT, function () { hkGo(GYARD, mine(function () { hkPause(0.7, mine(function () { j.stage = 'bring'; hkGo([GYARD[1], GYARD[0], GOUT], mine(put)); })); })); });
+    }
     walk(J ? [J.x + (J.x < 400 ? 26 : -26), Math.max(GBOX[1] + 2, J.y + 4)] : GSTAND, function () {
       j.stage = 'work'; j.at = performance.now() / 1000; HK.dir = J ? (J.x >= HK.x ? 1 : -1) : 1;
-      hkPause(J ? (J.sweep ? WEB_S : 0.8) : j.name === 'fixGarage' ? 3.6 : 2.6, mine(function () {
+      hkPause(J ? (J.sweep ? WEB_S : 0.8) : 2.6, mine(function () {
         if (!J || J.sweep) return finish(settle);
         j.stage = 'carry';
         if (J.kind === 'toolbox') return walk([516, 352], function () { finish(settle); });   // kept: set down by the wall
@@ -3624,7 +3653,7 @@
       }));
     });
   }
-  function garageObstacles() { return S.house.workshop ? [{ r: [222, 300, 474, 358] }, { r: [24, 300, 204, 350] }] : []; }
+  function garageObstacles() { return (inPlace('bench') ? [{ r: [222, 300, 474, 358] }] : []).concat(inPlace('paint') ? [{ r: [24, 300, 204, 350] }] : []); }
   function junkHidden(i) { return S.house.junk[i] || (GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'carry'); }
   function junkAt(x, y) {
     if (placeOf() !== 'garage' || S.house.workshop) return -1;
@@ -3651,7 +3680,7 @@
     var left = M.junkLeft(S), h = '', F = S.house.find ? M.FINDS[S.house.find] : null;
     if (left) {
       var next = M.JUNK.map(function (J, i) { return i; }).filter(function (i) { return !S.house.junk[i] && !garageBusy('cleanJunk', i); });
-      h += '<div class="card" id="sec-garage"><h3>Clear out the garage <small>' + left + ' left</small></h3><p>Tap the junk to pick it up. Old boards are building materials, and cans and bottles recycle for a coin. Who knows what else is in here?</p><div class="row">' +
+      h += '<div class="card" id="sec-garage"><h3>Clear out the garage <small>' + left + ' left</small></h3><p>Tap the junk to pick it up. Old boards are building materials, and cans and bottles recycle for a coin. Check the boxes and the shelf: there might be something good!</p><div class="row">' +
         (next.length ? btn('Clear the next piece', 'cleanJunk', [next[0]], 'go') : '<p>Kreos is on it…</p>') + '</div></div>';
     }
     if (F) h += '<div class="card" id="sec-find"><h3>Found in the garage</h3><p><b>' + esc(F.name) + '.</b> ' + esc(F.text) + '</p></div>';
@@ -3685,7 +3714,10 @@
       shadow(28); for (var n = 0; n < 7; n++) { c.save(); c.translate((r() - 0.5) * 6, -4 - n * 4); c.rotate((r() - 0.5) * 0.08); c.fillStyle = n % 2 ? '#e6e0d0' : '#f4f0e4'; c.fillRect(-25, -4, 50, 5); c.strokeStyle = 'rgba(90,80,60,.45)'; c.lineWidth = 0.7; c.strokeRect(-25, -4, 50, 5); c.restore(); }
       c.strokeStyle = 'rgba(80,80,80,.6)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-18, -35); c.lineTo(12, -35); c.stroke(); c.save(); c.translate(34, -3); c.rotate(0.35); c.fillStyle = '#efeadb'; c.fillRect(-12, -5, 26, 7); c.restore();
     } else if (kind === 'toolbox') { shadow(34); toolbox(c, 0, 0); }
-    else if (kind === 'bottles') {
+    else if (kind === 'clutter') {   // an old lantern leaning on a few books
+      shadow(30); [['#7a4a3a', 34, 8], ['#4a6a7a', 30, 7], ['#8a7a3a', 32, 7]].forEach(function (b, n) { var by = -n * 8 - b[2]; c.beginPath(); c.rect(-30 + n * 2, by, b[1], b[2]); c.fillStyle = b[0]; c.fill(); c.stroke(); c.fillStyle = '#e8dfc8'; c.fillRect(-29 + n * 2 + b[1] - 3, by + 1.5, 2, b[2] - 3); });
+      c.beginPath(); c.rect(10, -6, 24, 6); c.fillStyle = '#5c6268'; c.fill(); c.stroke(); c.beginPath(); c.ellipse(22, -18, 10, 13, 0, 0, 7); c.fillStyle = 'rgba(205,220,210,.75)'; c.fill(); c.stroke(); c.beginPath(); c.rect(13, -37, 18, 7); c.fillStyle = '#5c6268'; c.fill(); c.stroke(); c.lineWidth = 2; c.strokeStyle = '#4a4f55'; c.beginPath(); c.arc(22, -38, 10, Math.PI, 0); c.stroke();
+    } else if (kind === 'bottles') {
       shadow(34); [[-20, '#3f9a5a'], [-7, '#a8702c'], [6, '#4f9fc0'], [19, '#3f9a5a']].forEach(function (b) { c.fillStyle = b[1]; c.beginPath(); c.rect(b[0] - 5, -34, 10, 22); c.rect(b[0] - 2, -45, 4, 12); c.fill(); c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(b[0] - 3, -32, 2, 16); });
       for (var q = 0; q < 2; q++) plank(c, -31, -23 + q * 12, 62, 10, '#c79a62', '#8e6a40', r, false); plank(c, -31, -26, 6, 26, '#b98a54', '#7e5a34', r, true); plank(c, 25, -26, 6, 26, '#b98a54', '#7e5a34', r, true);
     } else if (kind === 'leaves') { for (var l = 0; l < 22; l++) { var a = r() * 6.3, d = Math.sqrt(r()); mulberryLeaf(c, Math.cos(a) * 38 * d, Math.sin(a) * 11 * d - (1 - d) * 9, 8, r() * 6.3, AUTUMN[l % 4], 'rgba(90,40,10,.35)'); } }
@@ -3732,11 +3764,11 @@
   }
 
   function garageBack(c) {
-    var r = rng(131), FY = 300, ws = !!S.house.workshop;
-    for (var i = 0; i < 27; i++) plank(c, i * 30, 0, 30, FY, ws ? ['#e2c79c', '#dabd90', '#e6cda6'][i % 3] : ['#b7a283', '#ad987a', '#bca98b'][i % 3], ws ? '#c4a373' : '#95815f', r, true);
-    plank(c, 0, 0, W, 14, ws ? '#b98a54' : '#8f7552', '#6b4a2a', r, false); plank(c, 0, FY - 12, W, 12, ws ? '#b98a54' : '#8f7552', '#6b4a2a', r, false);
+    var r = rng(131), FY = 300, u = S.house.workshop ? 1 : S.house.setup / M.SETUP.length;   // u: brighter with each piece brought in
+    for (var i = 0; i < 27; i++) plank(c, i * 30, 0, 30, FY, mix(['#b7a283', '#ad987a', '#bca98b'][i % 3], ['#e2c79c', '#dabd90', '#e6cda6'][i % 3], u), mix('#95815f', '#c4a373', u), r, true);
+    plank(c, 0, 0, W, 14, mix('#8f7552', '#b98a54', u), '#6b4a2a', r, false); plank(c, 0, FY - 12, W, 12, mix('#8f7552', '#b98a54', u), '#6b4a2a', r, false);
     // a concrete floor with a few cracks
-    c.fillStyle = lin(c, 0, FY, 0, H, ws ? '#a9aaa6' : '#8c8a84', ws ? '#cfcfc9' : '#aeaba3'); c.fillRect(0, FY, W, H - FY);
+    c.fillStyle = lin(c, 0, FY, 0, H, mix('#8c8a84', '#a9aaa6', u), mix('#aeaba3', '#cfcfc9', u)); c.fillRect(0, FY, W, H - FY);
     for (var d = 0; d < 260; d++) { c.fillStyle = d % 2 ? 'rgba(255,255,255,.14)' : 'rgba(50,50,50,.1)'; c.beginPath(); c.arc(r() * W, FY + r() * 260, 0.6 + r() * 1.1, 0, 7); c.fill(); }
     c.strokeStyle = 'rgba(70,70,66,.35)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 404); c.lineTo(W, 404); c.moveTo(390, FY); c.lineTo(366, H); c.stroke();
     c.lineWidth = 1; c.beginPath(); c.moveTo(560, 560); c.lineTo(572, 524); c.lineTo(560, 500); c.lineTo(580, 470); c.moveTo(100, 420); c.lineTo(128, 432); c.lineTo(134, 452); c.stroke();
@@ -3747,13 +3779,26 @@
     plank(c, D.x - 14, D.y - 12, 14, D.h + 12, '#f3ead8', '#cdbb98', r, true); plank(c, D.x + D.w, D.y - 12, 14, D.h + 12, '#f3ead8', '#cdbb98', r, true); plank(c, D.x - 14, D.y - 24, D.w + 28, 14, '#f3ead8', '#cdbb98', r, false);
     c.beginPath(); c.moveTo(D.x, FY); c.lineTo(D.x + D.w, FY); c.lineTo(D.x + D.w - 60, H); c.lineTo(D.x - 190, H); c.closePath(); c.fillStyle = lin(c, 0, FY, 0, H, 'rgba(255,246,210,.42)', 'rgba(255,246,210,0)'); c.fill();
     // the window
-    var N = GWIN; c.save(); c.beginPath(); c.rect(N.x, N.y, N.w, N.h); c.clip(); outside(c, N.x, N.y, N.w, N.h); if (!ws) { c.fillStyle = 'rgba(150,135,100,.34)'; c.fillRect(N.x, N.y, N.w, N.h); } c.restore();
+    var N = GWIN; c.save(); c.beginPath(); c.rect(N.x, N.y, N.w, N.h); c.clip(); outside(c, N.x, N.y, N.w, N.h); if (u < 1) { c.fillStyle = 'rgba(150,135,100,' + (0.34 * (1 - u)).toFixed(3) + ')'; c.fillRect(N.x, N.y, N.w, N.h); } c.restore();
     plank(c, N.x - 9, N.y - 9, N.w + 18, 9, '#f3ead8', '#d4c3a2', r, false); plank(c, N.x - 9, N.y, 9, N.h, '#f3ead8', '#d4c3a2', r, true); plank(c, N.x + N.w, N.y, 9, N.h, '#f3ead8', '#d4c3a2', r, true);
     plank(c, N.x + N.w / 2 - 2.5, N.y, 5, N.h, '#f3ead8', '#d4c3a2', r, true); plank(c, N.x - 16, N.y + N.h, N.w + 32, 11, '#f3ead8', '#b9a27a', r, false);
-    // the wall shelves, there from the start: the treasure stands on top, and below there's room for 12 toys
-    c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(32, 92, 182, 168); plank(c, 24, 84, 184, 168, ws ? '#8f6236' : '#6f5a40', ws ? '#6b4626' : '#54442f', r, true);
-    for (var sh = 0; sh < 4; sh++) plank(c, 20, 84 + sh * 56, 192, 8, ws ? '#d8a866' : '#a98f68', ws ? '#a3733e' : '#7d6443', r, false); plank(c, 20, 84, 8, 176, ws ? '#d8a866' : '#a98f68', ws ? '#a3733e' : '#7d6443', r, true); plank(c, 204, 84, 8, 176, ws ? '#d8a866' : '#a98f68', ws ? '#a3733e' : '#7d6443', r, true);
-    if (!ws) { c.strokeStyle = 'rgba(255,245,220,.35)'; c.lineWidth = 2; [[262, 96], [330, 110]].forEach(function (n) { c.strokeStyle = 'rgba(70,50,30,.2)'; c.strokeRect(n[0], n[1], 52, 70); }); return; }   // pale marks where things once hung
+    // one shelf from the start; the rest of the shelves and the pegboard are brought in later
+    if (inPlace('shelves')) wallShelves(c); else oneShelf(c, u);
+    if (inPlace('pegboard')) pegboard(c);
+    else { c.lineWidth = 2; c.strokeStyle = 'rgba(70,50,30,.2)'; c.strokeRect(262, 96, 52, 70); c.strokeRect(330, 110, 52, 70); }   // pale marks where things once hung
+  }
+  function oneShelf(c, u) {
+    var r = rng(133), L = mix('#a98f68', '#d8a866', u), D = mix('#7d6443', '#a3733e', u);
+    c.fillStyle = 'rgba(60,35,15,.22)'; c.fillRect(26, 92, 186, 7); c.strokeStyle = '#55493a'; c.lineWidth = 4;
+    [46, 186].forEach(function (x) { c.beginPath(); c.moveTo(x, 92); c.lineTo(x, 118); c.moveTo(x, 114); c.lineTo(x + (x < 100 ? 16 : -16), 93); c.stroke(); });
+    plank(c, 20, 84, 192, 8, L, D, r, false);
+  }
+  function wallShelves(c) {   // the treasure stands on top, and below there's room for 12 toys
+    var r = rng(135);
+    c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(32, 92, 182, 168); plank(c, 24, 84, 184, 168, '#8f6236', '#6b4626', r, true);
+    for (var sh = 0; sh < 4; sh++) plank(c, 20, 84 + sh * 56, 192, 8, '#d8a866', '#a3733e', r, false); plank(c, 20, 84, 8, 176, '#d8a866', '#a3733e', r, true); plank(c, 204, 84, 8, 176, '#d8a866', '#a3733e', r, true);
+  }
+  function pegboard(c) {
     // the pegboard and its tools
     c.fillStyle = 'rgba(60,35,15,.25)'; c.fillRect(240, 92, 168, 100); c.fillStyle = lin(c, 0, 84, 0, 184, '#e9cf9e', '#d6b67e'); c.fillRect(234, 84, 168, 100); c.strokeStyle = '#8e5f30'; c.lineWidth = 4; c.strokeRect(234, 84, 168, 100);
     c.fillStyle = 'rgba(90,60,25,.45)'; for (var py = 95; py < 180; py += 11) for (var px = 245; px < 396; px += 11) { c.beginPath(); c.arc(px, py, 1.1, 0, 7); c.fill(); }
@@ -3769,14 +3814,17 @@
     var key = JSON.stringify([t.body, t.wheels, t.paint, t.deco, t.extras]), p = TOYPIX[key]; if (p) return p;
     p = document.createElement('canvas'); p.width = 168; p.height = 108; drawToy(p.getContext('2d'), t, 168, 108); return (TOYPIX[key] = p);
   }
-  function workbench(c) {
+  function workbench(c, bare) {   // bare: on its way in, with nothing on it
     var r = rng(141), x = 226, y = 256, w = 244;
     c.fillStyle = 'rgba(30,25,20,.32)'; c.beginPath(); c.ellipse(x + w / 2, 348, w * 0.54, 9, 0, 0, 7); c.fill();
     [x + 6, x + w - 18].forEach(function (lx) { plank(c, lx, y + 30, 12, 62, '#c08c52', '#85592e', r, true); }); plank(c, x + 14, y + 66, w - 28, 8, '#b98a54', '#85592e', r, false);
     c.beginPath(); c.moveTo(x + 10, y); c.lineTo(x + w - 10, y); c.lineTo(x + w, y + 20); c.lineTo(x, y + 20); c.closePath(); c.fillStyle = lin(c, 0, y, 0, y + 20, '#d9a868', '#eec488'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke(); plank(c, x, y + 20, w, 12, '#cf9a5a', '#96683a', r, false);
-    toolbox(c, x + 54, y + 64);
+    if (!bare && inPlace('toolbox')) toolbox(c, x + 54, y + 64);
     // spare wood under the bench: up to eight boards, one for each building material
-    var n = Math.min(8, Math.floor(SV().inv.materials)); for (var b = 0; b < n; b++) plank(c, x + 104 + (b % 2) * 3, y + 60 - b * 4.4, 112, 5, '#e0b378', '#a3733e', r, false);
+    var n = bare ? 0 : Math.min(8, Math.floor(SV().inv.materials)); for (var b = 0; b < n; b++) plank(c, x + 104 + (b % 2) * 3, y + 60 - b * 4.4, 112, 5, '#e0b378', '#a3733e', r, false);
+  }
+  function benchJars(c) {
+    var x = 226, y = 256;
     // a jar for each pond material, filling up as Kreos saves them
     [['feathers', '#f7f3ea'], ['scales', '#8fdcec'], ['reeds', '#a9b04a'], ['berries', '#8a3b7a']].forEach(function (j, i) {
       var jx = x + 30 + i * 26, jy = y + 14, have = Math.floor(S.inv[j[0]] || 0), u = Math.min(1, have / 6), jr = rng(150 + i);
@@ -3784,6 +3832,18 @@
       c.fillStyle = 'rgba(210,236,245,.35)'; c.strokeStyle = 'rgba(80,110,125,.75)'; c.lineWidth = 1.2; c.beginPath(); if (c.roundRect) c.roundRect(jx - 10, jy - 27, 20, 27, 4); else c.rect(jx - 10, jy - 27, 20, 27); c.fill(); c.stroke(); c.fillStyle = '#c9934f'; c.fillRect(jx - 8, jy - 32, 16, 6); c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(jx - 7, jy - 23, 2, 17);
     });
   }
+  function paintCans(c) {
+    [[46, '#ef5a4a'], [84, '#ffd84a'], [122, '#4f8fe0'], [160, '#4fbf68']].forEach(function (p) { c.save(); c.translate(p[0], 340); c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(1, 1, 17, 4, 0, 0, 7); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.beginPath(); c.rect(-14, -27, 28, 27); c.fillStyle = lin(c, -14, 0, 14, 0, '#e3e8ec', '#929ca4'); c.fill(); c.stroke(); c.fillStyle = p[1]; c.fillRect(-13, -20, 26, 12); c.beginPath(); c.ellipse(0, -27, 14, 4, 0, 0, 7); c.fill(); c.stroke(); c.restore(); });
+  }
+  // the pieces of the workshop: where each one's middle is, how it's drawn, how big it looks in Kreos's arms, and where he stands to put it down
+  var KIT = {
+    bench: { mid: [348, 300], k: 0.5, at: [348, 378], draw: function (c) { workbench(c, true); } }, toolbox: { mid: [280, 306], k: 0.9, at: [290, 378], draw: function (c) { toolbox(c, 280, 320); } },
+    pegboard: { mid: [318, 134], k: 0.52, at: [318, 378], draw: function (c) { pegboard(c); } }, shelves: { mid: [116, 172], k: 0.46, at: [116, 362], draw: function (c) { wallShelves(c); } },
+    jars: { mid: [295, 254], k: 0.8, at: [292, 378], draw: function (c) { benchJars(c); } }, paint: { mid: [103, 326], k: 0.62, at: [104, 364], draw: function (c) { paintCans(c); } }
+  };
+  function kitIndex(id) { for (var i = 0; i < M.SETUP.length; i++) if (M.SETUP[i].id === id) return i; return 99; }
+  function inPlace(id) { return !!S.house.workshop || S.house.setup > kitIndex(id); }
+  function bringing() { return GJ && GJ.name === 'bringIn' && GJ.stage === 'bring' ? KIT[M.SETUP[GJ.args[0]].id] : null; }
   function broom(c, hx, hy, ex, ey) { c.strokeStyle = '#8e5f30'; c.lineWidth = 4; c.beginPath(); c.moveTo(hx, hy); c.lineTo(ex, ey); c.stroke(); c.fillStyle = '#e0b04a'; c.beginPath(); c.ellipse(ex, ey, 14, 7, 0, 0, 7); c.fill(); }
   function garageKreos(c, t) {
     var k = hkScale(HK.y) * (1 - 0.16 * Math.max(0, Math.min(1, (330 - HK.y) / 42))), walking = HK.phase === 'walk', working = !!GJ && GJ.stage === 'work', J = GJ && GJ.name === 'cleanJunk' ? M.JUNK[GJ.args[0]] : null, i = J ? GJ.args[0] : 0;
@@ -3792,6 +3852,7 @@
       if (J.kind === 'leaves') { broom(c, HK.x + HK.dir * 20 * k, HK.y - 44 * k, HK.x + HK.dir * 40 * k + Math.sin(t * 9) * 4, HK.y - 2); drawJunk(c, 'leaves', HK.x + HK.dir * 58 * k, HK.y - 2, i, 0.9 * k, t); }   // swept along in front
       else drawJunk(c, J.kind, HK.x + HK.dir * 8, HK.y - 20 * k, i, 0.82 * k, t);
     }
+    var K = bringing(); if (K) { c.save(); c.translate(HK.x + HK.dir * 4, HK.y - 44 * k); c.scale(K.k * k, K.k * k); c.translate(-K.mid[0], -K.mid[1]); K.draw(c); c.restore(); }
     if (GJ && GJ.stage === 'back' && GJ.find) drawFind(c, GJ.find, HK.x + HK.dir * 4, HK.y - 22 * k, 0.95 * k, -1);
     if (GJ && GJ.stage === 'back' && GJ.toy) c.drawImage(toyPix(GJ.toy), HK.x - 38 * k + HK.dir * 4, HK.y - 62 * k, 76 * k, 49 * k);
     if (working && J && J.sweep) {   // a broom, reaching up for the cobwebs
@@ -3812,14 +3873,14 @@
       c.save(); if (HK.y < 306) { c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 8); c.clip(); }   // out in the yard: only seen through the door
       garageKreos(c, t); c.restore();
     } }];
+    if (inPlace('paint')) items.push({ y: 344, d: function () { paintCans(c); } });
+    if (inPlace('bench')) items.push({ y: 350, d: function () { workbench(c); if (inPlace('jars')) benchJars(c); if (GJ && GJ.name === 'makeToy' && GJ.stage === 'work') { var x = M.toySpec(GJ.args[0]); c.drawImage(toyPix(x), 354, 214, 84, 54); } } });
     if (ws) {
       var shelf = S.toys.filter(function (x) { return !x.stall && !(GJ && GJ.toy && GJ.toy.id === x.id); }).slice(0, M.TOY.maxToys);   // toys on the stall are at the market
       shelf.forEach(function (toy, i) { c.drawImage(toyPix(toy), 21 + (i % 4) * 43, 97 + Math.floor(i / 4) * 56, 61, 39); });
-      items.push({ y: 350, d: function () { workbench(c); if (GJ && GJ.name === 'makeToy' && GJ.stage === 'work') { var x = M.toySpec(GJ.args[0]); c.drawImage(toyPix(x), 354, 214, 84, 54); } } });
-      items.push({ y: 344, d: function () { [[46, '#ef5a4a'], [84, '#ffd84a'], [122, '#4f8fe0'], [160, '#4fbf68']].forEach(function (p) { c.save(); c.translate(p[0], 340); c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(1, 1, 17, 4, 0, 0, 7); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.beginPath(); c.rect(-14, -27, 28, 27); c.fillStyle = lin(c, -14, 0, 14, 0, '#e3e8ec', '#929ca4'); c.fill(); c.stroke(); c.fillStyle = p[1]; c.fillRect(-13, -20, 26, 12); c.beginPath(); c.ellipse(0, -27, 14, 4, 0, 0, 7); c.fill(); c.stroke(); c.restore(); }); } });
     } else {
-      var left = 0; M.JUNK.forEach(function (J, i) { if (!S.house.junk[i]) left++; if (junkHidden(i)) return; items.push({ y: J.y, d: function () { var gone = J.sweep && GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'work' ? Math.min(1, (nowS - GJ.at) / WEB_S) : 0; c.globalAlpha = 1 - gone; drawJunk(c, J.kind, J.x, J.y, i, 1.12, t); c.globalAlpha = 1; } }); });
-      if (S.house.junk[7]) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(542, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 540, 330); } });   // the toolbox waits by the wall for its workbench
+      var left = 0; M.JUNK.forEach(function (J, i) { if (!S.house.junk[i]) left++; if (junkHidden(i)) return; items.push({ y: J.y, d: function () { var gone = J.sweep && GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'work' ? Math.min(1, (nowS - GJ.at) / WEB_S) : 0; c.globalAlpha = 1 - gone; drawJunk(c, J.kind, J.x, J.y, i, J.up ? 0.78 : 1.12, t); c.globalAlpha = 1; } }); });
+      if (S.house.junk[7] && !inPlace('toolbox') && bringing() !== KIT.toolbox) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(542, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 540, 330); } });   // the toolbox waits by the wall for its workbench
     }
     items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
     if (!ws && left) {   // dim and dusty, brighter with every piece that goes
@@ -4142,7 +4203,7 @@
 
   // a soft crossfade whenever the scene changes: walking home to bed, nightfall at home, morning, travel
   var SCN = { key: null, at: -99, img: document.createElement('canvas'), len: 1.3 };
-  function whichScene() { var p = placeOf(); return p === 'home' && isNight(S.time || 0) ? 'bed' : p === 'garage' && S.house.workshop ? 'workshop' : p; }
+  function whichScene() { var p = placeOf(); return p === 'home' && isNight(S.time || 0) ? 'bed' : p; }
   function sceneChange() {
     var key = whichScene();
     if (SCN.key !== null && key !== SCN.key && !prefs.reducedMotion) {

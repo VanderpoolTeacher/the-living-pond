@@ -123,25 +123,36 @@
   var GARAGE = { materials: 4, coins: 20 };
   // Before that, the garage is full of old junk. Kreos clears it one piece at a time, like the litter at
   // the pond: wood becomes building materials, cans and bottles go to recycling for a coin.
+  // hide: a place the treasure could be (boxes and the shelf). up: on the shelf.
   // x, y: where the piece lies in the garage scene. sweep: dealt with where it is, not carried out.
   var JUNK = [
     { kind: 'planks', x: 92, y: 372, gain: 'wood', text: 'Sorted out some old boards: +1 building material.' },
-    { kind: 'box', x: 196, y: 356, text: 'Flattened a soggy cardboard box for recycling.' },
+    { kind: 'box', x: 196, y: 356, hide: true, text: 'Flattened a soggy cardboard box for recycling.' },
     { kind: 'chair', x: 322, y: 360, gain: 'wood', text: 'Took apart a broken chair: +1 building material.' },
     { kind: 'cans', x: 428, y: 366, gain: 'coin', text: 'Took the empty paint cans to recycling: +1 coin.' },
-    { kind: 'box', x: 520, y: 372, text: 'Carried out a box of old packing paper.' },
+    { kind: 'box', x: 520, y: 372, hide: true, text: 'Carried out a box of old packing paper.' },
     { kind: 'tire', x: 86, y: 474, gain: 'coin', text: 'Rolled an old tire out to the recycling truck: +1 coin.' },
     { kind: 'papers', x: 226, y: 448, text: 'Tied up the old newspapers for recycling.' },
     { kind: 'toolbox', x: 352, y: 486, text: 'Found the old toolbox under the junk. Kreos is keeping this for the workshop!' },
     { kind: 'bottles', x: 486, y: 462, gain: 'coin', text: 'Took a crate of bottles to recycling: +1 coin.' },
     { kind: 'planks', x: 640, y: 486, gain: 'wood', text: 'Stacked the last of the old boards: +1 building material.' },
     { kind: 'leaves', x: 712, y: 396, text: 'Swept out the leaves that blew in.' },
-    { kind: 'cobweb', x: 250, y: 40, sweep: true, text: 'Brushed down the cobwebs. The spider moved to the fence.' }
+    { kind: 'cobweb', x: 250, y: 40, sweep: true, text: 'Brushed down the cobwebs. The spider moved to the fence.' },
+    { kind: 'box', x: 152, y: 420, hide: true, text: 'Carried out a box of tangled string and dried-up pens.' },
+    { kind: 'box', x: 404, y: 428, hide: true, text: 'Carried out a box of single socks. Where are the other ones?' },
+    { kind: 'box', x: 742, y: 490, hide: true, text: 'Carried out a box of old wrapping paper.' },
+    { kind: 'box', x: 56, y: 84, hide: true, up: true, text: 'Took down the dusty box from the shelf.' },
+    { kind: 'clutter', x: 174, y: 84, hide: true, up: true, text: 'Cleared the old lantern and books off the shelf.' }
   ];
-  // Somewhere in the junk is one good thing, different from farm to farm. It turns up at random while
-  // Kreos cleans (always by the last piece) and then lives on top of the garage shelves.
+  // Setting up the workshop is paid for once; then Kreos brings the pieces in, one at a time, in this order.
+  var SETUP = [
+    { id: 'bench', text: 'Set up the workbench.' }, { id: 'toolbox', text: 'Put the old toolbox under the bench.' }, { id: 'pegboard', text: 'Hung the pegboard and the tools.' },
+    { id: 'shelves', text: 'Put up more shelves, with room for ' + 12 + ' toys.' }, { id: 'jars', text: 'Lined up jars for pond materials.' }, { id: 'paint', text: 'Brought in the paint.' }
+  ];
+  // In one of the boxes or on the shelf is one good thing, different from farm to farm. It turns up at random
+  // while Kreos cleans (always by the last hiding place) and then lives on top of the garage shelves.
   var FINDS = {
-    robot: { name: 'A wind-up tin robot', text: 'It was wrapped in an old scarf at the bottom of the pile. The key still turns, and its eyes still light up!', tap: 'Whirr, click, click! The tin robot waves.' },
+    robot: { name: 'A wind-up tin robot', text: 'It was wrapped in an old scarf at the very bottom. The key still turns, and its eyes still light up!', tap: 'Whirr, click, click! The tin robot waves.' },
     telescope: { name: 'A brass telescope', text: 'Dusty, but the glass is perfect. On a clear day Kreos can see all the way to the market.', tap: 'Kreos can see the market from here. Is that Oulik waving?' },
     fossil: { name: 'A fish fossil', text: 'A flat stone with a whole fish pressed into it. This fish swam here millions of years ago, long before Kreos’s pond.', tap: 'A fish from millions of years ago. It looks a bit like a carp.' },
     radio: { name: 'An old radio', text: 'Kreos blew off the dust and turned the knob. It crackled, hummed, and started to play!', tap: 'The old radio crackles and plays half a song.' },
@@ -149,6 +160,7 @@
     geode: { name: 'A sparkling geode', text: 'It looked like a plain gray rock holding a box shut. Inside, it is full of purple crystals!', tap: 'The purple crystals catch the light.' }
   };
   var FIND_ORDER = ['robot', 'telescope', 'fossil', 'radio', 'map', 'geode'];
+  function hidesLeft(s) { return JUNK.filter(function (J, i) { return J.hide && !s.house.junk[i]; }).length; }
   function junkLeft(s) { return s.house.junk.filter(function (x) { return !x; }).length; }
   var TOY = {
     maxToys: 12, nameMax: 24, base: 6, minPrice: 1, maxPrice: 60,
@@ -354,7 +366,7 @@
     market: { name: 'the market', title: 'The Market' }
   };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -417,7 +429,7 @@
       trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fruit: 0, fert: false }; }),
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
-      place: 'pond', market: { sold: {}, earned: 0 }, upgrades: {}, delivery: { packs: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), find: null }, toys: [], toyNext: 1, toySales: null,
+      place: 'pond', market: { sold: {}, earned: 0 }, upgrades: {}, delivery: { packs: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null }, toys: [], toyNext: 1, toySales: null,
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
@@ -902,17 +914,17 @@
 
   // ---- the garage toy workshop (design section 8) ----
   // clear one piece of junk. roll (0 to 1) decides whether the hidden treasure turns up in this piece: the
-  // chance is 1 in however many pieces are left, so every piece is equally likely and the last one is certain.
+  // chance is 1 in however many hiding places are left, so each is equally likely and the last one is certain.
   A.cleanJunk = function (s, i, roll) {
     var J = JUNK[i]; if (!J) return no('Nothing there.');
     if (!townOpen(s)) return no('The garage opens once your pond is alive.');
     if (s.house.junk[i]) return no('Kreos already cleared that.');
-    var left = junkLeft(s), r = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : ((s.day * 7919 + i * 104729) % 997) / 997, res, msg = J.text;
+    var left = junkLeft(s), spots = hidesLeft(s), r = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : ((s.day * 7919 + i * 104729) % 997) / 997, res, msg = J.text;
     s.house.junk[i] = true;
     if (J.gain === 'wood') s.inv.materials += 1; else if (J.gain === 'coin') s.coins += 1;
     var got = null;
-    if (!s.house.find && r * left < 1) {
-      got = s.house.find = FIND_ORDER[Math.min(FIND_ORDER.length - 1, Math.floor(r * left * FIND_ORDER.length))];
+    if (J.hide && !s.house.find && r * spots < 1) {
+      got = s.house.find = FIND_ORDER[Math.min(FIND_ORDER.length - 1, Math.floor(r * spots * FIND_ORDER.length))];
       log(s, 'Found something in the garage: ' + FINDS[got].name.replace(/^An? /, function (a) { return a.toLowerCase(); }) + '!');
     }
     if (left === 1) { s.coins += 5; log(s, 'Cleared all the junk out of the garage.'); msg += ' The garage is empty! +5 coins.'; }
@@ -921,12 +933,20 @@
   A.fixGarage = function (s) {
     if (!townOpen(s)) return no('The garage opens once your pond is alive.');
     if (s.house.workshop) return no('The workshop is already open.');
+    if (s.house.kit) return no('It’s all paid for. Bring the rest of the pieces in.');
     if (junkLeft(s)) return no('There’s no room for a workbench yet. Clear out the old junk first (' + junkLeft(s) + ' left).');
     if (s.inv.materials < GARAGE.materials) return no('Setting up the workshop takes ' + GARAGE.materials + ' building materials and Kreos has ' + Math.floor(s.inv.materials) + '. Buy more at the market’s home goods stall.');
     if (s.coins < GARAGE.coins) return no('Setting up the workshop costs ' + GARAGE.coins + ' coins for a workbench and tools.');
-    s.inv.materials -= GARAGE.materials; s.coins -= GARAGE.coins; s.house.workshop = s.day;
-    log(s, 'Set up a workbench in the garage. Kreos has a toy workshop now.');
-    return ok('The garage is a toy workshop now! Pick a body, paint and decoration, and add pond materials to make a toy worth more.');
+    s.inv.materials -= GARAGE.materials; s.coins -= GARAGE.coins; s.house.kit = s.day; s.house.setup = 0;
+    return ok('Everything for the workshop is outside. Kreos will bring it in one piece at a time.');
+  };
+  A.bringIn = function (s) {
+    if (s.house.workshop) return no('The workshop is already open.');
+    if (!s.house.kit) return no('There’s nothing to bring in yet.');
+    var P = SETUP[s.house.setup++];
+    if (s.house.setup < SETUP.length) return ok(P.text);
+    s.house.workshop = s.day; log(s, 'Set up the garage as a toy workshop.');
+    return ok(P.text + ' The toy workshop is open! Mix parts to make a toy, and add pond materials to make it worth more.');
   };
   // a toy design from the workshop, checked and tidied: unknown parts are refused
   function cleanName(t) { return String(t == null ? '' : t).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, TOY.nameMax); }
@@ -1275,6 +1295,7 @@
     if (openRepairs(s).length) return 'House trouble: ' + openRepairs(s)[0].name.toLowerCase() + '. Fix it on the Home tab.';
     if (!UPGRADE_ORDER.some(function (k) { return s.upgrades[k]; })) return 'Save up for a pond upgrade at the market. It does a chore for you every day.';
     if (!s.house.workshop && junkLeft(s)) return junkLeft(s) === JUNK.length ? 'The garage beside the house is full of old junk. Tap Map, go to the garage and clear it out. Who knows what’s in there?' : 'Keep clearing out the garage: tap the junk to pick it up (' + junkLeft(s) + ' left).';
+    if (!s.house.workshop && s.house.kit) return 'Bring the rest of the workshop into the garage (' + (SETUP.length - s.house.setup) + ' to go).';
     if (!s.house.workshop) return 'The garage is clear. Set up a toy workshop in it (' + GARAGE.materials + ' building materials and ' + GARAGE.coins + ' coins).';
     if (!s.toys.length && !s.toySales && s.toyNext <= 1) return 'Build your first toy in the garage workshop.';
     if (s.toys.length && !s.toys.some(function (t) { return t.stall; }) && s.toyNext <= 3 && !s.toySales) return 'Walk to the market, price your toys and put them on the toy stall.';
@@ -1323,6 +1344,8 @@
       DECOR_ORDER.forEach(function (k) { if (hs.owned && hs.owned[k] === true) { s.house.owned[k] = true; s.house.placed[k] = !!(hs.placed && hs.placed[k] === true); } });
       s.house.workshop = hs.workshop ? clamp(Math.floor(hs.workshop), 1, 1e6) : 0;
       s.house.junk = JUNK.map(function (J, i) { return !!s.house.workshop || (Array.isArray(hs.junk) && hs.junk[i] === true); });
+      s.house.kit = s.house.workshop || (hs.kit && !junkLeft(s) ? clamp(Math.floor(hs.kit), 1, 1e6) : 0);
+      s.house.setup = s.house.workshop ? SETUP.length : s.house.kit ? clamp(Math.floor(hs.setup) || 0, 0, SETUP.length - 1) : 0;
       s.house.find = typeof hs.find === 'string' && FIND_ORDER.indexOf(hs.find) >= 0 ? hs.find : null;
       s.toys = (Array.isArray(obj.toys) ? obj.toys : []).slice(0, TOY.maxToys).map(function (t) {
         var x = t && toySpec(t); if (!x) return null;
@@ -1387,7 +1410,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
-    GARAGE: GARAGE, JUNK: JUNK, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
+    GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
