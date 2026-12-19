@@ -289,6 +289,8 @@ Toys put up for sale stand on a display in front of Kreos's stall at the market,
 ### 50. Mornings start in the house
 Kreos goes to bed at home, so each new day starts at home too. Before the house opens, mornings still start at the pond. The Home tab has buttons to the pond and the garage.
 
+The living room has the kitchen on the right, with a door to the garage at its far end: tap it and Kreos walks through (the garage is to the right of the house on the map).
+
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.
 **Change:** Three research methods at the market, each giving a different kind of clue:

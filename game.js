@@ -1057,7 +1057,7 @@
   function hkReset() { HK.x = HSPOT[0]; HK.y = HSPOT[1]; HK.path = []; HK.phase = 'idle'; HK.then = null; HK.carry = false; HK.free = false; READING = false; }
   // what Kreos can't walk through in the house: the furniture that's out, as footprints on the floor
   function hkObstacles() {
-    var P = S.house.placed, o = [{ r: [250, 358, 476, 462] }];   // the dining table and its chairs
+    var P = S.house.placed, o = [{ r: [138, 358, 364, 462] }];   // the dining table and its chairs
     if (P.plant) o.push({ e: [515, 341, 20, 7] });
     if (P.shelf) o.push({ r: [662, 296, 774, 334] });
     if (P.lamp) o.push({ e: [752, 404, 18, 6] });
@@ -1113,17 +1113,26 @@
     ]);
   }
   // the front door in the living room (on the wall, moved down by ROOM_DY): tap it to open the map
-  function onDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 246 && x < 346 && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
+  function onDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 246 + DOOR_DX && x < 346 + DOOR_DX && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
+  // the garage door at the other end of the kitchen: Kreos walks over and goes through
+  function onHouseGarageDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 12 && x < 114 && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
+  function throughGarageDoor() {
+    if (SLEEP.start) return;
+    if (READING || HK.carry || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy with a book. Tap again in a moment.');
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [64, 332], hkObstacles(), HBOX), function () { HK.free = false; goTo('garage'); });
+  }
   function onShelf(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && S.house.placed.shelf && x > 660 && x < 776 && y > 128 && y < 334; }
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    cv.style.cursor = onShelf(x, y) || onDoor(x, y) || onGarageDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    x = roomX(x);   // the living room is drawn flipped
+    cv.style.cursor = onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    x = roomX(x);   // the living room is drawn flipped
     if (placeOf() === 'garage') return garageTap(x, y);
-    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
+    if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onHouseGarageDoor(x, y)) throughGarageDoor(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
     // the record player: tap it to play or stop; tap the song name to skip
     if (Math.abs(x - RP.x) < 60 && y > RP.y + 24 && y < RP.y + 44 && prefs.music && !audio.paused) return musicJob('skip');
     if (Math.hypot((x - RP.x) / 40, (y - RP.y) / 26) < 1) return musicJob('toggle');
@@ -3469,7 +3478,12 @@
 
   // --- Kreos's house: one open room, kitchen on the left, dining in the middle, living room on the right.
   // It starts plain and fills up as he decorates.
-  var HW = { x: 540, y: 44, w: 150, h: 150 };   // the living-room window (on the wall, before ROOM_DY)
+  // The living room is laid out left to right as: garage door, kitchen, front door, window and bookshelf, and then the
+  // whole picture is flipped, so on screen the kitchen and the garage door are on the right. Every position in the room's
+  // code (furniture, Kreos, taps) is in the unflipped layout; roomX() turns a place on screen into one in the layout.
+  var DOOR_DX = 112, KITCHEN_DX = 106;
+  function roomX(x) { return placeOf() === 'home' && !isNight(S.time || 0) ? W - x : x; }
+  var HW = { x: 590, y: 44, w: 150, h: 150 };   // the living-room window (on the wall, before ROOM_DY)
   var ROOM_DY = 48;   // how far the wall's furniture sits below where it was first drawn
   function roomBack(c) {
     var P = S.house.placed, warm = P.painting || P.curtains, r = rng(83);
@@ -3482,11 +3496,11 @@
     plank(c, wx - 10, wy, 10, wh, '#f3ead8', '#d4c3a2', r2, true); plank(c, wx + ww, wy, 10, wh, '#f3ead8', '#d4c3a2', r2, true);
     plank(c, wx + ww / 2 - 3, wy, 6, wh, '#f3ead8', '#d4c3a2', r2, true); plank(c, wx, wy + wh / 2 - 3, ww, 6, '#f3ead8', '#d4c3a2', r2, false);
     plank(c, wx - 18, wy + wh + 8, ww + 36, 9, '#e2d2b2', '#b9a27a', r2, false);
-    kitchen(c, r);
+    c.save(); c.translate(KITCHEN_DX, 0); kitchen(c, r); c.restore(); garageDoor(c);
     // the front door: painted panels in a trimmed frame, a glass window up top, brass knob and kick plate
-    frontDoor(c, r);
+    c.save(); c.translate(DOOR_DX, 0); frontDoor(c, r); c.restore();
     if (P.painting) {
-      c.save(); c.translate(178, 0);
+      c.save(); c.translate(310, 24); c.scale(0.75, 0.75);
       c.fillStyle = 'rgba(60,40,15,.25)'; c.fillRect(214, 66, 120, 86);
       var pg = c.createLinearGradient(208, 58, 328, 146); pg.addColorStop(0, '#e9c06a'); pg.addColorStop(1, '#a8742a'); c.fillStyle = pg; c.fillRect(208, 58, 120, 86); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.strokeRect(208, 58, 120, 86);
       c.save(); c.beginPath(); c.rect(218, 68, 100, 66); c.clip(); c.fillStyle = lin(c, 0, 68, 0, 100, '#bfe6f6', '#e8f6fb'); c.fillRect(218, 68, 100, 66);
@@ -3506,7 +3520,7 @@
       });
     }
     c.restore();
-    doormat(c);
+    c.save(); c.translate(DOOR_DX, 0); doormat(c); c.restore();
     if (P.rug) {
       c.fillStyle = 'rgba(60,35,15,.22)'; c.beginPath(); c.ellipse(634, 462, 160, 56, 0, 0, 7); c.fill();
       ['#b8452a', '#f2b45a', '#e0703c', '#d9c08a', '#b8452a', '#f2b45a', '#e0703c'].forEach(function (col, k) {
@@ -3536,17 +3550,23 @@
     var P = S.house.placed, rep = M.openRepairs(S).map(function (r) { return r.id; }), r = rng(87);
     c.save(); c.translate(0, ROOM_DY);
     if (rep.indexOf('pipe') >= 0) {
+      c.save(); c.translate(DOOR_DX, 0);
       c.strokeStyle = '#8fa6b6'; c.lineWidth = 9; c.beginPath(); c.moveTo(244, 0); c.lineTo(244, 240); c.stroke(); c.strokeStyle = '#c9dce8'; c.lineWidth = 3; c.beginPath(); c.moveTo(242, 0); c.lineTo(242, 240); c.stroke();
       c.fillStyle = 'rgba(235,246,252,.95)'; [[244, 120, 8], [244, 132, 6]].forEach(function (f) { c.beginPath(); c.ellipse(f[0], f[1], f[2], f[2] * 1.4, 0, 0, 7); c.fill(); });
       c.fillStyle = 'rgba(220,238,250,.95)'; [[238, 140, 10], [246, 142, 14], [252, 139, 7]].forEach(function (k) { c.beginPath(); c.moveTo(k[0] - 2, k[1]); c.lineTo(k[0] + 2, k[1]); c.lineTo(k[0], k[1] + k[2]); c.closePath(); c.fill(); });
+      c.restore();
     }
     if (rep.indexOf('screen') >= 0) {
+      c.save(); c.translate(DOOR_DX, 0);
       c.fillStyle = 'rgba(60,40,20,.55)'; c.beginPath(); c.moveTo(286, 104); c.lineTo(302, 112); c.lineTo(294, 128); c.lineTo(282, 120); c.closePath(); c.fill();
       var fx = 310 + Math.sin(t * 3) * 22, fy = 190 + Math.cos(t * 4.4) * 16; c.fillStyle = '#1c1c1c'; c.beginPath(); c.arc(fx, fy, 1.8, 0, 7); c.fill();
+      c.restore();
     }
     if (rep.indexOf('gutter') >= 0) {
+      c.save(); c.translate(50, 0);
       [[556, 46], [576, 44], [606, 47], [646, 45], [672, 46]].forEach(function (p, i) { mulberryLeaf(c, p[0], p[1] + 6, 9, 2.6 + i, AUTUMN[i % 4], 'rgba(90,40,10,.35)'); });
       var dp = (t * 0.6) % 1; c.fillStyle = 'rgba(120,170,200,.8)'; c.beginPath(); c.ellipse(620, 50 + dp * 130, 1.6, 3, 0, 0, 7); c.fill();
+      c.restore();
     }
     c.restore();
     // the furniture and Kreos, drawn back to front by where they stand on the floor, so Kreos can walk
@@ -3586,7 +3606,7 @@
       return;
     }
     hkStep();
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('home', roomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.setTransform(1, 0, 0, 1, 0, 0); var layer = placeLayer('home', roomBack); c.setTransform(-1, 0, 0, 1, cv.width, 0); c.drawImage(layer, 0, 0); c.setTransform(-s, 0, 0, s, cv.width, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     var wx = M.weather(S);
     if (wx && !prefs.reducedMotion && (wx.id === 'rain' || wx.id === 'snow')) {
       c.save(); c.beginPath(); c.rect(HW.x, HW.y + ROOM_DY, HW.w, HW.h); c.clip();
@@ -3910,19 +3930,19 @@
       for (var j = 0; j < 3; j++) { var jy = FY + 14 + ((k * 37 + j * 89) % 240); if (jy > H) continue; c.beginPath(); c.moveTo(fx(xw, jy), jy); c.lineTo(fx(xw + 30, jy), jy); c.stroke(); }
     }
     // kitchen tiles under the kitchen side
-    if (tiles) {
-    c.save(); c.beginPath(); c.moveTo(-10, FY); c.lineTo(250, FY); c.lineTo(fx(250, H), H); c.lineTo(fx(-10, H) - 400, H); c.closePath(); c.clip();
+    var TE = 356; if (tiles) {
+    c.save(); c.beginPath(); c.moveTo(-10, FY); c.lineTo(TE, FY); c.lineTo(fx(TE, H), H); c.lineTo(fx(-10, H) - 400, H); c.closePath(); c.clip();
     for (var ty = FY, row = 0; ty < H; row++) {
       var th = 16 + row * 5;
-      for (var tx = -300, q = 0; tx < 250; tx += 32, q++) { c.beginPath(); c.moveTo(fx(tx, ty), ty); c.lineTo(fx(tx + 32, ty), ty); c.lineTo(fx(tx + 32, ty + th), ty + th); c.lineTo(fx(tx, ty + th), ty + th); c.closePath(); c.fillStyle = (q + row) % 2 ? '#f2ede2' : '#c9d6da'; c.fill(); c.strokeStyle = 'rgba(120,120,110,.35)'; c.lineWidth = 0.8; c.stroke(); }
+      for (var tx = -300, q = 0; tx < TE; tx += 32, q++) { c.beginPath(); c.moveTo(fx(tx, ty), ty); c.lineTo(fx(tx + 32, ty), ty); c.lineTo(fx(tx + 32, ty + th), ty + th); c.lineTo(fx(tx, ty + th), ty + th); c.closePath(); c.fillStyle = (q + row) % 2 ? '#f2ede2' : '#c9d6da'; c.fill(); c.strokeStyle = 'rgba(120,120,110,.35)'; c.lineWidth = 0.8; c.stroke(); }
       ty += th;
     }
     c.restore();
-    c.strokeStyle = 'rgba(120,90,50,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(250, FY); c.lineTo(fx(250, H), H); c.stroke();
+    c.strokeStyle = 'rgba(120,90,50,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(TE, FY); c.lineTo(fx(TE, H), H); c.stroke();
     }
     var fl = c.createLinearGradient(0, FY, 0, FY + 60); fl.addColorStop(0, 'rgba(60,35,15,.35)'); fl.addColorStop(1, 'rgba(60,35,15,0)'); c.fillStyle = fl; c.fillRect(0, FY, W, 60);
     // daylight from the living-room window falling across the floor
-    if (!isNight(S.time || 0)) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,240,200,.08)'; c.beginPath(); c.moveTo(540, FY); c.lineTo(690, FY); c.lineTo(640, H); c.lineTo(420, H); c.closePath(); c.fill(); c.restore(); }
+    if (!isNight(S.time || 0)) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,240,200,.08)'; c.beginPath(); c.moveTo(590, FY); c.lineTo(740, FY); c.lineTo(690, H); c.lineTo(470, H); c.closePath(); c.fill(); c.restore(); }
   }
   // Kreos's bedroom, shown at night: a bed with a quilt, a nightstand with a lamp, a window on the night sky
   function bedroomBack(c) {
@@ -4023,6 +4043,17 @@
     c.fillStyle = '#3b2a1a'; c.fillRect(x + w - 12, 171, 2, 4);
     c.fillStyle = '#8a8f96'; c.fillRect(x + 1, 90, 3, 12); c.fillRect(x + 1, 220, 3, 12);
   }
+  // the door to the garage, at the kitchen end: planks with a cross brace, like the garage's own door on the map
+  function garageDoor(c) {
+    var r = rng(93), x = 26, y = 64, w = 74, h = 188;
+    plank(c, x - 12, y - 12, w + 24, 12, '#f3ead8', '#cdbb98', r, false); plank(c, x - 12, y, 12, h, '#f3ead8', '#cdbb98', r, true); plank(c, x + w, y, 12, h, '#f3ead8', '#cdbb98', r, true);
+    for (var i = 0; i < 5; i++) plank(c, x + i * w / 5, y, w / 5, h, i % 2 ? '#b07a48' : '#bb8652', '#80532e', r, true);
+    c.strokeStyle = SOFT; c.lineWidth = 11; c.lineCap = 'butt'; c.beginPath(); c.moveTo(x + 6, y + h - 20); c.lineTo(x + w - 6, y + 62); c.stroke(); c.strokeStyle = '#d3a066'; c.lineWidth = 9; c.beginPath(); c.moveTo(x + 6, y + h - 20); c.lineTo(x + w - 6, y + 62); c.stroke(); c.lineCap = 'round';
+    [y + 52, y + h - 24].forEach(function (by) { plank(c, x + 2, by, w - 4, 11, '#d8a86e', '#9c6c3a', r, false); });
+    c.beginPath(); c.arc(x + w - 11, y + 98, 4.6, 0, 7); c.fillStyle = rad(c, x + w - 11, y + 98, 5, '#fff0b0', '#b8902e'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    // the sign, flipped back so it reads the right way round on screen
+    c.save(); c.translate(x + w / 2, y + 28); c.scale(-1, 1); plank(c, -32, -11, 64, 22, '#fbf0d4', '#e2cc9c', r, false); c.fillStyle = INK; c.font = '800 12px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Garage', 0, 0.5); c.restore();
+  }
   function doormat(c) {   // on the floor in front of the door
     var y = 314; c.beginPath(); c.moveTo(262, y); c.lineTo(342, y); c.lineTo(346, y + 16); c.lineTo(256, y + 16); c.closePath();
     c.fillStyle = lin(c, 0, y, 0, y + 16, '#b9864a', '#8e5f30'); c.fill(); c.strokeStyle = 'rgba(60,35,15,.5)'; c.lineWidth = 1; c.stroke();
@@ -4078,7 +4109,7 @@
   }
   // the dining table: a long plank table with chairs on both sides and a lamp hanging over it
   function diningTable(c) {
-    var r = rng(89), tx = 262, ty = 386, tw = 200;
+    var r = rng(89), tx = 150, ty = 386, tw = 200;
     function backChair(x) {   // a chair on the far side: only its back shows over the table
       plank(c, x, ty - 62, 6, 60, '#b8834f', '#7a4e28', r, true); plank(c, x + 30, ty - 62, 6, 60, '#b8834f', '#7a4e28', r, true);
       for (var k = 0; k < 3; k++) plank(c, x + 2, ty - 58 + k * 14, 32, 6, '#c99a63', '#8e5f30', r, false);
