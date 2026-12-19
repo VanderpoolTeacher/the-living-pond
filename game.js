@@ -148,9 +148,39 @@
   // the woods, through the back gate of the pond: quiet for now
   function forestPanel() {
     var dug = !!S.house.dug;
-    return '<div class="card" id="sec-woods"><h3>The woods</h3><p>Tall old trees, a soft path covered in needles, and birdsong. It is quiet here. Up the slope there is a dark cave in the rocks. Nobody knows how far back it goes.</p>' +
+    return '<div class="card" id="sec-woods"><h3>The woods</h3><p>Tall old trees, a soft path covered in needles, and birdsong. It is quiet here. Up the slope there is a dark cave in the rocks.</p>' +
       (dug ? '<p>The brass compass from the tin chest still points deeper into the trees. What could be out there?</p>' : '') +
-      '<div class="row links"><button class="btn go" data-go="pond">Back through the gate to the pond</button></div></div>';
+      '<div class="row links"><button class="btn go" data-go="pond">Back through the gate to the pond</button></div></div>' + caveDoorCard();
+  }
+  // at the cave mouth: pick up a stick and play a warrior or a magician
+  function caveDoorCard() {
+    var c = S.cave, light = S.gear.lantern ? 'a lantern' : S.gear.flashlight ? 'a flashlight' : '';
+    return '<div class="card" id="sec-cave"><h3>The cave <small>' + (c.chest ? 'treasure found' : 'treasure somewhere inside') + '</small></h3><p>Kreos found a good, straight stick. Inside the cave, it can be a sword or a magic wand. Who will Kreos be?</p>' +
+      '<div class="row">' + btn('Go in as a warrior', 'enterCave', ['warrior'], 'go') + btn('Go in as a magician', 'enterCave', ['magician'], 'go') + '</div>' +
+      '<p class="care-note">' + (light ? 'Kreos has ' + light + ' for the dark rooms deep inside.' : 'The deeper rooms are pitch dark. A lantern or flashlight from the hardware store at the shopping center would help.') + '</p></div>';
+  }
+  function hearts(n, max) { var h = ''; for (var i = 0; i < max; i++) h += i < n ? '❤️' : '🤍'; return '<span class="hearts" aria-label="' + n + ' of ' + max + ' hearts">' + h + '</span>'; }
+  var DIRNAME = { n: 'north', e: 'east', s: 'south', w: 'west' };
+  function cavePanel() {
+    var c = S.cave, R = M.caveRoom(S); if (!R) return caveDoorCard();
+    var f = M.caveFoe(S), K = f && M.CREATURES[f], mv = M.MOVES[c.role], h = '<div class="card" id="sec-cave"><h3>Kreos the ' + c.role + ' <small>' + hearts(c.hp, M.CAVE.hp) + '</small></h3>';
+    if (f) {
+      h += '<p><b>' + K.name + '</b> ' + hearts(c.foeHp, K.hp).replace(/❤️/g, '💎').replace(/🤍/g, '▫️') + '<br>' + esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.' + (K.weak ? ' <small>' + (K.weak === c.role ? 'Weak to ' + c.role + 's!' : 'Tough against ' + c.role + 's.') + '</small>' : '') + '</p>' +
+        '<div class="row">' + btn(mv.attack.name, 'caveFight', ['attack'], 'go') + btn(mv.guard.name, 'caveFight', ['guard']) + '</div>';
+    } else {
+      if (R.chest) h += '<p>' + (c.chest ? 'The chest is empty now. The treasure is Kreos’s!' : 'A glittering treasure chest!') + '</p>' + (c.chest ? '' : '<div class="row">' + btn('Open the chest', 'openChest', [], 'go') + '</div>');
+      var ds = ['n', 'w', 'e', 's'].filter(function (d) { return R.doors[d] !== undefined; });
+      h += '<p>' + (R.id === 0 ? 'Daylight comes in from the way out. ' : '') + 'Tunnels lead ' + ds.map(function (d) { return DIRNAME[d]; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.</p><div class="row">' +
+        ds.map(function (d) { var N = M.caveMap(c.seed).rooms[R.doors[d]], seen = M.caveKnown(S, N.id); return btn('Go ' + DIRNAME[d] + (N.dark && !M.hasLight(S) ? ' (dark)' : seen && N.foe && !c.beaten[N.id] ? ' (' + M.CREATURES[N.foe].name + ')' : ''), 'caveMove', [d]); }).join('') + '</div>';
+    }
+    return h + '<div class="row links">' + btn('Walk back out of the cave', 'leaveCave') + '</div></div>';
+  }
+  function hardwarePanel() {
+    var h = '<div class="card" id="sec-hardware"><h3>Hardware store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p>Nails, string, glue, paint, and lights for dark places.</p><ul class="list">';
+    M.GEAR_ORDER.forEach(function (k) { var G = M.GEAR[k]; h += '<li><b>' + G.name + '</b> (' + G.cost + ' coins): ' + G.text + '</li>'; });
+    h += '</ul><div class="row">' + M.GEAR_ORDER.map(function (k) { var G = M.GEAR[k]; return S.gear[k] ? '<button class="btn off" aria-disabled="true" data-why="Kreos already has one.">' + G.name + ': yours</button>' : btn('Buy the ' + G.name.toLowerCase() + ' (' + G.cost + ')', 'buyGear', [k], 'go'); }).join('') + '</div></div>';
+    return h + '<div class="card"><h3>More shops <small>coming soon</small></h3><p>Two more shops are getting ready to open next door.</p></div>' +
+      '<div class="row links"><button class="btn" data-go="market">Go to the market</button></div>';
   }
   function deadCard() {
     var netting = JQ.some(function (j) { return j.name === 'netDead' || j.name === 'buryDead'; });
@@ -292,7 +322,7 @@
   }
   // ---------- places and the map (Year One) ----------
   // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
-  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'guide'] };
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'guide'], cave: ['cave', 'guide'], shops: ['hardware', 'guide'] };
   function tabsAt() { var p = placeOf(); return TABS[p === 'garage' && S.house.workshop ? 'workshop' : p]; }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
@@ -312,11 +342,12 @@
     o += place('forest', MAPAT.forest[0], MAPAT.forest[1], 'Woods', '', true);
     o += place('home', 448, 172, 'Home', '', true);
     o += place('garage', 580, 172, 'Garage', '', true);
+    o += place('shops', MAPAT.shops[0], MAPAT.shops[1], 'Shops' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '', true);
     o += place('market', 640, 425, 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
   // the place's name over the scene; on a narrow screen where it would wrap, just "Pond", "House" or "Market"
-  var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market', forest: 'Woods' };
+  var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market', forest: 'Woods', cave: 'Cave', shops: 'Shops' };
   function fitTitle() {
     var h = $('place-title'), p = placeOf();
     h.textContent = M.PLACES[p].title; h.style.whiteSpace = '';
@@ -571,7 +602,7 @@
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, hardware: hardwarePanel, guide: guidePanel }[tab]();
     var view = tab + (tab === 'guide' ? GUIDE : ''); if (view !== render.view) { $('panel').scrollTop = 0; render.view = view; }   // a new tab starts at the top
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     drawToys();
@@ -599,14 +630,20 @@
       render(); return;
     }
     if (nightBlocked(name, args)) return toast(NIGHT_MSG);
-    var before = snapshot();
+    var before = snapshot(), was = placeOf();
     var r = M.act.apply(null, [S, name].concat(args || []));
+    if (r.ok && placeOf() !== was && name !== 'travel') {   // into or out of the cave
+      tab = tabsAt()[0]; if (placeOf() === 'forest') { HK.x = CAVE.x - 40; HK.y = CAVE.y + 40; HK.path = []; HK.phase = 'idle'; HK.free = false; }
+      if (placeOf() === 'cave') CFX = { at: -99 };
+      save(); render('tab-' + tab); toast(r.msg); return;
+    }
+    if (r.ok && name === 'caveMove') advance(HOUR / 6);
     if (r.ok && name === 'friendHelp' && !prefs.reducedMotion) { startHelper(args[0], r.msg); advance(HOUR); save(); render(); return; }
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
+      var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|leaveCave|caveFight|caveMove|openChest)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         // hold back this job's result until Kreos gets to it, also when it's asked for while Kreos is finishing another
@@ -772,6 +809,7 @@
     if (b.dataset.ui === 'arrange') { ARRANGE = !ARRANGE; return render(b.id); }
     if (b.dataset.decor) { doAct('placeDecor', [b.dataset.decor, b.getAttribute('aria-pressed') !== 'true']); return render(b.id); }
     if (b.dataset.ui === 'older') { OLDER = true; return render(); }
+    if (b.dataset.act === 'caveFight' || b.dataset.act === 'caveMove') { caveAct(b.dataset.act, JSON.parse(b.dataset.args)); return; }
     if (b.dataset.act === 'cleanJunk') { doAct('cleanJunk', JSON.parse(b.dataset.args).concat([Math.random()])); return; }   // the roll that may turn up the treasure
     if (b.dataset.act) doAct(b.dataset.act, JSON.parse(b.dataset.args));
     else if (b.dataset.ui === 'export') exportSave();
@@ -848,6 +886,7 @@
     S.time = (S.time || 0) + dt;
     if (S.time >= 1) { S.time = 0.999; endDay(); }
     var closed = null;   // closing time: the stallholders walk off, then Kreos goes home
+    if (placeOf() === 'shops' && !M.marketOpen(S) && M.townOpen(S)) closed = M.closeMarket(S);
     if (placeOf() === 'market' && !M.marketOpen(S) && M.townOpen(S)) {
       if (prefs.reducedMotion || CLOSE.done) { closed = M.closeMarket(S); CLOSE.at = 0; CLOSE.done = false; }
       else if (!CLOSE.at) CLOSE.at = performance.now() / 1000;
@@ -1206,6 +1245,8 @@
     x = roomX(x);   // the living room is drawn flipped
     if (placeOf() === 'garage') return garageTap(x, y);
     if (placeOf() === 'forest') return woodsTap(x, y);
+    if (placeOf() === 'cave') return caveTap(x, y);
+    if (placeOf() === 'shops') { if (y > 120 && y < 420 && x > 60 && x < 330) { tab = 'hardware'; return render('tab-hardware'); } return; }
     if (onMapBoard(x, y)) return toggleMap(true);
     var ms = marketSpot(x, y); if (ms) { tab = ms; return render('tab-' + tab); }   // tapping a stall opens its tab
     if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onHouseGarageDoor(x, y)) throughGarageDoor(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
@@ -4479,7 +4520,7 @@
   }
   function onWoodsGate(x, y) { return placeOf() === 'forest' && x > 330 && x < 470 && y > 500; }
   function woodsTap(x, y) {
-    if (onCave(x, y)) { hkWalk(CAVE.x - 50, CAVE.y + 30); return toast('A dark cave in the rocks. Cool air drifts out, and it goes a long way back. Not today… but someday.'); }
+    if (onCave(x, y)) { hkWalk(CAVE.x - 50, CAVE.y + 30); tab = 'forest'; render('tab-forest'); var sc = $('sec-cave'); if (sc) sc.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); return toast('A dark cave in the rocks. Cool air drifts out. Pick warrior or magician to go in.'); }
     if (onWoodsGate(x, y)) {
       if (HK.phase !== 'idle' && !HK.free) return;
       if (prefs.reducedMotion) return goTo('pond');
@@ -4504,17 +4545,205 @@
     c.drawImage(placeLayer('forest-front', function (cc, g) { woodsFront(cc); recolor(g, LOOK); }), 0, 0, W, H);
   }
   woodsScene.leaving = false;
+
+  // ---------- the cave: one room at a time, in bedazzled cardboard (issues #60, #61) ----------
+  var CFX = { at: -99 }, CARD = new Image(); CARD.src = 'cardboard.jpg';
+  var CDOOR = { n: [400, 150], e: [742, 330], w: [58, 330], s: [400, 528] }, CKREOS = [300, 452], CFOE = [540, 400];
+  function caveAct(name, args) {
+    var f = M.caveFoe(S), hp = S.cave.foeHp, me = S.cave.hp;
+    doAct(name, args.concat([Math.random()]));
+    if (name === 'caveFight' && placeOf() === 'cave') CFX = { at: performance.now() / 1000, move: args[0], foe: f, dealt: hp - S.cave.foeHp, took: me - S.cave.hp, won: f && !M.caveFoe(S) ? f : null };
+    if (name === 'caveMove') CFX = { at: -99 };
+  }
+  function caveTap(x, y) {
+    var R = M.caveRoom(S); if (!R) return;
+    var f = M.caveFoe(S);
+    if (f && Math.hypot(x - CFOE[0], y - CFOE[1] + 40) < 90) return caveAct('caveFight', ['attack']);
+    if (R.chest && !S.cave.chest && !f && Math.hypot(x - CFOE[0], y - CFOE[1]) < 80) return doAct('openChest');
+    for (var d in CDOOR) if (R.doors[d] !== undefined && Math.hypot(x - CDOOR[d][0], y - CDOOR[d][1]) < 70) return caveAct('caveMove', [d]);
+  }
+  function cardFill(c) { return CARD.complete && CARD.naturalWidth ? c.createPattern(CARD, 'repeat') : '#b88a56'; }
+  // a glued-on rhinestone: a faceted gem with a white glint
+  var GEMS = ['#ff4fa3', '#4fd1ff', '#b56bff', '#5cf28a', '#ffd23f', '#ff6b4a'];
+  function gem(c, x, y, r, col) {
+    c.beginPath(); for (var i = 0; i < 6; i++) { var a = i / 6 * Math.PI * 2 + 0.5; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath();
+    c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 0.8; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(x - r * 0.3, y - r * 0.35, r * 0.28, 0, 7); c.fill();
+  }
+  function sparkle(c, x, y, r, a) { if (a <= 0) return; c.save(); c.globalAlpha *= a; c.fillStyle = '#fffbe0'; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); c.restore(); }
+  // a cut-out cardboard shape: corrugated texture, a darker cut edge and a little shadow
+  function cutout(c, path, tint) {
+    c.save(); c.fillStyle = 'rgba(20,10,5,.35)'; c.translate(4, 5); c.fill(path); c.restore();
+    c.save(); c.clip(path); c.fillStyle = cardFill(c); c.fillRect(-2000, -2000, 4000, 4000); if (tint) { c.fillStyle = tint; c.fillRect(-2000, -2000, 4000, 4000); } c.restore();
+    c.strokeStyle = '#6e4a26'; c.lineWidth = 2.5; c.stroke(path); c.strokeStyle = 'rgba(255,240,210,.35)'; c.lineWidth = 1; c.setLineDash([4, 5]); c.stroke(path); c.setLineDash([]);
+  }
+  // the creatures, all made up: bedazzled cardboard cut-outs. x, y: their feet. e: seconds since hit (-1: not hit)
+  function drawCreature(c, kind, x, y, t, k, e, fade) {
+    var bob = prefs.reducedMotion ? 0 : Math.sin(t * 2.2) * 4, shake = e >= 0 && e < 0.4 && !prefs.reducedMotion ? Math.sin(e * 60) * 5 : 0, r = rng(kind.length * 31);
+    c.save(); c.globalAlpha = fade; c.translate(x + shake, y); c.scale(k, k);
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(0, 4, kind === 'wyrm' ? 120 : 60, 12, 0, 0, 7); c.fill();
+    var P = new Path2D(), gems = [];
+    if (kind === 'sprite') {
+      c.translate(0, -70 + bob * 2); c.scale(1.5, 1.5);
+      var wing = new Path2D('M-8 -20C-60 -70 -70 -10 -10 0Z M8 -20C60 -70 70 -10 10 0Z'); c.fillStyle = 'rgba(210,230,255,.75)'; c.fill(wing); c.strokeStyle = '#c0c8d8'; c.lineWidth = 2; c.stroke(wing);
+      P.arc(0, 0, 26, 0, 7); cutout(c, P, 'rgba(255,170,220,.25)'); gems = [[-9, -6, 5, 0], [9, -6, 5, 1], [0, 12, 4, 4]];
+      c.strokeStyle = '#6e4a26'; c.lineWidth = 2; c.beginPath(); c.moveTo(-8, -24); c.lineTo(-14, -40); c.moveTo(8, -24); c.lineTo(14, -40); c.stroke(); gems.push([-14, -42, 4, 2], [14, -42, 4, 2]);
+    } else if (kind === 'slime') {
+      var w = 1 + (prefs.reducedMotion ? 0 : Math.sin(t * 3) * 0.06);
+      P.moveTo(-58 * w, 0); P.quadraticCurveTo(-60 * w, -70 / w, 0, -84 / w); P.quadraticCurveTo(60 * w, -70 / w, 58 * w, 0); P.closePath(); cutout(c, P, 'rgba(80,220,140,.3)');
+      gems = [[0, -40, 13, 2], [-30, -18, 5, 0], [28, -24, 5, 1], [-12, -64, 4, 4], [20, -56, 4, 3]];
+      c.fillStyle = '#2b1a0e'; c.beginPath(); c.arc(-16, -56, 5, 0, 7); c.arc(14, -58, 5, 0, 7); c.fill();
+    } else if (kind === 'gargoyle') {
+      var wg = new Path2D('M-40 -70L-100 -110L-86 -60L-110 -50L-44 -36Z M40 -70L100 -110L86 -60L110 -50L44 -36Z'); cutout(c, wg, 'rgba(60,60,80,.45)');
+      P.moveTo(-44, 0); P.lineTo(-50, -70); P.lineTo(-30, -100); P.lineTo(-24, -124); P.lineTo(-12, -104); P.lineTo(12, -104); P.lineTo(24, -124); P.lineTo(30, -100); P.lineTo(50, -70); P.lineTo(44, 0); P.closePath(); cutout(c, P, 'rgba(70,70,90,.45)');
+      gems = [[-14, -84, 7, 0], [14, -84, 7, 0], [0, -40, 6, 2], [-24, -20, 4, 1], [24, -20, 4, 1]];
+      c.strokeStyle = '#2b1a0e'; c.lineWidth = 3; c.beginPath(); c.moveTo(-14, -64); c.lineTo(-6, -58); c.lineTo(0, -64); c.lineTo(6, -58); c.lineTo(14, -64); c.stroke();
+    } else if (kind === 'golem') {
+      [[-40, -60, 80, 60], [-30, -110, 60, 50], [-70, -100, 28, 64], [42, -100, 28, 64]].forEach(function (b) { var Q = new Path2D(); Q.rect(b[0], b[1], b[2], b[3]); cutout(c, Q, 'rgba(70,140,60,.35)'); });
+      for (var eg = 0; eg < 4; eg++) { c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(-26 + eg * 17, -40, 6, 0, 7); c.fill(); }
+      gems = [[-12, -90, 6, 4], [12, -90, 6, 4], [0, -24, 7, 3], [-56, -70, 4, 1], [56, -70, 4, 5]];
+      c.fillStyle = '#2b1a0e'; c.fillRect(-12, -76, 24, 4);
+    } else {   // the Crystal Wyrm: a long curl of jewelled scales
+      for (var i = 9; i >= 0; i--) { var u = i / 9, sx = -120 + u * 210 + (prefs.reducedMotion ? 0 : Math.sin(t * 2 + u * 5) * 6), sy = -30 - Math.sin(u * Math.PI) * 70 + (prefs.reducedMotion ? 0 : Math.cos(t * 2 + u * 5) * 4), rr = 18 + u * 14;
+        var Sc = new Path2D(); Sc.arc(sx, sy, rr, 0, 7); cutout(c, Sc, 'rgba(120,80,200,.3)'); gem(c, sx, sy, rr * 0.35, GEMS[i % GEMS.length]); }
+      P.moveTo(100, -60); P.lineTo(160, -90); P.lineTo(150, -40); P.lineTo(170, -20); P.lineTo(100, -10); P.closePath(); cutout(c, P, 'rgba(120,80,200,.3)');
+      gems = [[132, -58, 6, 1]]; c.strokeStyle = '#6e4a26'; c.lineWidth = 3; c.beginPath(); c.moveTo(130, -86); c.lineTo(122, -120); c.moveTo(146, -84); c.lineTo(150, -116); c.stroke(); gems.push([122, -122, 5, 4], [150, -118, 5, 4]);
+    }
+    gems.forEach(function (g) { gem(c, g[0], g[1], g[2], GEMS[g[3]]); });
+    for (var sp = 0; sp < 5; sp++) { var ph = prefs.reducedMotion ? 0.5 : (t * 0.8 + sp * 0.37) % 1; sparkle(c, (r() - 0.5) * (kind === 'wyrm' ? 260 : 120), -r() * 120, 5 + r() * 4, Math.sin(ph * Math.PI)); }
+    c.restore();
+  }
+  function caveBack(c, g) {
+    var R = M.caveRoom(S), rr = rng(500 + (R ? R.id * 17 + S.cave.seed % 997 : 0));
+    c.fillStyle = '#1a120c'; c.fillRect(0, 0, W, H);
+    // the back wall and side walls: crumpled cardboard, darkened
+    var wall = new Path2D('M0 0H800V420C760 360 720 300 700 250C640 160 540 120 400 116C260 120 160 160 100 250C80 300 40 360 0 420Z');
+    c.save(); c.clip(wall); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(40,25,15,.55)'; c.fillRect(0, 0, W, H); c.restore();
+    var floor = new Path2D(); floor.ellipse(400, 430, 390, 170, 0, 0, 7);
+    c.save(); c.clip(floor); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(70,45,25,.35)'; c.fillRect(0, 0, W, H); c.restore();
+    c.strokeStyle = 'rgba(30,18,8,.6)'; c.lineWidth = 3; c.stroke(floor);
+    // stalactites and glued-on crystals
+    for (var i = 0; i < 9; i++) { var x = 60 + rr() * 680, h = 30 + rr() * 60; var st = new Path2D(); st.moveTo(x - 14, 0); st.lineTo(x, h); st.lineTo(x + 14, 0); st.closePath(); cutout(c, st, 'rgba(30,20,10,.4)'); }
+    for (var j = 0; j < 7; j++) { var gx = 40 + rr() * 720, gy = 150 + rr() * 200; if (Math.abs(gx - 400) < 90 && gy < 240) continue; for (var q = 0; q < 3; q++) { var cr = new Path2D(), cx2 = gx + q * 10 - 10, ch = 18 + rr() * 22; cr.moveTo(cx2 - 6, gy); cr.lineTo(cx2, gy - ch); cr.lineTo(cx2 + 6, gy); cr.closePath(); c.fillStyle = GEMS[(j + q) % GEMS.length]; c.globalAlpha = 0.85; c.fill(cr); c.globalAlpha = 1; c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.stroke(cr); } }
+    for (var k2 = 0; k2 < 5; k2++) stone(c, 80 + rr() * 640, 380 + rr() * 140, 8 + rr() * 8, 5 + rr() * 3, rr, false);
+  }
+  function caveDoor(c, d, R) {
+    var p = CDOOR[d], N = M.caveMap(S.cave.seed).rooms[R.doors[d]];
+    c.save(); c.translate(p[0], p[1]);
+    if (d === 's') { c.fillStyle = R.id === 0 ? 'rgba(255,240,200,.55)' : 'rgba(0,0,0,.6)'; c.beginPath(); c.ellipse(0, 30, 90, 26, 0, 0, 7); c.fill(); }
+    else { var w = d === 'n' ? 70 : 46, h = d === 'n' ? 96 : 120; c.beginPath(); c.moveTo(-w, h / 2); c.quadraticCurveTo(-w, -h / 2, 0, -h / 2 - 10); c.quadraticCurveTo(w, -h / 2, w, h / 2); c.closePath();
+      c.fillStyle = '#050403'; c.fill(); c.strokeStyle = '#6e4a26'; c.lineWidth = 4; c.stroke(); }
+    if (N.dark && !M.hasLight(S)) { c.fillStyle = 'rgba(255,255,255,.55)'; c.font = '700 13px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('dark', 0, d === 's' ? 34 : 8); }
+    c.restore();
+  }
+  function caveKreos(c, t, nowS) {
+    var x = CKREOS[0], y = CKREOS[1], e = nowS - CFX.at, lunge = CFX.move === 'attack' && e < 0.5 && !prefs.reducedMotion ? Math.sin(e / 0.5 * Math.PI) * 40 : 0, mage = S.cave.role === 'magician';
+    drawKreos(c, x + lunge, y, t, 1, { flip: 1 });
+    // the stick: a sword held up, or a wand with a star at its tip
+    var hx = x + lunge + 26, hy = y - 52, a = mage ? -1.1 : -0.7 + (lunge ? 0.9 : 0), L = 62;
+    c.lineCap = 'round'; c.strokeStyle = '#5a3a1e'; c.lineWidth = 7; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a) * L, hy + Math.sin(a) * L); c.stroke();
+    c.strokeStyle = '#a77548'; c.lineWidth = 3; c.stroke();
+    var tx = hx + Math.cos(a) * L, ty = hy + Math.sin(a) * L;
+    if (mage) { c.save(); c.translate(tx, ty); c.rotate(prefs.reducedMotion ? 0 : t); c.fillStyle = '#ffe14a'; c.beginPath(); for (var i = 0; i < 10; i++) { var rr = i % 2 ? 4 : 10, an = i * Math.PI / 5; c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } c.closePath(); c.fill(); c.restore(); }
+    if (S.cave.guard) { c.save(); c.globalAlpha = 0.5; c.strokeStyle = mage ? '#9fe8ff' : '#ffffff'; c.lineWidth = 5; c.beginPath(); c.arc(x + 30, y - 60, 70, -1.2, 1.2); c.stroke(); c.restore(); }
+    return [tx, ty];
+  }
+  // the dark: a lantern lights a wide circle around Kreos; a flashlight a narrow beam toward the far side
+  var DARK = document.createElement('canvas');
+  function caveDark(c, R) {
+    if (!R.dark) return;
+    var s = cv.width / W; if (DARK.width !== cv.width || DARK.height !== cv.height) { DARK.width = cv.width; DARK.height = cv.height; }
+    var d = DARK.getContext('2d'); d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, DARK.width, DARK.height); d.fillStyle = 'rgba(4,3,8,.93)'; d.fillRect(0, 0, DARK.width, DARK.height);
+    d.setTransform(s, 0, 0, s, 0, 0); d.globalCompositeOperation = 'destination-out';
+    var kx = CKREOS[0], ky = CKREOS[1] - 50, g;
+    if (S.gear.lantern) { g = d.createRadialGradient(kx + 140, ky, 60, kx + 140, ky, 520); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.7, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(0, 0, W, H); }
+    if (S.gear.flashlight) {
+      g = d.createRadialGradient(kx, ky, 10, kx, ky, 90); g.addColorStop(0, 'rgba(0,0,0,.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(0, 0, W, H);
+      var bg = d.createLinearGradient(kx, ky, 800, ky - 40); bg.addColorStop(0, 'rgba(0,0,0,1)'); bg.addColorStop(1, 'rgba(0,0,0,.8)');
+      d.fillStyle = bg; d.beginPath(); d.moveTo(kx + 20, ky); d.lineTo(820, ky - 200); d.lineTo(820, ky + 160); d.closePath(); d.fill();
+    }
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(DARK, 0, 0); c.restore();
+    if (S.gear.lantern) { c.save(); c.globalCompositeOperation = 'lighter'; var lg = c.createRadialGradient(kx + 140, ky, 0, kx + 140, ky, 420); lg.addColorStop(0, 'rgba(255,190,90,.22)'); lg.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = lg; c.fillRect(0, 0, W, H); c.restore(); }
+  }
+  // the cave map in the corner: rooms Kreos has seen (and, with the flashlight, the rooms next door)
+  function caveMini(c) {
+    var Mp = M.caveMap(S.cave.seed), cs = 18, x0 = 18, y0 = 16;
+    c.save(); c.fillStyle = 'rgba(30,20,10,.75)'; c.strokeStyle = '#c9a170'; c.lineWidth = 2; c.beginPath(); c.rect(x0 - 8, y0 - 8, M.CAVE.cols * cs + 16, M.CAVE.rows * cs + 16); c.fill(); c.stroke();
+    Mp.rooms.forEach(function (R) {
+      if (!M.caveKnown(S, R.id)) return; var x = x0 + R.x * cs, y = y0 + R.y * cs;
+      c.strokeStyle = 'rgba(201,161,112,.8)'; c.lineWidth = 3; ['e', 's'].forEach(function (d) { if (R.doors[d] !== undefined && M.caveKnown(S, R.doors[d])) { c.beginPath(); c.moveTo(x + cs / 2, y + cs / 2); c.lineTo(x + cs / 2 + (d === 'e' ? cs : 0), y + cs / 2 + (d === 's' ? cs : 0)); c.stroke(); } });
+    });
+    Mp.rooms.forEach(function (R) {
+      if (!M.caveKnown(S, R.id)) return; var x = x0 + R.x * cs, y = y0 + R.y * cs;
+      c.fillStyle = R.id === S.cave.at ? '#8c52ff' : R.dark ? '#5a4632' : '#b8956a'; c.fillRect(x + 3, y + 3, cs - 6, cs - 6);
+      if (R.foe && !S.cave.beaten[R.id]) { c.fillStyle = '#ff4fa3'; c.beginPath(); c.arc(x + cs / 2, y + cs / 2, 3, 0, 7); c.fill(); }
+      else if (R.chest && !S.cave.chest) { c.fillStyle = '#ffd23f'; c.fillRect(x + 6, y + 6, cs - 12, cs - 12); }
+    });
+    c.restore();
+  }
+  function caveScene(c, t, nowS) {
+    var s = cv.width / W, R = M.caveRoom(S); LIGHTS = []; GLOWS = [];
+    if (!R) return;
+    if (isNight(S.time || 0) && !SLEEP.start) {   // it's getting late: Kreos comes out of the cave, then heads home from the woods
+      var lv = M.act(S, 'leaveCave'); if (lv.ok) { toast('It’s getting late, so Kreos came out of the cave.'); tab = tabsAt()[0]; save(); render('tab-' + tab); return; }
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('cave-' + S.cave.seed + '-' + R.id, caveBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    ['n', 'e', 'w', 's'].forEach(function (d) { if (R.doors[d] !== undefined) caveDoor(c, d, R); });
+    var f = M.caveFoe(S), e = nowS - CFX.at;
+    if (R.chest) { c.save(); c.translate(f ? 650 : CFOE[0], f ? 300 : CFOE[1] + 30); c.scale(f ? 1.1 : 1.6, f ? 1.1 : 1.6); tinChest(c, 0, 0); if (S.cave.chest) { c.fillStyle = 'rgba(30,20,10,.85)'; c.fillRect(-32, -36, 64, 8); } c.restore(); }
+    var tip = caveKreos(c, t, nowS);
+    if (f) drawCreature(c, f, CFOE[0] + (f === 'wyrm' ? 40 : 0), CFOE[1], t, f === 'wyrm' ? 0.9 : 1, CFX.foe === f && CFX.dealt > 0 ? e : -1, 1);
+    else if (CFX.won && e < 1.4) { drawCreature(c, CFX.won, CFOE[0], CFOE[1] - e * 30, t, 1 + e * 0.2, -1, Math.max(0, 1 - e / 1.2)); for (var i = 0; i < 24; i++) { var a = i / 24 * 6.28, d2 = e * 160; sparkle(c, CFOE[0] + Math.cos(a) * d2, CFOE[1] - 60 + Math.sin(a) * d2 * 0.7, 8, Math.max(0, 1 - e / 1.4)); gem(c, CFOE[0] + Math.cos(a + 0.2) * d2 * 0.8, CFOE[1] - 60 + Math.sin(a + 0.2) * d2 * 0.5, 3, GEMS[i % 6]); } }
+    if (CFX.move === 'attack' && e < 0.8 && S.cave.role === 'magician' && !prefs.reducedMotion) { var u = Math.min(1, e / 0.35); for (var j = 0; j < 6; j++) sparkle(c, tip[0] + (CFOE[0] - tip[0]) * u + Math.sin(j * 2 + e * 20) * 10, tip[1] + (CFOE[1] - 70 - tip[1]) * u + Math.cos(j * 3) * 10, 10 - j, 1 - e / 0.8); }
+    if (CFX.took > 0 && e < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - e / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
+    caveDark(c, R);
+    caveMini(c);
+  }
+
+  // ---------- the shopping center, beside the market: the hardware store and two shops still to come (issue #62) ----------
+  function storefront(c, x, y, w, h, col, sign, open, seed) {
+    var r = rng(seed); c.fillStyle = 'rgba(30,60,10,.3)'; c.beginPath(); c.ellipse(x + w / 2 + 8, y + h + 4, w * 0.6, 10, 0, 0, 7); c.fill();
+    var n = Math.ceil(w / 14); for (var p = 0; p < n; p++) plank(c, x + p * w / n, y, w / n, h, p % 2 ? mix(col[0], '#000000', 0.05) : col[0], col[1], r, true);
+    c.fillStyle = col[2]; c.beginPath(); c.moveTo(x - 10, y + 6); c.lineTo(x + w + 10, y + 6); c.lineTo(x + w, y - 26); c.lineTo(x, y - 26); c.closePath(); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
+    if (sign) { plank(c, x + 14, y + 12, w - 28, 26, '#fbf0d4', '#a3733e', r, false); c.fillStyle = INK; c.font = '900 ' + Math.min(18, (w - 30) / sign.length * 1.6) + 'px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(sign, x + w / 2, y + 25.5); }
+    c.fillStyle = open ? 'rgba(190,230,250,.9)' : 'rgba(120,130,140,.8)'; c.fillRect(x + 14, y + 52, w * 0.44, h - 70); c.strokeStyle = '#6e4a26'; c.lineWidth = 3; c.strokeRect(x + 14, y + 52, w * 0.44, h - 70);
+    c.fillStyle = open ? '#7a4a2a' : '#5a5a5a'; c.fillRect(x + w * 0.62, y + 60, w * 0.26, h - 60); c.strokeRect(x + w * 0.62, y + 60, w * 0.26, h - 60);
+    if (!open) { c.save(); c.translate(x + w * 0.36, y + h * 0.6); c.rotate(-0.12); plank(c, -48, -12, 96, 24, '#f2c14e', '#a77a20', r, false); c.fillStyle = INK; c.font = '800 12px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('COMING SOON', 0, 0.5); c.restore(); }
+  }
+  function shopRow(c, x, y, k) {   // the little picture on the map
+    c.save(); c.translate(x, y); c.scale(k, k);
+    storefront(c, -170, -70, 110, 110, ['#e8edf2', '#8a96a2', '#d84a3a'], 'TOOLS', true, 81); storefront(c, -50, -70, 100, 110, ['#f3e2c2', '#b09070', '#3a8ad8'], '', false, 82); storefront(c, 60, -70, 100, 110, ['#e2f0dc', '#90a888', '#8c52ff'], '', false, 83);
+    c.restore();
+  }
+  function shopsBack(c, g) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0); c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+    fence(c, 14, 786, 44, 16);
+    c.fillStyle = lin(c, 0, 400, 0, 560, '#e3cf9e', '#d2b884'); c.fillRect(0, 410, W, 150); cobbles(c, 85, 0, 410, W, 560);
+    c.fillStyle = '#cfc6b4'; c.fillRect(0, 396, W, 16); c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(0, 410, W, 3);
+    storefront(c, 70, 170, 250, 230, ['#e8edf2', '#8a96a2', '#d84a3a'], 'HARDWARE', true, 91);
+    storefront(c, 350, 190, 200, 210, ['#f3e2c2', '#b09070', '#3a8ad8'], '', false, 92);
+    storefront(c, 580, 190, 190, 210, ['#e2f0dc', '#90a888', '#8c52ff'], '', false, 93);
+    // in the hardware store's window: a lantern and a flashlight
+    var wx = 84, wy = 222; c.fillStyle = '#3d4147'; c.fillRect(wx + 20, wy + 60, 26, 6); c.fillStyle = 'rgba(255,210,120,.9)'; c.beginPath(); c.ellipse(wx + 33, wy + 44, 11, 15, 0, 0, 7); c.fill(); c.strokeStyle = '#3d4147'; c.lineWidth = 3; c.strokeRect(wx + 21, wy + 28, 24, 32); c.beginPath(); c.arc(wx + 33, wy + 26, 9, Math.PI, 0); c.stroke();
+    c.fillStyle = '#d63a3a'; c.fillRect(wx + 60, wy + 52, 34, 12); c.fillStyle = '#c9d0d8'; c.fillRect(wx + 94, wy + 49, 8, 18);
+    recolor(g, LOOK);
+  }
+  function shopsScene(c, t, nowS) {
+    var s = cv.width / W; LIGHTS = []; GLOWS = [];
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('shops', shopsBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    drawKreos(c, 260, 470, t, 1.05, { wave: (t % 10) < 1.3 });
+  }
   // a frame while Kreos is at home or at the market: the place's scene, the weather, the time of day and lights
   function placeFrame(c, t, nowS, now) {
     var s = cv.width / W, p = placeOf();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     INDOORS_DRAW = p === 'home' || p === 'garage';
-    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else homeScene(c, t, nowS);
+    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
-    if (p === 'market' || p === 'forest') weatherFx(c, t);
-    INDOORS = p !== 'market' && p !== 'forest'; tint(c, lightTime(), t); INDOORS = false;
+    if (p === 'market' || p === 'forest' || p === 'shops') weatherFx(c, t);
+    INDOORS = p !== 'market' && p !== 'forest' && p !== 'shops'; if (p !== 'cave') tint(c, lightTime(), t); INDOORS = false;   // the cave has its own dark
     placeGlow(c);
     sceneFade(c);
     stepSleep(c);
@@ -4537,8 +4766,8 @@
     }
     if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,' + Math.min(1, sn).toFixed(2) + ')'; c.beginPath(); c.ellipse(x - 2 * k, y - (cover > 0.3 ? 36 : 34) * k, 8 * k, 2.6 * k, 0, 0, 7); c.fill(); }
   }
-  var MAPAT = { pond: [240, 300], home: [448, 172], garage: [580, 172], market: [640, 425], forest: [276, 118] };
-  var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M352 344C440 400 510 424 556 430'];
+  var MAPAT = { pond: [240, 300], home: [448, 172], garage: [580, 172], market: [640, 425], forest: [276, 118], shops: [724, 300], cave: [276, 118] };
+  var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M690 404C708 380 716 364 720 350', 'M352 344C440 400 510 424 556 430'];
   function mapArt(mc) {
     var s = mc.width / W, c = mc.getContext('2d'), sn = LOOK ? LOOK.snow : 0;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0, mc.width, mc.height); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -4564,17 +4793,18 @@
     var fr = rng(63); for (var f = 0; f < 5; f++) plank(c, 404 + f * 18, 206, 4, 12, '#e2b882', '#8e5f30', fr, true); plank(c, 402, 210, 80, 3, '#d8ad75', '#9c6c3a', fr, false);
     c.save(); c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fillStyle = lin(c, 0, 405, 0, 495, '#e3cf9e', '#d2b884'); c.fill(); c.clip(); cobbles(c, 71, 550, 405, 740, 495); c.restore();
     if (sn > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.85, (sn - 0.12) * 1.5).toFixed(2) + ')'; c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fill(); }
+    shopRow(c, 724, 300, 0.32);
     STALLS.forEach(function (st, i) { c.save(); c.translate(576 + i * 52, 449); c.scale(0.22, 0.22); stallBack(c, 0, 0, 50 + i); stallFront(c, 0, 0, st.cols, '', 70 + i); c.restore(); });
     recolor(mc, LOOK);
     var spots = [], tr = rng(91); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.lineWidth = 64 * s;
     var paths = MAPATHS.map(function (d) { var P2 = new Path2D(); P2.addPath(new Path2D(d), new DOMMatrix([s, 0, 0, s, 0, 0])); return P2; });
     for (var n = 0; n < 70; n++) { var tx = 20 + tr() * 760, ty = 30 + tr() * 520;
-      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1 || Math.hypot((tx - 276) / 124, (ty - 84) / 76) < 1) continue;
+      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1 || Math.hypot((tx - 276) / 124, (ty - 84) / 76) < 1 || Math.hypot((tx - 724) / 70, (ty - 296) / 50) < 1) continue;
       if (paths.some(function (P2) { return c.isPointInStroke(P2, tx * s, ty * s); })) continue;
       if (tx < 200 && Math.abs(ty - (72 + tx * 0.95)) < 40) continue;
       spots.push([tx, ty]); }
     // the woods, north of the pond: a thick stand of trees around a small clearing where the path ends
-    var wr = rng(57); for (var wn = 0; wn < 26; wn++) { var wa = wr() * Math.PI * 2, wd = 0.45 + Math.sqrt(wr()) * 0.6, wx = 276 + Math.cos(wa) * 116 * wd, wy = 82 + Math.sin(wa) * 62 * wd; if (wy > 22 && wy < 170 && !(Math.abs(wx - 276) < 70 && wy > 112)) spots.push([wx, wy, 1]); }
+    var wr = rng(57); for (var wn = 0; wn < 44; wn++) { var wa = wr() * Math.PI * 2, wd = 0.45 + Math.sqrt(wr()) * 0.6, wx = 276 + Math.cos(wa) * 116 * wd, wy = 82 + Math.sin(wa) * 62 * wd; if (wy > 22 && wy < 170 && !(Math.abs(wx - 276) < 70 && wy > 112)) spots.push([wx, wy, 1]); }
     c.restore(); spots.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (p, i) { if (p[2] && i % 2) pineTree(c, p[0], p[1], 0.36 + (i % 3) * 0.05, i); else mapTree(c, p[0], p[1], 0.9 + (i % 3) * 0.15, i); });
     var at = MAPAT[placeOf()];
     if (M.townOpen(S) && M.marketOpen(S)) { drawFriend(c, 'cogi', 634, 445, 0, 0.3, { flip: -1 }); drawFriend(c, 'oulik', 686, 445, 0, 0.3, {}); }

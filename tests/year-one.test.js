@@ -908,4 +908,56 @@ test('the treasure map leads to a chest by the back gate, once', function () {
   assert.strictEqual(v.state.house.dug, 30);
 });
 
+test('the cave is laid out once from its seed and stays the same, and survives a save', function () {
+  var a = M.caveMap(12345), b = M.caveMap(12345), s = M.newState();
+  assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
+  assert.strictEqual(a.rooms.length, M.CAVE.rooms);
+  assert.ok(a.rooms[a.chest].chest && a.rooms[a.chest].foe === 'wyrm' && a.rooms[a.chest].dark);
+  var v = M.validate(JSON.parse(JSON.stringify(s)));
+  assert.strictEqual(v.state.cave.seed, s.cave.seed);
+  var old = JSON.parse(JSON.stringify(s)); delete old.cave; assert.ok(typeof M.validate(old).state.cave.seed === 'number');   // older saves get a cave too
+});
+
+test('in the cave: pick a role, fight made-up creatures, dark rooms need a light, and the chest pays once', function () {
+  var s = M.newState(); s.cave.seed = 1; s.place = 'forest';
+  assert.strictEqual(M.act(s, 'caveMove', 'n').ok, false);   // not in the cave yet
+  assert.strictEqual(M.act(s, 'enterCave', 'knight').ok, false);
+  assert.strictEqual(M.act(s, 'enterCave', 'warrior').ok, true);
+  assert.strictEqual(s.place, 'cave');
+  var m = M.caveMap(1), path = [], seen = {}, q = [[0, []]];   // the way to the chest
+  while (q.length) { var x = q.shift(); if (seen[x[0]]) continue; seen[x[0]] = true; if (x[0] === m.chest) { path = x[1]; break; } var R = m.rooms[x[0]]; Object.keys(R.doors).forEach(function (d) { q.push([R.doors[d], x[1].concat([d])]); }); }
+  var blockedByDark = false;
+  path.forEach(function (d) {
+    while (M.caveFoe(s)) { s.cave.hp = M.CAVE.hp; assert.strictEqual(M.act(s, 'caveFight', 'attack', 0.9).ok, true); }
+    var r = M.act(s, 'caveMove', d, 0.9);
+    if (!r.ok && /dark/.test(r.msg)) { blockedByDark = true; s.gear.lantern = 1; r = M.act(s, 'caveMove', d, 0.9); }
+    assert.ok(r.ok, r.msg);
+  });
+  assert.ok(blockedByDark);
+  assert.strictEqual(M.act(s, 'openChest').ok, false);   // the Crystal Wyrm guards it
+  while (M.caveFoe(s)) { s.cave.hp = M.CAVE.hp; M.act(s, 'caveFight', 'attack', 0.9); }
+  var c = s.coins; assert.strictEqual(M.act(s, 'openChest').ok, true); assert.strictEqual(s.coins, c + M.CAVE.coins);
+  assert.strictEqual(M.act(s, 'openChest').ok, false);
+  Object.keys(M.CREATURES).forEach(function (k) { assert.ok(!/bat|spider|snake|rat|wolf|bear/i.test(M.CREATURES[k].name)); });   // all made up
+});
+
+test('running out of hearts in the cave sends Kreos back out to the woods', function () {
+  var s = M.newState(); s.cave.seed = 1; s.place = 'forest'; M.act(s, 'enterCave', 'magician');
+  var m = M.caveMap(1), d = Object.keys(m.rooms[0].doors).filter(function (k) { return m.rooms[m.rooms[0].doors[k]].foe; })[0];
+  assert.ok(d); M.act(s, 'caveMove', d, 0.9); s.cave.hp = 1;
+  var r = M.act(s, 'caveFight', 'attack', 0.1);
+  if (M.caveFoe(s) || r.lost) { assert.strictEqual(r.lost, true); assert.strictEqual(s.place, 'forest'); assert.strictEqual(s.cave.hp, M.CAVE.hp); }
+});
+
+test('the hardware store sells a lantern and a flashlight once the town is open', function () {
+  var s = at(30, 'pond'); s.coins = 100;
+  assert.strictEqual(M.act(s, 'travel', 'shops').ok, false);   // the town isn't open in this test farm yet
+  s.milestones.living = 20; s.time = 0.3;
+  assert.strictEqual(M.act(s, 'travel', 'shops').ok, true);
+  assert.strictEqual(M.act(s, 'buyGear', 'lantern').ok, true); assert.strictEqual(s.coins, 100 - M.GEAR.lantern.cost);
+  assert.strictEqual(M.act(s, 'buyGear', 'lantern').ok, false);
+  assert.strictEqual(M.act(s, 'buyGear', 'flashlight').ok, true);
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.gear.flashlight, 30);
+});
+
 console.log(passed + ' tests passed');
