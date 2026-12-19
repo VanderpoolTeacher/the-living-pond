@@ -340,7 +340,7 @@
     var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><image href="' + mapImage() + '" x="0" y="0" width="800" height="560"/>';
     function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
       var R = small ? 58 : 92, pw = small ? 60 : 80;
-      var locked = id !== 'pond' && id !== 'forest' && !open, me = here === id;
+      var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !open, me = here === id || (id === 'cave' && here === 'forest' && M.woodsTile(S).cave);
       return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>' + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
         '<rect class="pill" x="' + (x - pw) + '" y="' + (y + 66) + '" width="' + pw * 2 + '" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text>' +
@@ -348,8 +348,9 @@
     }
     o += place('pond', 240, 300, 'Pond', '');
     o += place('forest', MAPAT.forest[0], MAPAT.forest[1], 'Woods', '', true);
-    o += place('home', 448, 172, 'Home', '', true);
-    o += place('garage', 580, 172, 'Garage', '', true);
+    if (S.woods && S.woods.found) o += place('cave', MAPAT.cave[0], MAPAT.cave[1], 'Cave', '', true);
+    o += place('home', MAPAT.home[0], MAPAT.home[1], 'Home', '', true);
+    o += place('garage', MAPAT.garage[0], MAPAT.garage[1], 'Garage', '', true);
     o += place('shops', MAPAT.shops[0], MAPAT.shops[1], 'Shops' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '', true);
     o += place('market', 640, 425, 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
@@ -377,7 +378,7 @@
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
     var r = probe('travel', id); if (!r.ok) return toast(r.msg);
     if (id === 'garage' && isNight(S.time || 0)) return toast('Kreos is asleep. The garage can wait until morning.');
-    if (id === 'forest' && isNight(S.time || 0)) return toast('It is too dark in the woods now. Kreos can go in the morning.');
+    if ((id === 'forest' || id === 'cave') && isNight(S.time || 0)) return toast('It is too dark in the woods now. Kreos can go in the morning.');
     if (JQ.length) release();
     garageStop();
     var from = placeOf(); hkReset();
@@ -386,6 +387,7 @@
     if (id === 'forest') HK.dir = 1;
     MAP.open = false; doAct('travel', [id]); tab = tabsAt()[0]; render('tab-' + tab);
     if (id === 'forest' && placeOf() === 'forest') woodsStartAt([WGATE[0], WGATE[1] - 30]);   // in through the gate at the bottom
+    if (id === 'cave' && placeOf() === 'forest') { woodsStartAt([CAVE.x - 40, CAVE.y + 40]); advance(r.steps * HOUR / 12); save(); render(); }   // straight to the cave, but the walk still takes as long
     if (placeOf() === 'pond') backAtPond();
     if (id === 'pond' && from === 'forest' && placeOf() === 'pond') { KW.mode = 'glide'; KW.gx = BGATE.x; KW.gy = BGATE.y + 4; settleGlide(performance.now() / 1000, true); }   // back through the gate
   }
@@ -5142,7 +5144,7 @@
     }
     if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,' + Math.min(1, sn).toFixed(2) + ')'; c.beginPath(); c.ellipse(x - 2 * k, y - (cover > 0.3 ? 36 : 34) * k, 8 * k, 2.6 * k, 0, 0, 7); c.fill(); }
   }
-  var MAPAT = { pond: [240, 300], home: [448, 172], garage: [580, 172], market: [640, 425], forest: [276, 118], shops: [724, 300], cave: [276, 118] };
+  var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [640, 425], forest: [276, 118], shops: [724, 300], cave: [118, 118] };
   var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M690 404C708 380 716 364 720 350', 'M352 344C440 400 510 424 556 430'];
   function mapArt(mc) {
     var s = mc.width / W, c = mc.getContext('2d'), sn = LOOK ? LOOK.snow : 0;
@@ -5162,11 +5164,12 @@
     var rr = rng(23); for (var k = 0; k < 22; k++) { var a = k / 22 * Math.PI * 2 + rr() * 0.2; stone(c, 240 + Math.cos(a) * 114, 306 + Math.sin(a) * 64, 4 + rr() * 2, 2.6 + rr(), rr, true); }
     if (V.ducks.built) { c.save(); c.translate(150, 214); c.scale(0.45, 0.45); duckHouse(c, -52, -64); if (sn > 0.12) roofSnow(c, -52, -64, sn); c.restore(); }
     c.save(); c.translate(200, 226); c.scale(0.45, 0.45); hay(c, 0, 0); c.restore();
-    // Kreos's house right by the pond, with the garage beside it
-    c.strokeStyle = '#e2cc94'; c.lineWidth = 16; c.beginPath(); c.moveTo(470, 222); c.quadraticCurveTo(530, 238, 578, 212); c.stroke();
-    garage(c, 548, 162, 62, 42, 67);
-    cottage(c, 418, 156, 64, 42, ['#f2e2c4', '#c9b08a', '#8a5434'], 61);
-    var fr = rng(63); for (var f = 0; f < 5; f++) plank(c, 404 + f * 18, 206, 4, 12, '#e2b882', '#8e5f30', fr, true); plank(c, 402, 210, 80, 3, '#d8ad75', '#9c6c3a', fr, false);
+    // Kreos's house right by the pond, with the garage built onto its side
+    c.strokeStyle = '#e2cc94'; c.lineWidth = 14; c.beginPath(); c.moveTo(512, 206); c.quadraticCurveTo(516, 226, 528, 240); c.stroke();   // the driveway
+    garage(c, 478, 162, 62, 42, 67);
+    cottage(c, 400, 156, 64, 42, ['#f2e2c4', '#c9b08a', '#8a5434'], 61);
+    var fr = rng(63); for (var f = 0; f < 5; f++) plank(c, 386 + f * 18, 206, 4, 12, '#e2b882', '#8e5f30', fr, true); plank(c, 384, 210, 80, 3, '#d8ad75', '#9c6c3a', fr, false);
+    if (S.woods && S.woods.found) { c.save(); c.translate(MAPAT.cave[0], MAPAT.cave[1] + 4); c.scale(0.42, 0.42); c.translate(-CAVE.x, -CAVE.y); caveMouth0(c); c.restore(); }   // the cave, once Kreos has found it
     c.save(); c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fillStyle = lin(c, 0, 405, 0, 495, '#e3cf9e', '#d2b884'); c.fill(); c.clip(); cobbles(c, 71, 550, 405, 740, 495); c.restore();
     if (sn > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.85, (sn - 0.12) * 1.5).toFixed(2) + ')'; c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fill(); }
     shopRow(c, 724, 300, 0.32);
@@ -5175,12 +5178,12 @@
     var spots = [], tr = rng(91); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.lineWidth = 64 * s;
     var paths = MAPATHS.map(function (d) { var P2 = new Path2D(); P2.addPath(new Path2D(d), new DOMMatrix([s, 0, 0, s, 0, 0])); return P2; });
     for (var n = 0; n < 70; n++) { var tx = 20 + tr() * 760, ty = 30 + tr() * 520;
-      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1 || Math.hypot((tx - 276) / 124, (ty - 84) / 76) < 1 || Math.hypot((tx - 724) / 70, (ty - 296) / 50) < 1) continue;
+      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1 || Math.hypot((tx - 276) / 124, (ty - 84) / 76) < 1 || Math.hypot((tx - 724) / 70, (ty - 296) / 50) < 1 || (S.woods && S.woods.found && Math.hypot((tx - MAPAT.cave[0]) / 60, (ty - MAPAT.cave[1]) / 50) < 1)) continue;
       if (paths.some(function (P2) { return c.isPointInStroke(P2, tx * s, ty * s); })) continue;
       if (tx < 200 && Math.abs(ty - (72 + tx * 0.95)) < 40) continue;
       spots.push([tx, ty]); }
     // the woods, north of the pond: a thick stand of trees around a small clearing where the path ends
-    var wr = rng(57); for (var wn = 0; wn < 44; wn++) { var wa = wr() * Math.PI * 2, wd = 0.45 + Math.sqrt(wr()) * 0.6, wx = 276 + Math.cos(wa) * 116 * wd, wy = 82 + Math.sin(wa) * 62 * wd; if (wy > 22 && wy < 170 && !(Math.abs(wx - 276) < 70 && wy > 112)) spots.push([wx, wy, 1]); }
+    var wr = rng(57); for (var wn = 0; wn < 44; wn++) { var wa = wr() * Math.PI * 2, wd = 0.45 + Math.sqrt(wr()) * 0.6, wx = 276 + Math.cos(wa) * 116 * wd, wy = 82 + Math.sin(wa) * 62 * wd; if (wy > 22 && wy < 170 && !(Math.abs(wx - 276) < 70 && wy > 112) && !(S.woods && S.woods.found && Math.hypot((wx - MAPAT.cave[0]) / 60, (wy - MAPAT.cave[1]) / 50) < 1)) spots.push([wx, wy, 1]); }
     c.restore(); spots.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (p, i) { if (p[2] && i % 2) pineTree(c, p[0], p[1], 0.36 + (i % 3) * 0.05, i); else mapTree(c, p[0], p[1], 0.9 + (i % 3) * 0.15, i); });
     var at = MAPAT[placeOf()];
     if (M.townOpen(S) && M.marketOpen(S)) { drawFriend(c, 'cogi', 634, 445, 0, 0.3, { flip: -1 }); drawFriend(c, 'oulik', 686, 445, 0, 0.3, {}); }

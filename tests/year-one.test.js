@@ -1011,4 +1011,27 @@ test('bedtime in the cave: home to bed, unless Kreos has a sleeping bag to camp 
   assert.ok(M.GEAR.sleepingbag.cost > 0 && M.GEAR_ORDER.indexOf('sleepingbag') >= 0);   // sold at the hardware store
 });
 
+test('make-believe creatures sometimes wander into a cave room, and going away clears them', function () {
+  var seed = 1, d; for (; seed < 500; seed++) { var mm = M.caveMap(seed), Rs = mm.rooms[mm.start]; d = Object.keys(Rs.doors).filter(function (k) { var N = mm.rooms[Rs.doors[k]]; return !N.foe && !N.chest; })[0]; if (d) break; }
+  var s = M.newState(); s.cave.seed = seed; s.place = 'forest'; s.woods.at = M.woodsMap(seed).cave; s.gear.lantern = 1;
+  M.act(s, 'enterCave', 'warrior');
+  var roll = 0.02;   // (roll * 9.73) % 1 is small: something wanders in
+  assert.strictEqual(M.act(s, 'caveMove', d, roll).ok, true);
+  var f = M.caveFoe(s); assert.ok(f && !M.CREATURES[f].boss, 'a wandering creature');
+  while (M.caveFoe(s)) { s.cave.hp = M.CAVE.hp; M.act(s, 'caveFight', 'attack', 0.9); }
+  assert.ok(!s.cave.beaten[s.cave.at], 'the room itself is not marked beaten');
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(M.caveFoe(v), null);
+  var s2 = M.newState(); s2.cave.seed = seed; s2.place = 'forest'; s2.woods.at = M.woodsMap(seed).cave; M.act(s2, 'enterCave', 'explorer'); M.act(s2, 'caveMove', d, roll);
+  assert.strictEqual(M.caveFoe(s2), null);   // just exploring: nothing wanders in
+});
+
+test('once the cave is found, Kreos can head straight to it, and the walk still takes its time', function () {
+  var s = M.newState(); s.cave.seed = 777;
+  assert.strictEqual(M.act(s, 'travel', 'cave').ok, false);   // not found yet
+  s.woods.found = 1; var r = M.act(s, 'travel', 'cave');
+  assert.strictEqual(r.ok, true); assert.strictEqual(s.place, 'forest'); assert.strictEqual(s.woods.at, M.woodsMap(777).cave);
+  assert.ok(r.steps >= 2, 'the walk counts the clearings on the way');
+  assert.strictEqual(M.act(s, 'travel', 'cave').ok, false);   // already there
+});
+
 console.log(passed + ' tests passed');
