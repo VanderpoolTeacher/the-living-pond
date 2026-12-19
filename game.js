@@ -383,8 +383,9 @@
     var from = placeOf(); hkReset();
     if (id === 'garage') { HK.x = from === 'home' ? HDOOR[0] : 610; HK.y = from === 'home' ? 372 : 430; }   // in through the house door, or in from the yard
     if (id === 'home' && from === 'garage') { HK.x = 64; HK.y = 350; }
-    if (id === 'forest') { HK.x = WGATE[0]; HK.y = WGATE[1] - 30; HK.dir = 1; }   // in through the gate at the bottom
+    if (id === 'forest') HK.dir = 1;
     MAP.open = false; doAct('travel', [id]); tab = tabsAt()[0]; render('tab-' + tab);
+    if (id === 'forest' && placeOf() === 'forest') woodsStartAt([WGATE[0], WGATE[1] - 30]);   // in through the gate at the bottom
     if (placeOf() === 'pond') backAtPond();
     if (id === 'pond' && from === 'forest' && placeOf() === 'pond') { KW.mode = 'glide'; KW.gx = BGATE.x; KW.gy = BGATE.y + 4; settleGlide(performance.now() / 1000, true); }   // back through the gate
   }
@@ -642,7 +643,7 @@
     var before = snapshot(), was = placeOf();
     var r = M.act.apply(null, [S, name].concat(args || []));
     if (r.ok && placeOf() !== was && name !== 'travel') {   // into or out of the cave
-      tab = tabsAt()[0]; if (placeOf() === 'forest') { HK.x = CAVE.x - 40; HK.y = CAVE.y + 40; HK.path = []; HK.phase = 'idle'; HK.free = false; }
+      tab = tabsAt()[0]; if (placeOf() === 'forest') woodsStartAt([CAVE.x - 40, CAVE.y + 40]);
       if (placeOf() === 'cave') { CFX = { at: -99 }; HK.x = CIN.n[0]; HK.y = CIN.n[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.dir = 1; }
       save(); render('tab-' + tab); toast(r.msg); return;
     }
@@ -1194,7 +1195,8 @@
     var g = placeOf() === 'garage', wd = placeOf() === 'forest'; if ((!g && !wd && placeOf() !== 'home') || isNight(S.time || 0) || SLEEP.start) return;
     if (g && (GJ || GQ.length)) return toast('Kreos is busy. Tap again in a moment.');
     if (READING || HK.carry || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy with a book. Tap again in a moment.');
-    HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : wd ? woodsObst() : hkObstacles(), g ? GBOX : wd ? WBOX : HBOX), function () { HK.free = false; });
+    if (wd) return woodsWalkTo(x, y);   // (woods coordinates)
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : hkObstacles(), g ? GBOX : HBOX), function () { HK.free = false; });
   }
   function hkStep() {
     var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - HK.last)); HK.last = now;
@@ -4509,7 +4511,7 @@
   // The woods are a few clearings (M.woodsMap), each its own screen: paths lead off the edges to the clearings
   // next door. The first one is just inside the back gate; the cave is in the farthest one, waiting to be found.
   var WGATE = [400, 548], WBOX = [40, 300, W - 40, 536], WMID = [400, 410];
-  var WEXIT = { n: [412, 150], e: [840, 410], w: [-40, 410], s: [400, 620] }, WEDGE = { n: [412, 304], e: [756, 420], w: [44, 420], s: [400, 532] }, WIN = { n: [400, 520], s: [412, 312], e: [64, 420], w: [736, 420] };
+  var WEXIT = { n: [400, -30], e: [840, 410], w: [-40, 410], s: [400, 620] }, WEDGE = { n: [412, 304], e: [756, 420], w: [44, 420], s: [400, 532] }, WIN = { n: [400, 520], s: [412, 312], e: [64, 420], w: [736, 420] };
   function woodsHere() { return M.woodsTile(S); }
   function woodsPaths(T) { return Object.keys(T.doors).concat(T.id === M.woodsMap(S.cave.seed).start ? ['s'] : []).filter(function (d, i, a) { return a.indexOf(d) === i; }); }
   function woodsPathD(d) { var E = WEXIT[d], m = WMID; return 'M' + m[0] + ' ' + m[1] + 'Q' + ((m[0] + E[0]) / 2 + (d === 'n' || d === 's' ? 24 : 0)) + ' ' + ((m[1] + E[1]) / 2 + (d === 'e' || d === 'w' ? -20 : 0)) + ' ' + E[0] + ' ' + E[1]; }
@@ -4529,7 +4531,64 @@
     }
     return (WT_CACHE[key] = out);
   }
-  function woodsObst() { var T = woodsHere(); return woodsTrees(T).map(function (o) { return { e: [o[0], o[1], 22 * o[2], 9 * o[2]] }; }).concat(T.id === M.woodsMap(S.cave.seed).start ? [{ r: [0, 528, 352, 560] }, { r: [448, 528, W, 560] }] : []).concat(T.cave ? [{ e: [CAVE.x, CAVE.y - 10, 134, 36] }] : []); }
+  var WDRAW = null;   // the clearing being drawn into a layer
+  // ---- the woods as one place that scrolls: clearings side by side on a grid (M.woodsMap), each W x H.
+  // Kreos and the camera are in woods coordinates; a clearing's own drawing is in its own coordinates.
+  function WMAP() { return M.woodsMap(S.cave.seed); }
+  function wTile(tx, ty) { var r = null; WMAP().tiles.forEach(function (T) { if (T.x === tx && T.y === ty) r = T; }); return r; }
+  function wLocal(wx, wy) { var tx = Math.floor(wx / W), ty = Math.floor(wy / H), T = wTile(tx, ty); return T ? { T: T, x: wx - tx * W, y: wy - ty * H } : null; }
+  function wWorld(T, p) { return [T.x * W + p[0], T.y * H + p[1]]; }
+  function wSize() { var cx = 0, cy = 0; WMAP().tiles.forEach(function (T) { cx = Math.max(cx, T.x + 1); cy = Math.max(cy, T.y + 1); }); return [cx * W, cy * H]; }
+  function woodsObstFor(T) { return woodsTrees(T).map(function (o) { return { e: [o[0], o[1], 22 * o[2], 9 * o[2]] }; }).concat(T.id === WMAP().start ? [{ r: [0, 528, 352, 560] }, { r: [448, 528, W, 560] }] : []).concat(T.cave ? [{ e: [CAVE.x, CAVE.y - 10, 134, 36] }] : []); }
+  function woodsObst() { return woodsObstFor(woodsHere()); }
+  // where Kreos can stand: the floor of a clearing, or the path running through a gap in the trees to the next one
+  function wFree(wx, wy) {
+    var L = wLocal(wx, wy); if (!L) return false; var T = L.T, x = L.x, y = L.y, st = T.id === WMAP().start;
+    var floor = x >= 40 && x <= W - 40 && y >= 300 && y <= 536;
+    var path = (T.doors.n !== undefined && y < 300 && Math.abs(x - 400) < 42) || ((T.doors.s !== undefined || st) && y > 536 && Math.abs(x - 400) < 42) ||
+      (T.doors.e !== undefined && x > W - 40 && Math.abs(y - 420) < 44) || (T.doors.w !== undefined && x < 40 && Math.abs(y - 420) < 44);
+    return (floor || path) && !woodsObstFor(T).some(function (o) { return hits(x, y, o); });
+  }
+  // the way from one clearing to another, as directions
+  function woodsRoute(a, b) {
+    var tiles = WMAP().tiles, seen = {}, q = [[a, []]]; seen[a] = true;
+    while (q.length) { var x = q.shift(); if (x[0] === b) return x[1]; var T = tiles[x[0]]; Object.keys(T.doors).forEach(function (d) { var n = T.doors[d]; if (!seen[n]) { seen[n] = true; q.push([n, x[1].concat([d])]); } }); }
+    return null;
+  }
+  var WDOOR = { n: [400, 304], s: [400, 532], e: [756, 420], w: [44, 420] }, WOPP = { n: 's', s: 'n', e: 'w', w: 'e' };
+  // a walk to a spot anywhere in the woods: through the clearings in between, along the paths
+  function woodsWalkTo(wx, wy, then) {
+    var A = wLocal(HK.x, HK.y), B = wLocal(wx, wy); if (!A || !B) return;
+    var route = woodsRoute(A.T.id, B.T.id); if (!route) return toast('The trees are too thick that way.');
+    var clampB = function (p) { return [Math.max(WBOX[0], Math.min(WBOX[2], p[0])), Math.max(WBOX[1], Math.min(WBOX[3], p[1]))]; };
+    var pts = [], T = A.T, at = clampB([A.x, A.y]), tiles = WMAP().tiles;
+    if (at[0] !== A.x || at[1] !== A.y) pts.push(wWorld(T, at));   // out of a path's gap and onto the clearing first
+    route.forEach(function (d) {
+      pts = pts.concat(findPath(at, WDOOR[d], woodsObstFor(T), WBOX).map(function (p) { return wWorld(T, p); }));
+      T = tiles[T.doors[d]]; at = WDOOR[WOPP[d]]; pts.push(wWorld(T, at));
+    });
+    var goal = clampB([B.x, B.y]);
+    pts = pts.concat(findPath(at, goal, woodsObstFor(T), WBOX).map(function (p) { return wWorld(T, p); }));
+    HK.free = true; hkGo(pts, function () { HK.free = false; if (then) then(); });
+  }
+  // keep the game's idea of which clearing Kreos is in up to date as he walks from one to the next
+  function woodsTrack() {
+    var L = wLocal(HK.x, HK.y), at = S.woods.at;
+    if (!L) { var Tc = WMAP().tiles[at]; HK.x = Tc.x * W + 400; HK.y = Tc.y * H + 420; return; }
+    if (L.T.id === at) return;
+    var route = woodsRoute(at, L.T.id), found = false;
+    if (!route || (route.length > 1 && !prefs.reducedMotion)) { var T0 = WMAP().tiles[at]; HK.x = T0.x * W + 400; HK.y = T0.y * H + 420; HK.path = []; HK.phase = 'idle'; return; }
+    route.forEach(function (d) { var r = M.act(S, 'woodsMove', d); if (r.ok && r.found) found = true; });
+    advance(HOUR / 12); save(); render();
+    if (found) { tab = 'forest'; render('tab-forest'); toast('What’s that in the rocks? A cave! Tap it to go in.'); }
+  }
+  var WCAM = { x: 0, y: 0, snap: true };
+  function woodsCam() {
+    var sz = wSize(), tx = Math.max(0, Math.min(sz[0] - W, HK.x - W / 2)), ty = Math.max(0, Math.min(sz[1] - H, HK.y - H * 0.62));
+    if (WCAM.snap || prefs.reducedMotion) { WCAM.x = tx; WCAM.y = ty; WCAM.snap = false; } else { WCAM.x += (tx - WCAM.x) * 0.12; WCAM.y += (ty - WCAM.y) * 0.12; }
+  }
+  function woodsPt(x, y) { return [x + WCAM.x, y + WCAM.y]; }   // a tap on the screen, in the woods
+  function woodsStartAt(p) { var T = WMAP().tiles[S.woods.at]; var w = wWorld(T, p); HK.x = w[0]; HK.y = w[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; WCAM.snap = true; WCAM.fresh = true; }
   function pineTree(c, x, y, k, i) {
     var sn = LOOK ? LOOK.snow : 0;
     c.fillStyle = 'rgba(20,45,15,.3)'; c.beginPath(); c.ellipse(x + 14 * k, y + 3 * k, 46 * k, 12 * k, 0, 0, 7); c.fill();
@@ -4544,12 +4603,12 @@
   }
   function woodsTree(c, T, i) { if (T[3]) pineTree(c, T[0], T[1], T[2] * 0.9, i); else mapTree(c, T[0], T[1], T[2] * 3, 600 + i); }
   function woodsBack(c, g) {
-    var T = woodsHere(), start = T.id === M.woodsMap(S.cave.seed).start;
+    var T = WDRAW || woodsHere(), start = T.id === M.woodsMap(S.cave.seed).start;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0); c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
     var r = rng(83 + T.id * 11);
     // deep woods along the top, darker the farther in
     c.fillStyle = lin(c, 0, 0, 0, 230, '#244a22', 'rgba(36,74,34,0)'); c.fillRect(0, 0, W, 230);
-    for (var i = 0; i < 26; i++) { var x = -20 + i * 33 + (r() - 0.5) * 14, y = 96 + r() * 40, k = 0.55 + r() * 0.3; if (T.doors.n !== undefined && Math.abs(x - 412) < 50) continue; if (r() < 0.5) pineTree(c, x, y, k, 900 + i); else mapTree(c, x, y, k * 3.1, 900 + i); }
+    for (var i = 0; i < 26; i++) { var x = -20 + i * 33 + (r() - 0.5) * 14, y = 96 + r() * 40, k = 0.55 + r() * 0.3; if (T.doors.n !== undefined && Math.abs(x - 400) < 64) continue; if (r() < 0.5) pineTree(c, x, y, k, 900 + i); else mapTree(c, x, y, k * 3.1, 900 + i); }
     c.fillStyle = 'rgba(20,45,20,.18)'; c.fillRect(0, 0, W, 150);
     // needle paths from the middle of the clearing out to the clearings next door
     var paths = woodsPaths(T).map(function (d) { return new Path2D(woodsPathD(d)); });
@@ -4570,6 +4629,7 @@
     var mx = 120 + r() * 560, my = 300 + r() * 200;
     if (r() < 0.5 && !nearPath(T, mx, my, 70)) for (var mu = 0; mu < 7; mu++) { var a = mu / 7 * 6.28, ux = mx + Math.cos(a) * 34, uy = my + Math.sin(a) * 14; c.fillStyle = '#efe6d2'; c.fillRect(ux - 1.5, uy - 6, 3, 7); c.fillStyle = mu % 2 ? '#d64a3a' : '#e8b04a'; c.beginPath(); c.ellipse(ux, uy - 7, 6, 4, 0, Math.PI, 0); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(ux - 2, uy - 8, 1, 0, 7); c.fill(); }
     if (T.cave) caveMouth(c);
+    ['e', 'w'].forEach(function (d) { if (T.doors[d] !== undefined) return; var hx = d === 'e' ? W - 14 : 14; for (var b = 0; b < 9; b++) { var by = 250 + b * 36 + r() * 10; c.fillStyle = b % 2 ? '#2f6a2c' : '#3a7a34'; c.beginPath(); c.ellipse(hx + (r() - 0.5) * 10, by, 30 + r() * 10, 24 + r() * 6, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.07)'; c.beginPath(); c.ellipse(hx - 6, by - 8, 14, 8, 0, 0, 7); c.fill(); if (r() < 0.5) { c.fillStyle = '#8a2a4a'; c.beginPath(); c.arc(hx + (r() - 0.5) * 30, by + (r() - 0.5) * 20, 3, 0, 7); c.fill(); } } });
     woodsTrees(T).forEach(function (o, i) { if (o[1] < 400) woodsTree(c, o, i); });
     if (LOOK && LOOK.snow > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.6, (LOOK.snow - 0.12) * 0.9).toFixed(2) + ')'; c.fillRect(0, 150, W, H); }
     recolor(g, LOOK);
@@ -4592,14 +4652,14 @@
     c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 38, y - 4); c.quadraticCurveTo(x - 40, y - 56, x, y - 62); c.quadraticCurveTo(x + 40, y - 56, x + 38, y - 4); c.stroke();   // a light rim of rock around the hole
     [[-44, 2, 12], [40, 3, 10], [-58, 4, 8]].forEach(function (p) { stone(c, x + p[0], y + p[1], p[2], p[2] * 0.6, r, true); });
   }
-  function onCave(x, y) { return placeOf() === 'forest' && woodsHere().cave && Math.abs(x - CAVE.x) < 90 && y > CAVE.y - 110 && y < CAVE.y + 20; }
+  function onCave(x, y) { if (placeOf() !== 'forest') return false; var L = wLocal(x + WCAM.x, y + WCAM.y); return !!L && L.T.cave && Math.abs(L.x - CAVE.x) < 90 && L.y > CAVE.y - 110 && L.y < CAVE.y + 20; }
   function fern(c, x, y, k, r) {
     c.fillStyle = 'rgba(20,50,10,.22)'; c.beginPath(); c.ellipse(x, y + 2, 22 * k, 5 * k, 0, 0, 7); c.fill();
     for (var i = 0; i < 6; i++) { var a = -Math.PI / 2 + (i - 2.5) * 0.42, L = (22 + r() * 8) * k; c.strokeStyle = i % 2 ? '#4f9a3a' : '#3d8530'; c.lineWidth = 2.4 * k; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * L * 0.5, y + Math.sin(a) * L * 0.8, x + Math.cos(a) * L, y + Math.sin(a) * L * 0.55 + 4 * k); c.stroke(); }
   }
   // the front: the big near trees, and at the first clearing the fence and open gate along the bottom (the pond is behind it)
   function woodsFront(c) {
-    var T = woodsHere(); woodsTrees(T).forEach(function (o, i) { if (o[1] >= 400) woodsTree(c, o, i); });
+    var T = WDRAW || woodsHere(); woodsTrees(T).forEach(function (o, i) { if (o[1] >= 400) woodsTree(c, o, i); });
     if (T.id !== M.woodsMap(S.cave.seed).start) return;
     var r = rng(91);
     [[0, 352], [448, W]].forEach(function (seg) { var y = 556; for (var k = 0; k < 2; k++) plank(c, seg[0], y - 22 + k * 11, seg[1] - seg[0], 6, '#d8ad75', '#9c6c3a', r, false);
@@ -4621,24 +4681,17 @@
       if (T.id === Wm.start) { c.fillStyle = '#e2b882'; c.fillRect(x + cs / 2 - 4, y + cs - 3, 8, 3); } });
     c.restore();
   }
-  function woodsExitAt(x, y) {   // a tap on the far end of a path, where it runs off between the trees
-    var T = woodsHere(), hit = { n: y < 330 && Math.abs(x - WEDGE.n[0]) < 90, e: x > 700 && Math.abs(y - WEDGE.e[1]) < 100, w: x < 100 && Math.abs(y - WEDGE.w[1]) < 100, s: y > 510 && Math.abs(x - WEDGE.s[0]) < 100 };
-    return woodsPaths(T).filter(function (d) { return hit[d]; })[0] || null;
-  }
-  function onWoodsGate(x, y) { return placeOf() === 'forest' && woodsExitAt(x, y) === 's' && woodsHere().id === M.woodsMap(S.cave.seed).start; }
+  function woodsExitAt(x, y) { return null; }   // (the woods scroll now: walking along a path just carries on)
+  function onWoodsGate(x, y) { if (placeOf() !== 'forest') return false; var L = wLocal(x + WCAM.x, y + WCAM.y); return !!L && L.T.id === WMAP().start && L.y > 505 && Math.abs(L.x - 400) < 70; }
   // walk to the edge along the path, then on to the next clearing (or out through the gate)
+  // a walk button: on to the next clearing that way (or out through the gate)
   function woodsGo(d) {
     if (placeOf() !== 'forest' || SLEEP.start) return;
     if (HK.phase !== 'idle' && !HK.free) return;
-    var T = woodsHere(), out = d === 's' && T.id === M.woodsMap(S.cave.seed).start;
-    if (!out && T.doors[d] === undefined) return toast('The trees are too thick that way.');
-    var then = function () { HK.free = false; if (placeOf() !== 'forest') return; if (out) return goTo('pond');
-      var r = M.act(S, 'woodsMove', d); if (!r.ok) return toast(r.msg);
-      HK.x = WIN[d][0]; HK.y = WIN[d][1]; HK.path = []; HK.phase = 'idle'; advance(HOUR / 12); save(); render();
-      if (r.found) { tab = 'forest'; render('tab-forest'); toast('What’s that in the rocks? A cave! Tap it, then pick warrior or magician to go in.'); }
-    };
-    if (prefs.reducedMotion) return then();
-    HK.free = true; hkGo(findPath([HK.x, HK.y], WEDGE[d], woodsObst(), [WBOX[0], WBOX[1] - 10, WBOX[2], H]).concat(d === 's' || d === 'n' ? [] : [[WEDGE[d][0] + (d === 'e' ? 40 : -40), WEDGE[d][1]]]), then);
+    var T = woodsHere(), out = d === 's' && T.id === WMAP().start;
+    if (out) { var g = wWorld(T, [400, 548]); return woodsWalkTo(g[0], g[1] - 14, function () { HK.free = false; HK.path = [[g[0], g[1] + 6]]; HK.phase = 'walk'; HK.then = function () { goTo('pond'); }; }); }
+    if (T.doors[d] === undefined) return toast('The trees are too thick that way.');
+    var N = WMAP().tiles[T.doors[d]], p = wWorld(N, [400, 420]); woodsWalkTo(p[0], p[1]);
   }
   // arrow keys (or WASD) walk Kreos around the woods and the cave; walking off along a path goes on to the next place
   var KEYS = {};
@@ -4656,35 +4709,52 @@
     var dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0); if (!dx && !dy) return;
     var cave = placeOf() === 'cave'; if (HK.phase !== 'idle' && !HK.free) return;
     if (HK.phase === 'walk' && HK.free && !HK.then) { HK.phase = 'idle'; HK.path = []; } else if (HK.phase === 'walk') return;
-    var box = cave ? CBOX : WBOX, ob = cave ? caveObst() : woodsObst(), sp = 190 * dt, L = Math.hypot(dx, dy), nx = HK.x + dx / L * sp, ny = HK.y + dy / L * sp * 0.75;
+    var box = cave ? CBOX : WBOX, ob = cave ? caveObst() : [], sp = 190 * dt, L = Math.hypot(dx, dy), nx = HK.x + dx / L * sp, ny = HK.y + dy / L * sp * 0.75;
     if (dx) HK.dir = dx;
+    if (!cave) {
+      var Lw = wLocal(nx, ny); if (Lw && Lw.T.id === WMAP().start && Lw.y > 548 && dy > 0) { KEYS = {}; return goTo('pond'); }   // out through the gate
+      if (wFree(nx, ny)) { HK.x = nx; HK.y = ny; } else if (wFree(nx, HK.y)) HK.x = nx; else if (wFree(HK.x, ny)) HK.y = ny;
+      HK.walkT = now; return;
+    }
     // off the edge along a path or into a tunnel: on to the next place
     var ex = cave ? ['n', 'e', 'w', 's'].filter(function (d) { var R = M.caveRoom(S); return R && caveExits(R).indexOf(d) >= 0 && Math.hypot(nx - CEDGE[d][0], ny - CEDGE[d][1]) < 40 && ({ n: dy < 0, s: dy > 0, e: dx > 0, w: dx < 0 })[d]; })[0]
-      : woodsPaths(woodsHere()).filter(function (d) { return Math.hypot(nx - WEDGE[d][0], ny - WEDGE[d][1]) < 46 && ({ n: dy < 0, s: dy > 0, e: dx > 0, w: dx < 0 })[d]; })[0];
+      : null;
     if (ex) { KEYS = {}; return cave ? caveGo(ex) : woodsGo(ex); }
     var free = function (x, y) { return x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3] && !ob.some(function (o) { return hits(x, y, o); }); };
     if (free(nx, ny)) { HK.x = nx; HK.y = ny; } else if (free(nx, HK.y)) HK.x = nx; else if (free(HK.x, ny)) HK.y = ny;
     HK.walkT = now;
   }
   function woodsTap(x, y) {
-    if (onCave(x, y)) { hkWalk(CAVE.x - 50, CAVE.y + 40); tab = 'forest'; render('tab-forest'); var sc = $('sec-cave'); if (sc) sc.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); return toast('A dark cave in the rocks. Cool air drifts out. Go in as a warrior, a magician, or just explore.'); }
-    var ex = woodsExitAt(x, y); if (ex) return woodsGo(ex);
-    hkWalk(x, y);
+    var w = woodsPt(x, y);
+    if (onCave(x, y)) { var Tc = wLocal(w[0], w[1]).T, cp = wWorld(Tc, [CAVE.x - 50, CAVE.y + 40]); woodsWalkTo(cp[0], cp[1]); tab = 'forest'; render('tab-forest'); var sc = $('sec-cave'); if (sc) sc.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); return toast('A dark cave in the rocks. Cool air drifts out. Go in as a warrior, a magician, or just explore.'); }
+    if (onWoodsGate(x, y)) return woodsGo('s');
+    if (isNight(S.time || 0) || SLEEP.start || (HK.phase !== 'idle' && !HK.free)) return;
+    woodsWalkTo(w[0], w[1]);
   }
   function woodsScene(c, t, nowS) {
-    var s = cv.width / W, T = woodsHere(); LIGHTS = []; GLOWS = [];
+    var s = cv.width / W; LIGHTS = []; GLOWS = [];
     if (isNight(S.time || 0) && !SLEEP.start && !MAP.open && !woodsScene.leaving) {   // dusk: Kreos heads back to the gate and home to the pond
       woodsScene.leaving = true; HK.free = false; HK.phase = 'idle';
       toast('It’s getting dark, so Kreos headed back through the woods to the gate.');
       setTimeout(function () { woodsScene.leaving = false; if (placeOf() === 'forest' && isNight(S.time || 0)) goTo('pond'); }, prefs.reducedMotion ? 0 : 1200);
     }
-    hkStep(); keyWalk();
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('forest-' + S.cave.seed + '-' + T.id, woodsBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    if (nowS - (woodsScene.lastT || -9) > 0.5 && !WCAM.fresh) { var Tn = WMAP().tiles[S.woods.at]; woodsStartAt(Tn.cave ? [CAVE.x - 40, CAVE.y + 40] : [400, 420]); }   // back in the woods some other way (or the page was reloaded): stand in this clearing
+    WCAM.fresh = false; woodsScene.lastT = nowS;
+    hkStep(); keyWalk(); woodsTrack(); woodsCam();
+    // the clearings in view, each drawn once into its own layer; the ones out of view are let go
+    var sz = W * H, seed = S.cave.seed, vis = WMAP().tiles.filter(function (T) { return T.x * W < WCAM.x + W && T.x * W + W > WCAM.x && T.y * H < WCAM.y + H && T.y * H + H > WCAM.y; }), ids = vis.map(function (T) { return T.id; });
+    Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^forest-(?:front-)?(\d+)-(\d+)$/.exec(k); if (m && (+m[1] !== seed || ids.indexOf(+m[2]) < 0)) delete PLACE_CACHE[k]; });
+    var at = function (T) { return [Math.round((T.x * W - WCAM.x) * s), Math.round((T.y * H - WCAM.y) * s)]; };
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    vis.forEach(function (T) { WDRAW = T; var L = placeLayer('forest-' + seed + '-' + T.id, woodsBack); WDRAW = null; var o = at(T); c.drawImage(L, o[0], o[1]); });
+    c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     if (LOOK && LOOK.fallen) groundLeaves(c);
-    var k = 0.7 + 0.45 * Math.max(0, Math.min(1, (HK.y - 300) / 236));   // smaller farther up the path
+    c.setTransform(s, 0, 0, s, -WCAM.x * s, -WCAM.y * s);
     var stepping = HK.phase === 'walk' || performance.now() / 1000 - (HK.walkT || 0) < 0.12;
-    drawKreos(c, HK.x, HK.y, t, k, stepping ? { walk: t * 7, flip: HK.dir } : { wave: (t % 12) < 1.3 });
-    c.drawImage(placeLayer('forest-front-' + S.cave.seed + '-' + T.id, function (cc, g) { woodsFront(cc); recolor(g, LOOK); }), 0, 0, W, H);
+    drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : { wave: (t % 12) < 1.3 });
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    vis.forEach(function (T) { WDRAW = T; var L = placeLayer('forest-front-' + seed + '-' + T.id, function (cc, g) { woodsFront(cc); recolor(g, LOOK); }); WDRAW = null; var o = at(T); c.drawImage(L, o[0], o[1]); });
+    c.setTransform(s, 0, 0, s, 0, 0);
     woodsMini(c);
   }
   woodsScene.leaving = false;
@@ -4857,22 +4927,39 @@
     c.restore();
   }
   var LIGHT_AT = null;   // where the lantern or flashlight is this frame, for the light in dark rooms
+  // where Kreos's hand is, the way drawKreos draws his arm (side 1: the front hand, -1: the other), and how far the arm has swung
+  function kreosHand(x, y, k, flip, t, walk, side) {
+    var rm = prefs.reducedMotion, step = walk !== undefined ? Math.sin(walk) : 0, bob = walk !== undefined ? -Math.abs(step) * 1.6 : rm ? 0 : Math.sin(t * 2);
+    var ang = side > 0 ? 1.25 + step * 0.45 : Math.PI - 1.25 + step * 0.45, L = KP.armLen;
+    var hx = side * KP.shX + Math.cos(ang) * L, hy = KP.shY + Math.sin(ang) * L + bob * 0.4;
+    return { x: x + hx * k * flip, y: y + hy * k, swing: step * 0.45 };
+  }
   function caveKreos(c, t, nowS) {
     var role = S.cave.role, x = HK.x, y = HK.y, k = 0.8 + 0.3 * Math.max(0, Math.min(1, (y - 300) / 240)), e = nowS - CFX.at, lunge = CFX.move === 'attack' && e < 0.5 && !prefs.reducedMotion ? Math.sin(e / 0.5 * Math.PI) * 40 : 0, mage = role === 'magician', war = role === 'warrior';
     var fdir = M.caveFoe(S) && HK.phase !== 'walk' ? 1 : HK.dir || 1, walking = HK.phase === 'walk', R = M.caveRoom(S);
     LIGHT_AT = null;
-    if (SLEEP.start && S.gear.sleepingbag) {   // camping: tucked into the sleeping bag on the cave floor
-      c.save(); c.translate(x, y); c.scale(k, k);
-      c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 2, 70, 12, 0, 0, 7); c.fill();
-      c.fillStyle = '#2f7d5b'; c.beginPath(); c.ellipse(10, -14, 62, 20, 0, 0, 7); c.fill(); c.strokeStyle = '#1d5139'; c.lineWidth = 2; c.stroke();
-      c.strokeStyle = '#f2c14e'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(-30, -24); c.lineTo(66, -18); c.stroke(); c.setLineDash([]);
-      c.fillStyle = KC.fur; c.beginPath(); c.arc(-48, -20, 17, 0, 7); c.fill(); c.strokeStyle = KC.dark; c.lineWidth = 1.5; c.beginPath(); c.arc(-53, -20, 3, 0.2, Math.PI - 0.2); c.moveTo(-40, -20); c.arc(-43, -20, 3, 0.2, Math.PI - 0.2); c.stroke();
-      c.fillStyle = 'rgba(255,255,255,.75)'; c.font = '700 14px system-ui, sans-serif'; c.fillText('z', -28, -48 - (prefs.reducedMotion ? 0 : (t * 8) % 10)); c.font = '700 10px system-ui, sans-serif'; c.fillText('z', -20, -60);
-      c.restore(); return [x, y];
+    if (SLEEP.start && S.gear.sleepingbag) {   // camping: tucked into the sleeping bag up to his chin, like in his bed at home
+      var bk = k / 1.05, bx = 236, by = 368, bw = 330;
+      c.save(); c.translate(x, y); c.scale(bk, bk); c.translate(-384, -352);   // drawn the way the bed is, around where Kreos lies
+      c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(bx + bw / 2, by + 40, bw * 0.55, 14, 0, 0, 7); c.fill();
+      c.beginPath(); if (c.roundRect) c.roundRect(bx + 10, by - 40, bw - 20, 74, 34); else c.rect(bx + 10, by - 40, bw - 20, 74); c.fillStyle = '#245f45'; c.fill(); c.strokeStyle = '#163d2c'; c.lineWidth = 2; c.stroke();   // the bag underneath
+      c.beginPath(); c.ellipse(bx + 52, by - 22, 40, 15, -0.05, 0, 7); c.fillStyle = '#c94a3a'; c.fill(); c.strokeStyle = '#7e2a20'; c.lineWidth = 1.2; c.stroke();   // his rolled-up jacket for a pillow
+      c.restore();
+      drawKreos(c, x, y, t, k, { sleep: true, costume: 'explorer' });
+      c.save(); c.translate(x, y); c.scale(bk, bk); c.translate(-384, -352);
+      c.beginPath(); c.moveTo(bx + 96, by - 66); c.quadraticCurveTo(bx + 190, by - 80, bx + bw - 14, by - 34); c.quadraticCurveTo(bx + bw + 6, by, bx + bw - 14, by + 34); c.quadraticCurveTo(bx + 210, by + 44, bx + 92, by + 32); c.quadraticCurveTo(bx + 80, by - 20, bx + 96, by - 66); c.closePath();
+      c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(bx, by - 90, bw + 20, 140); c.fillStyle = 'rgba(47,125,91,.72)'; c.fillRect(bx, by - 90, bw + 20, 140); c.restore();
+      c.strokeStyle = '#1d5139'; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = '#f2c14e'; c.lineWidth = 2.5; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(bx + 100, by - 40); c.quadraticCurveTo(bx + 200, by - 50, bx + bw - 20, by - 10); c.stroke(); c.setLineDash([]);   // the zip
+      c.beginPath(); c.moveTo(bx + 96, by - 66); c.quadraticCurveTo(bx + 80, by - 20, bx + 92, by + 32); c.lineWidth = 7; c.strokeStyle = '#3d9a6f'; c.stroke();   // the folded-down top
+      c.restore();
+      zzz(c, { x: x + 24 * bk, y: y - 18 * bk, k: k }, nowS);
+      return [x, y];
     }
     drawKreos(c, x + lunge * fdir, y, t, k, walking ? { walk: t * 7, flip: HK.dir, costume: role } : { flip: fdir, costume: role });
-    var hx = x + (lunge + 26 * k) * fdir, hy = y - 52 * k, a = mage ? -1.1 : -0.7 + (lunge ? 0.9 : 0);
-    if (fdir < 0) a = Math.PI - a;
+    var walkPh = walking ? t * 7 : undefined, flipNow = walking ? HK.dir : fdir, hand = kreosHand(x + lunge * fdir, y, k, flipNow, t, walkPh, 1);
+    var hx = hand.x, hy = hand.y, a = (mage ? -1.1 : -0.7 + (lunge ? 0.9 : 0)) + hand.swing * 0.9;   // the sword or wand swings with his arm as he walks
+    fdir = flipNow; if (fdir < 0) a = Math.PI - a;
     var ca = Math.cos(a), sa = Math.sin(a), tx = hx, ty = hy;
     c.lineCap = 'round';
     if (war) {   // a real sword: steel blade, brass crossguard, leather grip
@@ -4893,8 +4980,8 @@
     }
     // a light in his other hand, pulled out in the dark rooms: the lantern swinging from its handle, or the flashlight pointing ahead
     if (R && R.dark) {
-      var lhx = x - 30 * k * fdir, lhy = y - 46 * k;
-      if (role === 'explorer' && !S.gear.lantern) { lhx = x + 30 * k * fdir; lhy = y - 50 * k; }   // nothing else to hold: the flashlight goes in his good hand
+      var oh = kreosHand(x, y, k, fdir, t, walkPh, -1), lhx = oh.x, lhy = oh.y;
+      if (role === 'explorer' && !S.gear.lantern) { lhx = hand.x; lhy = hand.y; }   // nothing else to hold: the flashlight goes in his good hand
       if (S.gear.lantern) {
         var sw = prefs.reducedMotion ? 0 : Math.sin(t * (walking ? 7 : 2)) * (walking ? 0.18 : 0.05), lx = lhx + Math.sin(sw) * 16 * k, ly = lhy + Math.cos(sw) * 16 * k;
         c.strokeStyle = '#2a2a2a'; c.lineWidth = 1.6 * k; c.beginPath(); c.moveTo(lhx, lhy); c.lineTo(lx, ly); c.stroke();
@@ -4961,7 +5048,7 @@
     if (!R) return;
     if (!isNight(S.time || 0)) caveScene.camp = false;
     else if (!SLEEP.start) {
-      if (S.gear.sleepingbag) { if (!caveScene.camp) { caveScene.camp = true; HK.path = []; HK.phase = 'idle'; HK.free = false; toast('Bedtime! Kreos rolled out his sleeping bag and camped in the cave.'); goToSleep(); } }
+      if (S.gear.sleepingbag) { if (!caveScene.camp) { caveScene.camp = true; HK.x = 330; HK.y = 440; HK.path = []; HK.phase = 'idle'; HK.free = false; toast('Bedtime! Kreos rolled out his sleeping bag and camped in the cave.'); goToSleep(); } }
       else {   // it's getting late: Kreos comes out of the cave, then heads home from the woods (a sleeping bag lets him camp instead)
         var lv = M.act(S, 'leaveCave'); if (lv.ok) { toast('It’s getting late, so Kreos came out of the cave. With a sleeping bag he could camp in there.'); tab = tabsAt()[0]; save(); render('tab-' + tab); return; }
       }
