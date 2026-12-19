@@ -799,6 +799,39 @@ test('a shopper picks the kind of toy they like over one that only looks right, 
   s.toySales.unsold.forEach(function (u) { assert.ok(!/more than/.test(u.note), 'a cheap toy is never called too dear: ' + u.note); });
 });
 
+// ---- the money log (section 52) ----
+function addsUp(s, why) {   // every day in the log runs on from the one before, and the last one ends at today's coins
+  var c = s.coins; s.money.forEach(function (d) { var sum = Object.keys(d.items).reduce(function (a, k) { assert.ok(M.MONEY[k], k); return a + d.items[k]; }, 0); assert.strictEqual(d.start + sum, c, why + ', day ' + d.day); c = d.start; });
+  return c;
+}
+test('the money log always adds up to the coins, whatever Kreos does', function () {
+  var seed = 11, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; }, pick = function (a) { return a[Math.floor(rnd() * a.length)]; }, used = {};
+  for (var g = 0; g < 12; g++) {
+    var s = at(22 + g * 31), first = s.coins = 400; s.money = []; if (g % 2) s.house.junk = M.JUNK.map(function () { return true; }); if (g % 4 === 3) { s.house.kit = s.house.workshop = 22; s.house.setup = M.SETUP.length; s.inv.materials = 60; }
+    for (var d = 0; d < 12; d++) {
+      for (var k = 0; k < 60; k++) {
+        s.time = 0.2 + rnd() * 0.3; s.place = pick(['pond', 'home', 'garage', 'market']); s.inv.eggs += 1; s.inv.leaves += 1; s.inv.berries += 1; s.inv.pellets += 1; s.inv.grass += 1;
+        var t = s.toys[0], acts = [['sellGood', pick(Object.keys(M.GOODS)), pick([1, 'all'])], ['stock', pick(M.ORDER)], ['sellFish', pick(M.ORDER)], ['buyPellets'], ['setDelivery', pick([0, 1, 2])], ['sellEggs'], ['sellLeaves'], ['helpVisitor'], ['plantTree', 2],
+          ['buyUpgrade', pick(M.UPGRADE_ORDER)], ['buyDecor', pick(M.DECOR_ORDER)], ['buyMaterials', 3], ['fixRepair', pick(M.REPAIRS).id], ['cleanJunk', Math.floor(rnd() * M.JUNK.length), rnd()], ['fixGarage'], ['bringIn'], ['makeToy', { body: pick(M.TOY.bodyOrder), paint: 'red', wheels: true }],
+          ['stallToy', t && t.id, true], ['friendLook', pick(['cogi', 'oulik', 'slim', 'efikas', 'kwaai'])], ['takeOffer', pick(['slim', 'kwaai']), t && t.id]];
+        var a = pick(acts), before = s.coins, r = M.act.apply(null, [s].concat(a)); if (s.coins !== before) used[a[0]] = 1; addsUp(s, a[0]);
+        if (a[0] === 'helpVisitor' && r.ok && rnd() < 0.5) { M.undoHelp(s, r.undo); addsUp(s, 'undoHelp'); }
+        if (s.coins < 40) s.money.length ? (s.money[0].start += 200, s.money.slice(1).forEach(function (m) { m.start += 200; }), first += 200, s.coins += 200) : (s.coins += 200, first += 200);
+      }
+      M.nextDay(s); addsUp(s, 'nextDay');
+    }
+    assert.strictEqual(addsUp(s, 'end'), first);
+    var b = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(b.money, s.money); addsUp(b, 'after a save');
+  }
+  ['sellGood', 'stock', 'sellFish', 'buyPellets', 'sellEggs', 'sellLeaves', 'helpVisitor', 'buyUpgrade', 'buyDecor', 'buyMaterials', 'fixRepair', 'cleanJunk', 'fixGarage', 'makeToy', 'friendLook'].forEach(function (n) { assert.ok(used[n], n + ' was tried'); });
+});
+test('the money summary splits what came in from what went out', function () {
+  var s = at(22, 'market'); s.money = []; s.coins = 200; s.inv.eggs = 4; M.act(s, 'sellGood', 'eggs', 'all'); var eggs = s.coins - 200; M.act(s, 'buyMaterials', 3); var spent = 200 + eggs - s.coins;
+  var m = M.moneySummary(s, 7); assert.strictEqual(m.earned, eggs); assert.strictEqual(m.spent, spent); assert.strictEqual(m.from[0].name, 'Eggs'); assert.strictEqual(m.to[0].id, 'materials');
+  s.day += 8; assert.strictEqual(M.moneySummary(s, 7).earned, 0, 'older days drop out');
+  var old = JSON.parse(JSON.stringify(at(22))); delete old.money; assert.deepStrictEqual(M.validate(old).state.money, []);
+});
+
 // ---- friends at the toy stall (section 51) ----
 function showing(id, toy, price) {   // a day when this friend comes, with one toy on the stall
   var s = workshop(22); while (M.friendsToday(s).indexOf(id) < 0) s.day++;

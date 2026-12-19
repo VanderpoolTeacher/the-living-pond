@@ -457,6 +457,27 @@
     if (unmet.length) h += '<div class="friends-unmet">' + unmet.map(function (f) { return '<img src="' + furl(f.id) + '" alt="' + f.name + '">'; }).join('') + '<span>' + (unmet.length === 5 ? 'Help visitors to make friends.' : 'Not met yet.') + '</span></div>';
     return h + '</div>';
   }
+  // the money log: what brought coins in and where they went this week, then day by day (design section 52)
+  function moneyCard() {
+    var m = M.moneySummary(S, 7), days = S.money.filter(function (d) { return d.day > S.day - 7 && Object.keys(d.items).length; });
+    var h = '<div class="card" id="sec-money"><h3>Money log <small>last 7 days</small></h3>';
+    if (!days.length) return h + '<p>Nothing yet this week. Every time Kreos earns or spends coins, it shows up here.</p></div>';
+    var diff = m.earned - m.spent, top = Math.max(m.from.length ? m.from[0].coins : 0, m.to.length ? m.to[0].coins : 0);
+    var bars = function (title, list, cls) { return list.length ? '<h4>' + title + '</h4><ul class="money-bars ' + cls + '">' + list.map(function (x) { return '<li><span>' + esc(x.name) + '</span><i><b style="width:' + Math.max(3, Math.round(x.coins / top * 100)) + '%"></b></i><em>' + x.coins + '</em></li>'; }).join('') + '</ul>' : ''; };
+    h += '<dl class="money-sum"><div><dt>Came in</dt><dd>' + m.earned + '</dd></div><div><dt>Went out</dt><dd>' + m.spent + '</dd></div><div><dt>' + (diff < 0 ? 'Down by' : 'Up by') + '</dt><dd class="' + (diff < 0 ? 'down' : 'up') + '">' + Math.abs(diff) + '</dd></div></dl>';
+    h += bars('What brought in coins', m.from, 'in') + bars('Where coins went', m.to, 'out') + '<h4>Day by day</h4><div class="money-days">';
+    days.forEach(function (d) {
+      var ks = Object.keys(d.items).sort(function (a, b) { return d.items[b] - d.items[a]; }), sum = ks.reduce(function (a, k) { return a + d.items[k]; }, 0);
+      h += '<p><b>Day ' + M.dayOfYear({ day: d.day }) + (d.day === S.day ? ' (today)' : '') + ':</b> ' + d.start + ' → <b>' + (d.start + sum) + '</b> coins<br>' + ks.map(function (k) { return '<span class="' + (d.items[k] > 0 ? 'up' : 'down') + '">' + esc(M.MONEY[k]) + ' ' + (d.items[k] > 0 ? '+' : '−') + Math.abs(d.items[k]) + '</span>'; }).join(', ') + '</p>';
+    });
+    return h + '</div></div>';
+  }
+  // tap the coins at the top to see the log
+  function openMoney() { tab = 'guide'; if (MAP.open) toggleMap(false); render(); var c = $('sec-money'); if (c) c.scrollIntoView({ block: 'start', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); }
+  (function () {
+    var b = $('r-coins'); b.tabIndex = 0; b.setAttribute('role', 'button'); b.title = 'See the money log';
+    b.addEventListener('click', openMoney); b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMoney(); } });
+  })();
   function guidePanel() {
     var h = '<div class="card"><h3>Kreos’s notes</h3><p>Every part of this farm feeds another. Fish leftovers become sediment. Sediment becomes mud. Mud grows mulberry trees. Nothing is free, though: sunlight, water, feed and your care keep it going.</p></div>';
     h += '<div class="card"><h3>Milestones</h3><ul class="list">' + M.MILESTONES.map(function (m) {
@@ -465,7 +486,7 @@
     h += '<div class="card"><h3>Who eats what</h3><ul class="list">' + M.ORDER.map(function (k) { return '<li><b>' + M.SPECIES[k].name + ':</b> ' + M.SPECIES[k].role + '</li>'; }).join('') +
       '<li><b>Ducks:</b> eat pellets and lay eggs. On the pond they feed the plankton, but use oxygen and add sediment.</li></ul>' +
       '<p>Pond scores run from 0 to 100. This is a game: the numbers are made up to show how the parts connect; it is not a guide to raising real fish.</p></div>';
-    h += '<div class="card"><h3>Journal</h3><div class="journal">' + S.journal.map(function (j) { return '<p><b>Day ' + j.day + '.</b> ' + esc(j.text) + '</p>'; }).join('') + '</div></div>';
+    h += moneyCard() + '<div class="card"><h3>Journal</h3><div class="journal">' + S.journal.map(function (j) { return '<p><b>Day ' + j.day + '.</b> ' + esc(j.text) + '</p>'; }).join('') + '</div></div>';
     h += '<div class="card"><h3>Settings</h3>' +
       '<label class="toggle"><input type="checkbox" id="t-motion" data-pref="reducedMotion"' + (prefs.reducedMotion ? ' checked' : '') + '> Reduce motion</label>' +
       '<p>A day takes about 3 minutes: dawn, day, dusk and night. Each job moves the clock on about an hour, so busy days go faster. Sleep skips to the next morning. Time stops while the game is closed or hidden.</p>' +
@@ -495,7 +516,7 @@
   function render(focusId) {
     tricksTray();
     var active = focusId || (document.activeElement && document.activeElement.id);
-    coinFly(SV().coins); $('r-coins').textContent = SV().coins;   // coins change when Kreos finishes the job, not when it is asked for
+    coinFly(SV().coins); $('r-coins').textContent = SV().coins; $('r-coins').setAttribute('aria-label', SV().coins + ' coins. Open the money log.');   // coins change when Kreos finishes the job, not when it is asked for
     $('r-day').textContent = M.dayOfYear(S);
     var se = M.season(S); $('r-season').innerHTML = '<b>' + se.name + '</b>' + (M.year(S) > 1 ? ' · year ' + M.year(S) : ''); $('r-season').className = 'season-badge ' + se.id; $('r-season').title = 'Day ' + M.dayOfYear(S) + ' of ' + M.YEAR;
     $('r-fish').textContent = M.totalFish(S) + '/' + M.CAPACITY;

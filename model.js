@@ -439,7 +439,7 @@
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
       place: 'pond', market: { sold: {}, earned: 0, looked: {}, buzz: 0 }, notebook: { friends: {}, shoppers: {} }, upgrades: {}, delivery: { packs: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null }, toys: [], toyNext: 1, toySales: null,
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
-      journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
+      money: [], journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
   }
   function freshToday() {
@@ -454,6 +454,25 @@
   function grassNeed(s) { return Math.ceil(s.fish.grass.n * (season(s).id === 'winter' ? 0.25 : seasonRules(s).food)); }
   function winterGrassStore(s) { return Math.ceil(s.fish.grass.n * 0.25) * (YEAR - SEASONS[3].start + 1); }
 
+  // ---- the money log (design section 52) ----
+  // Every coin in or out goes through pay(), so the log always adds up to the coins Kreos has. Days are
+  // newest first: { day, start: coins when the day's first coin moved, items: { what: coins, + or - } }.
+  var MONEY = { toys: 'Toys', eggs: 'Eggs', leaves: 'Mulberry leaves', berries: 'Mulberries', fish: 'Grown fish', visitors: 'Helping visitors', recycling: 'Recycling and tidying', milestones: 'Milestones',
+    stock: 'New fish', pellets: 'Pellets', ducks: 'Duck house', trees: 'Mulberry trees', upgrades: 'Pond upgrades', home: 'House items', materials: 'Building materials', repairs: 'House repairs', workshop: 'Workshop setup', parts: 'Toy parts' };
+  var MONEY_DAYS = 30;
+  function pay(s, what, coins) {
+    if (!coins) return;
+    var d = s.money[0]; if (!d || d.day !== s.day) { d = { day: s.day, start: s.coins, items: {} }; s.money.unshift(d); s.money.length = Math.min(s.money.length, MONEY_DAYS); }
+    d.items[what] = (d.items[what] || 0) + coins; if (!d.items[what]) delete d.items[what];
+    s.coins += coins;
+  }
+  // what came in and went out over the last few days, biggest first
+  function moneySummary(s, days) {
+    var inn = {}, out = {}, I = 0, O = 0;
+    s.money.forEach(function (d) { if (d.day <= s.day - days) return; Object.keys(d.items).forEach(function (k) { var v = d.items[k]; if (v > 0) { inn[k] = (inn[k] || 0) + v; I += v; } else { out[k] = (out[k] || 0) - v; O -= v; } }); });
+    var list = function (o) { return Object.keys(o).map(function (k) { return { id: k, name: MONEY[k], coins: o[k] }; }).sort(function (a, b) { return b.coins - a.coins; }); };
+    return { earned: I, spent: O, from: list(inn), to: list(out) };
+  }
   function log(s, text) {
     s.journal.unshift({ day: s.day, text: text });
     if (s.journal.length > 40) s.journal.length = 40;
@@ -463,7 +482,7 @@
     if (has(s, id)) return null;
     var m = MILESTONES.filter(function (x) { return x.id === id; })[0];
     s.milestones[id] = s.day;
-    s.coins += m.grant;
+    pay(s, 'milestones', m.grant);
     log(s, 'Milestone: ' + m.name + (m.grant ? ' (+' + m.grant + ' coins)' : '') + '.');
     return m;
   }
@@ -580,8 +599,8 @@
     s.litter[i] = true; var msg;
     if (L.kind === 'stick') { s.inv.materials += 1; msg = 'Picked up a stick: +1 building material.'; }
     else if (L.kind === 'wrapper') msg = 'Put a wrapper in the bin.';
-    else { s.coins += 1; msg = 'Took a ' + L.kind + ' to recycling: +1 coin.'; }
-    if (s.litter.every(Boolean)) { s.coins += 5; log(s, 'Tidied the whole yard.'); msg += ' The yard is spotless! +5 coins.'; }
+    else { pay(s, 'recycling', 1); msg = 'Took a ' + L.kind + ' to recycling: +1 coin.'; }
+    if (s.litter.every(Boolean)) { pay(s, 'recycling', 5); log(s, 'Tidied the whole yard.'); msg += ' The yard is spotless! +5 coins.'; }
     return ok(msg);
   };
   A.clearInlet = function (s) {
@@ -617,7 +636,7 @@
     if (totalFish(s) + 2 > CAPACITY) return no('The pond is full (' + CAPACITY + ' fish). Sell a mature pair to make room.');
     if (s.coins < sp.cost) return no('A pair costs ' + sp.cost + ' coins.');
     var f = s.fish[k];
-    s.coins -= sp.cost;
+    pay(s, 'stock', -sp.cost);
     f.each.push(0, 0); f.n += 2; f.mat = avgMat(f);
     log(s, 'Stocked a pair of ' + sp.name.toLowerCase() + '.');
     var m = checkMilestones(s);
@@ -629,7 +648,7 @@
     if (f.n < 2) return no('No pair to sell.');
     var grown = f.each.filter(function (m) { return m >= 100; }).length;
     if (grown < 2) return no('Sell a pair once two ' + sp.name.toLowerCase() + ' are fully grown' + (grown ? ' (one is ready).' : '.'));
-    f.each.sort(function (a, b) { return b - a; }); f.each.splice(0, 2); f.n -= 2; f.mat = avgMat(f); s.coins += sp.price * 2;
+    f.each.sort(function (a, b) { return b - a; }); f.each.splice(0, 2); f.n -= 2; f.mat = avgMat(f); pay(s, 'fish', sp.price * 2);
     log(s, 'Sold a pair of mature ' + sp.name.toLowerCase() + ' for ' + sp.price * 2 + ' coins.');
     return ok('Sold for ' + sp.price * 2 + ' coins.');
   };
@@ -641,7 +660,7 @@
   };
   A.buyPellets = function (s) {
     if (s.coins < B.pelletPack.cost) return no('Pellets cost ' + B.pelletPack.cost + ' coins.');
-    s.coins -= B.pelletPack.cost; s.inv.pellets += B.pelletPack.amount;
+    pay(s, 'pellets', -B.pelletPack.cost); s.inv.pellets += B.pelletPack.amount;
     return ok('Bought ' + B.pelletPack.amount + ' pellets.');
   };
   // automatic pellet delivery, set up at the pond supply stall: each morning, if Kreos has less than
@@ -662,7 +681,7 @@
     var need = pelletsPerDay(s); if (!need || s.inv.pellets >= need * B.delivery.daysAhead) return null;
     var cost = n * B.pelletPack.cost, amt = n * B.pelletPack.amount;
     if (s.coins < cost) { var m0 = 'The pellet delivery couldn’t come: it costs ' + cost + ' coins and you have ' + s.coins + '.'; log(s, m0); return m0; }
-    s.coins -= cost; s.inv.pellets += amt;
+    pay(s, 'pellets', -cost); s.inv.pellets += amt;
     var m = 'The pellet delivery came: ' + amt + ' pellets for ' + cost + ' coins.'; log(s, m); return m;
   }
   A.gatherGrass = function (s) {
@@ -719,7 +738,7 @@
     if (!has(s, 'residents')) return no('Watch your first fish for a day before adding ducks.');
     if (pondAge(s) < B.unlock.ducks) return no('Let the pond settle first. Ducks can come on day ' + (s.flags.filledDay + B.unlock.ducks) + '.');
     if (s.coins < B.duckHouse.cost) return no('The duck house costs ' + B.duckHouse.cost + ' coins.');
-    s.coins -= B.duckHouse.cost; s.ducks.built = true; s.ducks.n = B.duckHouse.flock;
+    pay(s, 'ducks', -B.duckHouse.cost); s.ducks.built = true; s.ducks.n = B.duckHouse.flock;
     log(s, 'Built the duck house. A small flock moved in.');
     checkMilestones(s);
     return ok('Ducks at home! They lay eggs when fed.');
@@ -736,7 +755,7 @@
     if (t.planted) return no('A mulberry already grows here.');
     if (season(s).id === 'winter') return no('The ground is frozen hard. Plant a mulberry in spring.');
     if (s.coins < B.tree.cost) return no('A mulberry costs ' + B.tree.cost + ' coins.');
-    s.coins -= B.tree.cost; t.planted = true; t.growth = 10; t.leaf = 0;
+    pay(s, 'trees', -B.tree.cost); t.planted = true; t.growth = 10; t.leaf = 0;
     log(s, 'Planted a mulberry tree.');
     return ok('Planted a mulberry.');
   };
@@ -792,19 +811,19 @@
   };
   A.sellEggs = function (s) {
     if (s.inv.eggs < 1) return no('No eggs to sell.');
-    var c = s.inv.eggs * B.sell.eggs; s.coins += c; s.inv.eggs = 0;
+    var c = s.inv.eggs * B.sell.eggs; pay(s, 'eggs', c); s.inv.eggs = 0;
     return ok('Sold eggs for ' + c + ' coins.');
   };
   A.sellLeaves = function (s) {
     if (s.inv.leaves < 1) return no('No leaves to sell.');
-    var c = s.inv.leaves * B.sell.leaves; s.coins += c; s.inv.leaves = 0;
+    var c = s.inv.leaves * B.sell.leaves; pay(s, 'leaves', c); s.inv.leaves = 0;
     return ok('Sold leaves for ' + c + ' coins.');
   };
   A.helpVisitor = function (s) {
     var v = visitor(s);
     if (!v) return no(s.today.helped ? 'You already helped today’s visitor.' : (s.time || 0) >= visitorLeaves(s) && has(s, 'residents') ? 'Today’s visitor has gone home. Someone new comes tomorrow.' : 'No visitor yet. Visitors come once your first fish settle in.');
     if (s.inv[v.req.inv] < v.req.qty) return no(v.friend.name + ' needs ' + v.req.qty + ' ' + v.req.label + '. You have ' + Math.floor(s.inv[v.req.inv]) + '.');
-    s.inv[v.req.inv] -= v.req.qty; s.coins += v.req.reward; s.today.helped = true;
+    s.inv[v.req.inv] -= v.req.qty; pay(s, 'visitors', v.req.reward); s.today.helped = true;
     var first = !s.friends[v.friend.id]; s.friends[v.friend.id] = true;
     log(s, 'Gave ' + v.friend.name + ' ' + v.req.qty + ' ' + v.req.label + '. ' + v.friend.name + ' paid ' + v.req.reward + ' coins' + (first ? ' and is now a friend who can help back.' : ' and says thanks.'));
     var m = checkMilestones(s);
@@ -814,9 +833,9 @@
   };
   // the visitor left before Kreos got there: nothing was traded after all
   function undoHelp(s, u) {
-    s.inv[u.inv] += u.qty; s.coins = Math.max(0, s.coins - u.reward); s.today.helped = false;
+    s.inv[u.inv] += u.qty; pay(s, 'visitors', -Math.min(s.coins, u.reward)); s.today.helped = false;
     if (u.first) s.friends[u.id] = false;
-    u.ms.forEach(function (id) { var m = MILESTONES.filter(function (x) { return x.id === id; })[0]; if (m) s.coins = Math.max(0, s.coins - m.grant); delete s.milestones[id]; });
+    u.ms.forEach(function (id) { var m = MILESTONES.filter(function (x) { return x.id === id; })[0]; if (m) pay(s, 'milestones', -Math.min(s.coins, m.grant)); delete s.milestones[id]; });
     log(s, 'The visitor went home before Kreos could help.');
   }
   A.friendHelp = function (s, id) {
@@ -866,7 +885,7 @@
     for (var i = 0; i < n; i++) { got += price(s, g); s.market.sold[g] = (s.market.sold[g] || 0) + 1; }
     if (G.fish) { var f = s.fish[G.fish]; f.each.sort(function (a, b) { return b - a; }); f.each.splice(0, n * 2); f.n -= n * 2; f.mat = avgMat(f); if (f.sick > f.n) f.sick = f.n; }
     else s.inv[G.inv] -= n;
-    s.coins += got; s.market.earned += got;
+    pay(s, G.fish ? 'fish' : g, got); s.market.earned += got;
     return ok('Sold ' + n + ' ' + G.unit + (n > 1 ? 's' : '') + (G.fish ? ' of ' + G.name.toLowerCase() : '') + ' for ' + got + ' coins.' + (price(s, g) < G.base ? ' Shoppers have plenty now: the price dropped to ' + price(s, g) + '.' : ''));
   };
   A.buyUpgrade = function (s, id) {
@@ -875,7 +894,7 @@
     if (!marketOpen(s)) return no(marketClosedMsg(s));
     if (s.upgrades[id]) return no('Kreos already has the ' + U.name.toLowerCase() + '.');
     if (s.coins < U.cost) return no('The ' + U.name.toLowerCase() + ' costs ' + U.cost + ' coins.');
-    s.coins -= U.cost; s.upgrades[id] = s.day;
+    pay(s, 'upgrades', -U.cost); s.upgrades[id] = s.day;
     log(s, 'Bought the ' + U.name.toLowerCase() + '. ' + U.does);
     return ok('Bought the ' + U.name.toLowerCase() + '. ' + U.does);
   };
@@ -886,7 +905,7 @@
     if (s.house.owned[id]) return no('Kreos already has the ' + D.name.toLowerCase() + '.');
     if (s.coins < D.cost) return no('The ' + D.name.toLowerCase() + ' costs ' + D.cost + ' coins.');
     var first = !DECOR_ORDER.some(function (k) { return s.house.owned[k]; });
-    s.coins -= D.cost; s.house.owned[id] = true; s.house.placed[id] = true;
+    pay(s, 'home', -D.cost); s.house.owned[id] = true; s.house.placed[id] = true;
     if (first) log(s, 'Bought the first thing for the house: a ' + D.name.toLowerCase() + '. It is starting to feel like home.');
     return ok('Bought the ' + D.name.toLowerCase() + ' and put it in the house. Cozy ' + cozy(s) + '.');
   };
@@ -900,7 +919,7 @@
     if (!marketOpen(s)) return no(marketClosedMsg(s));
     n = clamp(Math.floor(n) || 1, 1, 20); var cost = n * B.lumber.cost;
     if (s.coins < cost) return no(n + ' building material' + (n > 1 ? 's cost ' : ' costs ') + cost + ' coins.');
-    s.coins -= cost; s.inv.materials += n;
+    pay(s, 'materials', -cost); s.inv.materials += n;
     return ok('Bought ' + n + ' building material' + (n > 1 ? 's' : '') + ' for ' + cost + ' coins.');
   };
   A.fixRepair = function (s, id) {
@@ -908,7 +927,7 @@
     if (!r) return no('Nothing to fix there.');
     if (s.inv.materials < r.materials) return no('Fixing the ' + r.name.toLowerCase() + ' takes ' + r.materials + ' building materials and Kreos has ' + s.inv.materials + '. Buy more at the market’s home goods stall (' + B.lumber.cost + ' coins each).');
     if (s.coins < r.coins) return no('Fixing the ' + r.name.toLowerCase() + ' costs ' + r.coins + ' coins for parts.');
-    s.inv.materials -= r.materials; s.coins -= r.coins; s.house.fixed[r.id + '-' + year(s)] = s.day;
+    s.inv.materials -= r.materials; pay(s, 'repairs', -r.coins); s.house.fixed[r.id + '-' + year(s)] = s.day;
     log(s, 'Fixed the ' + r.name.toLowerCase() + '.');
     return ok('Fixed the ' + r.name.toLowerCase() + '. Cozy ' + cozy(s) + '.');
   };
@@ -922,13 +941,13 @@
     if (s.house.junk[i]) return no('Kreos already cleared that.');
     var left = junkLeft(s), spots = hidesLeft(s), r = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : ((s.day * 7919 + i * 104729) % 997) / 997, res, msg = J.text;
     s.house.junk[i] = true;
-    if (J.gain === 'wood') s.inv.materials += 1; else if (J.gain === 'coin') s.coins += 1;
+    if (J.gain === 'wood') s.inv.materials += 1; else if (J.gain === 'coin') pay(s, 'recycling', 1);
     var got = null;
     if (J.hide && !s.house.find && r * spots < 1) {
       got = s.house.find = FIND_ORDER[Math.min(FIND_ORDER.length - 1, Math.floor(r * spots * FIND_ORDER.length))];
       log(s, 'Found something in the garage: ' + FINDS[got].name.replace(/^An? /, function (a) { return a.toLowerCase(); }) + '!');
     }
-    if (left === 1) { s.coins += 5; log(s, 'Cleared all the junk out of the garage.'); msg += ' The garage is empty! +5 coins.'; }
+    if (left === 1) { pay(s, 'recycling', 5); log(s, 'Cleared all the junk out of the garage.'); msg += ' The garage is empty! +5 coins.'; }
     res = ok(msg); res.find = got; return res;
   };
   A.fixGarage = function (s) {
@@ -938,7 +957,7 @@
     if (junkLeft(s)) return no('There’s no room for a workbench yet. Clear out the old junk first (' + junkLeft(s) + ' left).');
     if (s.inv.materials < GARAGE.materials) return no('Setting up the workshop takes ' + GARAGE.materials + ' building materials and Kreos has ' + Math.floor(s.inv.materials) + '. Buy more at the market’s home goods stall.');
     if (s.coins < GARAGE.coins) return no('Setting up the workshop costs ' + GARAGE.coins + ' coins for a workbench and tools.');
-    s.inv.materials -= GARAGE.materials; s.coins -= GARAGE.coins; s.house.kit = s.day; s.house.setup = 0;
+    s.inv.materials -= GARAGE.materials; pay(s, 'workshop', -GARAGE.coins); s.house.kit = s.day; s.house.setup = 0;
     return ok('Everything for the workshop is outside. Kreos will bring it in one piece at a time.');
   };
   A.bringIn = function (s) {
@@ -987,7 +1006,7 @@
     if (s.coins < c.coins) return no('The wheels and paint for this toy cost ' + c.coins + ' coins.');
     var short = Object.keys(c.use).filter(function (k) { return Math.floor(s.inv[k] || 0) < c.use[k]; })[0];
     if (short) return no('This toy needs a ' + USE_NAME[short] + ', and Kreos has none. ' + (short === 'berries' ? 'Pick mulberries in July and August.' : TOY.extras[TOY.extraOrder.filter(function (k) { return TOY.extras[k].inv === short; })[0]].from));
-    s.inv.materials -= c.materials; s.coins -= c.coins;
+    s.inv.materials -= c.materials; pay(s, 'parts', -c.coins);
     Object.keys(c.use).forEach(function (k) { s.inv[k] -= c.use[k]; });
     if (c.use.berries) berryBatches(s);
     var v = toyValue(x), first = !s.toyNext || s.toyNext === 1;
@@ -1032,7 +1051,7 @@
   function wantWords(w) { return WANTS[w].replace(/ \(.*\)/, ''); }   // said out loud, without the explanation in brackets
   function tasteWords(x) { return KINDS[x.likes] + (x.wants === 'cheap' ? ' and always wants a bargain' : ' and ' + wantWords(x.wants)); }
   function sellToFriend(s, id, t) {
-    s.toys = s.toys.filter(function (x) { return x !== t; }); s.coins += t.price; s.market.buzz = Math.min(STALL.maxBuzz, s.market.buzz + 1);
+    s.toys = s.toys.filter(function (x) { return x !== t; }); pay(s, 'toys', t.price); s.market.buzz = Math.min(STALL.maxBuzz, s.market.buzz + 1);
     log(s, friendOf(id).name + ' bought ' + t.name + ' for ' + t.price + ' coins and is telling everyone at the market about it.');
   }
   function friendOf(id) { return FRIENDS.filter(function (f) { return f.id === id; })[0]; }
@@ -1088,7 +1107,7 @@
         other ? other.name + ' liked it too, but bought ' + bought[other.name] + ' instead.' : 'Nobody who came by today was looking for a toy like this.';
       return { name: t.name, price: t.price, note: note };
     });
-    s.coins += earned;
+    pay(s, 'toys', earned);
     s.toySales = { day: s.day, shoppers: shoppers.map(function (sh) { return { name: sh.name, animal: sh.animal }; }), sold: sold, unsold: unsold, earned: earned };
     var m = 'Toy stall: ' + (sold.length ? 'sold ' + sold.map(function (x) { return x.name + ' to ' + x.buyer + ' for ' + x.price; }).join(', ') + ' (' + earned + ' coins).' : 'nothing sold today.') + (unsold.length ? ' ' + unsold.length + ' toy' + (unsold.length > 1 ? 's' : '') + ' still on the stall.' : '');
     log(s, m);
@@ -1405,6 +1424,11 @@
           unsold: ts.unsold.slice(0, 12).map(function (x) { return { name: str(x && x.name, TOY.nameMax), price: clamp(Math.floor(x && x.price) || 0, 0, TOY.maxPrice), note: str(x && x.note, 200) }; }) };
       }
       if (hs.fixed && typeof hs.fixed === 'object') Object.keys(hs.fixed).slice(0, 200).forEach(function (k) { if (/^(roof|screen|gutter|pipe)-\d+$/.test(k)) s.house.fixed[k] = clamp(Math.floor(hs.fixed[k]), 1, 1e6); });
+      s.money = (Array.isArray(obj.money) ? obj.money : []).slice(0, MONEY_DAYS).map(function (d) {   // older saves: the log starts now
+        if (!d || !(d.day >= 1) || !d.items || typeof d.items !== 'object') return null;
+        var it = {}; Object.keys(MONEY).forEach(function (k) { var v = Math.round(Number(d.items[k])); if (v) it[k] = clamp(v, -1e6, 1e6); });
+        return { day: Math.floor(d.day), start: clamp(Math.floor(d.start) || 0, 0, 1e7), items: it };
+      }).filter(Boolean);
       s.tricksSeen = {}; if (obj.tricksSeen && typeof obj.tricksSeen === 'object') ['yoyo', 'read', 'cartwheel', 'juggle', 'skip', 'dance'].forEach(function (k) { if (obj.tricksSeen[k] === true) s.tricksSeen[k] = true; });
       s.dead = (Array.isArray(obj.dead) ? obj.dead : []).slice(0, 20).filter(function (d) { return d && SPECIES[d.k]; }).map(function (d) { return { k: d.k, day: clamp(Math.floor(d.day), 1, 1e6), sick: d.sick === true }; });
       s.bucket = clamp(Math.floor(obj.bucket || 0), 0, 20);
@@ -1449,7 +1473,7 @@
       if (need && here !== need) return no('Kreos is at ' + PLACES[here].name + '. Open the map and go to ' + PLACES[need].name + ' first.');
       return A[name].apply(null, [s].concat([].slice.call(arguments, 2)));
     },
-    nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
+    MONEY: MONEY, moneySummary: moneySummary, nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
