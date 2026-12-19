@@ -242,7 +242,7 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 #dialog-text { white-space: pre-line; }
 .warn-text { color: #b45309; }
 /* Year One phase 2: the garage toy workshop and the toy stall */
-.builder { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px; align-items: start; }
+.builder { display: grid; grid-template-columns: 168px minmax(0,1fr); gap: 10px; align-items: start; }
 .builder-pic { display: grid; gap: 4px; justify-items: center; position: sticky; top: 0; }
 .builder-parts { display: grid; gap: 4px; min-width: 0; }
 .part-label { margin: 4px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
@@ -275,3 +275,8 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .money-bars i { display: block; height: 12px; border-radius: 6px; background: rgba(59,42,26,.1); overflow: hidden; } .money-bars i b { display: block; height: 100%; border-radius: 6px; }
 .money-bars.in i b { background: #1f9d4d; } .money-bars.out i b { background: #e07a2a; } .money-bars em { font-style: normal; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .money-days { display: grid; gap: 6px; } .money-days p { margin: 0; font-size: 13px; }
+/* compact panels: small tiles for things to buy, page buttons in the guide, plain rows of links */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.tile { border: 2px solid rgba(59,42,26,.25); border-radius: 12px; padding: 6px 8px; display: grid; gap: 4px; align-content: space-between; justify-items: start; } .tile p { margin: 0; font-size: 13px; } .tile .btn { min-height: 40px; padding: 4px 12px; font-size: 13px; }
+.guide-nav { padding: 2px 0; } .guide-nav .chip { min-height: 40px; } .links { padding: 2px 0; }
+.builder-pic .toy-why { font-size: 12px; text-align: center; } .builder-pic .toy-name { max-width: 100%; } .builder-pic .btn { width: 100%; }
