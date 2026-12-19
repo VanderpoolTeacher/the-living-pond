@@ -1530,9 +1530,9 @@
     log(s, summary);
     var toyNews = sellToys(s);
     var openBefore = openRepairs(s).map(function (r) { return r.id; });
-    var camp = s.place === 'cave' && s.gear && s.gear.sleepingbag && s.cave.at >= 0;   // with a sleeping bag, Kreos camps in the cave and wakes up there
-    s.day++; s.time = 0; s.market = { sold: {}, earned: 0, looked: {}, buzz: 0 }; s.place = camp ? 'cave' : townOpen(s) ? 'home' : 'pond';   // each morning Kreos wakes up in the house (at the pond until the house opens)
-    if (camp) s.cave.hp = CAVE.hp;
+    var camp = s.gear && s.gear.sleepingbag && ((s.place === 'cave' && s.cave.at >= 0) || s.place === 'forest');   // with a sleeping bag, Kreos camps in the cave or the woods and wakes up there
+    s.day++; s.time = 0; s.market = { sold: {}, earned: 0, looked: {}, buzz: 0 }; s.place = camp ? s.place : townOpen(s) ? 'home' : 'pond';   // each morning Kreos wakes up in the house (at the pond until the house opens)
+    if (camp && s.place === 'cave') s.cave.hp = CAVE.hp;
     else if (s.cave) { s.cave.at = -1; s.cave.foeHp = 0; s.cave.guard = false; }
     var news = []; if (soft) news.push(soft); if (toyNews) news.push(toyNews);
     var se = season(s);

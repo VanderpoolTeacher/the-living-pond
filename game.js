@@ -868,7 +868,7 @@
     release(); startSleep();
   }
   // called when Kreos reaches the bed spot
-  function startSleep() { SLEEP.start = performance.now() / 1000; SLEEP.done = false; SLEEP.ff = Math.max(4, fireflyCount(skyTime(S.time || 0))); SLEEP.indoors = placeOf() !== 'pond'; }   // where he fell asleep, since the new day may start somewhere else
+  function startSleep() { SLEEP.start = performance.now() / 1000; SLEEP.done = false; SLEEP.ff = Math.max(4, fireflyCount(skyTime(S.time || 0))); SLEEP.indoors = placeOf() !== 'pond' && placeOf() !== 'forest'; }   // where he fell asleep, since the new day may start somewhere else
   function stepSleep(c) {
     if (!SLEEP.start) return;
     var e = performance.now() / 1000 - SLEEP.start, a = e < 1.2 ? 0 : e < 2.6 ? (e - 1.2) / 1.4 : e < 6.4 ? 1 : Math.max(0, 1 - (e - 6.4) / 1.6);
@@ -4739,14 +4739,17 @@
   }
   function woodsScene(c, t, nowS) {
     var s = cv.width / W; LIGHTS = []; GLOWS = [];
-    if (isNight(S.time || 0) && !SLEEP.start && !MAP.open && !woodsScene.leaving) {   // dusk: Kreos heads back to the gate and home to the pond
+    if (!isNight(S.time || 0)) woodsScene.camp = false;
+    else if (S.gear.sleepingbag && !SLEEP.start && !woodsScene.camp) { woodsScene.camp = true; var Tb = WMAP().tiles[S.woods.at], pb = wWorld(Tb, [WMID[0] + 50, WMID[1] + 20]); HK.x = pb[0]; HK.y = pb[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; WCAM.fresh = true; WCAM.snap = true;   // in the open middle of the clearing
+    toast('Bedtime! Kreos rolled out his sleeping bag and camped under the trees.'); goToSleep(); }
+    if (isNight(S.time || 0) && !S.gear.sleepingbag && !SLEEP.start && !MAP.open && !woodsScene.leaving) {   // dusk: Kreos heads back to the gate and home to the pond (a sleeping bag lets him camp instead)
       woodsScene.leaving = true; HK.free = false; HK.phase = 'idle';
       toast('It’s getting dark, so Kreos headed back through the woods to the gate.');
       setTimeout(function () { woodsScene.leaving = false; if (placeOf() === 'forest' && isNight(S.time || 0)) goTo('pond'); }, prefs.reducedMotion ? 0 : 1200);
     }
     if (nowS - (woodsScene.lastT || -9) > 0.5 && !WCAM.fresh) { var Tn = WMAP().tiles[S.woods.at]; woodsStartAt(Tn.cave ? [CAVE.x - 40, CAVE.y + 40] : [400, 420]); }   // back in the woods some other way (or the page was reloaded): stand in this clearing
     WCAM.fresh = false; woodsScene.lastT = nowS;
-    hkStep(); keyWalk(); woodsTrack(); woodsCam();
+    if (!SLEEP.start) { hkStep(); keyWalk(); woodsTrack(); } woodsCam();
     // the clearings in view, each drawn once into its own layer; the ones out of view are let go
     var sz = W * H, seed = S.cave.seed, vis = WMAP().tiles.filter(function (T) { return T.x * W < WCAM.x + W && T.x * W + W > WCAM.x && T.y * H < WCAM.y + H && T.y * H + H > WCAM.y; }), ids = vis.map(function (T) { return T.id; });
     Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^forest-(?:front-)?(\d+)-(\d+)$/.exec(k); if (m && (+m[1] !== seed || ids.indexOf(+m[2]) < 0)) delete PLACE_CACHE[k]; });
@@ -4757,9 +4760,10 @@
     if (LOOK && LOOK.fallen) groundLeaves(c);
     c.setTransform(s, 0, 0, s, -WCAM.x * s, -WCAM.y * s);
     var stepping = HK.phase === 'walk' || performance.now() / 1000 - (HK.walkT || 0) < 0.12;
-    drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : { wave: (t % 12) < 1.3 });
+    if (!(SLEEP.start && S.gear.sleepingbag)) drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : { wave: (t % 12) < 1.3 });
     c.setTransform(1, 0, 0, 1, 0, 0);
     vis.forEach(function (T) { WDRAW = T; var L = placeLayer('forest-front-' + seed + '-' + T.id, function (cc, g) { woodsFront(cc); recolor(g, LOOK); }); WDRAW = null; var o = at(T); c.drawImage(L, o[0], o[1]); });
+    if (SLEEP.start && S.gear.sleepingbag) { c.setTransform(s, 0, 0, s, -WCAM.x * s, -WCAM.y * s); sleepingBag(c, HK.x, HK.y, 0.95, t, nowS); }   // camping: always in view, in front of the trees
     c.setTransform(s, 0, 0, s, 0, 0);
     woodsMini(c);
   }
@@ -4932,6 +4936,24 @@
     if (dark) { c.save(); c.translate(0, d === 's' ? -30 : 0); c.rotate(-0.06); plank(c, -26, -10, 52, 20, '#e6c08c', '#8e6a40', rng(9), false); c.fillStyle = INK; c.font = '800 12px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DARK', 0, 0.5); c.restore(); }
     c.restore();
   }
+  // camping: tucked into the sleeping bag up to his chin, like in his bed at home (in the cave or the woods)
+  function sleepingBag(c, x, y, k, t, nowS) {
+    var bk = k / 1.05, bx = 236, by = 368, bw = 330;
+    c.save(); c.translate(x, y); c.scale(bk, bk); c.translate(-384, -352);   // drawn the way the bed is, around where Kreos lies
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(bx + bw / 2, by + 40, bw * 0.55, 14, 0, 0, 7); c.fill();
+    c.beginPath(); if (c.roundRect) c.roundRect(bx + 10, by - 40, bw - 20, 74, 34); else c.rect(bx + 10, by - 40, bw - 20, 74); c.fillStyle = '#245f45'; c.fill(); c.strokeStyle = '#163d2c'; c.lineWidth = 2; c.stroke();   // the bag underneath
+    c.beginPath(); c.ellipse(bx + 52, by - 22, 40, 15, -0.05, 0, 7); c.fillStyle = '#c94a3a'; c.fill(); c.strokeStyle = '#7e2a20'; c.lineWidth = 1.2; c.stroke();   // his rolled-up jacket for a pillow
+    c.restore();
+    drawKreos(c, x, y, t, k, { sleep: true, costume: 'explorer' });
+    c.save(); c.translate(x, y); c.scale(bk, bk); c.translate(-384, -352);
+    c.beginPath(); c.moveTo(bx + 96, by - 66); c.quadraticCurveTo(bx + 190, by - 80, bx + bw - 14, by - 34); c.quadraticCurveTo(bx + bw + 6, by, bx + bw - 14, by + 34); c.quadraticCurveTo(bx + 210, by + 44, bx + 92, by + 32); c.quadraticCurveTo(bx + 80, by - 20, bx + 96, by - 66); c.closePath();
+    c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(bx, by - 90, bw + 20, 140); c.fillStyle = 'rgba(47,125,91,.72)'; c.fillRect(bx, by - 90, bw + 20, 140); c.restore();
+    c.strokeStyle = '#1d5139'; c.lineWidth = 2; c.stroke();
+    c.strokeStyle = '#f2c14e'; c.lineWidth = 2.5; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(bx + 100, by - 40); c.quadraticCurveTo(bx + 200, by - 50, bx + bw - 20, by - 10); c.stroke(); c.setLineDash([]);   // the zip
+    c.beginPath(); c.moveTo(bx + 96, by - 66); c.quadraticCurveTo(bx + 80, by - 20, bx + 92, by + 32); c.lineWidth = 7; c.strokeStyle = '#3d9a6f'; c.stroke();   // the folded-down top
+    c.restore();
+    zzz(c, { x: x + 24 * bk, y: y - 18 * bk, k: k }, nowS);
+  }
   var LIGHT_AT = null;   // where the lantern or flashlight is this frame, for the light in dark rooms
   // where Kreos's hand is, the way drawKreos draws his arm (side 1: the front hand, -1: the other), and how far the arm has swung
   function kreosHand(x, y, k, flip, t, walk, side) {
@@ -4944,24 +4966,7 @@
     var role = S.cave.role, x = HK.x, y = HK.y, k = 0.8 + 0.3 * Math.max(0, Math.min(1, (y - 300) / 240)), e = nowS - CFX.at, lunge = CFX.move === 'attack' && e < 0.5 && !prefs.reducedMotion ? Math.sin(e / 0.5 * Math.PI) * 40 : 0, mage = role === 'magician', war = role === 'warrior';
     var fdir = M.caveFoe(S) && HK.phase !== 'walk' ? 1 : HK.dir || 1, walking = HK.phase === 'walk', R = M.caveRoom(S);
     LIGHT_AT = null;
-    if (SLEEP.start && S.gear.sleepingbag) {   // camping: tucked into the sleeping bag up to his chin, like in his bed at home
-      var bk = k / 1.05, bx = 236, by = 368, bw = 330;
-      c.save(); c.translate(x, y); c.scale(bk, bk); c.translate(-384, -352);   // drawn the way the bed is, around where Kreos lies
-      c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(bx + bw / 2, by + 40, bw * 0.55, 14, 0, 0, 7); c.fill();
-      c.beginPath(); if (c.roundRect) c.roundRect(bx + 10, by - 40, bw - 20, 74, 34); else c.rect(bx + 10, by - 40, bw - 20, 74); c.fillStyle = '#245f45'; c.fill(); c.strokeStyle = '#163d2c'; c.lineWidth = 2; c.stroke();   // the bag underneath
-      c.beginPath(); c.ellipse(bx + 52, by - 22, 40, 15, -0.05, 0, 7); c.fillStyle = '#c94a3a'; c.fill(); c.strokeStyle = '#7e2a20'; c.lineWidth = 1.2; c.stroke();   // his rolled-up jacket for a pillow
-      c.restore();
-      drawKreos(c, x, y, t, k, { sleep: true, costume: 'explorer' });
-      c.save(); c.translate(x, y); c.scale(bk, bk); c.translate(-384, -352);
-      c.beginPath(); c.moveTo(bx + 96, by - 66); c.quadraticCurveTo(bx + 190, by - 80, bx + bw - 14, by - 34); c.quadraticCurveTo(bx + bw + 6, by, bx + bw - 14, by + 34); c.quadraticCurveTo(bx + 210, by + 44, bx + 92, by + 32); c.quadraticCurveTo(bx + 80, by - 20, bx + 96, by - 66); c.closePath();
-      c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(bx, by - 90, bw + 20, 140); c.fillStyle = 'rgba(47,125,91,.72)'; c.fillRect(bx, by - 90, bw + 20, 140); c.restore();
-      c.strokeStyle = '#1d5139'; c.lineWidth = 2; c.stroke();
-      c.strokeStyle = '#f2c14e'; c.lineWidth = 2.5; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(bx + 100, by - 40); c.quadraticCurveTo(bx + 200, by - 50, bx + bw - 20, by - 10); c.stroke(); c.setLineDash([]);   // the zip
-      c.beginPath(); c.moveTo(bx + 96, by - 66); c.quadraticCurveTo(bx + 80, by - 20, bx + 92, by + 32); c.lineWidth = 7; c.strokeStyle = '#3d9a6f'; c.stroke();   // the folded-down top
-      c.restore();
-      zzz(c, { x: x + 24 * bk, y: y - 18 * bk, k: k }, nowS);
-      return [x, y];
-    }
+    if (SLEEP.start && S.gear.sleepingbag) { sleepingBag(c, x, y, k, t, nowS); return [x, y]; }   // camping
     var lightOut = !!(R && R.dark && (S.gear.lantern || S.gear.flashlight));
     drawKreos(c, x + lunge * fdir, y, t, k, walking ? { walk: t * 7, flip: HK.dir, costume: role, shieldBack: lightOut } : { flip: fdir, costume: role, shieldBack: lightOut });
     var walkPh = walking ? t * 7 : undefined, flipNow = walking ? HK.dir : fdir, hand = kreosHand(x + lunge * fdir, y, k, flipNow, t, walkPh, 1);
