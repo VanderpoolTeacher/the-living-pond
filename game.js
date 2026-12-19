@@ -332,20 +332,26 @@
   $('map').addEventListener('click', function (e) { if (e.target.closest('#map-close')) return toggleMap(false); var g = e.target.closest('.mp'); if (g) goTo(g.dataset.go); });
   $('map').addEventListener('keydown', function (e) { var g = e.target.closest('.mp'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goTo(g.dataset.go); } if (e.key === 'Escape') toggleMap(false); });
 
+  var ARRANGE = false;
   function homePanel() {
     if (!M.townOpen(S)) return lockedCard('Kreos’s house');
     if (placeOf() !== 'home') return '<div class="card"><h3>Kreos’s house</h3><p>Open the map and walk home.</p></div>';
     var reps = M.openRepairs(S), owned = M.DECOR_ORDER.filter(function (k) { return S.house.owned[k]; });
     var h = '<div class="card" id="sec-house"><h3>Kreos’s house <small>cozy ' + M.cozy(S) + ' · materials ' + SV().inv.materials + '</small></h3>' +
-      '<p>' + (owned.length ? 'Tap an item to put it out or store it.' : 'Plain and nondescript for now. Buy home goods at the market to make it Kreos’s own.') + '</p>';
-    if (owned.length) h += '<div class="row">' + owned.map(function (k) { var on = S.house.placed[k]; return toggle(M.DECOR[k].name, 'placeDecor', k, on); }).join('') + '</div>';
+      (owned.length ? '' : '<p>Plain and nondescript for now. Buy home goods at the market to make it Kreos’s own.</p>');
+    // what Kreos owns is already out in the room, so the list only opens when the player wants to move things
+    if (owned.length) {
+      var away = owned.filter(function (k) { return !S.house.placed[k]; }).length;
+      var sleeping = isNight(S.time || 0);
+      h += '<div class="row">' + (S.house.placed.shelf ? '<button class="btn' + (sleeping ? ' off" aria-disabled="true' : '') + '" data-read="1">Read a book</button>' : '') + '<button class="btn" id="b-arrange" data-ui="arrange" aria-expanded="' + ARRANGE + '">' + (ARRANGE ? 'Done' : 'Rearrange') + '</button><span class="note">' + (ARRANGE ? 'Purple is out in the room. Tap to store it or put it back.' : away ? away + ' in storage' : '') + '</span></div>';
+      if (ARRANGE) h += '<div class="chips" role="group" aria-label="Things for the house">' + owned.map(function (k) { return '<button class="chip" id="d-' + k + '" data-decor="' + k + '" aria-pressed="' + !!S.house.placed[k] + '">' + M.DECOR[k].name + '</button>'; }).join('') + '</div>';
+    }
     h += '</div>';
     if (reps.length) {
       h += '<div class="card warn-card" id="sec-repairs"><h3>Repairs <small>each open repair costs ' + 15 + ' cozy</small></h3><p>Short on building materials? The market’s home goods stall sells them.</p>';
       reps.forEach(function (r) { h += '<div class="shop-row"><p><b>' + r.name + '</b><br>' + r.text + '</p><div class="row">' + btn('Fix (' + r.materials + ' materials, ' + r.coins + ' {coin})', 'fixRepair', [r.id], 'go') + '</div></div>'; });
       h += '</div>';
     }
-    if (S.house.placed.shelf) h += '<div class="card"><h3>Bookshelf</h3><p>Tap the bookshelf in the living room, or here, to read a little.</p><div class="row">' + (isNight(S.time || 0) ? '<button class="btn off" aria-disabled="true" data-read="1">Read a book</button>' : '<button class="btn" data-read="1">Read a book</button>') + '</div></div>';
     return h + '<div class="row links"><button class="btn go" data-go="pond">Go to the pond</button><button class="btn" data-go="garage">Go to the garage</button></div>';
   }
 
@@ -579,7 +585,7 @@
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'fixGarage' && name !== 'setDelivery' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
       if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
@@ -740,6 +746,8 @@
     if (b.dataset.act === 'makeToy') { doAct('makeToy', [draftSpec()]); return; }
     if (b.dataset.go) return goTo(b.dataset.go);
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
+    if (b.dataset.ui === 'arrange') { ARRANGE = !ARRANGE; return render(b.id); }
+    if (b.dataset.decor) { doAct('placeDecor', [b.dataset.decor, b.getAttribute('aria-pressed') !== 'true']); return render(b.id); }
     if (b.dataset.ui === 'older') { OLDER = true; return render(); }
     if (b.dataset.act === 'cleanJunk') { doAct('cleanJunk', JSON.parse(b.dataset.args).concat([Math.random()])); return; }   // the roll that may turn up the treasure
     if (b.dataset.act) doAct(b.dataset.act, JSON.parse(b.dataset.args));
@@ -765,7 +773,6 @@
     if (t.dataset.pref) { prefs[t.dataset.pref] = t.checked; savePrefs(); return; }
     if (t.dataset.toggle === 'setFeed') doAct('setFeed', [t.dataset.arg, t.checked]);
     else if (t.dataset.toggle === 'duckAccess') doAct('duckAccess', [t.checked]);
-    else if (t.dataset.toggle === 'placeDecor') doAct('placeDecor', [t.dataset.arg, t.checked]);
   });
   var LASTK = null;
   function endDay() {
