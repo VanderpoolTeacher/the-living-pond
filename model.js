@@ -1209,7 +1209,7 @@
     log(s, summary);
     var toyNews = sellToys(s);
     var openBefore = openRepairs(s).map(function (r) { return r.id; });
-    s.day++; s.time = 0; s.market = { sold: {}, earned: 0 }; s.place = 'pond';   // each morning Kreos starts the day at the pond
+    s.day++; s.time = 0; s.market = { sold: {}, earned: 0 }; s.place = townOpen(s) ? 'home' : 'pond';   // each morning Kreos wakes up in the house (at the pond until the house opens)
     var news = []; if (soft) news.push(soft); if (toyNews) news.push(toyNews);
     var se = season(s);
     if (dayOfYear(s) === se.start) { var ln = dayOfYear(s) === 1 ? 'Year ' + year(s) + ' begins. Spring is back.' : se.name + ' begins.'; log(s, ln); news.push(ln); }

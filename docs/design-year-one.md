@@ -284,6 +284,9 @@ On rainy days Kreos and his friends wear a raincoat, rubber boots and a sou'west
 - [x] Exactly one treasure turns up per farm, at random, and survives a save
 - [x] Finished toys stand on the shelf; toys on the stall don't
 
+### 50. Mornings start in the house
+Kreos goes to bed at home, so each new day starts at home too. Before the house opens, mornings still start at the pond. The Home tab has buttons to the pond and the garage.
+
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.
 **Change:** Three research methods at the market, each giving a different kind of clue:

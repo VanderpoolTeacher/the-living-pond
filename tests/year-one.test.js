@@ -5,6 +5,8 @@ var M = require('../model.js');
 var passed = 0;
 // friends only come between 9 AM and sunset; tests that don't set a time ask at mid-morning
 var act0 = M.act; M.act = function (s, name) { if (name === 'friendHelp' && (s.time || 0) < M.FRIENDS_FROM) s.time = 0.3; return act0.apply(M, arguments); };
+// mornings start in the house; most tests play many days at the pond, so they walk there first thing
+var nextDay0 = M.nextDay; M.nextDay = function (s) { var r = nextDay0.apply(M, arguments); s.place = 'pond'; return r; };
 function test(name, fn) { fn(); passed++; console.log('ok - ' + name); }
 function at(day, place) { var s = M.demo(); s.day = day; if (place) s.place = place; if (place === "market") s.time = 0.2; return s; }   // 9:48 AM at the market: it opens at 9
 
@@ -150,8 +152,10 @@ test('map: travel between places, and jobs only work where Kreos is', function (
   var r = M.act(s, 'topUp');
   assert.strictEqual(r.ok, false); assert.ok(/at the market/.test(r.msg));
   assert.ok(M.act(s, 'setFeed', 'common', false).ok, 'feeding settings work anywhere');
-  M.nextDay(s);
-  assert.strictEqual(s.place, 'pond', 'mornings start at the pond');
+  nextDay0(s);
+  assert.strictEqual(s.place, 'home', 'mornings start in the house');
+  var n = M.newState(); nextDay0(n); assert.strictEqual(n.place, 'pond', 'until the house opens, mornings start at the pond');
+  var g = at(40, 'garage'); nextDay0(g); assert.strictEqual(g.place, 'home');
 });
 
 test('map: town places stay closed before the pond is alive', function () {

@@ -340,7 +340,8 @@
       h += '</div>';
     }
     if (S.house.placed.shelf) h += '<div class="card"><h3>Bookshelf</h3><p>Tap the bookshelf in the living room, or here, to read a little.</p><div class="row">' + (isNight(S.time || 0) ? '<button class="btn off" aria-disabled="true" data-read="1">Read a book</button>' : '<button class="btn" data-read="1">Read a book</button>') + '</div></div>';
-    return h + '<div class="card" id="sec-togarage"><h3>The garage</h3><p>' + (S.house.workshop ? 'The toy workshop is next door.' : M.junkLeft(S) ? 'It’s full of old junk. Clear it out to make room for a workshop.' : 'It’s clear now, and ready for a workshop.') + '</p><div class="row"><button class="btn" data-go="garage">Go to the garage</button></div></div>';
+    return h + '<div class="card" id="sec-togarage"><h3>The garage</h3><p>' + (S.house.workshop ? 'The toy workshop is next door.' : M.junkLeft(S) ? 'It’s full of old junk. Clear it out to make room for a workshop.' : 'It’s clear now, and ready for a workshop.') + '</p><div class="row"><button class="btn" data-go="garage">Go to the garage</button></div></div>' +
+      '<div class="card"><div class="row"><button class="btn go" data-go="pond">Go to the pond</button></div></div>';
   }
 
   // ---------- the garage toy workshop (design section 8) ----------
@@ -727,7 +728,7 @@
     S.time = Math.max(S.time || 0, kreosOut() - 0.01);   // wake just before Kreos heads out: no long dark winter mornings to wait through
     save(); render();
     var died = M.ORDER.filter(function (k) { return S.fish[k].n < before[k]; });
-    if (died.length) { toast('A sick ' + M.SPECIES[died[0]].name.toLowerCase() + ' died overnight and sank. Net it out before it rots and fouls the water. Tap it, or use the Pond tab.'); maybeComplete(); return; }
+    if (died.length) { toast('A sick ' + M.SPECIES[died[0]].name.toLowerCase() + ' died overnight and sank. Net it out before it rots and fouls the water' + (placeOf() === 'pond' ? '. Tap it, or use the Pond tab.' : ': Kreos is needed at the pond.')); maybeComplete(); return; }
     toast(r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' : r.news && r.news.length ? r.news.join(' ') : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
     maybeComplete();
   }
@@ -739,7 +740,7 @@
     release(); startSleep();
   }
   // called when Kreos reaches the bed spot
-  function startSleep() { SLEEP.start = performance.now() / 1000; SLEEP.done = false; SLEEP.ff = Math.max(4, fireflyCount(skyTime(S.time || 0))); SLEEP.indoors = placeOf() !== 'pond'; }   // where he fell asleep, since the new day starts him at the pond
+  function startSleep() { SLEEP.start = performance.now() / 1000; SLEEP.done = false; SLEEP.ff = Math.max(4, fireflyCount(skyTime(S.time || 0))); SLEEP.indoors = placeOf() !== 'pond'; }   // where he fell asleep, since the new day may start somewhere else
   function stepSleep(c) {
     if (!SLEEP.start) return;
     var e = performance.now() / 1000 - SLEEP.start, a = e < 1.2 ? 0 : e < 2.6 ? (e - 1.2) / 1.4 : e < 6.4 ? 1 : Math.max(0, 1 - (e - 6.4) / 1.6);
@@ -3725,7 +3726,6 @@
     for (var d = 0; d < 260; d++) { c.fillStyle = d % 2 ? 'rgba(255,255,255,.14)' : 'rgba(50,50,50,.1)'; c.beginPath(); c.arc(r() * W, FY + r() * 260, 0.6 + r() * 1.1, 0, 7); c.fill(); }
     c.strokeStyle = 'rgba(70,70,66,.35)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 404); c.lineTo(W, 404); c.moveTo(390, FY); c.lineTo(366, H); c.stroke();
     c.lineWidth = 1; c.beginPath(); c.moveTo(560, 560); c.lineTo(572, 524); c.lineTo(560, 500); c.lineTo(580, 470); c.moveTo(100, 420); c.lineTo(128, 432); c.lineTo(134, 452); c.stroke();
-    if (!ws) { c.fillStyle = 'rgba(50,44,36,.22)'; c.beginPath(); c.ellipse(420, 428, 54, 13, 0, 0, 7); c.ellipse(150, 510, 40, 10, 0, 0, 7); c.fill(); }
     c.fillStyle = lin(c, 0, FY, 0, FY + 50, 'rgba(40,30,20,.35)', 'rgba(40,30,20,0)'); c.fillRect(0, FY, W, 50);
     // the big door, rolled up, with the yard outside and daylight on the floor
     var D = GDOOR; c.save(); c.beginPath(); c.rect(D.x, D.y, D.w, D.h); c.clip(); outside(c, D.x, D.y, D.w, D.h); c.restore();
