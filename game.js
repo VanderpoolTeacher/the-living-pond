@@ -1070,7 +1070,7 @@
   function loadShelf(done) {
     if (SHELF) return done();
     if (window.KREOS_BOOKS) { SHELF = window.KREOS_BOOKS; return done(); }
-    var sc = document.createElement('script'); sc.src = 'books.js';
+    var sc = document.createElement('script'); sc.src = 'books.js?v=' + $('ver').textContent;
     sc.onload = function () { SHELF = window.KREOS_BOOKS || []; done(); };
     sc.onerror = function () { SHELF = []; done(); };
     document.head.appendChild(sc);

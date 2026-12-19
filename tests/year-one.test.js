@@ -867,4 +867,10 @@ test('a good word from friends means shoppers will pay more that day', function 
   assert.strictEqual(s.market.buzz, 0, 'a new day starts fresh');
 });
 
+// Browsers keep old copies of files for a while. The version on each file's address makes a new release load all together.
+test('every code and style file in index.html carries the version in the footer', function () {
+  var h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), v = /id="ver">([^<]+)</.exec(h)[1];
+  ['styles.css', 'model.js', 'game.js'].forEach(function (f) { assert.ok(h.indexOf('"' + f + '?v=' + v + '"') > 0, f + ' needs ?v=' + v); });
+});
+
 console.log(passed + ' tests passed');
