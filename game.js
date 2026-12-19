@@ -4108,8 +4108,6 @@
     c.strokeStyle = SOFT; c.lineWidth = 11; c.lineCap = 'butt'; c.beginPath(); c.moveTo(x + 6, y + h - 20); c.lineTo(x + w - 6, y + 62); c.stroke(); c.strokeStyle = '#d3a066'; c.lineWidth = 9; c.beginPath(); c.moveTo(x + 6, y + h - 20); c.lineTo(x + w - 6, y + 62); c.stroke(); c.lineCap = 'round';
     [y + 52, y + h - 24].forEach(function (by) { plank(c, x + 2, by, w - 4, 11, '#d8a86e', '#9c6c3a', r, false); });
     c.beginPath(); c.arc(x + w - 11, y + 98, 4.6, 0, 7); c.fillStyle = rad(c, x + w - 11, y + 98, 5, '#fff0b0', '#b8902e'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
-    // the sign, flipped back so it reads the right way round on screen
-    c.save(); c.translate(x + w / 2, y + 28); c.scale(-1, 1); plank(c, -32, -11, 64, 22, '#fbf0d4', '#e2cc9c', r, false); c.fillStyle = INK; c.font = '800 12px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Garage', 0, 0.5); c.restore();
   }
   function doormat(c) {   // on the floor in front of the door
     var y = 314; c.beginPath(); c.moveTo(262, y); c.lineTo(342, y); c.lineTo(346, y + 16); c.lineTo(256, y + 16); c.closePath();
