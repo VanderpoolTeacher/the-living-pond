@@ -76,8 +76,8 @@
     var w = word(k, v)[0], winter = M.season(S).id === 'winter';
     var T = {
       phyto: {
-        Scarce: 'Plant plankton is food for silver carp, and they are eating it faster than it grows. To fix: sell a pair of silver carp (Fish tab), let the ducks onto the pond (their droppings feed it), and don’t shade the pond.' + (winter ? ' It barely grows in winter; clearing snow off the ice lets light in so it can grow.' : ''),
-        Blooming: 'Too much plant plankton uses up oxygen and lowers fish welfare. To fix: add silver carp to eat it, keep the ducks off the water for a while' + (winter ? '.' : ', and shade the pond on hot days.'),
+        Scarce: 'Plant plankton is food for silver carp, and they are eating it faster than it grows. To fix: sell a pair of silver carp (Fish tab), and let the ducks onto the pond (their droppings feed it).' + (winter ? ' It barely grows in winter; clearing snow off the ice lets light in so it can grow.' : ''),
+        Blooming: 'Too much plant plankton uses up oxygen and lowers fish welfare. To fix: add silver carp to eat it, and keep the ducks off the water for a while.',
         Healthy: 'Plant plankton is tiny plant food floating in the water. Silver carp eat it. Keep it between 15 and 80.'
       },
       zoo: {
@@ -85,8 +85,8 @@
         Healthy: 'Animal plankton is tiny animals that eat plant plankton. Bighead carp eat them. Keep it above 15.'
       },
       oxygen: {
-        Low: 'Fish can get sick when oxygen is low. To fix: run the aerator today' + (winter ? ' (it keeps a hole in the ice)' : ', shade the pond on hot days') + ', and recover mud. Too many fish, dead fish and a plankton bloom all use it up.',
-        Slipping: 'Oxygen is getting low. Run the aerator today' + (winter ? '' : ' and shade the pond on hot days') + '. Lots of sediment and a plankton bloom use it up.',
+        Low: 'Fish can get sick when oxygen is low. To fix: run the aerator today' + (winter ? ' (it keeps a hole in the ice)' : '') + ', and recover mud. Too many fish, dead fish and a plankton bloom all use it up.',
+        Slipping: 'Oxygen is getting low. Run the aerator today. Lots of sediment and a plankton bloom use it up.',
         Good: 'Fish need oxygen. The aerator, the solar aerator upgrade and Efikas stirring the water all add to it.'
       },
       sediment: {
@@ -603,7 +603,7 @@
   var SEASON_TALKS = {
     summer: { id: 'efikas', title: 'Efikas stops by: summer is here', end: 'Thanks, Efikas!', lines: [
       'Splash! Summer’s here, Kreos. The water gets warm, and warm water holds less air.',
-      'On hot days the pond dries out faster and the oxygen drops. Top up, run the aerator, and shade the pond.',
+      'On hot days the pond dries out faster and the oxygen drops. Top up the water and run the aerator every day.',
       'Plankton grows fast in the heat, and your mulberries ripen. Pick them and sell them at the market.',
       'And watch for fireflies at night. See you in the water!'] },
     fall: { id: 'slim', title: 'Slim stops by: fall is here', end: 'Thanks, Slim!', lines: [
@@ -962,13 +962,6 @@
       c.fillStyle = mg; c.beginPath(); c.ellipse(mo2.x - 4, mo2.y, 42, 26, 0, 0, Math.PI * 2); c.fill();
     }
     drawSkated(c);   // old skate lines in the ice, until snow covers them
-    // summer shade cloth: a green cloth on four stakes over the near end of the pond
-    if (V.today.shaded) {
-      var sx = POND.x - 90, sy = POND.y + 40;
-      c.fillStyle = 'rgba(40,70,40,.32)'; c.strokeStyle = 'rgba(30,50,30,.7)'; c.lineWidth = 1.5;
-      c.beginPath(); c.moveTo(sx - 110, sy - 40); c.lineTo(sx + 110, sy - 50); c.lineTo(sx + 130, sy + 50); c.lineTo(sx - 120, sy + 60); c.closePath(); c.fill(); c.stroke();
-      c.strokeStyle = '#6b4a26'; c.lineWidth = 3; [[sx - 110, sy - 40], [sx + 110, sy - 50], [sx + 130, sy + 50], [sx - 120, sy + 60]].forEach(function (k) { c.beginPath(); c.moveTo(k[0], k[1]); c.lineTo(k[0], k[1] + 14); c.stroke(); });
-    }
   }
   // rain and heat haze over the whole scene, on those days
   function weatherFx(c, t) {
@@ -1572,7 +1565,7 @@
   // Jobs wait in line for Kreos. Each job's change appears when Kreos gets there, and
   // Kreos finishes it (including its animation) before starting the next one.
   var DOING = { clearInlet: 'Clearing the inlet', repairBank: 'Repairing the bank', fillPond: 'Opening the gate', topUp: 'Topping up the water', aerate: 'Starting the aerator',
-    recoverMud: 'Recovering mud', shade: 'Shading the pond', skimLeaves: 'Skimming leaves', clearSnow: 'Clearing snow off the ice', stock: 'Adding fish', sellFish: 'Catching fish to sell', buyPellets: 'Buying pellets', gatherGrass: 'Gathering grass', buildDucks: 'Building the duck house',
+    recoverMud: 'Recovering mud', skimLeaves: 'Skimming leaves', clearSnow: 'Clearing snow off the ice', stock: 'Adding fish', sellFish: 'Catching fish to sell', buyPellets: 'Buying pellets', gatherGrass: 'Gathering grass', buildDucks: 'Building the duck house',
     sellEggs: 'Selling eggs', collectEggs: 'Collecting eggs', plantTree: 'Planting a mulberry', fertilize: 'Spreading mud', harvestTree: 'Picking leaves', pickBerries: 'Picking mulberries', sellLeaves: 'Selling leaves', helpVisitor: 'Helping the visitor', friendHelp: 'Getting help from a friend', netDead: 'Netting the dead fish', pickUp: 'Tidying up', buryDead: 'Burying the fish' };
   function doing(name, args) { if (name === 'duckAccess') return args && args[0] ? 'Letting the ducks onto the pond' : 'Bringing the ducks off the pond'; return DOING[name] || 'Working'; }
   var PLANT = [-99, -99, -99];
@@ -2910,14 +2903,13 @@
     if (!winter) h += btn((T.topped ? 'Topped up' : 'Top up water') + auto('barrel', 'Rain barrel: auto'), 'topUp');
     h += btn((T.aerated ? 'Aerator on' : winter ? 'Aerate (keeps a hole in the ice)' : 'Aerate') + auto('solar', 'Solar: auto'), 'aerate');
     if (!winter) h += btn((T.mud ? 'Mud recovered' : 'Recover mud') + auto('pump', 'Mud pump: auto'), 'recoverMud');
-    if (se === 'summer') h += btn(T.shaded ? 'Pond shaded' : 'Shade the pond', 'shade');
     if (se === 'fall') h += btn(T.skimmed ? 'Leaves skimmed' : 'Skim leaves', 'skimLeaves');
     if (winter) h += btn(T.cleared ? 'Snow cleared' : 'Clear snow off the ice', 'clearSnow');
     h += '</div>';
     if (winter) h += '<p class="care-note">The stream and the pond bottom are frozen: topping up and recovering mud wait for spring.</p>';
     return h + '</div>';
   }
-  var ACT_SPOT = { netDead: 'pond', buryDead: 'plot', clearInlet: 'inlet', fillPond: 'inlet', topUp: 'inlet', repairBank: 'bank', aerate: 'aerator', recoverMud: 'pond', shade: 'pond', skimLeaves: 'pond', clearSnow: 'pond', stock: 'pond', sellFish: 'pond',
+  var ACT_SPOT = { netDead: 'pond', buryDead: 'plot', clearInlet: 'inlet', fillPond: 'inlet', topUp: 'inlet', repairBank: 'bank', aerate: 'aerator', recoverMud: 'pond', skimLeaves: 'pond', clearSnow: 'pond', stock: 'pond', sellFish: 'pond',
     setFeed: 'plot', buyPellets: 'plot', gatherGrass: 'plot', buildDucks: 'ducks', sellEggs: 'ducks', collectEggs: 'ducks', sellLeaves: 'tree0', helpVisitor: 'visitor', rescue: 'visitor' };   // friendHelp: the friend comes over and does it (see HELPER)
   var PATH_SCALE = null;   // average ground covered per unit of path angle
   function pathScale() {

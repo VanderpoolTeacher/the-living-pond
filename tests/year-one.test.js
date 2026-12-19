@@ -370,11 +370,11 @@ test('trees turn colour, drop their leaves and bud again', function () {
 });
 
 // ---- care changes with the season (design section 33) ----
-test('summer: shading the pond saves water and oxygen on a hot day', function () {
-  var d = dayWith('summer', 'hot');
-  var plain = after(d), shaded = after(d, function (s) { assert.ok(M.act(s, 'shade').ok); });
-  assert.ok(shaded.pond.water > plain.pond.water && shaded.pond.oxygen > plain.pond.oxygen);
-  assert.strictEqual(M.act(at(dayWith('spring', null)), 'shade').ok, false, 'only in summer');
+test('summer: daily topping up and aerating carry a full pond through the hot days', function () {
+  var s = at(92), low = 99, fish = M.totalFish(s);
+  for (var d = 0; d < 92; d++) { s.inv.pellets = s.inv.grass = 20; s.time = 0.3; M.act(s, 'topUp'); M.act(s, 'aerate'); if (d % 3 === 0) M.act(s, 'recoverMud'); M.nextDay(s); low = Math.min(low, s.pond.oxygen); }
+  assert.ok(low >= 55, 'lowest oxygen ' + low); assert.strictEqual(M.totalFish(s), fish);
+  assert.strictEqual(M.act(at(dayWith('summer', 'hot')), 'shade').ok, false, 'shading was removed');
 });
 
 test('fall: skimming leaves keeps them out of the sediment and makes mud', function () {

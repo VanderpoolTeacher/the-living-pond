@@ -136,7 +136,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 **Problem:** The Care card has the same three jobs all year (top up, aerate, recover mud), so the seasons change the pond but not what Kreos does about it.
 **Change:** Each season has its own care jobs, once a day each like today:
 - Spring: top up water, aerate, recover mud (as now)
-- Summer: those three, plus **Shade the pond**: less evaporation, more oxygen and slower plankton that night
+- Summer: those three (shading the pond was removed in 1.2.2: it looked odd, and hot days were made a little gentler to match)
 - Fall: those three, plus **Skim leaves**: falling leaves don't add sediment that day, and the skimmed leaves go on the compost as mud
 - Winter: the stream and the pond bottom are frozen, so topping up and recovering mud wait for spring (the rain barrel and mud pump rest too). The bank grass is dormant under the snow: no gathering grass (by hand, by Oulik or by the grass cart), and grass carp eat a quarter of their usual grass from what was stored; from day 245 Kreos warns if the store is short. Bare mulberries can't be picked, the frozen ground means no spreading mud on the trees or planting new ones until spring, and visitors don't ask for grass or leaves. **Aerate** keeps a hole in the ice, and **Clear snow off the ice** on icy or snowy days lets light in, so oxygen and plankton hold up
 **Done when:**
@@ -161,7 +161,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 ### 36. Friends follow the seasons
 **Problem:** Apart from Cogi's winter talk and their winter clothes, the friends act the same all year: the same requests, the same help, the same greetings.
 **Change:**
-- **A talk to open each season**, the first time it comes: Efikas for summer (heat, shade, oxygen, fireflies), Slim for fall (leaves turning and falling, skimming, storing grass for winter), Cogi for winter (as now), and Oulik for spring from year 2 (the thaw, grass and leaves coming back)
+- **A talk to open each season**, the first time it comes: Efikas for summer (heat, oxygen, fireflies), Slim for fall (leaves turning and falling, skimming, storing grass for winter), Cogi for winter (as now), and Oulik for spring from year 2 (the thaw, grass and leaves coming back)
 - **Requests follow the season:** spring grass, eggs and pellets; summer mulberries (once a tree bears fruit), grass, eggs and pellets; fall leaves (while the trees still have them), grass, eggs and pellets; winter pellets and eggs. Eggs pay more in winter, when the ducks lay less
 - **Friend help follows the season:** Oulik gathers grass, but in winter brings straw for the duck house so the ducks lay that night; Slim hauls mud, but in fall rakes leaves out of the pond (no leaf sediment that day, +2 mud) and in winter sweeps snow off the ice; Efikas stirs the water, but in winter breaks a hole in the ice; Kwaai brings pellets all year
 - **Seasonal small talk:** each visitor greets Kreos with a line about the season or the day's weather
