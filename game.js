@@ -212,50 +212,50 @@
   function lockedCard(place) {
     return '<div class="card"><h3>' + place + ' <small>opens after “A living pond”</small></h3><p>Bring the pond back to life first. Once it stays healthy on its own, Kreos can head to the market to sell, buy pond upgrades that do daily chores, and fix up a plain little house.</p></div>';
   }
-  function marketPanel() {
+  function marketPanel() {   // Sell: only what Kreos has to sell today; the rest is one line
     if (!M.townOpen(S)) return lockedCard('The market');
-    if (placeOf() !== 'market') return '<div class="card"><h3>The market</h3><p>Open the map and walk to the market.</p></div>';
-    var h = '<div class="card" id="sec-stall"><h3>Market stall <small>' + (M.marketDay(S) ? 'market day: more shoppers, +1 a unit' : 'every 7th day is market day') + '</small></h3>' +
-      '<p>The stall pays more than selling at the gate, but every 2 of the same thing you sell today lowers its price by 1. Prices recover overnight.</p>';
+    var h = '<div class="card" id="sec-stall"><h3>Sell <small>' + (M.marketDay(S) ? 'market day: +1 a unit' : 'prices recover overnight') + '</small></h3>', none = [], rows = '';
     M.GOODS_ORDER.forEach(function (g) {
       var G = M.GOODS[g], have = M.stock(S, g);
       if (G.fish && !S.fish[G.fish].n) return;   // only fish you keep
-      if (G.fish && g === 'common') h += '<p class="stall-sub"><b>Grown fish</b> (from the pond, in pairs). The stall pays more than the gate, but each pair sold today lowers the price.</p>';
+      if (have < 1) return none.push(G.name.toLowerCase());
       var soft = g === 'berries' ? M.berriesSpoilingTonight(S) : 0;
-      h += '<div class="shop-row"><p><b>' + G.name + '</b><br>' + (G.fish ? 'Grown pairs: ' + have + ' · ' + M.price(S, g) + ' coins a pair today' : 'You have ' + have + ' · ' + M.price(S, g) + ' coins each today') +
-        (soft ? '<br><b class="warn-text">' + soft + ' go soft tonight. Sell them today.</b>' : '') + (G.buyer ? '<br><small>' + esc(G.buyer) + '</small>' : '') + '</p><div class="row">' +
+      rows += '<div class="shop-row"><p><b>' + G.name + '</b><br>' + have + (G.fish ? ' grown pair' + (have > 1 ? 's' : '') : '') + ' · <b>' + M.price(S, g) + '</b> coins ' + (G.fish ? 'a pair' : 'each') +
+        (soft ? '<br><b class="warn-text">' + soft + ' go soft tonight</b>' : '') + '</p><div class="row">' +
         (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
-    h += (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>';
-    h += toyStallCards();
-    // the pond supply stall takes a standing pellet order
-    var DL = S.delivery.packs, per = M.pelletsPerDay(S), pk = M.BALANCE.pelletPack;
-    h += '<div class="card" id="sec-delivery"><h3>Pellet delivery <small>from the pond supply stall</small></h3><p>' +
-      (DL ? '<b>On:</b> ' + DL * pk.amount + ' pellets for ' + DL * pk.cost + ' coins arrive in the morning whenever you have less than 2 days of feed.' : 'Set up a delivery and pellets arrive in the morning whenever you have less than 2 days of feed. You pay when they come.') +
-      ' You have ' + Math.floor(S.inv.pellets) + ' pellets' + (per ? ', and the carp and ducks eat about ' + per + ' a day.' : '.') + '</p><div class="row">';
-    [1, 2, 3].forEach(function (n) { h += DL === n ? '<span class="owned">' + n * pk.amount + ' pellets</span>' : btn(n * pk.amount + ' pellets (' + n * pk.cost + ' {coin})', 'setDelivery', [n], DL ? '' : 'go'); });
-    if (DL) h += btn('Stop delivery', 'setDelivery', [0]);
-    h += '</div></div>';
-    h += '<div class="card" id="sec-upgrades"><h3>Pond upgrades <small>each does one chore every day</small></h3>';
-    M.UPGRADE_ORDER.forEach(function (k) {
-      var U = M.UPGRADES[k];
-      h += '<div class="shop-row"><p><b>' + U.name + '</b><br>' + U.does + '</p><div class="row">' + (S.upgrades[k] ? '<span class="owned">Working</span>' : btn('Buy ' + U.cost + ' {coin}', 'buyUpgrade', [k], 'go')) + '</div></div>';
-    });
-    h += '</div><div class="card" id="sec-homegoods"><h3>Home goods <small>for Kreos’s house</small></h3>';
-    var lc = M.BALANCE.lumber.cost;
-    h += '<div class="shop-row"><p><b>Building materials</b><br>Boards and nails for house repairs. You have ' + SV().inv.materials + '.</p><div class="row">' + btn('Buy 1 (' + lc + ' {coin})', 'buyMaterials', [1]) + btn('Buy 3 (' + lc * 3 + ' {coin})', 'buyMaterials', [3], 'go') + '</div></div>';
-    M.DECOR_ORDER.forEach(function (k) {
-      var D = M.DECOR[k];
-      h += '<div class="shop-row"><p><b>' + D.name + '</b><br>Cozy +' + D.cozy + '</p><div class="row">' + (S.house.owned[k] ? '<span class="owned">Owned</span>' : btn('Buy ' + D.cost + ' {coin}', 'buyDecor', [k])) + '</div></div>';
-    });
-    return h + '</div><div class="card"><h3>Coming to the market</h3><p>Friends’ shops, customer research and festivals arrive in a later update.</p></div>';
+    h += (rows || '<p>Nothing to sell right now. Collect eggs, pick leaves and berries, or grow your fish.</p>') + (none.length ? '<p class="note">None ready: ' + none.join(', ') + '.</p>' : '') + '<p class="note">Selling a lot of one thing in a day lowers its price.</p>';
+    return h + (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>';
   }
+  function suppliesPanel() {   // Cogi's stall: upgrades for the pond, and the standing pellet order
+    var h = '<div class="card" id="sec-upgrades"><h3>Pond upgrades <small>each does a chore every day</small></h3>', own = [];
+    M.UPGRADE_ORDER.forEach(function (k) {
+      var U = M.UPGRADES[k]; if (S.upgrades[k]) return own.push(U.name);
+      h += '<div class="shop-row"><p><b>' + U.name + '</b><br>' + U.does + '</p><div class="row">' + btn('Buy ' + U.cost + ' {coin}', 'buyUpgrade', [k], 'go') + '</div></div>';
+    });
+    if (own.length) h += '<p><span class="owned">Working</span> ' + own.join(', ') + '.' + (own.length === M.UPGRADE_ORDER.length ? ' You have them all!' : '') + '</p>';
+    var DL = S.delivery.packs, per = M.pelletsPerDay(S), pk = M.BALANCE.pelletPack;
+    h += '</div><div class="card" id="sec-delivery"><h3>Pellet delivery <small>' + (DL ? 'on: ' + DL * pk.amount + ' for ' + DL * pk.cost + ' coins' : 'off') + '</small></h3><p>Comes in the morning when you have less than 2 days of feed. You have ' + Math.floor(S.inv.pellets) + (per ? ' and use about ' + per + ' a day.' : '.') + '</p><div class="row">';
+    [1, 2, 3].forEach(function (n) { h += DL === n ? '<span class="owned">' + n * pk.amount + ' pellets</span>' : btn(n * pk.amount + ' (' + n * pk.cost + ' {coin})', 'setDelivery', [n], DL ? '' : 'go'); });
+    return h + (DL ? btn('Stop', 'setDelivery', [0]) : '') + '</div></div>';
+  }
+  function homegoodsPanel() {   // Oulik's stall: building materials and things for the house
+    var lc = M.BALANCE.lumber.cost, own = [], tiles = '';
+    M.DECOR_ORDER.forEach(function (k) {
+      var D = M.DECOR[k]; if (S.house.owned[k]) return own.push(D.name);
+      tiles += '<div class="tile"><p><b>' + D.name + '</b><br>Cozy +' + D.cozy + '</p>' + btn('Buy ' + D.cost + ' {coin}', 'buyDecor', [k]) + '</div>';
+    });
+    return '<div class="card" id="sec-homegoods"><h3>Home goods <small>for the house and workshop</small></h3><div class="shop-row"><p><b>Building materials</b><br>You have ' + SV().inv.materials + '.</p><div class="row">' + btn('1 (' + lc + ' {coin})', 'buyMaterials', [1]) + btn('3 (' + lc * 3 + ' {coin})', 'buyMaterials', [3], 'go') + '</div></div>' +
+      (tiles ? '<div class="tiles">' + tiles + '</div>' : '') + (own.length ? '<p><span class="owned">Owned</span> ' + own.join(', ') + '.</p>' : '') + '</div>';
+  }
+  function toysPanel() { return toyStallCards(); }
+  function notesPanel() { return notebookCard() || '<div class="card"><h3>Kreos’s notebook</h3><p>Nothing in it yet. Put a toy on the stall and stay at the market. Your friends will come by and tell you what people want.</p></div>'; }
   // ---------- the toy stall (design section 9) ----------
   function toyStallCards() {
     var h = '<div class="card" id="sec-toystall"><h3>Toy stall <small>' + (M.marketDay(S) ? 'market day: more shoppers' : 'shoppers come by all day') + '</small></h3>';
     if (!S.house.workshop) return h + '<p>Make toys in a workshop to sell here. Clear out the garage beside the house to open one.</p></div>';
     if (!S.toys.length) h += '<p>No toys to sell yet. Make some in the garage workshop.</p>';
-    else h += '<p>Set a price and put toys on the stall. Each shopper likes some kinds of toys and has a price they’re happy to pay. Toys stay on the stall until they sell, and you’ll see what sold each night.</p>';
+    else if (!S.toys.some(function (t) { return t.stall; })) h += '<p>Set a price and put toys out. You’ll see what sold each night.</p>';
     S.toys.forEach(function (t) {
       h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · <span class="price-tag">' + t.price + ' ' + COIN + '</span>' + (t.stall ? '<br><span class="owned">at the market</span>' : '') + '</p><div class="row">' +
         btn('−1', 'setToyPrice', [t.id, t.price - 1]) + btn('+1', 'setToyPrice', [t.id, t.price + 1]) +
@@ -265,7 +265,7 @@
     if (fd.length) h += '<p><b>' + fd.join(' and ').replace(/ and (?=.* and )/g, ', ') + '</b> ' + (fd.length > 1 ? 'are' : 'is') + ' coming by to see your toys.</p>';
     else if (!S.toys.some(function (t) { return t.stall; }) && S.toys.length) h += '<p>Put a toy out and your friends will come and tell you what they think.</p>';
     if (S.market.buzz) h += '<p>Your friends are talking about your toys! Shoppers will pay up to ' + S.market.buzz + ' more today.</p>';
-    h += '</div>' + notebookCard();
+    h += '</div>';
     var T = S.toySales;
     if (T) {
       h += '<div class="card" id="sec-toysales"><h3>Toy sales <small>day ' + M.dayOfYear({ day: T.day }) + '</small></h3>' +
@@ -277,7 +277,9 @@
     return h;
   }
   // ---------- places and the map (Year One) ----------
-  var TABS_AT = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], market: ['market', 'guide'] };
+  // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'] };
+  function tabsAt() { var p = placeOf(); return TABS[p === 'garage' && S.house.workshop ? 'workshop' : p]; }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
   // the map: the pond, the house and the market, joined by footpaths
@@ -313,7 +315,7 @@
     var mp = $('map'); mp.hidden = !MAP.open; $('map-btn').setAttribute('aria-expanded', MAP.open ? 'true' : 'false');
     if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; }
     if (!MAP.open) { mp.dataset.on = ''; mp.innerHTML = ''; }
-    var allowed = TABS_AT[p];
+    var allowed = tabsAt();
     document.querySelectorAll('.tabs button').forEach(function (b) { b.hidden = allowed.indexOf(b.dataset.tab) < 0; });
   }
   function toggleMap(open) { MAP.open = open; placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); if (g) g.focus(); } else $('map-btn').focus(); }
@@ -324,7 +326,7 @@
     if (JQ.length) release();
     garageStop();
     hkReset(); if (id === 'garage') { HK.x = 610; HK.y = 430; }   // just in from the yard
-    MAP.open = false; doAct('travel', [id]); tab = TABS_AT[placeOf()][0]; render('tab-' + tab);
+    MAP.open = false; doAct('travel', [id]); tab = tabsAt()[0]; render('tab-' + tab);
   }
   $('map-btn').addEventListener('click', function () { toggleMap(!MAP.open); });
   $('map').addEventListener('click', function (e) { if (e.target.closest('#map-close')) return toggleMap(false); var g = e.target.closest('.mp'); if (g) goTo(g.dataset.go); });
@@ -344,8 +346,7 @@
       h += '</div>';
     }
     if (S.house.placed.shelf) h += '<div class="card"><h3>Bookshelf</h3><p>Tap the bookshelf in the living room, or here, to read a little.</p><div class="row">' + (isNight(S.time || 0) ? '<button class="btn off" aria-disabled="true" data-read="1">Read a book</button>' : '<button class="btn" data-read="1">Read a book</button>') + '</div></div>';
-    return h + '<div class="card" id="sec-togarage"><h3>The garage</h3><p>' + (S.house.workshop ? 'The toy workshop is next door.' : M.junkLeft(S) ? 'It’s full of old junk. Clear it out to make room for a workshop.' : 'It’s clear now, and ready for a workshop.') + '</p><div class="row"><button class="btn" data-go="garage">Go to the garage</button></div></div>' +
-      '<div class="card"><div class="row"><button class="btn go" data-go="pond">Go to the pond</button></div></div>';
+    return h + '<div class="row links"><button class="btn go" data-go="pond">Go to the pond</button><button class="btn" data-go="garage">Go to the garage</button></div>';
   }
 
   // ---------- the garage toy workshop (design section 8) ----------
@@ -370,22 +371,24 @@
       '<div class="row">' + btn('Set up the workshop (' + G.materials + ' materials, ' + G.coins + ' {coin})', 'fixGarage', [], 'go') + '</div></div>';
     var x = M.toySpec(draftSpec()), v = M.toyValue(x), c = M.toyCost(x);
     var h = '<div class="card" id="sec-workshop"><h3>Toy workshop <small>shelf ' + S.toys.length + '/' + T.maxToys + '</small></h3>' +
-      '<p>Mix any parts you like. Pond materials are optional, but they make a toy worth more.</p>' +
-      '<div class="builder"><div class="builder-pic">' + toyCanvas(x, true) + '<p class="toy-worth">Worth about <b>' + v.value + '</b> ' + COIN + '</p></div><div class="builder-parts">' +
+      '<div class="builder"><div class="builder-pic">' + toyCanvas(x, true) + '<p class="toy-worth">Worth about <b>' + v.value + '</b> ' + COIN + '</p>' +
+      '<p class="toy-why">' + v.parts.map(function (p) { return esc(p.label) + ' ' + (p === v.parts[0] ? '' : '+') + p.value + (p.pond ? ' <span class="pond-tag">pond</span>' : ''); }).join(' · ') + '</p>' +
+      '<p class="toy-why"><b>Uses:</b> 1 of your ' + Math.floor(SV().inv.materials) + ' building materials' + (c.coins ? ', ' + c.coins + ' coin' + (c.coins > 1 ? 's' : '') : '') + Object.keys(c.use).map(function (k) { return ', 1 ' + ({ berries: 'cup of mulberries', feathers: 'feather', scales: 'fish scales', reeds: 'reed' })[k]; }).join('') + '.</p>' +
+      '<input aria-label="Name the toy" id="toy-name" class="toy-name" maxlength="' + T.nameMax + '" autocomplete="off" placeholder="' + esc(x.name) + '" value="' + esc(DRAFT.name) + '">' +
+      (garageBusy('makeToy') ? '<p>Kreos is building it…</p>' : btn('Make this toy', 'makeToy', [draftSpec()], 'go')) + '</div><div class="builder-parts">' +
       '<p class="part-label" id="pl-body">Body</p><div class="chips" role="group" aria-labelledby="pl-body">' + T.bodyOrder.map(function (b) { return chip('body', b, T.bodies[b], DRAFT.body === b); }).join('') + '</div>' +
-      '<p class="part-label" id="pl-wheels">Wheels</p><div class="chips" role="group" aria-labelledby="pl-wheels">' + chip('wheels', 'no', 'No wheels', !DRAFT.wheels) + chip('wheels', 'yes', 'Wheels (+' + T.wheels.value + ', costs ' + T.wheels.coins + ')', DRAFT.wheels) + '</div>' +
+      '<p class="part-label" id="pl-wheels">Wheels</p><div class="chips" role="group" aria-labelledby="pl-wheels">' + chip('wheels', 'no', 'No wheels', !DRAFT.wheels) + chip('wheels', 'yes', 'Wheels +' + T.wheels.value, DRAFT.wheels) + '</div>' +
       '<p class="part-label" id="pl-paint">Paint</p><div class="chips" role="group" aria-labelledby="pl-paint">' + T.paintOrder.map(function (p) { var P = T.paints[p], no = P.pond && Math.floor(S.inv[P.pond] || 0) < 1; return chip('paint', p, P.name + (P.pond ? ' (' + Math.floor(S.inv[P.pond] || 0) + ' cups)' : ''), DRAFT.paint === p, no ? 'Mulberry dye is made from a cup of mulberries. Pick them in July and August.' : ''); }).join('') + '</div>' +
       '<p class="part-label" id="pl-decoration">Decoration</p><div class="chips" role="group" aria-labelledby="pl-decoration">' + T.decoOrder.map(function (d) { return chip('deco', d, T.decos[d].name, DRAFT.deco === d); }).join('') + '</div>' +
       '<p class="part-label" id="pl-pond">Pond materials <small>optional</small></p><div class="chips" role="group" aria-labelledby="pl-pond">' + T.extraOrder.map(function (k) { var E = T.extras[k], have = Math.floor(S.inv[E.inv] || 0); return chip('extras', k, E.name + ' (' + have + ')', DRAFT.extras.indexOf(k) >= 0, have < 1 && DRAFT.extras.indexOf(k) < 0 ? 'Kreos has none yet. ' + E.from : ''); }).join('') + '</div>' +
-      '<label class="part-label" for="toy-name">Name</label><input id="toy-name" class="toy-name" maxlength="' + T.nameMax + '" autocomplete="off" placeholder="' + esc(x.name) + '" value="' + esc(DRAFT.name) + '">' +
-      '</div></div>' +
-      '<p class="toy-why"><b>Why it’s worth ' + v.value + ':</b> ' + v.parts.map(function (p) { return esc(p.label) + ' ' + (p === v.parts[0] ? '' : '+') + p.value + (p.pond ? ' <span class="pond-tag">pond</span>' : ''); }).join(' · ') + '</p>' +
-      '<p class="toy-why"><b>Uses:</b> 1 building material (you have ' + Math.floor(SV().inv.materials) + ')' + (c.coins ? ', ' + c.coins + ' coin' + (c.coins > 1 ? 's' : '') : '') + Object.keys(c.use).map(function (k) { return ', 1 ' + ({ berries: 'cup of mulberries', feathers: 'feather', scales: 'fish scales', reeds: 'reed' })[k]; }).join('') + '.</p>' +
-      '<div class="row">' + (garageBusy('makeToy') ? '<p>Kreos is building it…</p>' : btn('Make this toy', 'makeToy', [draftSpec()], 'go')) + '</div></div>';
-    h += '<div class="card" id="sec-shelf"><h3>Toy shelf <small>' + (S.toys.length ? S.toys.length + ' made' : 'empty') + '</small></h3>';
+      '</div></div></div>';
+    return h;
+  }
+  function shelfPanel() {
+    var h = '<div class="card" id="sec-shelf"><h3>Toy shelf <small>' + (S.toys.length ? S.toys.length + ' made' : 'empty') + '</small></h3>';
     if (!S.toys.length) h += '<p>Toys you make wait here until you put them on the toy stall at the market.</p>';
     S.toys.forEach(function (t) { h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · priced ' + t.price + (t.stall ? '<br><span class="owned">at the market</span>' : '') + '</p></div>'; });
-    return h + '</div>' + notebookCard();
+    return h + '</div>' + findCard();
   }
   // a toy drawn in the workshop and on the stall: body, wheels, paint, decoration and pond materials
   var TOY_PAINT = { plain: ['#e3c393', '#b48a55'], red: ['#ef5a4a', '#a8281d'], yellow: ['#ffd84a', '#c99a00'], blue: ['#4f8fe0', '#1f4f99'], green: ['#4fbf68', '#1f7a35'], mulberry: ['#8a3b7a', '#4e1745'] };
@@ -473,26 +476,39 @@
     return h + '</div></div>';
   }
   // tap the coins at the top to see the log
-  function openMoney() { tab = 'guide'; if (MAP.open) toggleMap(false); render(); var c = $('sec-money'); if (c) c.scrollIntoView({ block: 'start', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); }
+  function openMoney() { tab = 'guide'; GUIDE = 'money'; if (MAP.open) toggleMap(false); render(); $('panel').scrollTop = 0; $('panel').scrollIntoView({ block: 'nearest' }); }
   (function () {
     var b = $('r-coins'); b.tabIndex = 0; b.setAttribute('role', 'button'); b.title = 'See the money log';
     b.addEventListener('click', openMoney); b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMoney(); } });
   })();
+  // the guide is five short pages, picked with the buttons at the top
+  var GUIDE = 'how', GUIDES = [['how', 'How it works'], ['goals', 'Goals'], ['money', 'Money'], ['journal', 'Journal'], ['settings', 'Settings']], OLDER = false;
   function guidePanel() {
+    var h = '<div class="chips guide-nav" role="group" aria-label="Guide pages">' + GUIDES.map(function (g) { return '<button class="chip" id="g-' + g[0] + '" data-guide="' + g[0] + '" aria-pressed="' + (GUIDE === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</div>';
+    return h + { how: guideHow, goals: guideGoals, money: moneyCard, journal: guideJournal, settings: guideSettings }[GUIDE]();
+  }
+  function guideHow() {
     var h = '<div class="card"><h3>Kreos’s notes</h3><p>Every part of this farm feeds another. Fish leftovers become sediment. Sediment becomes mud. Mud grows mulberry trees. Nothing is free, though: sunlight, water, feed and your care keep it going.</p></div>';
-    h += '<div class="card"><h3>Milestones</h3><ul class="list">' + M.MILESTONES.map(function (m) {
-      return '<li>' + (S.milestones[m.id] ? '<span class="done">Done:</span> ' : '') + '<b>' + m.name + '.</b> ' + m.goal + '</li>';
-    }).join('') + '</ul></div>';
     h += '<div class="card"><h3>Who eats what</h3><ul class="list">' + M.ORDER.map(function (k) { return '<li><b>' + M.SPECIES[k].name + ':</b> ' + M.SPECIES[k].role + '</li>'; }).join('') +
       '<li><b>Ducks:</b> eat pellets and lay eggs. On the pond they feed the plankton, but use oxygen and add sediment.</li></ul>' +
       '<p>Pond scores run from 0 to 100. This is a game: the numbers are made up to show how the parts connect; it is not a guide to raising real fish.</p></div>';
-    h += moneyCard() + '<div class="card"><h3>Journal</h3><div class="journal">' + S.journal.map(function (j) { return '<p><b>Day ' + j.day + '.</b> ' + esc(j.text) + '</p>'; }).join('') + '</div></div>';
-    h += '<div class="card"><h3>Settings</h3>' +
+    return h;
+  }
+  function guideGoals() {
+    return '<div class="card"><h3>Milestones</h3><ul class="list">' + M.MILESTONES.map(function (m) {
+      return '<li>' + (S.milestones[m.id] ? '<span class="done">Done:</span> ' : '') + '<b>' + m.name + '.</b> ' + m.goal + '</li>';
+    }).join('') + '</ul></div>';
+  }
+  function guideJournal() {   // the newest few; older ones on request
+    var J = S.journal, n = OLDER ? J.length : Math.min(9, J.length);
+    return '<div class="card"><h3>Journal</h3><div class="journal">' + J.slice(0, n).map(function (j) { return '<p><b>Day ' + j.day + '.</b> ' + esc(j.text) + '</p>'; }).join('') + '</div>' + (n < J.length ? '<div class="row"><button class="btn" id="b-older" data-ui="older">Show older</button></div>' : '') + '</div>';
+  }
+  function guideSettings() {
+    return '<div class="card"><h3>Settings</h3>' +
       '<label class="toggle"><input type="checkbox" id="t-motion" data-pref="reducedMotion"' + (prefs.reducedMotion ? ' checked' : '') + '> Reduce motion</label>' +
       '<p>A day takes about 3 minutes: dawn, day, dusk and night. Each job moves the clock on about an hour, so busy days go faster. Sleep skips to the next morning. Time stops while the game is closed or hidden.</p>' +
       '<div class="row"><button class="btn" id="b-export" data-ui="export">Export save</button><button class="btn" id="b-import" data-ui="import">Import save</button></div>' +
       '<div class="row"><button class="btn" id="b-restart" data-ui="restart">Start a new pond</button></div></div>';
-    return h;
   }
 
   // when coins go up, gold coins fly from where you tapped up to the coin counter
@@ -523,13 +539,14 @@
     $('r-welfare').textContent = S.flags.filled ? Math.round(S.pond.welfare) : '—';
     $('r-welfare').className = 'badge ' + (S.flags.filled ? word('welfare', Math.round(S.pond.welfare))[1] : 'green');   // same color as the Pond condition dot
     showObjective(true);
-    if (TABS_AT[placeOf()].indexOf(tab) < 0) tab = TABS_AT[placeOf()][0];
+    if (tabsAt().indexOf(tab) < 0) tab = tabsAt()[0];
     placeView();
     var rep = M.report(S); $('report').textContent = rep.text; $('report').className = 'report ' + rep.level;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, home: homePanel, garage: garagePanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, guide: guidePanel }[tab]();
+    var view = tab + (tab === 'guide' ? GUIDE : ''); if (view !== render.view) { $('panel').scrollTop = 0; render.view = view; }   // a new tab starts at the top
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     drawToys();
     if (active && $(active)) $(active).focus();
@@ -713,7 +730,7 @@
   });
   document.querySelector('.tabs').addEventListener('keydown', function (e) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    var tabs = TABS_AT[placeOf()], i = tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
+    var tabs = tabsAt(), i = tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
     tab = tabs[(i + tabs.length) % tabs.length]; render('tab-' + tab);
   });
   $('panel').addEventListener('click', function (e) {
@@ -722,6 +739,8 @@
     if (b.dataset.draft) return pickPart(b.dataset.draft, b.dataset.val, b.id);
     if (b.dataset.act === 'makeToy') { doAct('makeToy', [draftSpec()]); return; }
     if (b.dataset.go) return goTo(b.dataset.go);
+    if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
+    if (b.dataset.ui === 'older') { OLDER = true; return render(); }
     if (b.dataset.act === 'cleanJunk') { doAct('cleanJunk', JSON.parse(b.dataset.args).concat([Math.random()])); return; }   // the roll that may turn up the treasure
     if (b.dataset.act) doAct(b.dataset.act, JSON.parse(b.dataset.args));
     else if (b.dataset.ui === 'export') exportSave();
@@ -803,7 +822,7 @@
       if (prefs.reducedMotion || CLOSE.done) { closed = M.closeMarket(S); CLOSE.at = 0; CLOSE.done = false; }
       else if (!CLOSE.at) CLOSE.at = performance.now() / 1000;
     }
-    if (closed) { toast(closed); MAP.open = false; tab = TABS_AT[placeOf()][0]; save(); render('tab-' + tab); }
+    if (closed) { toast(closed); MAP.open = false; tab = tabsAt()[0]; save(); render('tab-' + tab); }
   }
   var VIS = { here: null, at: -99, out: -99, last: null };
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
@@ -1132,6 +1151,12 @@
   }
   // the front door in the living room (on the wall, moved down by ROOM_DY): tap it to open the map
   function onDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 246 + DOOR_DX && x < 346 + DOOR_DX && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
+  function marketSpot(x, y) {
+    if (placeOf() !== 'market' || y < 170 || y > 450) return null;
+    if (y > 366) return x > 30 && x < 265 && S.toys.some(function (t) { return t.stall; }) ? 'toys' : null;
+    for (var i = 0; i < 3; i++) if (x > STALLS[i].x - 8 && x < STALLS[i].x + 216) return ['market', 'supplies', 'homegoods'][i];
+    return null;
+  }
   // the garage door at the other end of the kitchen: Kreos walks over and goes through
   function onHouseGarageDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 12 && x < 114 && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
   function throughGarageDoor() {
@@ -1143,13 +1168,14 @@
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = marketSpot(x, y) || onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
     if (placeOf() === 'garage') return garageTap(x, y);
+    var ms = marketSpot(x, y); if (ms) { tab = ms; return render('tab-' + tab); }   // tapping a stall opens its tab
     if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onHouseGarageDoor(x, y)) throughGarageDoor(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
     // the record player: tap it to play or stop; tap the song name to skip
     if (Math.abs(x - RP.x) < 60 && y > RP.y + 24 && y < RP.y + 44 && prefs.music && !audio.paused) return musicJob('skip');
@@ -2992,7 +3018,7 @@
   function bedtimeHome() {
     if (placeOf() !== 'pond' || !M.townOpen(S) || MAP.open) return;
     var r = M.act(S, 'travel', 'home'); if (!r.ok) return;
-    toast('Kreos walked home and went to bed.'); tab = TABS_AT[placeOf()][0]; save(); render('tab-' + tab);
+    toast('Kreos walked home and went to bed.'); tab = tabsAt()[0]; save(); render('tab-' + tab);
   }
   function updateKreos(t) {
     var night = isNight(S.time || 0);
@@ -3765,16 +3791,16 @@
     drawFind(c, id, 72, 92, 1.75, 0.6);
     dialog('Kreos found something!', F.name + '. ' + F.text + ' It’s on top of the garage shelves now. Tap it any time.', [{ label: 'Wow!', go: true }], cv2.toDataURL());
   }
+  function findCard() { var F = S.house.find ? M.FINDS[S.house.find] : null; return F ? '<div class="card" id="sec-find"><h3>Found in the garage</h3><p><b>' + esc(F.name) + '.</b> ' + esc(F.text) + '</p></div>' : ''; }
   function garagePanel() {
     if (!M.townOpen(S)) return lockedCard('The garage');
-    var left = M.junkLeft(S), h = '', F = S.house.find ? M.FINDS[S.house.find] : null;
+    var left = M.junkLeft(S), h = '';
     if (left) {
       var next = M.JUNK.map(function (J, i) { return i; }).filter(function (i) { return !S.house.junk[i] && !garageBusy('cleanJunk', i); });
       h += '<div class="card" id="sec-garage"><h3>Clear out the garage <small>' + left + ' left</small></h3><p>Tap the junk to pick it up. Old boards are building materials, and cans and bottles recycle for a coin. Check the boxes and the shelf: there might be something good!</p><div class="row">' +
         (next.length ? btn('Clear the next piece', 'cleanJunk', [next[0]], 'go') : '<p>Kreos is on it…</p>') + '</div></div>';
     }
-    if (F) h += '<div class="card" id="sec-find"><h3>Found in the garage</h3><p><b>' + esc(F.name) + '.</b> ' + esc(F.text) + '</p></div>';
-    return h + workshopCards() + '<div class="card"><div class="row"><button class="btn" data-go="home">Go to the house</button></div></div>';
+    return h + workshopCards() + (S.house.workshop ? '' : findCard()) + '<div class="row links"><button class="btn" data-go="home">Go to the house</button></div>';
   }
 
   // one piece of junk, standing on (x, y); i keeps two of a kind from looking the same

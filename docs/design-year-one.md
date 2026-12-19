@@ -306,6 +306,12 @@ The living room has the kitchen on the right, with a door to the garage at its f
 - [x] The log always adds up to the coins Kreos has (tested with thousands of random actions)
 - [x] It survives a save; older saves start a new log
 
+### 53. Every tab fits on one screen
+**Problem:** The Market panel had grown to four screens of scrolling, the Guide to five, and the garage to almost three.
+**Change:** Each place has its own tabs: Sell, Toys, Supplies, Home goods and Notebook at the market (tapping a stall opens its tab); Garage, Shelf and Notebook in the workshop. The Guide is five short pages. Things Kreos owns or has none of to sell shrink to one line, and house items are small tiles. Rule for later features: if a panel outgrows one screen, split it.
+**Done when:**
+- [x] Every tab fits on one screen on a developed farm at 1100 by 820, except the money log, long lists of toys and older journal entries
+
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.
 **Change:** Three research methods at the market, each giving a different kind of clue:
