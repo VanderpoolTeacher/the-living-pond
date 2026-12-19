@@ -291,6 +291,14 @@ Kreos goes to bed at home, so each new day starts at home too. Before the house 
 
 The living room has the kitchen on the right, with a door to the garage at its far end: tap it and Kreos walks through (the garage is to the right of the house on the map).
 
+### 51. Friends help define the market
+**Problem:** Shoppers decide overnight, so the player has little to go on when choosing what to make and what to charge.
+**Change:** While there are toys on the stall, two of Kreos's friends come by each day (three on market day, and all five within three days). Each looks at one toy and says what they think. If it suits them and the price is right, they buy it, and say if they would have paid more. If it costs too much, they name the price they'd pay and the player can take the offer or keep the price. If it isn't for them, they say what would be. Every sale to a friend gets people talking: today's shoppers will pay 1 coin more (up to 3). Each friend also gives a tip about one of today's shoppers. Everything learned is kept in Kreos's notebook, shown at the market and in the workshop. This is a first step toward section 10.
+**Done when:**
+- [x] Friends walk over, judge a toy, and buy, make an offer or pass, following their own tastes
+- [x] Tips are about shoppers who really come that day
+- [x] The notebook survives a save and shows in the workshop
+
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.
 **Change:** Three research methods at the market, each giving a different kind of clue:

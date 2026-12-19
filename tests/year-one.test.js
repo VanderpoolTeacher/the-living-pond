@@ -799,4 +799,39 @@ test('a shopper picks the kind of toy they like over one that only looks right, 
   s.toySales.unsold.forEach(function (u) { assert.ok(!/more than/.test(u.note), 'a cheap toy is never called too dear: ' + u.note); });
 });
 
+// ---- friends at the toy stall (section 51) ----
+function showing(id, toy, price) {   // a day when this friend comes, with one toy on the stall
+  var s = workshop(22); while (M.friendsToday(s).indexOf(id) < 0) s.day++;
+  s.inv.feathers = s.inv.scales = 5; assert.ok(M.act(s, 'makeToy', toy).ok); s.place = 'market'; s.time = 0.3;
+  if (s.toys[0].price !== price) assert.ok(M.act(s, 'setToyPrice', 1, price).ok); assert.ok(M.act(s, 'stallToy', 1, true).ok); return s;
+}
+test('a friend buys a toy that suits at a fair price, once a day, and talks it up', function () {
+  var s = showing('oulik', { body: 'boat', paint: 'red', deco: 'stars' }, 15), c = s.coins, r = M.act(s, 'friendLook', 'oulik');
+  assert.strictEqual(r.kind, 'buy', r.msg); assert.strictEqual(s.coins, c + 15); assert.strictEqual(s.toys.length, 0); assert.strictEqual(s.market.buzz, 1);
+  assert.strictEqual(M.act(s, 'friendLook', 'oulik').ok, false); assert.ok(s.notebook.friends.oulik);
+});
+test('a friend who likes a toy that costs too much makes an offer Kreos can take or leave', function () {
+  var s = showing('kwaai', { body: 'car', paint: 'blue' }, 30), c = s.coins, r = M.act(s, 'friendLook', 'kwaai');
+  assert.strictEqual(r.kind, 'offer'); assert.strictEqual(r.offer, M.TASTES.kwaai.budget); assert.strictEqual(s.coins, c); assert.strictEqual(s.toys.length, 1);
+  var k = JSON.parse(JSON.stringify(s)); assert.ok(M.act(k, 'takeOffer', 'kwaai', r.toy).ok); assert.strictEqual(k.coins, c + r.offer); assert.strictEqual(k.toys.length, 0);
+  assert.strictEqual(M.act(k, 'takeOffer', 'kwaai', r.toy).ok, false, 'only once');
+});
+test('a friend who is not interested says what would suit, and every friend tips a real shopper of the day', function () {
+  var s = showing('efikas', { body: 'top', paint: 'plain' }, 5), r = M.act(s, 'friendLook', 'efikas');
+  assert.strictEqual(r.kind, 'pass'); assert.ok(/kites/.test(r.msg)); assert.strictEqual(s.toys.length, 1);
+  assert.ok(M.shoppersToday(s).some(function (x) { return r.tip.indexOf(x.name) === 0 && r.tip.indexOf(x.budget + ' coins') > 0 && s.notebook.shoppers[x.id]; }), r.tip);
+  var b = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(b.notebook, s.notebook); assert.deepStrictEqual(b.market.looked, s.market.looked);
+});
+test('no toys out or a closed market means no friends looking; all five come within three days', function () {
+  var s = workshop(22); s.place = 'market'; assert.deepStrictEqual(M.friendsDue(s), []);
+  for (var d = 22; d < 40; d++) { var seen = {}; for (var k = 0; k < 3; k++) M.friendsToday(at(d + k)).forEach(function (f) { seen[f] = 1; }); assert.strictEqual(Object.keys(seen).length, 5, 'from day ' + d); }
+  var t = showing('slim', { body: 'duck' }, 6); t.time = 0.05; assert.deepStrictEqual(M.friendsDue(t), []);
+});
+test('a good word from friends means shoppers will pay more that day', function () {
+  var s = workshop(22), sh = M.shoppersToday(s)[0]; M.act(s, 'makeToy', { body: sh.likes, paint: 'blue' }); var t = s.toys[0]; t.stall = true;
+  t.paint = 'blue'; t.wheels = false; t.deco = 'none'; t.price = sh.budget + 2; var plain = JSON.parse(JSON.stringify(s));
+  M.nextDay(plain); assert.strictEqual(plain.toySales.sold.length, 0); s.market.buzz = 2; M.nextDay(s); assert.strictEqual(s.toySales.sold.length, 1);
+  assert.strictEqual(s.market.buzz, 0, 'a new day starts fresh');
+});
+
 console.log(passed + ' tests passed');

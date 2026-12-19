@@ -261,7 +261,11 @@
         btn('−1', 'setToyPrice', [t.id, t.price - 1]) + btn('+1', 'setToyPrice', [t.id, t.price + 1]) +
         (t.stall ? btn('Take back', 'stallToy', [t.id, false]) : btn('Put on stall', 'stallToy', [t.id, true], 'go')) + '</div></div>';
     });
-    h += '</div>';
+    var fd = M.friendsDue(S).map(friendName);
+    if (fd.length) h += '<p><b>' + fd.join(' and ').replace(/ and (?=.* and )/g, ', ') + '</b> ' + (fd.length > 1 ? 'are' : 'is') + ' coming by to see your toys.</p>';
+    else if (!S.toys.some(function (t) { return t.stall; }) && S.toys.length) h += '<p>Put a toy out and your friends will come and tell you what they think.</p>';
+    if (S.market.buzz) h += '<p>Your friends are talking about your toys! Shoppers will pay up to ' + S.market.buzz + ' more today.</p>';
+    h += '</div>' + notebookCard();
     var T = S.toySales;
     if (T) {
       h += '<div class="card" id="sec-toysales"><h3>Toy sales <small>day ' + M.dayOfYear({ day: T.day }) + '</small></h3>' +
@@ -381,7 +385,7 @@
     h += '<div class="card" id="sec-shelf"><h3>Toy shelf <small>' + (S.toys.length ? S.toys.length + ' made' : 'empty') + '</small></h3>';
     if (!S.toys.length) h += '<p>Toys you make wait here until you put them on the toy stall at the market.</p>';
     S.toys.forEach(function (t) { h += '<div class="toy-row">' + toyCanvas(t) + '<p><b>' + esc(t.name) + '</b><br>Worth ' + t.value + ' · priced ' + t.price + (t.stall ? '<br><span class="owned">at the market</span>' : '') + '</p></div>'; });
-    return h + '</div>';
+    return h + '</div>' + notebookCard();
   }
   // a toy drawn in the workshop and on the stall: body, wheels, paint, decoration and pond materials
   var TOY_PAINT = { plain: ['#e3c393', '#b48a55'], red: ['#ef5a4a', '#a8281d'], yellow: ['#ffd84a', '#c99a00'], blue: ['#4f8fe0', '#1f4f99'], green: ['#4fbf68', '#1f7a35'], mulberry: ['#8a3b7a', '#4e1745'] };
@@ -3326,7 +3330,7 @@
   var STALLS = [{ x: 42, cols: ['#e04e40', '#b7372d'], label: 'Kreos’s stall' }, { x: 300, cols: ['#3fa7c9', '#1f7a9c'], label: 'Pond supply' }, { x: 558, cols: ['#f0a020', '#c07810'], label: 'Home goods' }];
   var STALL_Y = 318;
   var MKT = { lit: null, at: -99 };
-  var SHOP = {}, SHOP_SPOTS = [[286, 446], [404, 446], [662, 440], [326, 512], [540, 506], [400, 480], [112, 534], [700, 500]];   // shoppers: where they are, and places to stop and look
+  var SHOP = {}, SHOP_SPOTS = [[480, 452], [404, 446], [662, 440], [360, 520], [540, 506], [400, 480], [112, 534], [700, 500]];   // shoppers: where they are, and places to stop and look
   var CLOSE = { at: 0, done: false };   // closing time: everyone walks off before Kreos goes home   // when the market lights came on, for the shoppers heading home
   // the market's lights: lantern posts at the front of the square and strings of bulbs from post to post
   var POSTS = [[22, 520], [286, 540], [514, 540], [778, 520]];
@@ -3406,6 +3410,53 @@
       });
     }
   }
+  // ---------- a friend comes over to look at the toys (design section 51) ----------
+  // One at a time, today's friends walk to the toy display, look, and say what they think. Cogi and Oulik step
+  // out from their stalls; a friend already strolling round the square comes from wherever they are.
+  var FB = null, FBAT = 0, TAPPED = 0, FBSPOT = [290, 446], FBSTALL = { cogi: [288, 392], oulik: [536, 392] };
+  document.addEventListener('pointerdown', function () { TAPPED = performance.now() / 1000; }, true);
+  function stepToyFriend(nowS, dt, lit, md) {
+    if (!FB) {
+      var due = M.friendsDue(S); if (!due.length) { FBAT = nowS; return; }
+      // wait a few seconds, and never pop up while the player is tapping
+      if (lit || MAP.open || SLEEP.start || !$('dialog').hidden || nowS - FBAT < 4 || nowS - TAPPED < 1.5) return;
+      var id = due[0], P = SHOP[id], at = FBSTALL[id] || (P ? [P.x, P.y] : [W + 60, 470]);
+      FB = { id: id, x: at[0], y: at[1], from: at, to: FBSPOT, phase: 'in', dir: -1, toy: null, until: 0 };
+      if (prefs.reducedMotion) { FB.x = FBSPOT[0]; FB.y = FBSPOT[1]; }
+      toast(friendName(id) + ' is coming over to look at the toys.'); return;
+    }
+    if (FB.phase === 'in' || FB.phase === 'out') {
+      var g = FB.phase === 'in' ? FBSPOT : FB.back, dx = g[0] - FB.x, dy = g[1] - FB.y, d = Math.hypot(dx, dy), st = (prefs.reducedMotion ? 1e4 : 105) * dt;
+      if (Math.abs(dx) > 1) FB.dir = dx < 0 ? -1 : 1;
+      if (d > st) { FB.x += dx / d * st; FB.y += dy / d * st; return; }
+      FB.x = g[0]; FB.y = g[1];
+      if (FB.phase === 'in') { FB.phase = 'look'; FB.dir = -1; FB.until = nowS + (prefs.reducedMotion ? 0.3 : 1.6); return; }
+      if (SHOP[FB.id]) Object.assign(SHOP[FB.id], { x: FB.x, y: FB.y, tx: null, wait: 2 }); FB = null; FBAT = nowS; return;
+    }
+    if (FB.phase === 'look' && nowS >= FB.until && nowS - TAPPED > 1 && $('dialog').hidden && !MAP.open && !SLEEP.start) toyTalk();
+  }
+  function toyTalk() {
+    var F = FB, r = M.act(S, 'friendLook', F.id), nm = friendName(F.id);
+    var leave = function () { F.phase = 'out'; F.back = F.from[0] > W ? F.from : FBSTALL[F.id] || [F.x + 130, F.y + 14]; save(); render(); };
+    if (!r.ok) return leave();   // the toys sold or were taken back while the friend was on the way
+    F.phase = 'talk'; save(); render();
+    var tip = function () { if (!r.tip) return leave(); dialog(nm + ' has a tip', r.tip + ' It’s in your notebook now.', [{ label: 'Thanks, ' + nm + '!', go: true, run: leave }], furl(F.id)); };
+    var next = function () { setTimeout(tip, 0); };
+    if (r.kind === 'offer') return dialog(nm + ' looks at ' + r.name, '“' + r.msg + '”', [
+      { label: 'Sell it for ' + r.offer, go: true, run: function () { var k = M.act(S, 'takeOffer', F.id, r.toy); toast(k.msg); if (k.ok) F.toy = r.pix; save(); render(); next(); } },
+      { label: 'Keep my price', run: function () { toast('Kreos kept the price. Maybe someone else will pay it.'); next(); } }
+    ], furl(F.id));
+    if (r.kind === 'buy') F.toy = r.pix;
+    dialog(r.kind === 'buy' ? nm + ' buys ' + r.name + '!' : nm + ' looks at ' + r.name, '“' + r.msg + '”', [{ label: r.kind === 'buy' ? 'Sold!' : 'Good to know', go: true, run: next }], furl(F.id));
+  }
+  // what Kreos has learned about who likes what, from the friends' own words and their tips
+  function notebookCard() {
+    var f = M.FRIENDS.filter(function (x) { return S.notebook.friends[x.id]; }), sh = M.SHOPPERS.filter(function (x) { return S.notebook.shoppers[x.id]; }); if (!f.length && !sh.length) return '';
+    var today = M.shoppersToday(S).map(function (x) { return x.id; });
+    var row = function (x, name, here) { return '<li><b>' + esc(name) + ':</b> ' + esc(M.KINDS[x.likes]) + ', ' + esc(M.WANTS[x.wants]) + '. About ' + x.budget + ' coins.' + (here ? ' <span class="owned">here today</span>' : '') + '</li>'; };
+    return '<div class="card" id="sec-notebook"><h3>Kreos’s notebook <small>what people want</small></h3>' + (f.length ? '<p><b>Friends</b></p><ul class="list">' + f.map(function (x) { return row(M.TASTES[x.id], x.name, false); }).join('') + '</ul>' : '') +
+      (sh.length ? '<p><b>Shoppers</b></p><ul class="list">' + sh.map(function (x) { return row(x, x.name + ' the ' + x.animal, today.indexOf(x.id) >= 0); }).join('') + '</ul>' : '') + '</div>';
+  }
   function marketScene(c, t, nowS) {
     var s = cv.width / W, md = M.marketDay(S), lit = marketLit();
     LIGHTS = [];
@@ -3427,8 +3478,8 @@
     }
     var kr = leaving(2, STALLS[0].x + 104, -1), cg = leaving(1, STALLS[1].x + 104, 1), ou = leaving(0, STALLS[2].x + 104, 1);
     if (kr) drawKreos(c, kr.x, STALL_Y + 22, t, 1, kr.pose || { wave: (t % 11) < 1.3 }); else if (CLOSE.at) CLOSE.done = true;
-    if (cg) drawFriend(c, 'cogi', cg.x, STALL_Y + 26, t, 0.95, cg.pose || { flip: -1 });
-    if (ou) drawFriend(c, 'oulik', ou.x, STALL_Y + 22, t, 0.95, ou.pose || {});
+    if (cg && !(FB && FB.id === 'cogi')) drawFriend(c, 'cogi', cg.x, STALL_Y + 26, t, 0.95, cg.pose || { flip: -1 });
+    if (ou && !(FB && FB.id === 'oulik')) drawFriend(c, 'oulik', ou.x, STALL_Y + 22, t, 0.95, ou.pose || {});
     c.drawImage(placeLayer('market-front', function (cc) { marketFront(cc); }), 0, 0, W, H);
     var eggs = Math.min(8, Math.floor(S.inv.eggs)), leaves = Math.min(5, Math.floor(S.inv.leaves)), kx = STALLS[0].x, ky = STALL_Y - 6;
     if (eggs) { basket(c, kx + 46, ky, 46); for (var e = 0; e < eggs; e++) egg(c, kx + 30 + (e % 4) * 10, ky - 13 - Math.floor(e / 4) * 4); }
@@ -3439,6 +3490,7 @@
     // look (sometimes waving), then moves on. More of them on market day. When the lights come on they head
     // home one by one from wherever they are: a wave goodbye, then a walk off the nearest side.
     var ids = ['kwaai', 'slim'].concat(md ? ['efikas'] : []), dt = Math.min(0.1, Math.max(0, nowS - (MKT.last || nowS))); MKT.last = nowS;
+    stepToyFriend(nowS, dt, lit, md);
     var people = ids.map(function (id, i) {
       var P = SHOP[id] || (SHOP[id] = { x: [232, 560, 712][i], y: [470, 488, 462][i], tx: null, ty: null, wait: 1 + i * 1.5, dir: i ? -1 : 1, wave: false });
       if (!lit && !prefs.reducedMotion) {
@@ -3453,9 +3505,14 @@
         }
       }
       return { id: id, P: P, i: i };
-    }).sort(function (a2, b2) { return a2.P.y - b2.P.y; });
+    }).filter(function (o) { return !(FB && FB.id === o.id); }).concat(FB ? [{ toyFriend: true, P: FB }] : []).sort(function (a2, b2) { return a2.P.y - b2.P.y; });
     people.forEach(function (o) {
       var P = o.P;
+      if (o.toyFriend) {
+        drawFriend(c, P.id, P.x, P.y, t, 1, P.phase === 'in' || P.phase === 'out' ? { flip: P.dir, walk: t * 7 } : { flip: -1 });
+        if (P.toy) c.drawImage(toyPix(P.toy), P.x + P.dir * 6 - 34, P.y - 58, 68, 44);   // carrying the new toy home
+        return;
+      }
       if (!lit) return drawFriend(c, o.id, P.x, P.y, t, 1, P.tx !== null ? { flip: P.dir, walk: t * 7 } : { flip: P.dir, wave: P.wave && (t + o.i * 3) % 6 < 1.2 });
       var e = prefs.reducedMotion ? 99 : nowS - MKT.at - o.i * 1.4, out = P.x < 400 ? -1 : 1;
       if (e < 0) return drawFriend(c, o.id, P.x, P.y, t, 1, { flip: P.dir });
@@ -4240,7 +4297,7 @@
     if (SCN.key !== null && key !== SCN.key && !prefs.reducedMotion) {
       SCN.img.width = cv.width; SCN.img.height = cv.height; SCN.img.getContext('2d').drawImage(cv, 0, 0); SCN.at = performance.now() / 1000;
     }
-    if (key !== SCN.key) { MKT.lit = null; CLOSE.at = 0; CLOSE.done = false; SHOP = {}; }   // a fresh look at the market each time you arrive
+    if (key !== SCN.key) { MKT.lit = null; CLOSE.at = 0; CLOSE.done = false; SHOP = {}; FB = null; FBAT = performance.now() / 1000; }   // a fresh look at the market each time you arrive
     if (key !== SCN.key && placeOf() !== 'garage') garageStop();
     SCN.key = key;
   }
