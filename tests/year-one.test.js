@@ -867,6 +867,18 @@ test('a good word from friends means shoppers will pay more that day', function 
   assert.strictEqual(s.market.buzz, 0, 'a new day starts fresh');
 });
 
+test('automatic building supplies top up each morning, and never take more coins than there are', function () {
+  var s = at(40, 'market'); s.inv.materials = 1; s.coins = 100;
+  assert.strictEqual(M.act(at(40, 'home'), 'setSupplies', 6).ok, false, 'only at the market');
+  assert.ok(M.act(s, 'setSupplies', 6).ok); assert.strictEqual(M.act(s, 'setSupplies', 6).ok, false); assert.strictEqual(s.coins, 100, 'setting it up is free');
+  var cost = M.BALANCE.lumber.cost; M.nextDay(s); assert.strictEqual(s.inv.materials, 6); assert.strictEqual(s.coins, 100 - 5 * cost); assert.strictEqual(s.money[0].items.materials, -5 * cost);
+  var c = s.coins; M.nextDay(s); assert.strictEqual(s.coins, c, 'nothing to buy when there is enough');
+  s.inv.materials = 0; s.coins = 2 * cost + 1; M.nextDay(s); assert.strictEqual(s.inv.materials, 2); assert.strictEqual(s.coins, 1, 'buys what Kreos can afford');
+  M.nextDay(s); assert.strictEqual(s.coins, 1); assert.strictEqual(s.inv.materials, 2);
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.delivery.materials, 6, 'it is saved');
+  s.place = 'market'; s.time = 0.3; assert.ok(M.act(s, 'setSupplies', 0).ok); s.coins = 100; M.nextDay(s); assert.strictEqual(s.coins, 100, 'stopped');
+});
+
 // Browsers keep old copies of files for a while. The version on each file's address makes a new release load all together.
 test('every code and style file in index.html carries the version in the footer', function () {
   var h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), v = /id="ver">([^<]+)</.exec(h)[1];

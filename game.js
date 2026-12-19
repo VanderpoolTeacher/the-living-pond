@@ -240,12 +240,14 @@
     return h + (DL ? btn('Stop', 'setDelivery', [0]) : '') + '</div></div>';
   }
   function homegoodsPanel() {   // Oulik's stall: building materials and things for the house
-    var lc = M.BALANCE.lumber.cost, own = [], tiles = '';
+    var lc = M.BALANCE.lumber.cost, keep = S.delivery.materials, own = [], tiles = '';
     M.DECOR_ORDER.forEach(function (k) {
       var D = M.DECOR[k]; if (S.house.owned[k]) return own.push(D.name);
       tiles += '<div class="tile"><p><b>' + D.name + '</b><br>Cozy +' + D.cozy + '</p>' + btn('Buy ' + D.cost + ' {coin}', 'buyDecor', [k]) + '</div>';
     });
     return '<div class="card" id="sec-homegoods"><h3>Home goods <small>for the house and workshop</small></h3><div class="shop-row"><p><b>Building materials</b><br>You have ' + SV().inv.materials + '.</p><div class="row">' + btn('1 (' + lc + ' {coin})', 'buyMaterials', [1]) + btn('3 (' + lc * 3 + ' {coin})', 'buyMaterials', [3], 'go') + '</div></div>' +
+      '<div class="shop-row" id="sec-supplies"><p><b>Buy automatically</b><br>' + (keep ? 'Tops you up to ' + keep + ' each morning, ' + lc + ' coins each.' : 'Pick how many to keep. Coins are taken each morning.') + '</p><div class="row">' +
+      '<button class="chip" id="s-0" data-supplies="0" aria-pressed="' + !keep + '">Off</button>' + M.BALANCE.delivery.keep.map(function (n) { return '<button class="chip" id="s-' + n + '" data-supplies="' + n + '" aria-pressed="' + (keep === n) + '">Keep ' + n + '</button>'; }).join('') + '</div></div>' +
       (tiles ? '<div class="tiles">' + tiles + '</div>' : '') + (own.length ? '<p><span class="owned">Owned</span> ' + own.join(', ') + '.</p>' : '') + '</div>';
   }
   function toysPanel() { return toyStallCards(); }
@@ -587,7 +589,7 @@
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      var owesHour = name !== 'setFeed' && name !== 'travel' && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
       if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
@@ -748,6 +750,7 @@
     if (b.dataset.act === 'makeToy') { doAct('makeToy', [draftSpec()]); return; }
     if (b.dataset.go) return goTo(b.dataset.go);
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
+    if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
     if (b.dataset.ui === 'arrange') { ARRANGE = !ARRANGE; return render(b.id); }
     if (b.dataset.decor) { doAct('placeDecor', [b.dataset.decor, b.getAttribute('aria-pressed') !== 'true']); return render(b.id); }
     if (b.dataset.ui === 'older') { OLDER = true; return render(); }

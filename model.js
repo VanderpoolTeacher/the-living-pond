@@ -19,7 +19,7 @@
     inletMaterials: 3, bankCost: 3,
     pelletPack: { cost: 5, amount: 6 },
     lumber: { cost: 3 },   // one building material from the home goods stall, once the yard's sticks are gone
-    delivery: { maxPacks: 3, daysAhead: 2 },   // a standing pellet order: packs arrive when stock is under 2 days' feed
+    delivery: { maxPacks: 3, daysAhead: 2, keep: [3, 6, 12] },   // a standing pellet order: packs arrive when stock is under 2 days' feed
     grassGather: 6,
     topUp: 25, evaporation: 3,
     fillPerDay: 62,          // first fill: about half full by the end of day 1, full on day 2
@@ -374,7 +374,7 @@
     market: { name: 'the market', title: 'The Market' }
   };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -437,7 +437,7 @@
       trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fruit: 0, fert: false }; }),
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
-      place: 'pond', market: { sold: {}, earned: 0, looked: {}, buzz: 0 }, notebook: { friends: {}, shoppers: {} }, upgrades: {}, delivery: { packs: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null }, toys: [], toyNext: 1, toySales: null,
+      place: 'pond', market: { sold: {}, earned: 0, looked: {}, buzz: 0 }, notebook: { friends: {}, shoppers: {} }, upgrades: {}, delivery: { packs: 0, materials: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null }, toys: [], toyNext: 1, toySales: null,
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       money: [], journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
@@ -676,6 +676,26 @@
     var m = 'Pellet delivery set: ' + n * B.pelletPack.amount + ' pellets for ' + n * B.pelletPack.cost + ' coins whenever you have less than ' + B.delivery.daysAhead + ' days of feed. It comes in the morning.';
     log(s, m); return ok(m);
   };
+  // automatic building supplies, set up at the home goods stall: each morning the stall tops Kreos up to a
+  // chosen number of building materials and the coins are taken automatically (design section 54)
+  A.setSupplies = function (s, keep) {
+    if (!townOpen(s)) return no('The market opens once your pond is alive.');
+    if (!marketOpen(s)) return no(marketClosedMsg(s));
+    var n = B.delivery.keep.indexOf(keep) >= 0 ? keep : 0;
+    if (n === s.delivery.materials) return no(n ? 'That’s already set up.' : 'There is nothing to stop.');
+    s.delivery.materials = n;
+    if (!n) { log(s, 'Stopped the automatic building supplies.'); return ok('Automatic building supplies stopped.'); }
+    var m = 'Automatic building supplies set: every morning Kreos is topped up to ' + n + ' building materials, for ' + B.lumber.cost + ' coins each.';
+    log(s, m); return ok(m);
+  };
+  function deliverSupplies(s) {
+    var keep = s.delivery && s.delivery.materials; if (!keep || !townOpen(s)) return null;
+    var want = keep - Math.floor(s.inv.materials); if (want <= 0) return null;
+    var n = Math.min(want, Math.floor(s.coins / B.lumber.cost)), m;
+    if (n < 1) { m = 'The building supplies couldn’t come: they cost ' + B.lumber.cost + ' coins each and you have ' + s.coins + '.'; log(s, m); return m; }
+    pay(s, 'materials', -n * B.lumber.cost); s.inv.materials += n;
+    m = 'Building supplies came: ' + n + ' for ' + n * B.lumber.cost + ' coins' + (n < want ? ' (all you could afford)' : '') + '.'; log(s, m); return m;
+  }
   function deliver(s) {
     var n = s.delivery && s.delivery.packs; if (!n || !townOpen(s)) return null;
     var need = pelletsPerDay(s); if (!need || s.inv.pellets >= need * B.delivery.daysAhead) return null;
@@ -1296,6 +1316,7 @@
     openRepairs(s).forEach(function (r) { if (openBefore.indexOf(r.id) < 0) { log(s, 'House trouble: ' + r.text); news.push('House trouble: ' + r.name + '. ' + r.text); } });
     if (townOpen(s) && marketDay(s)) news.push('It is market day: more shoppers and better prices.');
     var dl = deliver(s); if (dl) news.push(dl);
+    var ds = deliverSupplies(s); if (ds) news.push(ds);
     var keep = s.today;
     s.today = freshToday();
     s.today.feedCommon = keep.feedCommon; s.today.feedGrass = keep.feedGrass; s.today.feedDucks = keep.feedDucks;
@@ -1401,7 +1422,7 @@
       SHOPPERS.forEach(function (x) { if (nb.shoppers && nb.shoppers[x.id] === true) s.notebook.shoppers[x.id] = true; });
       Object.keys(GOODS).forEach(function (g) { if (mk.sold && mk.sold[g]) s.market.sold[g] = clamp(Math.floor(mk.sold[g]), 0, 1e4); });
       UPGRADE_ORDER.forEach(function (k) { if (obj.upgrades && obj.upgrades[k]) s.upgrades[k] = clamp(Math.floor(obj.upgrades[k]), 1, 1e6); });
-      if (obj.delivery) s.delivery.packs = clamp(Math.floor(obj.delivery.packs) || 0, 0, B.delivery.maxPacks);
+      if (obj.delivery) { s.delivery.packs = clamp(Math.floor(obj.delivery.packs) || 0, 0, B.delivery.maxPacks); s.delivery.materials = B.delivery.keep.indexOf(obj.delivery.materials) >= 0 ? obj.delivery.materials : 0; }
       var hs = obj.house || {};
       DECOR_ORDER.forEach(function (k) { if (hs.owned && hs.owned[k] === true) { s.house.owned[k] = true; s.house.placed[k] = !!(hs.placed && hs.placed[k] === true); } });
       s.house.workshop = hs.workshop ? clamp(Math.floor(hs.workshop), 1, 1e6) : 0;
