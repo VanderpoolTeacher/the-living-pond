@@ -289,7 +289,7 @@ Toys put up for sale stand on a display in front of Kreos's stall at the market,
 ### 50. Mornings start in the house
 Kreos goes to bed at home, so each new day starts at home too. Before the house opens, mornings still start at the pond. The Home tab has buttons to the pond and the garage.
 
-The living room has the kitchen on the right, with a door to the garage at its far end: tap it and Kreos walks through (the garage is to the right of the house on the map).
+The living room has the kitchen on the right, with a door to the garage at its far end: tap it and Kreos walks through (the garage is to the right of the house on the map). The same door is on the garage's left wall, and leads back.
 
 ### 51. Friends help define the market
 **Problem:** Shoppers decide overnight, so the player has little to go on when choosing what to make and what to charge.

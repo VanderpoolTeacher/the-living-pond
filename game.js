@@ -325,7 +325,9 @@
     if (id === 'garage' && isNight(S.time || 0)) return toast('Kreos is asleep. The garage can wait until morning.');
     if (JQ.length) release();
     garageStop();
-    hkReset(); if (id === 'garage') { HK.x = 610; HK.y = 430; }   // just in from the yard
+    var from = placeOf(); hkReset();
+    if (id === 'garage') { HK.x = from === 'home' ? HDOOR[0] : 610; HK.y = from === 'home' ? 372 : 430; }   // in through the house door, or in from the yard
+    if (id === 'home' && from === 'garage') { HK.x = 64; HK.y = 350; }
     MAP.open = false; doAct('travel', [id]); tab = tabsAt()[0]; render('tab-' + tab);
   }
   $('map-btn').addEventListener('click', function () { toggleMap(!MAP.open); });
@@ -1175,7 +1177,7 @@
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = marketSpot(x, y) || onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = marketSpot(x, y) || onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
   cv.addEventListener('click', function (e) {
@@ -3722,10 +3724,12 @@
     if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
   }
   // ---------- the garage: full of junk at first, then a toy workshop (design sections 8 and 49) ----------
-  // Back wall, left to right: the toy shelf, the pegboard over the workbench, a window, and the big door to
+  // Back wall, left to right: the door to the house, the toy shelf, the pegboard over the workbench, and the big door to
   // the yard. Before the workshop opens there is only junk. Junk is cleared like the litter at the pond:
   // tap a piece (or use the button) and Kreos walks over, picks it up and carries it out of the door.
-  var GDOOR = { x: 584, y: 78, w: 184, h: 222 }, GWIN = { x: 428, y: 84, w: 112, h: 92 }, GSTAND = [292, 378], GOUT = [676, 352], GYARD = [[676, 304], [692, 288], [830, 286]], WEB_S = 1.8, GBOX = [24, 346, W - 24, H - 12];
+  // The shelves, pegboard and workbench are drawn as if they started at the left wall and then moved over by GDX,
+  // to leave room for the door to the house.
+  var GDX = 106, HDOOR = [64, 352], GDOOR = { x: 584, y: 78, w: 184, h: 222 }, GSTAND = [292 + GDX, 378], GOUT = [676, 352], GYARD = [[676, 304], [692, 288], [830, 286]], WEB_S = 1.8, GBOX = [24, 346, W - 24, H - 12];
   var GQ = [], GJ = null;   // jobs waiting, and the one Kreos is doing: { name, args, stage: 'go' | 'work' | 'carry' | 'back' | 'bring' }
   var GARAGE_DOING = { cleanJunk: 'Clearing out the junk', fixGarage: 'Building the workbench', makeToy: 'Building the toy', bringIn: 'Bringing in the workshop' };
   function garageStop() { var was = GJ; GQ = []; GJ = null; if (was) { hkReset(); if (was.find) showFind(was.find); } }
@@ -3755,14 +3759,14 @@
       then();
     };
     var settle = function () {
-      if (j.find) return walk([114, 360], function () { var f = j.find; end(); showFind(f); });
-      if (j.toy) return walk([116, 364], end);
+      if (j.find) return walk([114 + GDX, 360], function () { var f = j.find; end(); showFind(f); });
+      if (j.toy) return walk([116 + GDX, 364], end);
       end();
     };
     HK.free = false;
     if (j.name === 'bringIn') {
       var id = M.SETUP[j.args[0]].id, K = KIT[id], put = function () { j.stage = 'bring'; walk(K.at, function () { hkPause(0.8, mine(function () { finish(end); HK.box = id === 'jars'; })); }); };   // the empty box goes out on the next trip
-      if (id === 'toolbox') return walk([516, 352], function () { hkPause(0.5, mine(put)); });   // it's already indoors, by the wall
+      if (id === 'toolbox') return walk([222, 352], function () { hkPause(0.5, mine(put)); });   // it's already indoors, by the wall
       return walk(GOUT, function () { hkGo(GYARD, mine(function () { HK.box = false; hkPause(0.4, mine(function () { j.stage = 'bring'; hkGo([GYARD[1], GYARD[0], GOUT], mine(put)); })); })); });
     }
     walk(J ? [J.x + (J.x < 400 ? 26 : -26), Math.max(GBOX[1] + 2, J.y + 4)] : GSTAND, function () {
@@ -3770,24 +3774,29 @@
       hkPause(J ? (J.sweep ? WEB_S : 0.5) : 2.6, mine(function () {
         if (!J || J.sweep) return finish(settle);
         j.stage = 'carry';
-        if (J.kind === 'toolbox') return walk([516, 352], function () { finish(settle); });   // kept: set down by the wall
+        if (J.kind === 'toolbox') return walk([222, 352], function () { finish(settle); });   // kept: set down by the wall
         // out of the big door, round the corner and out of sight, then back empty-handed
         walk(GOUT, function () { hkGo(GYARD, mine(function () { hkPause(0.4, mine(function () { finish(function () { hkGo([GYARD[1], GYARD[0], GOUT], mine(settle)); }); })); })); });
       }));
     });
   }
-  function garageObstacles() { return (inPlace('bench') ? [{ r: [222, 300, 474, 358] }] : []).concat(inPlace('paint1') ? [{ r: [24, 300, inPlace('paint2') ? 182 : 106, 350] }] : []); }
+  function garageObstacles() { return (inPlace('bench') ? [{ r: [222 + GDX, 300, 474 + GDX, 358] }] : []).concat(inPlace('paint1') ? [{ r: [24 + GDX, 300, (inPlace('paint2') ? 182 : 106) + GDX, 350] }] : []); }
   function junkHidden(i) { return S.house.junk[i] || (GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'carry'); }
   function junkAt(x, y) {
     if (placeOf() !== 'garage' || S.house.workshop) return -1;
     var best = -1, bd = 1; M.JUNK.forEach(function (J, i) { if (junkHidden(i)) return; var d = Math.hypot((x - J.x) / 44, (y - (J.y - (J.sweep ? 0 : 16))) / 36); if (d < bd) { bd = d; best = i; } }); return best;
   }
   function onGarageDoor(x, y) { return placeOf() === 'garage' && x > GDOOR.x && x < GDOOR.x + GDOOR.w && y > GDOOR.y && y < GDOOR.y + GDOOR.h; }
-  function onFind(x, y) { return placeOf() === 'garage' && !!S.house.find && Math.abs(x - 114) < 32 && y > SHELF_Y - 50 && y < SHELF_Y + 8; }
+  function onHouseDoor(x, y) { return placeOf() === 'garage' && x > 12 && x < 114 && y > 100 && y < 300; }
+  function onFind(x, y) { return placeOf() === 'garage' && !!S.house.find && Math.abs(x - 114 - GDX) < 32 && y > SHELF_Y - 50 && y < SHELF_Y + 8; }
   var FINDTAP = -99;
   function garageTap(x, y) {
     var i = junkAt(x, y); if (i >= 0) return doAct('cleanJunk', [i, Math.random()]);
     if (onFind(x, y)) { FINDTAP = performance.now() / 1000; return toast(M.FINDS[S.house.find].tap); }
+    if (onHouseDoor(x, y)) {
+      if (GJ || GQ.length) return toast('Kreos is busy. Tap again in a moment.');
+      HK.free = true; return hkGo(findPath([HK.x, HK.y], HDOOR, garageObstacles(), GBOX), function () { HK.free = false; goTo('home'); });
+    }
     if (onGarageDoor(x, y)) return GJ ? toast('Kreos is busy. Tap again in a moment.') : toggleMap(true);
     hkWalk(x, y);
   }
@@ -3901,14 +3910,14 @@
     for (var sl = 0; sl < 3; sl++) plank(c, D.x - 2, D.y - 8 + sl * 13, D.w + 4, 13, '#a87444', '#7a4e2a', r, false);
     plank(c, D.x - 14, D.y - 12, 14, D.h + 12, '#f3ead8', '#cdbb98', r, true); plank(c, D.x + D.w, D.y - 12, 14, D.h + 12, '#f3ead8', '#cdbb98', r, true); plank(c, D.x - 14, D.y - 24, D.w + 28, 14, '#f3ead8', '#cdbb98', r, false);
     c.beginPath(); c.moveTo(D.x, FY); c.lineTo(D.x + D.w, FY); c.lineTo(D.x + D.w - 60, H); c.lineTo(D.x - 190, H); c.closePath(); c.fillStyle = lin(c, 0, FY, 0, H, 'rgba(255,246,210,.42)', 'rgba(255,246,210,0)'); c.fill();
-    // the window
-    var N = GWIN; c.save(); c.beginPath(); c.rect(N.x, N.y, N.w, N.h); c.clip(); outside(c, N.x, N.y, N.w, N.h); if (u < 1) { c.fillStyle = 'rgba(150,135,100,' + (0.34 * (1 - u)).toFixed(3) + ')'; c.fillRect(N.x, N.y, N.w, N.h); } c.restore();
-    plank(c, N.x - 9, N.y - 9, N.w + 18, 9, '#f3ead8', '#d4c3a2', r, false); plank(c, N.x - 9, N.y, 9, N.h, '#f3ead8', '#d4c3a2', r, true); plank(c, N.x + N.w, N.y, 9, N.h, '#f3ead8', '#d4c3a2', r, true);
-    plank(c, N.x + N.w / 2 - 2.5, N.y, 5, N.h, '#f3ead8', '#d4c3a2', r, true); plank(c, N.x - 16, N.y + N.h, N.w + 32, 11, '#f3ead8', '#b9a27a', r, false);
+    // the door to the house, the same one as in the kitchen
+    c.save(); c.translate(0, FY - 252); garageDoor(c); c.restore();
+    c.save(); c.translate(GDX, 0);
     // one shelf from the start; the rest of the shelves and the pegboard are brought in later
     if (inPlace('shelves')) wallShelves(c); else oneShelf(c, u);
     if (inPlace('pegboard')) pegboard(c);
     else { c.lineWidth = 2; c.strokeStyle = 'rgba(70,50,30,.2)'; c.strokeRect(262, 96, 52, 70); c.strokeRect(330, 110, 52, 70); }   // pale marks where things once hung
+    c.restore();
   }
   // the shelf is at about Kreos's height; the rest of the shelves go under it, down to the floor
   var SHELF_Y = 160, SHELF_ROW = 44;
@@ -3972,9 +3981,9 @@
   }
   // the pieces of the workshop: where each one's middle is, how it's drawn, how big it looks in Kreos's arms, and where he stands to put it down
   var KIT = {
-    bench: { mid: [348, 300], k: 0.5, at: [348, 378], draw: function (c) { workbench(c, true); } }, toolbox: { mid: [280, 306], k: 0.9, at: [290, 378], draw: function (c) { toolbox(c, 280, 320); } },
-    pegboard: { mid: [318, 134], k: 0.52, at: [318, 378], draw: function (c) { pegboard(c); } }, shelves: { mid: [116, 230], k: 0.5, at: [116, 362], draw: function (c) { wallShelves(c); } },
-    jars: { box: true, at: [292, 378] }, paint1: { cans: [0, 1], at: [66, 364] }, paint2: { cans: [2, 3], at: [142, 364] }
+    bench: { mid: [348, 300], k: 0.5, at: [348 + GDX, 378], draw: function (c) { workbench(c, true); } }, toolbox: { mid: [280, 306], k: 0.9, at: [290 + GDX, 378], draw: function (c) { toolbox(c, 280, 320); } },
+    pegboard: { mid: [318, 134], k: 0.52, at: [318 + GDX, 378], draw: function (c) { pegboard(c); } }, shelves: { mid: [116, 230], k: 0.5, at: [116 + GDX, 362], draw: function (c) { wallShelves(c); } },
+    jars: { box: true, at: [292 + GDX, 378] }, paint1: { cans: [0, 1], at: [66 + GDX, 364] }, paint2: { cans: [2, 3], at: [142 + GDX, 364] }
   };
   function kitIndex(id) { for (var i = 0; i < M.SETUP.length; i++) if (M.SETUP[i].id === id) return i; return 99; }
   function inPlace(id) { return !!S.house.workshop || S.house.setup > kitIndex(id); }
@@ -4006,19 +4015,19 @@
     }
     hkStep(); garageStep();
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114, SHELF_Y + 2, 1.05, nowS - FINDTAP);
+    if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114 + GDX, SHELF_Y + 2, 1.05, nowS - FINDTAP);
     var items = [{ y: HK.y, d: function () {
       c.save(); if (HK.y < 306) { c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 8); c.clip(); }   // out in the yard: only seen through the door
       garageKreos(c, t); c.restore();
     } }];
-    items.push({ y: 344, d: function () { CANS.forEach(function (p, i) { if (inPlace(i < 2 ? 'paint1' : 'paint2')) paintCan(c, p[0], 340, p[1]); }); } });
-    if (inPlace('bench')) items.push({ y: 350, d: function () { workbench(c); if (inPlace('jars')) benchJars(c); if (GJ && GJ.name === 'makeToy' && GJ.stage === 'work') { var x = M.toySpec(GJ.args[0]); c.drawImage(toyPix(x), 354, 214, 84, 54); } } });
+    items.push({ y: 344, d: function () { CANS.forEach(function (p, i) { if (inPlace(i < 2 ? 'paint1' : 'paint2')) paintCan(c, p[0] + GDX, 340, p[1]); }); } });
+    if (inPlace('bench')) items.push({ y: 350, d: function () { c.save(); c.translate(GDX, 0); workbench(c); if (inPlace('jars')) benchJars(c); if (GJ && GJ.name === 'makeToy' && GJ.stage === 'work') { var x = M.toySpec(GJ.args[0]); c.drawImage(toyPix(x), 354, 214, 84, 54); } c.restore(); } });
     if (ws) {
       var shelf = S.toys.filter(function (x) { return !x.stall && !(GJ && GJ.toy && GJ.toy.id === x.id); }).slice(0, M.TOY.maxToys);   // toys on the stall are at the market
-      shelf.forEach(function (toy, i) { c.drawImage(toyPix(toy), 24 + (i % 4) * 43, SHELF_Y + 9 + Math.floor(i / 4) * SHELF_ROW, 56, 36); });
+      shelf.forEach(function (toy, i) { c.drawImage(toyPix(toy), 24 + GDX + (i % 4) * 43, SHELF_Y + 9 + Math.floor(i / 4) * SHELF_ROW, 56, 36); });
     } else {
       var left = 0; M.JUNK.forEach(function (J, i) { if (!S.house.junk[i]) left++; if (junkHidden(i)) return; items.push({ y: J.y, d: function () { var gone = J.sweep && GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'work' ? Math.min(1, (nowS - GJ.at) / WEB_S) : 0; c.globalAlpha = 1 - gone; drawJunk(c, J.kind, J.x, J.y, i, J.up ? 0.78 : 1.12, t); c.globalAlpha = 1; } }); });
-      if (S.house.junk[7] && !inPlace('toolbox') && bringing() !== KIT.toolbox) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(542, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 540, 330); } });   // the toolbox waits by the wall for its workbench
+      if (S.house.junk[7] && !inPlace('toolbox') && bringing() !== KIT.toolbox) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(224, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 222, 330); } });   // the toolbox waits by the wall for its workbench
     }
     items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
     if (!ws && left) {   // dim and dusty, brighter with every piece that goes
