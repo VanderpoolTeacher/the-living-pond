@@ -593,7 +593,8 @@
       if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
-        if (!JQ.length) { VS = before; LS = before; }
+        // hold back this job's result until Kreos gets to it, also when it's asked for while Kreos is finishing another
+        if (!VS) VS = before; if (!LS) LS = before;
         if (/^(stock|sellFish)$/.test(name) && !FV) FV = before.fishN;
         if (name === 'pickUp' && !LITV) LITV = before.litter;
         JQ.push({ name: name, args: args, after: snapshot(), msg: r.msg, undo: r.undo, hour: owesHour });
@@ -1652,7 +1653,7 @@
     var run = function () { if (kind === 'skip') nextSong(true); else toggleMusic(); };
     if (prefs.reducedMotion) return run();
     if (JQ.some(function (j) { return j.name === 'music'; })) return toast('Kreos is already heading to the record player.');
-    if (!JQ.length) { VS = snapshot(); LS = VS; }
+    if (!VS) VS = snapshot(); if (!LS) LS = snapshot();
     JQ.push({ name: 'music', args: [kind], after: snapshot(), msg: null, run: run });
     if (JQ.length === 1) kreosGo('music', [kind]);
     toast((kind === 'skip' ? 'Changing the song' : prefs.music && !audio.paused ? 'Stopping the music' : 'Putting on a record') + '…' + (JQ.length > 1 ? ' (next in line)' : ''));
