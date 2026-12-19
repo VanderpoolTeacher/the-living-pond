@@ -885,4 +885,27 @@ test('every code and style file in index.html carries the version in the footer'
   ['styles.css', 'model.js', 'game.js'].forEach(function (f) { assert.ok(h.indexOf('"' + f + '?v=' + v + '"') > 0, f + ' needs ?v=' + v); });
 });
 
+test('the woods are open from the first day, through the back gate', function () {
+  var s = M.newState();
+  assert.strictEqual(M.act(s, 'travel', 'forest').ok, true);
+  assert.strictEqual(s.place, 'forest');
+  assert.strictEqual(M.act(s, 'clearInlet').ok, false);   // pond jobs wait until Kreos is back
+  assert.strictEqual(M.act(s, 'travel', 'pond').ok, true);
+  s.place = 'forest'; var v = M.validate(JSON.parse(JSON.stringify(s)));
+  assert.strictEqual(v.state.place, 'forest');   // a save in the woods loads in the woods
+});
+
+test('the treasure map leads to a chest by the back gate, once', function () {
+  var s = at(30, 'pond'), c = s.coins;
+  assert.strictEqual(M.act(s, 'digTreasure').ok, false);   // no map, no digging
+  s.house.find = 'map';
+  assert.strictEqual(M.treasureReady(s), true);
+  assert.strictEqual(M.act(s, 'digTreasure').ok, true);
+  assert.strictEqual(s.coins, c + M.TREASURE.coins);
+  assert.strictEqual(M.treasureReady(s), false);
+  assert.strictEqual(M.act(s, 'digTreasure').ok, false);
+  var v = M.validate(JSON.parse(JSON.stringify(s)));
+  assert.strictEqual(v.state.house.dug, 30);
+});
+
 console.log(passed + ' tests passed');

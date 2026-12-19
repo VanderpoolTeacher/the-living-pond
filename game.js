@@ -138,7 +138,19 @@
     return '<div class="card"><h3>Pond condition <span class="temp ' + wt.level + '" title="' + wt.label + ': air ' + wt.air + '°F, water ' + wt.f + '°F' + (wt.underIce ? ' under the ice (deep water stays near 39°F, so fish make it through winter)' : '') + (M.snowDepth(S) >= 0.5 ? ', snow ' + Math.round(M.snowDepth(S)) + ' in on the ground' : '') + '" aria-label="Air ' + wt.air + ' degrees, water ' + wt.f + ' degrees Fahrenheit, ' + wt.label + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2.6" fill="currentColor"/><path d="M12 15V8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Air <b>' + wt.air + '°F</b> · Water <b>' + wt.f + '°F</b></span></h3><div class="meters">' +
       meter('water', 'Water') + meter('oxygen', 'Oxygen') + meter('phyto', 'Plant plankton') + meter('zoo', 'Animal plankton') +
       meter('sediment', 'Sediment') + meter('welfare', 'Welfare') + '</div></div>' +
-      careCard() + deadCard();
+      careCard() + deadCard() + treasureCard();
+  }
+  // the treasure map from the garage marks an X by the pond's back gate
+  function treasureCard() {
+    if (!M.treasureReady(S) || JQ.some(function (j) { return j.name === 'digTreasure'; })) return '';
+    return '<div class="card" id="sec-treasure"><h3>Treasure map</h3><p>The map from the garage has a big red X by the back gate of the pond. Something might be buried there.</p><div class="row">' + btn('Dig at the X', 'digTreasure', [], 'go') + '</div></div>';
+  }
+  // the woods, through the back gate of the pond: quiet for now
+  function forestPanel() {
+    var dug = !!S.house.dug;
+    return '<div class="card" id="sec-woods"><h3>The woods</h3><p>Tall old trees, a soft path covered in needles, and birdsong. It is quiet here. Up the slope there is a dark cave in the rocks. Nobody knows how far back it goes.</p>' +
+      (dug ? '<p>The brass compass from the tin chest still points deeper into the trees. What could be out there?</p>' : '') +
+      '<div class="row links"><button class="btn go" data-go="pond">Back through the gate to the pond</button></div></div>';
   }
   function deadCard() {
     var netting = JQ.some(function (j) { return j.name === 'netDead' || j.name === 'buryDead'; });
@@ -280,7 +292,7 @@
   }
   // ---------- places and the map (Year One) ----------
   // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
-  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'] };
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'guide'] };
   function tabsAt() { var p = placeOf(); return TABS[p === 'garage' && S.house.workshop ? 'workshop' : p]; }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
@@ -290,20 +302,21 @@
     var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><image href="' + mapImage() + '" x="0" y="0" width="800" height="560"/>';
     function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
       var R = small ? 58 : 92, pw = small ? 60 : 80;
-      var locked = id !== 'pond' && !open, me = here === id;
+      var locked = id !== 'pond' && id !== 'forest' && !open, me = here === id;
       return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>' + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
         '<rect class="pill" x="' + (x - pw) + '" y="' + (y + 66) + '" width="' + pw * 2 + '" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text>' +
         (me ? '<g><path d="M' + x + ' ' + (y - 70) + 'c-16-20-16-40 0-40s16 20 0 40z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y - 94) + '" r="6" fill="#fff"/></g>' : '') + '</g>';
     }
     o += place('pond', 240, 300, 'Pond', '');
+    o += place('forest', MAPAT.forest[0], MAPAT.forest[1], 'Woods', '', true);
     o += place('home', 448, 172, 'Home', '', true);
     o += place('garage', 580, 172, 'Garage', '', true);
     o += place('market', 640, 425, 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
   // the place's name over the scene; on a narrow screen where it would wrap, just "Pond", "House" or "Market"
-  var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market' };
+  var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market', forest: 'Woods' };
   function fitTitle() {
     var h = $('place-title'), p = placeOf();
     h.textContent = M.PLACES[p].title; h.style.whiteSpace = '';
@@ -325,12 +338,15 @@
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
     var r = probe('travel', id); if (!r.ok) return toast(r.msg);
     if (id === 'garage' && isNight(S.time || 0)) return toast('Kreos is asleep. The garage can wait until morning.');
+    if (id === 'forest' && isNight(S.time || 0)) return toast('It is too dark in the woods now. Kreos can go in the morning.');
     if (JQ.length) release();
     garageStop();
     var from = placeOf(); hkReset();
     if (id === 'garage') { HK.x = from === 'home' ? HDOOR[0] : 610; HK.y = from === 'home' ? 372 : 430; }   // in through the house door, or in from the yard
     if (id === 'home' && from === 'garage') { HK.x = 64; HK.y = 350; }
+    if (id === 'forest') { HK.x = WGATE[0]; HK.y = WGATE[1] - 30; HK.dir = 1; }   // in through the gate at the bottom
     MAP.open = false; doAct('travel', [id]); tab = tabsAt()[0]; render('tab-' + tab);
+    if (id === 'pond' && from === 'forest' && placeOf() === 'pond') { KW.mode = 'glide'; KW.gx = BGATE.x; KW.gy = BGATE.y + 4; settleGlide(performance.now() / 1000, true); }   // back through the gate
   }
   $('map-btn').addEventListener('click', function () { toggleMap(!MAP.open); });
   $('map').addEventListener('click', function (e) { if (e.target.closest('#map-close')) return toggleMap(false); var g = e.target.closest('.mp'); if (g) goTo(g.dataset.go); });
@@ -555,7 +571,7 @@
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, guide: guidePanel }[tab]();
     var view = tab + (tab === 'guide' ? GUIDE : ''); if (view !== render.view) { $('panel').scrollTop = 0; render.view = view; }   // a new tab starts at the top
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     drawToys();
@@ -604,7 +620,8 @@
     }
     if (r.ok && name === 'makeToy') { DRAFT.name = ''; DRAFT.extras = DRAFT.extras.filter(function (k) { return Math.floor(S.inv[M.TOY.extras[k].inv] || 0) >= 1; }); }
     render();
-    if (r.ok && r.find) { if (GJ) GJ.find = r.find; else showFind(r.find); }   // in the garage, Kreos carries it to the shelf first
+    if (r.ok && r.find) { if (GJ) GJ.find = r.find; else showFind(r.find); }
+    if (r.ok && name === 'digTreasure' && prefs.reducedMotion) showTreasure();   // in the garage, Kreos carries it to the shelf first
     maybeComplete();
     // after netting, Kreos buries the fish at a mulberry (fish feed the tree) or by the crop bed
     if (r.ok && name === 'netDead') {
@@ -1118,10 +1135,10 @@
   var HBOX = [24, 324, W - 24, H - 12];   // the open floor
   // tap the floor and Kreos walks there, round the furniture; tap a piece of furniture and he stops beside it
   function hkWalk(x, y) {
-    var g = placeOf() === 'garage'; if ((!g && placeOf() !== 'home') || isNight(S.time || 0) || SLEEP.start) return;
+    var g = placeOf() === 'garage', wd = placeOf() === 'forest'; if ((!g && !wd && placeOf() !== 'home') || isNight(S.time || 0) || SLEEP.start) return;
     if (g && (GJ || GQ.length)) return toast('Kreos is busy. Tap again in a moment.');
     if (READING || HK.carry || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy with a book. Tap again in a moment.');
-    HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : hkObstacles(), g ? GBOX : HBOX), function () { HK.free = false; });
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : wd ? WOBST : hkObstacles(), g ? GBOX : wd ? WBOX : HBOX), function () { HK.free = false; });
   }
   function hkStep() {
     var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - HK.last)); HK.last = now;
@@ -1181,13 +1198,14 @@
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-read]')) readBook(); });
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
     if (placeOf() === 'garage') return garageTap(x, y);
+    if (placeOf() === 'forest') return woodsTap(x, y);
     if (onMapBoard(x, y)) return toggleMap(true);
     var ms = marketSpot(x, y); if (ms) { tab = ms; return render('tab-' + tab); }   // tapping a stall opens its tab
     if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onHouseGarageDoor(x, y)) throughGarageDoor(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
@@ -1196,6 +1214,10 @@
     if (Math.hypot((x - RP.x) / 40, (y - RP.y) / 26) < 1) return musicJob('toggle');
     // tapping litter or a stick sends Kreos to pick it up
     var li = litterAt(x, y); if (li >= 0) return doAct('pickUp', [li]);
+    // the X from the treasure map: Kreos digs there
+    if (onX(x, y)) return doAct('digTreasure');
+    // the back gate: Kreos walks over and goes through, into the woods
+    if (onBackGate(x, y)) return toWoods();
     // tapping a dead fish sends Kreos with the net
     if (S.dead.length && deadAt(x, y)) return doAct('netDead');
     // tapping Kreos opens the Tricks menu
@@ -1402,10 +1424,13 @@
   }
 
   // --- fence: posts with caps and grain, two rails with nails, a shadow on the grass
-  function fence(c, x0, x1, y, n) {
+  function fence(c, x0, x1, y, n, gap) {   // gap: [x0, x1] left open for a gate
     var r = rng(11);
     c.fillStyle = 'rgba(30,60,10,.18)'; c.fillRect(x0, y + 2, x1 - x0, 5);
-    for (var k = 0; k < 2; k++) plank(c, x0, y - 22 + k * 11, x1 - x0, 6, '#d8ad75', '#9c6c3a', r, false);
+    for (var k = 0; k < 2; k++) {
+      if (gap) { plank(c, x0, y - 22 + k * 11, gap[0] - x0, 6, '#d8ad75', '#9c6c3a', r, false); plank(c, gap[1], y - 22 + k * 11, x1 - gap[1], 6, '#d8ad75', '#9c6c3a', r, false); }
+      else plank(c, x0, y - 22 + k * 11, x1 - x0, 6, '#d8ad75', '#9c6c3a', r, false);
+    }
     for (var i = 0; i <= n; i++) {
       var px = x0 + (x1 - x0) * i / n - 4;
       c.fillStyle = 'rgba(30,60,10,.25)'; c.beginPath(); c.ellipse(px + 7, y + 3, 7, 2.5, 0, 0, Math.PI * 2); c.fill();
@@ -1413,6 +1438,61 @@
       c.beginPath(); c.moveTo(px, y - 28); c.lineTo(px + 4, y - 32); c.lineTo(px + 8, y - 28); c.closePath(); c.fillStyle = '#c99a63'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
       c.fillStyle = '#5a5a60'; c.beginPath(); c.arc(px + 4, y - 19, 0.9, 0, 7); c.arc(px + 4, y - 8, 0.9, 0, 7); c.fill();
     }
+  }
+
+  // --- the back gate, between two fence posts at the top of the yard: through it are the woods (north of the pond)
+  var BGATE = { x0: 452, x1: 493, x: 472, y: 64 };   // x, y: where Kreos stands to go through
+  function backGate(c) {
+    var r = rng(29), x0 = BGATE.x0 + 1, x1 = BGATE.x1 - 1, y = 44, n = 5, w = (x1 - x0) / n;
+    c.fillStyle = 'rgba(30,60,10,.22)'; c.fillRect(x0, y + 1, x1 - x0, 4);
+    for (var i = 0; i < n; i++) {   // palings with pointed tops
+      var px = x0 + i * w + 0.5; plank(c, px, y - 30, w - 1.5, 31, '#e8c592', '#8e5f30', r, true);
+      c.beginPath(); c.moveTo(px, y - 30); c.lineTo(px + (w - 1.5) / 2, y - 35); c.lineTo(px + w - 1.5, y - 30); c.closePath(); c.fillStyle = '#d6aa72'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke();
+    }
+    plank(c, x0 - 1, y - 24, x1 - x0 + 2, 5, '#c99a63', '#86603a', r, false); plank(c, x0 - 1, y - 9, x1 - x0 + 2, 5, '#c99a63', '#86603a', r, false);
+    c.save(); c.beginPath(); c.rect(x0, y - 20, x1 - x0, 12); c.clip(); c.strokeStyle = '#a77a48'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0 + 2, y - 8); c.lineTo(x1 - 2, y - 20); c.stroke(); c.restore();
+    c.fillStyle = '#4a4d52'; c.fillRect(x1 - 6, y - 17, 5, 3); c.beginPath(); c.arc(x1 - 3, y - 15.5, 1.6, 0, 7); c.fill();   // the latch
+    c.fillStyle = '#2f3238'; c.fillRect(x0 - 1, y - 22, 4, 2); c.fillRect(x0 - 1, y - 7, 4, 2);   // hinges
+  }
+  // the edge of the woods, seen over the fence: old trees in a row along the top of the yard
+  function woodsEdge(c) {
+    var r = rng(37);
+    for (var i = 0; i < 22; i++) {
+      var x = 20 + i * 37 + (r() - 0.5) * 16, y = 14 + r() * 8, k = 0.8 + r() * 0.5, pine = r() < 0.45;
+      if (pine) { [[0, -6, 18], [0, -16, 14], [0, -25, 10]].forEach(function (p, j) { c.beginPath(); c.moveTo(x - p[2] * k, y + p[1] * k + 8); c.lineTo(x, y + p[1] * k - 12 * k); c.lineTo(x + p[2] * k, y + p[1] * k + 8); c.closePath(); c.fillStyle = ['#2c5e2c', '#346a32', '#3d7838'][j]; c.fill(); }); }
+      else { [[0, 0, 20], [-13, 6, 14], [13, 6, 14], [0, -12, 14]].forEach(function (p, j) { c.fillStyle = j === 3 ? '#4f8c3c' : '#3f7a34'; c.beginPath(); c.arc(x + p[0] * k, y + p[1] * k, p[2] * k, 0, 7); c.fill(); }); }
+    }
+    var g = c.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, 'rgba(20,50,20,.25)'); g.addColorStop(1, 'rgba(20,50,20,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 40);
+  }
+  // the X on the treasure map: a red cross scratched in the grass by the back gate, until Kreos digs there
+  var XSPOT = [384, 98];
+  function onX(x, y) { return placeOf() === 'pond' && M.treasureReady(S) && Math.hypot(x - XSPOT[0], (y - XSPOT[1]) * 1.4) < 26; }
+  function onBackGate(x, y) { return placeOf() === 'pond' && x > BGATE.x0 - 8 && x < BGATE.x1 + 8 && y > 4 && y < 58; }
+  function treasureX(c, t) {
+    if (S.house.find !== 'map' || (S.house.dug && !JQ.some(function (j) { return j.name === 'digTreasure' && !j.finished; }))) return;   // stays until Kreos has dug
+    var x = XSPOT[0], y = XSPOT[1], p = prefs.reducedMotion ? 0 : (Math.sin(t * 2.4) + 1) / 2;
+    c.fillStyle = 'rgba(90,60,25,.35)'; c.beginPath(); c.ellipse(x, y, 20, 7, 0, 0, 7); c.fill();
+    c.lineCap = 'round'; c.strokeStyle = 'rgba(120,10,10,.5)'; c.lineWidth = 7; c.beginPath(); c.moveTo(x - 11, y - 5); c.lineTo(x + 11, y + 5); c.moveTo(x + 11, y - 5); c.lineTo(x - 11, y + 5); c.stroke();
+    c.strokeStyle = '#e02a2a'; c.lineWidth = 4.5; c.stroke();
+    c.strokeStyle = 'rgba(255,240,160,' + (0.25 + 0.35 * p).toFixed(2) + ')'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, 22 + p * 4, 8 + p * 1.5, 0, 0, 7); c.stroke();
+  }
+  // the chest's own moment, like a find in the garage
+  function showTreasure() {
+    var T = M.TREASURE, cv2 = document.createElement('canvas'); cv2.width = 288; cv2.height = 216; var c = cv2.getContext('2d'); c.scale(2, 2); c.lineJoin = 'round'; c.lineCap = 'round';
+    var g = c.createRadialGradient(72, 56, 4, 72, 56, 64); g.addColorStop(0, '#fff3b8'); g.addColorStop(1, 'rgba(255,220,110,0)'); c.fillStyle = g; c.fillRect(0, 0, 144, 108);
+    tinChest(c, 72, 88);
+    dialog('Treasure!', T.text, [{ label: 'Later' }, { label: 'Go into the woods', go: true, run: function () { if (!isNight(S.time || 0)) goTo('forest'); else toast('It is too dark in the woods now. Kreos can go in the morning.'); } }], cv2.toDataURL());
+  }
+  function tinChest(c, x, y) {   // an open tin chest with coins and a brass compass
+    c.save(); c.translate(x, y); c.strokeStyle = SOFT; c.lineWidth = 1;
+    c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(2, 2, 40, 7, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-32, -44); c.lineTo(32, -44); c.lineTo(28, -64); c.lineTo(-28, -64); c.closePath(); c.fillStyle = lin(c, 0, -64, 0, -44, '#a9b4bd', '#6e7a84'); c.fill(); c.stroke();   // the lid, open
+    c.beginPath(); c.rect(-34, -30, 68, 30); c.fillStyle = lin(c, 0, -30, 0, 0, '#9aa6b0', '#5d6872'); c.fill(); c.stroke();
+    for (var i = 0; i < 9; i++) { c.beginPath(); c.ellipse(-24 + i * 6, -31 - (i % 3) * 2, 5, 2.4, 0, 0, 7); c.fillStyle = i % 2 ? '#f4c542' : '#e0a92c'; c.fill(); c.strokeStyle = '#9c6c12'; c.stroke(); }
+    c.beginPath(); c.arc(14, -38, 9, 0, 7); c.fillStyle = '#c9963a'; c.fill(); c.strokeStyle = '#7a5418'; c.stroke(); c.beginPath(); c.arc(14, -38, 6.5, 0, 7); c.fillStyle = '#fbf3dc'; c.fill();
+    c.strokeStyle = '#d63a3a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(14, -38); c.lineTo(14, -44); c.stroke();
+    c.fillStyle = '#4a4f55'; c.fillRect(-36, -24, 72, 3); c.fillRect(-5, -26, 10, 8);
+    c.restore();
   }
 
   // --- barn duck house: plank walls, shaded side, shingled roof, braced door, round window
@@ -1627,7 +1707,7 @@
   // Kreos finishes it (including its animation) before starting the next one.
   var DOING = { clearInlet: 'Clearing the inlet', repairBank: 'Repairing the bank', fillPond: 'Opening the gate', topUp: 'Topping up the water', aerate: 'Starting the aerator',
     recoverMud: 'Recovering mud', skimLeaves: 'Skimming leaves', clearSnow: 'Clearing snow off the ice', stock: 'Adding fish', sellFish: 'Catching fish to sell', buyPellets: 'Buying pellets', gatherGrass: 'Gathering grass', buildDucks: 'Building the duck house',
-    sellEggs: 'Selling eggs', collectEggs: 'Collecting eggs', plantTree: 'Planting a mulberry', fertilize: 'Spreading mud', harvestTree: 'Picking leaves', pickBerries: 'Picking mulberries', sellLeaves: 'Selling leaves', helpVisitor: 'Helping the visitor', friendHelp: 'Getting help from a friend', netDead: 'Netting the dead fish', pickUp: 'Tidying up', buryDead: 'Burying the fish' };
+    sellEggs: 'Selling eggs', collectEggs: 'Collecting eggs', plantTree: 'Planting a mulberry', fertilize: 'Spreading mud', harvestTree: 'Picking leaves', pickBerries: 'Picking mulberries', sellLeaves: 'Selling leaves', helpVisitor: 'Helping the visitor', friendHelp: 'Getting help from a friend', netDead: 'Netting the dead fish', pickUp: 'Tidying up', buryDead: 'Burying the fish', digTreasure: 'Digging at the X' };
   function doing(name, args) { if (name === 'duckAccess') return args && args[0] ? 'Letting the ducks onto the pond' : 'Bringing the ducks off the pond'; return DOING[name] || 'Working'; }
   var PLANT = [-99, -99, -99];
   var JQ = [], BUILD = { at: -99, len: 5 };
@@ -1670,6 +1750,7 @@
     if (!SHOW_ON_ARRIVAL.test(j.name)) reveal(rest.length ? j.after : null);
     render();   // counters and coins change the moment the job is done
     if (j.msg) toast(j.msg + (rest.length ? ' Now: ' + doing(rest[0].name, rest[0].args).toLowerCase() + '…' : ''));
+    if (j.name === 'digTreasure') showTreasure();
   }
   function nextJob() {
     finishJob();
@@ -1695,7 +1776,9 @@
     if (key === sceneKey[wet]) return sceneCache[wet];
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.drawImage(ground(wet), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    fence(c, 14, 786, 44, 16);
+    woodsEdge(c);
+    fence(c, 14, 786, 44, 16, [BGATE.x0, BGATE.x1]);
+    backGate(c);
     if (wet && LOOK && LOOK.snow > 0.12) fenceSnow(c, LOOK.snow);
     bedBase(c, wet);
     streamBed(c, wet);
@@ -2907,6 +2990,14 @@
     if (KW.mode !== 'glide') return;
     KW.a = KW.goal = angleTo(KW.gx, KW.gy); KW.at = { x: KW.gx, y: KW.gy }; KW.off = 1; KW.side = null;
     KW.mode = 'idle'; KW.until = t + (stay ? 10 + Math.random() * 6 : 0.5);
+    if (KW.toWoods) { KW.toWoods = false; setTimeout(function () { if (placeOf() === 'pond') goTo('forest'); }, 0); }
+  }
+  // tap the back gate: Kreos walks up to it and goes through into the woods
+  function toWoods() {
+    if (isNight(S.time || 0) || KW.mode === 'away' || KW.leaving) return toast('It is too dark in the woods now. Kreos can go in the morning.');
+    if (JQ.length || KW.job) return toast('Kreos is busy. Tap the gate again when the job is done.');
+    if (prefs.reducedMotion) return goTo('forest');
+    walkKreos(BGATE.x, BGATE.y, true); KW.toWoods = KW.mode === 'glide';
   }
   // Finding a way: the ground is cut into small squares and Kreos takes the shortest way through the open
   // ones, then the corners are smoothed off. If the tapped spot is inside something (or can't be reached),
@@ -2953,7 +3044,7 @@
     if (KW.mode === 'away' || KW.leaving || isNight(S.time || 0)) return quiet || toast('Kreos has gone home for the night.');
     if (JQ.length || KW.job || /toWork|out|work|back/.test(KW.mode)) return quiet || toast('Kreos is busy. Tap again when the job is done.');
     var t = performance.now() / 1000, cur = kreosPos(), pts = findPath(cur, [x, y], pondObstacles(), [20, 58, W - 20, H - 14]);
-    KW.pending = null; KW.repick = false; KW.trick = null; KW.wave = 0; if (TRAY.open) toggleTray(false);
+    KW.pending = null; KW.repick = false; KW.trick = null; KW.wave = 0; KW.toWoods = false; if (TRAY.open) toggleTray(false);
     KW.gx = cur[0]; KW.gy = cur[1]; KW.pts = pts; KW.mode = 'glide';
     if (prefs.reducedMotion) { var e = pts[pts.length - 1]; KW.gx = e[0]; KW.gy = e[1]; settleGlide(t, true); }
   }
@@ -3006,6 +3097,7 @@
     if (/sellEggs|collectEggs|buildDucks|duckAccess/.test(name)) return { x: 170, y: 163, lookX: 112 };
     if (name === 'pickUp') { var Lp = M.LITTER[args[0]]; return { x: Lp.x + (Lp.x > 700 ? -20 : 20), y: Lp.y + 6, lookX: Lp.x }; }
     if (name === 'music') return { x: RP.x - 50, y: RP.y + 14, lookX: RP.x };
+    if (name === 'digTreasure') return { x: XSPOT[0] + 26, y: XSPOT[1] + 6, lookX: XSPOT[0] };
     if (name === 'buryDead' && !(args && args[0] >= 0)) return null;
     if (/plantTree|fertilize|harvestTree|pickBerries|buryDead/.test(name)) { var tr = TREES[(args && args[0]) || 0]; return { x: tr[0] + 32, y: tr[1] + 24, lookX: tr[0] }; }
     return null;
@@ -3017,7 +3109,7 @@
   }
   function kreosGo(name, args) {
     var side = sideFor(name, args), sp = spotFor(name, args); if (!sp) return false;
-    settleGlide(performance.now() / 1000, false);
+    KW.toWoods = false; settleGlide(performance.now() / 1000, false);
     KW.pending = null; KW.job = name; KW.leaving = false; KW.side = side; KW.goal = angleTo(sp.x, sp.y); KW.mode = 'toWork'; KW.long = /clearInlet|repairBank|fillPond|buildDucks|plantTree/.test(name); KW.lookX = side ? side.lookX : sp.x;
     if (prefs.reducedMotion) { KW.a = KW.goal; KW.at = side; KW.off = side ? 1 : 0; KW.mode = 'work'; KW.until = performance.now() / 1000 + 2.5; }
     return true;
@@ -4309,17 +4401,120 @@
     });
     c.restore();
   }
+  // ---------- the woods: through the back gate, north of the pond (quiet for now) ----------
+  // Looking north from the gate: a needle path winds up from the gate at the bottom into tall old trees.
+  // Broadleaf trees follow the season like the ones on the map; pines stay green and hold the snow.
+  var WGATE = [400, 548], WBOX = [40, 300, W - 40, 536];
+  var WTREES = [   // x, y (the foot of the trunk), size, pine?
+    [70, 236, 1.5, 1], [170, 218, 1.25, 0], [262, 200, 1.1, 1], [548, 202, 1.15, 1], [640, 222, 1.3, 0], [742, 240, 1.5, 1],
+    [118, 300, 1.7, 0], [690, 306, 1.7, 1], [330, 214, 0.9, 0], [476, 210, 0.95, 0],
+    [40, 420, 2.0, 1], [770, 430, 2.0, 0], [150, 512, 1.9, 0], [736, 536, 2.0, 1]
+  ];
+  var WOBST = WTREES.map(function (T) { return { e: [T[0], T[1], 22 * T[2], 9 * T[2]] }; }).concat([{ r: [0, 528, 352, 560] }, { r: [448, 528, W, 560] }]);
+  function pineTree(c, x, y, k, i) {
+    var sn = LOOK ? LOOK.snow : 0;
+    c.fillStyle = 'rgba(20,45,15,.3)'; c.beginPath(); c.ellipse(x + 14 * k, y + 3 * k, 46 * k, 12 * k, 0, 0, 7); c.fill();
+    c.fillStyle = lin(c, x - 6 * k, 0, x + 6 * k, 0, '#8a5a34', '#4e321b'); c.fillRect(x - 6 * k, y - 34 * k, 12 * k, 36 * k);
+    [[-22, 58, '#2a5a2c'], [-58, 48, '#31672f'], [-90, 38, '#3a7535'], [-118, 26, '#468440']].forEach(function (L, j) {
+      var by = y + L[0] * k, hw = L[1] * k, h = 54 * k;
+      c.beginPath(); c.moveTo(x - hw, by); c.quadraticCurveTo(x - hw * 0.4, by - h * 0.45, x, by - h); c.quadraticCurveTo(x + hw * 0.4, by - h * 0.45, x + hw, by);
+      c.quadraticCurveTo(x, by + 8 * k, x - hw, by); c.closePath(); c.fillStyle = L[2]; c.fill();
+      c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.moveTo(x, by - h); c.quadraticCurveTo(x - hw * 0.4, by - h * 0.45, x - hw, by); c.lineTo(x - hw * 0.6, by + 2 * k); c.closePath(); c.fill();
+      if (sn > 0.2) { c.fillStyle = 'rgba(250,252,255,' + Math.min(0.95, sn).toFixed(2) + ')'; c.beginPath(); c.moveTo(x - hw * 0.8, by - 3 * k); c.quadraticCurveTo(x - hw * 0.35, by - h * 0.4, x, by - h + 2 * k); c.quadraticCurveTo(x + hw * 0.35, by - h * 0.4, x + hw * 0.8, by - 3 * k); c.quadraticCurveTo(x, by - h * 0.3, x - hw * 0.8, by - 3 * k); c.fill(); }
+    });
+  }
+  function woodsTree(c, T, i) { if (T[3]) pineTree(c, T[0], T[1], T[2] * 0.9, i); else mapTree(c, T[0], T[1], T[2] * 3, 600 + i); }
+  function woodsBack(c, g) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0); c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+    var r = rng(83);
+    // deep woods along the top, darker the farther in
+    c.fillStyle = lin(c, 0, 0, 0, 230, '#244a22', 'rgba(36,74,34,0)'); c.fillRect(0, 0, W, 230);
+    for (var i = 0; i < 26; i++) { var x = -20 + i * 33 + (r() - 0.5) * 14, y = 96 + r() * 40, k = 0.55 + r() * 0.3; if (r() < 0.5) pineTree(c, x, y, k, 900 + i); else mapTree(c, x, y, k * 3.1, 900 + i); }
+    c.fillStyle = 'rgba(20,45,20,.18)'; c.fillRect(0, 0, W, 150);
+    // the needle path from the gate up into the trees
+    var path = new Path2D('M400 572C392 500 352 450 380 390C404 338 450 300 424 250C410 222 408 196 412 160');
+    c.strokeStyle = 'rgba(90,60,30,.25)'; c.lineWidth = 74; c.stroke(path); c.strokeStyle = '#b8956a'; c.lineWidth = 64; c.stroke(path);
+    c.strokeStyle = 'rgba(240,215,170,.35)'; c.lineWidth = 24; c.stroke(path);
+    for (var n = 0; n < 160; n++) { var nx = 300 + r() * 200, ny = 160 + r() * 400; if (!c.isPointInStroke(path, nx * cv.width / W, ny * cv.width / W)) continue; c.strokeStyle = r() < 0.5 ? '#8a6238' : '#c9a170'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(nx, ny); c.lineTo(nx + (r() - 0.5) * 8, ny + (r() - 0.5) * 3); c.stroke(); }
+    // ferns, mossy stones and a fallen log
+    for (var f = 0; f < 18; f++) { var fx = 40 + r() * 720, fy = 260 + r() * 260; if (Math.abs(fx - 400) < 110) continue; fern(c, fx, fy, 0.7 + r() * 0.5, r); }
+    [[220, 360], [600, 400], [520, 300], [250, 470]].forEach(function (p) { stone(c, p[0], p[1], 10 + r() * 6, 6 + r() * 3, r, true); });
+    c.save(); c.translate(560, 468); c.rotate(-0.08); c.fillStyle = 'rgba(30,50,15,.3)'; c.beginPath(); c.ellipse(4, 12, 74, 9, 0, 0, 7); c.fill();
+    c.fillStyle = lin(c, 0, -10, 0, 12, '#9a6a3e', '#5e3c1e'); c.beginPath(); c.rect(-66, -10, 132, 22); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#d9b27a'; c.beginPath(); c.ellipse(66, 1, 6, 11, 0, 0, 7); c.fill(); c.stroke(); c.strokeStyle = '#a8794a'; c.beginPath(); c.ellipse(66, 1, 3, 6, 0, 0, 7); c.stroke();
+    c.fillStyle = 'rgba(110,160,60,.7)'; c.beginPath(); c.ellipse(-20, -9, 22, 4, 0, 0, 7); c.fill(); c.restore();
+    caveMouth(c);
+    WTREES.forEach(function (T, i) { if (T[1] < 400) woodsTree(c, T, i); });
+    if (LOOK && LOOK.snow > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.6, (LOOK.snow - 0.12) * 0.9).toFixed(2) + ')'; c.fillRect(0, 150, W, H); }
+    recolor(g, LOOK);
+  }
+  // a cave in a rocky bank, up the slope to the right of the path. It will lead to a small dungeon one day.
+  var CAVE = { x: 600, y: 300 };
+  function caveMouth(c) {
+    var x = CAVE.x, y = CAVE.y, r = rng(61);
+    c.fillStyle = 'rgba(25,35,20,.35)'; c.beginPath(); c.ellipse(x, y + 4, 96, 18, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(x - 96, y); c.quadraticCurveTo(x - 90, y - 70, x - 30, y - 92); c.quadraticCurveTo(x + 20, y - 108, x + 64, y - 80); c.quadraticCurveTo(x + 100, y - 52, x + 96, y); c.closePath();
+    c.fillStyle = lin(c, 0, y - 104, 0, y, '#9a9890', '#6b6a62'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke();
+    for (var i = 0; i < 9; i++) { c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.ellipse(x - 70 + r() * 140, y - 20 - r() * 64, 10 + r() * 12, 5 + r() * 4, r() - 0.5, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(110,160,60,.75)'; c.beginPath(); c.ellipse(x - 20, y - 96, 40, 9, -0.1, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 48, y - 80, 26, 7, 0.4, 0, 7); c.fill();   // moss on top
+    c.beginPath(); c.moveTo(x - 34, y + 1); c.quadraticCurveTo(x - 36, y - 50, x, y - 56); c.quadraticCurveTo(x + 36, y - 50, x + 34, y + 1); c.closePath();
+    var g = c.createRadialGradient(x, y - 10, 4, x, y - 20, 50); g.addColorStop(0, '#07090a'); g.addColorStop(1, '#262a2a'); c.fillStyle = g; c.fill(); c.strokeStyle = '#4c4b45'; c.lineWidth = 3; c.stroke();
+    [[-44, 2, 12], [40, 3, 10], [-58, 4, 8]].forEach(function (p) { stone(c, x + p[0], y + p[1], p[2], p[2] * 0.6, r, true); });
+  }
+  function onCave(x, y) { return placeOf() === 'forest' && Math.abs(x - CAVE.x) < 40 && y > CAVE.y - 60 && y < CAVE.y + 8; }
+  function fern(c, x, y, k, r) {
+    c.fillStyle = 'rgba(20,50,10,.22)'; c.beginPath(); c.ellipse(x, y + 2, 22 * k, 5 * k, 0, 0, 7); c.fill();
+    for (var i = 0; i < 6; i++) { var a = -Math.PI / 2 + (i - 2.5) * 0.42, L = (22 + r() * 8) * k; c.strokeStyle = i % 2 ? '#4f9a3a' : '#3d8530'; c.lineWidth = 2.4 * k; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * L * 0.5, y + Math.sin(a) * L * 0.8, x + Math.cos(a) * L, y + Math.sin(a) * L * 0.55 + 4 * k); c.stroke(); }
+  }
+  // the front: the big near trees, and the fence and open gate along the bottom (the pond is behind it)
+  function woodsFront(c) {
+    WTREES.forEach(function (T, i) { if (T[1] >= 400) woodsTree(c, T, i); });
+    var r = rng(91);
+    [[0, 352], [448, W]].forEach(function (seg) { var y = 556; for (var k = 0; k < 2; k++) plank(c, seg[0], y - 22 + k * 11, seg[1] - seg[0], 6, '#d8ad75', '#9c6c3a', r, false);
+      for (var px = seg[0] + (seg[0] ? 0 : 16); px <= seg[1] - 8; px += 48) plank(c, px, y - 30, 9, 32, '#e2b882', '#8e5f30', r, true); });
+    plank(c, 346, 522, 10, 38, '#e2b882', '#8e5f30', r, true); plank(c, 444, 522, 10, 38, '#e2b882', '#8e5f30', r, true);
+    c.save(); c.translate(454, 556); c.transform(0.45, -0.22, 0, 1, 0, 0);   // the gate, swung open toward the woods
+    for (var i = 0; i < 5; i++) { plank(c, 2 + i * 8, -32, 7, 32, '#e8c592', '#8e5f30', r, true); } plank(c, 0, -26, 42, 5, '#c99a63', '#86603a', r, false); plank(c, 0, -11, 42, 5, '#c99a63', '#86603a', r, false);
+    c.restore();
+  }
+  function onWoodsGate(x, y) { return placeOf() === 'forest' && x > 330 && x < 470 && y > 500; }
+  function woodsTap(x, y) {
+    if (onCave(x, y)) { hkWalk(CAVE.x - 50, CAVE.y + 30); return toast('A dark cave in the rocks. Cool air drifts out, and it goes a long way back. Not today… but someday.'); }
+    if (onWoodsGate(x, y)) {
+      if (HK.phase !== 'idle' && !HK.free) return;
+      if (prefs.reducedMotion) return goTo('pond');
+      HK.free = true; return hkGo(findPath([HK.x, HK.y], [WGATE[0], WGATE[1] - 18], WOBST, [WBOX[0], WBOX[1], WBOX[2], H]), function () { HK.free = false; if (placeOf() === 'forest') goTo('pond'); });
+    }
+    hkWalk(x, y);
+  }
+  function woodsScene(c, t, nowS) {
+    var s = cv.width / W; LIGHTS = []; GLOWS = [];
+    if (isNight(S.time || 0) && !SLEEP.start && !MAP.open && !woodsScene.leaving) {   // dusk: Kreos heads back through the gate before it gets dark
+      woodsScene.leaving = true; HK.free = false;
+      hkGo(findPath([HK.x, HK.y], [WGATE[0], WGATE[1] - 18], WOBST, [WBOX[0], WBOX[1], WBOX[2], H]), function () {
+        woodsScene.leaving = false; if (placeOf() !== 'forest') return;
+        toast('It got dark in the woods, so Kreos went back through the gate.'); goTo('pond');
+      });
+    }
+    hkStep();
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('forest', woodsBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    if (LOOK && LOOK.fallen) groundLeaves(c);
+    var k = 0.7 + 0.45 * Math.max(0, Math.min(1, (HK.y - 300) / 236));   // smaller farther up the path
+    drawKreos(c, HK.x, HK.y, t, k, HK.phase === 'walk' ? { walk: t * 7, flip: HK.dir } : { wave: (t % 12) < 1.3 });
+    c.drawImage(placeLayer('forest-front', function (cc, g) { woodsFront(cc); recolor(g, LOOK); }), 0, 0, W, H);
+  }
+  woodsScene.leaving = false;
   // a frame while Kreos is at home or at the market: the place's scene, the weather, the time of day and lights
   function placeFrame(c, t, nowS, now) {
     var s = cv.width / W, p = placeOf();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     INDOORS_DRAW = p === 'home' || p === 'garage';
-    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else homeScene(c, t, nowS);
+    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
-    if (p === 'market') weatherFx(c, t);
-    INDOORS = p !== 'market'; tint(c, lightTime(), t); INDOORS = false;
+    if (p === 'market' || p === 'forest') weatherFx(c, t);
+    INDOORS = p !== 'market' && p !== 'forest'; tint(c, lightTime(), t); INDOORS = false;
     placeGlow(c);
     sceneFade(c);
     stepSleep(c);
@@ -4342,8 +4537,8 @@
     }
     if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,' + Math.min(1, sn).toFixed(2) + ')'; c.beginPath(); c.ellipse(x - 2 * k, y - (cover > 0.3 ? 36 : 34) * k, 8 * k, 2.6 * k, 0, 0, 7); c.fill(); }
   }
-  var MAPAT = { pond: [240, 300], home: [448, 172], garage: [580, 172], market: [640, 425] };
-  var MAPATHS = ['M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M352 344C440 400 510 424 556 430'];
+  var MAPAT = { pond: [240, 300], home: [448, 172], garage: [580, 172], market: [640, 425], forest: [276, 118] };
+  var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M352 344C440 400 510 424 556 430'];
   function mapArt(mc) {
     var s = mc.width / W, c = mc.getContext('2d'), sn = LOOK ? LOOK.snow : 0;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0, mc.width, mc.height); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -4374,11 +4569,13 @@
     var spots = [], tr = rng(91); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.lineWidth = 64 * s;
     var paths = MAPATHS.map(function (d) { var P2 = new Path2D(); P2.addPath(new Path2D(d), new DOMMatrix([s, 0, 0, s, 0, 0])); return P2; });
     for (var n = 0; n < 70; n++) { var tx = 20 + tr() * 760, ty = 30 + tr() * 520;
-      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1) continue;
+      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1 || Math.hypot((tx - 276) / 124, (ty - 84) / 76) < 1) continue;
       if (paths.some(function (P2) { return c.isPointInStroke(P2, tx * s, ty * s); })) continue;
       if (tx < 200 && Math.abs(ty - (72 + tx * 0.95)) < 40) continue;
       spots.push([tx, ty]); }
-    c.restore(); spots.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (p, i) { mapTree(c, p[0], p[1], 0.9 + (i % 3) * 0.15, i); });
+    // the woods, north of the pond: a thick stand of trees around a small clearing where the path ends
+    var wr = rng(57); for (var wn = 0; wn < 26; wn++) { var wa = wr() * Math.PI * 2, wd = 0.45 + Math.sqrt(wr()) * 0.6, wx = 276 + Math.cos(wa) * 116 * wd, wy = 82 + Math.sin(wa) * 62 * wd; if (wy > 22 && wy < 170 && !(Math.abs(wx - 276) < 70 && wy > 112)) spots.push([wx, wy, 1]); }
+    c.restore(); spots.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (p, i) { if (p[2] && i % 2) pineTree(c, p[0], p[1], 0.36 + (i % 3) * 0.05, i); else mapTree(c, p[0], p[1], 0.9 + (i % 3) * 0.15, i); });
     var at = MAPAT[placeOf()];
     if (M.townOpen(S) && M.marketOpen(S)) { drawFriend(c, 'cogi', 634, 445, 0, 0.3, { flip: -1 }); drawFriend(c, 'oulik', 686, 445, 0, 0.3, {}); }
     drawKreos(c, at[0] + (placeOf() === 'pond' ? 70 : -34), at[1] + (placeOf() === 'pond' ? 66 : 34), 0, 0.5, {});
@@ -4445,6 +4642,7 @@
       if (fadeA > 0) { c.save(); c.translate(A.x, A.y); c.scale(A.k * A.flip, A.k); angelPrint(c, 99, fadeA); c.restore(); }
     });
     litter(c);
+    treasureX(c, t);
     if (V.ducks.built && !building() && V.ducks.nest > 0) {   // straw nest by the door, with today's eggs
       var nx = 136, ny = 174; c.fillStyle = 'rgba(30,60,10,.25)'; c.beginPath(); c.ellipse(nx + 2, ny + 4, 19, 6, 0, 0, 7); c.fill();
       c.fillStyle = '#d9b95a'; c.beginPath(); c.ellipse(nx, ny, 18, 7, 0, 0, 7); c.fill(); c.fillStyle = '#b8963a'; c.beginPath(); c.ellipse(nx, ny - 1, 13, 4, 0, 0, 7); c.fill();

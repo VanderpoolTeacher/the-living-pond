@@ -157,7 +157,7 @@
     telescope: { name: 'A brass telescope', text: 'Dusty, but the glass is perfect. On a clear day Kreos can see all the way to the market.', tap: 'Kreos can see the market from here. Is that Oulik waving?' },
     fossil: { name: 'A fish fossil', text: 'A flat stone with a whole fish pressed into it. This fish swam here millions of years ago, long before Kreos’s pond.', tap: 'A fish from millions of years ago. It looks a bit like a carp.' },
     radio: { name: 'An old radio', text: 'Kreos blew off the dust and turned the knob. It crackled, hummed, and started to play!', tap: 'The old radio crackles and plays half a song.' },
-    map: { name: 'A hand-drawn treasure map', text: 'Somebody drew the pond, the stream and the old trees, and marked a big red X. Who made it? Nobody knows.', tap: 'The X is near the pond. Or is that a coffee stain?' },
+    map: { name: 'A hand-drawn treasure map', text: 'Somebody drew the pond, the stream and the old trees, and marked a big red X by the pond’s back gate. Who made it? Nobody knows.', tap: 'The X is by the back gate of the pond. Is something buried there?' },
     geode: { name: 'A sparkling geode', text: 'It looked like a plain gray rock holding a box shut. Inside, it is full of purple crystals!', tap: 'The purple crystals catch the light.' }
   };
   var FIND_ORDER = ['robot', 'telescope', 'fossil', 'radio', 'map', 'geode'];
@@ -371,8 +371,11 @@
     pond: { name: 'the pond', title: 'Kreos’s Pond' },
     home: { name: 'home', title: 'Kreos’s House' },
     garage: { name: 'the garage', title: 'Kreos’s Garage' },
-    market: { name: 'the market', title: 'The Market' }
+    market: { name: 'the market', title: 'The Market' },
+    forest: { name: 'the woods', title: 'The Woods' }   // through the back gate of the pond, north of it; open from the first day
   };
+  // the treasure the hand-drawn map leads to: buried by the pond's back gate, where the woods begin
+  var TREASURE = { coins: 25, name: 'An old tin chest', text: 'Under the X by the back gate, Kreos dug up an old tin chest. Inside: 25 old coins and a brass compass. The compass needle doesn’t point north. It points at the back gate, into the woods.' };
   // actions that only work at one place; every other farm job needs Kreos at the pond
   var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
@@ -437,7 +440,7 @@
       trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fruit: 0, fert: false }; }),
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
-      place: 'pond', market: { sold: {}, earned: 0, looked: {}, buzz: 0 }, notebook: { friends: {}, shoppers: {} }, upgrades: {}, delivery: { packs: 0, materials: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null }, toys: [], toyNext: 1, toySales: null,
+      place: 'pond', market: { sold: {}, earned: 0, looked: {}, buzz: 0 }, notebook: { friends: {}, shoppers: {} }, upgrades: {}, delivery: { packs: 0, materials: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null, dug: 0 }, toys: [], toyNext: 1, toySales: null,
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       money: [], journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
@@ -458,7 +461,7 @@
   // Every coin in or out goes through pay(), so the log always adds up to the coins Kreos has. Days are
   // newest first: { day, start: coins when the day's first coin moved, items: { what: coins, + or - } }.
   var MONEY = { toys: 'Toys', eggs: 'Eggs', leaves: 'Mulberry leaves', berries: 'Mulberries', fish: 'Grown fish', visitors: 'Helping visitors', recycling: 'Recycling and tidying', milestones: 'Milestones',
-    stock: 'New fish', pellets: 'Pellets', ducks: 'Duck house', trees: 'Mulberry trees', upgrades: 'Pond upgrades', home: 'House items', materials: 'Building materials', repairs: 'House repairs', workshop: 'Workshop setup', parts: 'Toy parts' };
+    stock: 'New fish', pellets: 'Pellets', ducks: 'Duck house', trees: 'Mulberry trees', upgrades: 'Pond upgrades', home: 'House items', materials: 'Building materials', repairs: 'House repairs', workshop: 'Workshop setup', parts: 'Toy parts', treasure: 'Buried treasure' };
   var MONEY_DAYS = 30;
   function pay(s, what, coins) {
     if (!coins) return;
@@ -889,10 +892,19 @@
   A.travel = function (s, to) {
     var P = PLACES[to]; if (!P) return no('There is no such place on the map.');
     if (s.place === to) return no('Kreos is already at ' + P.name + '.');
-    if (to !== 'pond' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : to === 'garage' ? 'The garage' : 'The market') + ' opens once your pond is alive.');
+    if (to !== 'pond' && to !== 'forest' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : to === 'garage' ? 'The garage' : 'The market') + ' opens once your pond is alive.');
     if (to === 'market' && !marketOpen(s)) return no(marketClosedMsg(s));
     s.place = to;
-    return ok(to === 'pond' ? 'Kreos walked back to the pond.' : to === 'home' ? 'Kreos walked home.' : to === 'garage' ? 'Kreos went to the garage.' : 'Kreos walked to the market.');
+    return ok(to === 'pond' ? 'Kreos walked back to the pond.' : to === 'home' ? 'Kreos walked home.' : to === 'garage' ? 'Kreos went to the garage.' : to === 'forest' ? 'Kreos went through the back gate into the woods.' : 'Kreos walked to the market.');
+  };
+  // with the treasure map from the garage, Kreos digs at the X by the pond's back gate (once per farm)
+  function treasureReady(s) { return s.house.find === 'map' && !s.house.dug; }
+  A.digTreasure = function (s) {
+    if (s.house.find !== 'map') return no('Kreos needs a map to know where to dig.');
+    if (s.house.dug) return no('Kreos already dug up the treasure.');
+    s.house.dug = s.day; pay(s, 'treasure', TREASURE.coins);
+    log(s, 'Dug up an old tin chest by the back gate: ' + TREASURE.coins + ' old coins and a brass compass that points into the woods.');
+    return ok('Dug up an old tin chest! +' + TREASURE.coins + ' coins and a brass compass.');
   };
   // ---- market and house ----
   A.sellGood = function (s, g, qty) {
@@ -1416,7 +1428,7 @@
       s.streak = clamp(Math.floor(obj.streak), 0, 1e6);
       s.lastRescue = clamp(Math.floor(obj.lastRescue), -99, 1e6);
       s.completeSeen = obj.completeSeen === true;
-      s.place = PLACES[obj.place] && (obj.place === 'pond' || townOpen(s)) ? obj.place : 'pond';
+      s.place = PLACES[obj.place] && (obj.place === 'pond' || obj.place === 'forest' || townOpen(s)) ? obj.place : 'pond';
       var mk = obj.market || {}; s.market = { sold: {}, earned: clamp(Math.floor(mk.earned || 0), 0, 1e7), looked: {}, buzz: clamp(Math.floor(mk.buzz) || 0, 0, STALL.maxBuzz) };
       var nb = obj.notebook || {}; FRIENDS.forEach(function (f) { if (mk.looked && mk.looked[f.id] === true) s.market.looked[f.id] = true; if (nb.friends && nb.friends[f.id] === true) s.notebook.friends[f.id] = true; });
       SHOPPERS.forEach(function (x) { if (nb.shoppers && nb.shoppers[x.id] === true) s.notebook.shoppers[x.id] = true; });
@@ -1430,6 +1442,7 @@
       s.house.kit = s.house.workshop || (hs.kit && !junkLeft(s) ? clamp(Math.floor(hs.kit), 1, 1e6) : 0);
       s.house.setup = s.house.workshop ? SETUP.length : s.house.kit ? clamp(Math.floor(hs.setup) || 0, 0, SETUP.length - 1) : 0;
       s.house.find = typeof hs.find === 'string' && FIND_ORDER.indexOf(hs.find) >= 0 ? hs.find : null;
+      s.house.dug = s.house.find === 'map' && hs.dug ? clamp(Math.floor(hs.dug), 1, 1e6) : 0;
       s.toys = (Array.isArray(obj.toys) ? obj.toys : []).slice(0, TOY.maxToys).map(function (t) {
         var x = t && toySpec(t); if (!x) return null;
         return { id: clamp(Math.floor(t.id), 1, 1e6), name: x.name, body: x.body, wheels: x.wheels, paint: x.paint, deco: x.deco, extras: x.extras, value: toyValue(x).value,
@@ -1498,7 +1511,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
-    GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
+    TREASURE: TREASURE, treasureReady: treasureReady, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
