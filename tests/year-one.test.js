@@ -605,18 +605,55 @@ test('mulberries ripen in July and August, keep 2 days, and are worth more than 
 });
 
 // ---- Phase 2: the garage toy workshop (section 8) and selling toys (section 9) ----
-function workshop(day) { var s = at(day || 22, 'home'); s.time = 0.3; assert.ok(M.act(s, 'fixGarage').ok); return s; }
+function workshop(day) { var s = garage(day); assert.ok(M.act(s, 'fixGarage').ok); return s; }
+function garage(day) { var s = at(day || 22, 'garage'); s.time = 0.3; s.house.junk = M.JUNK.map(function () { return true; }); return s; }   // cleared out, not set up yet
 
-test('fixing up the garage opens the workshop, and only at home once the pond is alive', function () {
-  var s = M.newState(); s.place = 'home';
+test('fixing up the garage opens the workshop, and only in the garage once the pond is alive', function () {
+  var s = M.newState(); s.place = 'garage';
   assert.strictEqual(M.act(s, 'fixGarage').ok, false, 'not before the town opens');
-  var t = at(22, 'pond'); assert.strictEqual(M.act(t, 'fixGarage').ok, false, 'Kreos has to be home');
-  var u = at(22, 'home'); u.inv.materials = 1; assert.strictEqual(M.act(u, 'fixGarage').ok, false, 'needs materials');
-  var w = at(22, 'home'), coins = w.coins, mats = w.inv.materials;
+  var t = at(22, 'pond'); assert.strictEqual(M.act(t, 'fixGarage').ok, false, 'Kreos has to be in the garage');
+  var u = garage(); u.inv.materials = 1; assert.strictEqual(M.act(u, 'fixGarage').ok, false, 'needs materials');
+  var w = garage(), coins = w.coins, mats = w.inv.materials;
   assert.strictEqual(M.act(w, 'makeToy', { body: 'boat' }).ok, false, 'no toys before the workshop');
   assert.ok(M.act(w, 'fixGarage').ok);
   assert.strictEqual(w.coins, coins - M.GARAGE.coins); assert.strictEqual(w.inv.materials, mats - M.GARAGE.materials);
   assert.ok(w.house.workshop); assert.strictEqual(M.act(w, 'fixGarage').ok, false, 'only once');
+});
+
+test('the junk is cleared piece by piece: wood and recycling pay, and the workshop waits until it is all gone', function () {
+  var s = at(22, 'garage'), mats = s.inv.materials, coins = s.coins;
+  assert.strictEqual(M.act(at(22, 'home'), 'cleanJunk', 0).ok, false, 'only in the garage');
+  var n = M.newState(); n.place = 'garage'; assert.strictEqual(M.act(n, 'cleanJunk', 0).ok, false, 'not before the town opens');
+  assert.strictEqual(M.act(s, 'cleanJunk', 99).ok, false);
+  M.JUNK.forEach(function (J, i) {
+    assert.strictEqual(M.act(s, 'fixGarage').ok, false, 'no workbench while there is junk');
+    assert.ok(M.act(s, 'cleanJunk', i).ok); assert.strictEqual(M.act(s, 'cleanJunk', i).ok, false, 'only once');
+  });
+  var count = function (g) { return M.JUNK.filter(function (J) { return J.gain === g; }).length; };
+  assert.strictEqual(s.inv.materials, mats + count('wood')); assert.strictEqual(s.coins, coins + count('coin') + 5);
+  assert.ok(M.act(s, 'fixGarage').ok);
+});
+
+test('exactly one treasure turns up, in any piece, and every treasure is possible', function () {
+  var where = {}, what = {}, seed = 7, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+  for (var k = 0; k < 3000; k++) {
+    var s = at(22, 'garage'), finds = 0;
+    M.JUNK.forEach(function (J, i) { var r = M.act(s, 'cleanJunk', i, rnd()); if (r.find) { finds++; where[i] = (where[i] || 0) + 1; what[r.find] = (what[r.find] || 0) + 1; assert.strictEqual(s.house.find, r.find); } });
+    assert.strictEqual(finds, 1);
+  }
+  M.JUNK.forEach(function (J, i) { assert.ok(where[i] > 150 && where[i] < 350, 'piece ' + i + ': ' + where[i]); });
+  M.FIND_ORDER.forEach(function (f) { assert.ok(what[f] > 400 && what[f] < 600, f + ': ' + what[f]); });
+  var last = at(22, 'garage'); M.JUNK.forEach(function (J, i) { M.act(last, 'cleanJunk', i, 0.999); }); assert.ok(last.house.find, 'the last piece is certain');
+});
+
+test('a half-cleared garage and the treasure survive a save; a save with a workshop has no junk', function () {
+  var s = at(22, 'garage'); M.act(s, 'cleanJunk', 0, 0); M.act(s, 'cleanJunk', 4, 0.5);
+  var b = M.validate(JSON.parse(JSON.stringify(s))).state;
+  assert.deepStrictEqual(b.house.junk, s.house.junk); assert.strictEqual(b.house.find, s.house.find); assert.strictEqual(b.place, 'garage');
+  var o = JSON.parse(JSON.stringify(s)); o.house.workshop = 20; delete o.house.junk; o.house.find = 'dragon';
+  o = M.validate(o).state; assert.strictEqual(M.junkLeft(o), 0); assert.strictEqual(o.house.find, null);
+  var old = JSON.parse(JSON.stringify(at(22))); delete old.house.junk; delete old.house.find; old = M.validate(old).state;
+  assert.strictEqual(M.junkLeft(old), M.JUNK.length, 'older saves start with a full garage');
 });
 
 test('the builder combines any parts freely and making a toy uses its parts', function () {
@@ -639,7 +676,7 @@ test('pond materials are optional, come from pond chores, and raise a toy’s va
   s.place = 'pond'; s.today.grass = false; assert.ok(/reed/.test(M.act(s, 'gatherGrass').msg)); assert.strictEqual(s.inv.reeds, 1);
   s.ducks.nest = 2; M.act(s, 'collectEggs'); assert.strictEqual(s.inv.feathers, 1);
   s.pond.sediment = 40; M.act(s, 'recoverMud'); assert.strictEqual(s.inv.scales, 1);
-  s.place = 'home';
+  s.place = 'garage';
   var plain = M.toyValue(M.toySpec({ body: 'boat' })), rich = M.toyValue(M.toySpec({ body: 'boat', extras: ['sail', 'feathers', 'glitter'] }));
   assert.strictEqual(rich.value, plain.value + 9);
   assert.strictEqual(rich.parts.filter(function (p) { return p.pond; }).length, 3, 'the card lists each pond material');
@@ -677,7 +714,7 @@ test('shoppers choose by taste and price; unmatched toys stay unsold; the summar
   var want = { wheels: { wheels: true }, sparkly: { extras: ['glitter'] }, bright: { paint: 'red' }, natural: { paint: 'plain' }, decorated: { deco: 'dots' }, cheap: {} }[fan.wants];
   var good = Object.assign({ body: fan.likes, name: 'Just right' }, want);
   var nobody = M.TOY.bodyOrder.filter(function (b) { return !sh.some(function (x) { return x.likes === b; }); })[0];
-  s.place = 'home'; assert.ok(M.act(s, 'makeToy', good).ok);
+  s.place = 'garage'; assert.ok(M.act(s, 'makeToy', good).ok);
   if (nobody) assert.ok(M.act(s, 'makeToy', { body: nobody, paint: 'blue', name: 'Odd one' }).ok);
   s.place = 'market';
   s.toys.forEach(function (t) { if (t.name === 'Just right') t.price = Math.min(t.price, 8); else t.price = 10; M.act(s, 'stallToy', t.id, true); });   // 10 is no bargain, so the bargain hunter passes too
@@ -694,7 +731,7 @@ test('shoppers choose by taste and price; unmatched toys stay unsold; the summar
 
 test('a toy priced too high stays unsold, and the summary says it was too much', function () {
   var s = stocked([]), fan = M.shoppersToday(s)[0];
-  s.place = 'home'; M.act(s, 'makeToy', { body: fan.likes }); s.place = 'market';
+  s.place = 'garage'; M.act(s, 'makeToy', { body: fan.likes }); s.place = 'market';
   var t = s.toys[0]; t.price = 60; M.act(s, 'stallToy', t.id, true);
   M.nextDay(s);
   assert.strictEqual(s.toySales.sold.length, 0);
@@ -730,14 +767,15 @@ test('toys, the workshop and the last sales summary survive a save', function ()
 test('the objective leads to the workshop and the toy stall once the house is set up', function () {
   var s = at(22); s.house.owned.rug = true; s.upgrades.cart = 22;
   assert.ok(/garage/.test(M.objective(s)), M.objective(s));
+  s.house.junk = s.house.junk.map(function () { return true; }); assert.ok(/Set up a toy workshop/.test(M.objective(s)));
   s.house.workshop = 22; assert.ok(/first toy/.test(M.objective(s)));
-  s.place = 'home'; s.time = 0.3; M.act(s, 'makeToy', { body: 'duck' }); assert.ok(/toy stall/.test(M.objective(s)));
+  s.place = 'garage'; s.time = 0.3; M.act(s, 'makeToy', { body: 'duck' }); assert.ok(/toy stall/.test(M.objective(s)));
 });
 
 test('a shopper picks the kind of toy they like over one that only looks right, and the summary says who bought something else', function () {
   var s = stocked([]), sh = M.shoppersToday(s)[0], look = { wheels: { wheels: true }, sparkly: { extras: ['glitter'] }, bright: { paint: 'red' }, natural: { paint: 'plain' }, decorated: { deco: 'dots' }, cheap: {} }[sh.wants];
   var other = M.TOY.bodyOrder.filter(function (b) { return b !== sh.likes; })[0];
-  s.place = 'home'; M.act(s, 'makeToy', Object.assign({ body: other, name: 'Looks right' }, look)); M.act(s, 'makeToy', { body: sh.likes, paint: 'blue', name: 'Right kind' }); s.place = 'market';
+  s.place = 'garage'; M.act(s, 'makeToy', Object.assign({ body: other, name: 'Looks right' }, look)); M.act(s, 'makeToy', { body: sh.likes, paint: 'blue', name: 'Right kind' }); s.place = 'market';
   s.toys.forEach(function (t) { t.price = 5; M.act(s, 'stallToy', t.id, true); });
   var only = JSON.parse(JSON.stringify(s)); only.day = s.day;
   M.nextDay(s);

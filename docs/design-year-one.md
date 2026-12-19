@@ -275,6 +275,15 @@ On rainy days Kreos and his friends wear a raincoat, rubber boots and a sou'west
 - [x] Customers choose by taste and price; unmatched toys stay unsold
 - [x] Daily sales summary shows what sold, what didn't, and to whom
 
+### 49. The garage is a place: clean it out, find a treasure
+**Problem:** The garage was only a panel of buttons. Fixing it up changed nothing on screen.
+**Change:** The garage is its own place, beside the house on the map. It starts dim and full of 12 pieces of junk. Kreos clears it like the litter at the pond: tap a piece (or use the button) and Kreos carries it out. Boards are building materials, cans and bottles recycle for a coin, and each piece takes half an hour. Somewhere in the junk is one of six treasures, picked at random. It turns up in a random piece (always by the last one) and then lives on the windowsill. Once the junk is gone, setting up the workshop adds a bench, tools, paint, jars that fill with pond materials, and a shelf that shows the toys.
+**Done when:**
+- [x] The garage is on the map and has its own scene before and after the workshop
+- [x] The workshop can't be set up until all the junk is cleared
+- [x] Exactly one treasure turns up per farm, at random, and survives a save
+- [x] Finished toys stand on the shelf; toys on the stall don't
+
 ### 10. User research: finding out what customers want
 **Problem:** The main business lesson is user research, and the player needs tools to do it.
 **Change:** Three research methods at the market, each giving a different kind of clue:
