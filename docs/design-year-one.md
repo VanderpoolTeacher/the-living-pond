@@ -526,3 +526,4 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - **Creature cards (1.9.2):** companions and the bestiary use trading cards: name, picture, what it does, numbers. The border is creature scales in the creature's own colour with a gem in each corner, so a creature card can't be mistaken for a character card.
 - **The cave on the map** is in the middle of the woods.
 - **Random drops (1.9.2):** a beaten creature always leaves coins, from half to one and a half times its usual number. Its piece drops three times in four, now and then two. One time in seven there's also a fizzy potion, and about one in seventeen a companion part. The Crystal Wyrm always leaves one to three scales, and a part about one time in three.
+- **1.9.3:** Kreos can put the stick down. It stays where he left it until he picks one up or leaves the woods. The cave map moved to the lower right corner, across from the hearts.

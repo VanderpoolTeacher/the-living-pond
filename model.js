@@ -534,7 +534,7 @@
   // the treasure the hand-drawn map leads to: buried by the pond's back gate, where the woods begin
   var TREASURE = { coins: 25, name: 'An old tin chest', text: 'Under the X by the back gate, Kreos dug up an old tin chest. Inside: 25 old coins and a brass compass. The compass needle doesn’t point north. It points at the back gate, into the woods.' };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', enterCave: 'forest', enterDream: 'home', leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: 'cave', openChest: 'cave', buyFantasy: 'cave', buildPal: 'cave', palPart: 'cave', pickBuddy: 'cave', drinkPotion: 'cave', buyGear: 'shops' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', putStick: 'forest', enterCave: 'forest', enterDream: 'home', leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: 'cave', openChest: 'cave', buyFantasy: 'cave', buildPal: 'cave', palPart: 'cave', pickBuddy: 'cave', drinkPotion: 'cave', buyGear: 'shops' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -598,7 +598,7 @@
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
       place: 'pond', market: { sold: {}, earned: 0, looked: {}, buzz: 0 }, notebook: { friends: {}, shoppers: {} }, upgrades: {}, delivery: { packs: 0, materials: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null, dug: 0 }, toys: [], toyNext: 1, toySales: null,
-      cave: freshCave(Math.floor(Math.random() * 4294967295)), fantasy: freshFantasy(), gear: { lantern: 0, flashlight: 0 }, woods: { at: -1, seen: {}, found: 0, stick: 0 },
+      cave: freshCave(Math.floor(Math.random() * 4294967295)), fantasy: freshFantasy(), gear: { lantern: 0, flashlight: 0 }, woods: { at: -1, seen: {}, found: 0, stick: 0, down: null },
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       money: [], journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
@@ -1099,10 +1099,16 @@
   A.pickStick = function (s, id) {
     if (id === undefined) id = s.woods.at; if (typeof id !== 'number' || !woodsMap(s.cave.seed).tiles[id]) return no('There’s no stick there.');
     if (s.woods.stick) return no('Kreos already has a good stick.');
-    s.woods.stick = id + 1;
+    s.woods.stick = id + 1; s.woods.down = null;
     return ok('Kreos picked up a good, straight stick. In the cave, it could be a sword or a magic wand!');
   };
-  function dropStick(s) { if (s.place !== 'forest' && s.place !== 'cave' && s.woods) s.woods.stick = 0; }
+  // putting it down: it lies where Kreos stands until he picks one up again or leaves the woods
+  A.putStick = function (s, x, y) {
+    if (!s.woods.stick) return no('Kreos isn’t carrying a stick.');
+    s.woods.down = x >= 0 && y >= 0 && x < 1e5 && y < 1e5 ? { id: s.woods.stick - 1, x: Math.round(x), y: Math.round(y) } : null; s.woods.stick = 0;
+    return ok('Kreos put the stick down. He can pick it up again any time.');
+  };
+  function dropStick(s) { if (s.place !== 'forest' && s.place !== 'cave' && s.woods) { s.woods.stick = 0; s.woods.down = null; } }
   // into the cave from the woods: with a stick, as a warrior or a magician, or empty-handed to look around
   A.enterCave = function (s, role) {
     if (ROLES.indexOf(role) < 0) return no('Pick warrior, magician or explorer first.');
@@ -1821,6 +1827,7 @@
       var wd = obj.woods || {}, nT = woodsMap(s.cave.seed).tiles.length, okT = function (k) { var n = Number(k); return n >= 0 && n < nT && Math.floor(n) === n; };
       Object.keys(wd.seen || {}).forEach(function (k) { if (okT(k) && wd.seen[k] === true) s.woods.seen[k] = true; });
       if (s.place === 'forest' || s.place === 'cave') s.woods.stick = okT(wd.stick - 1) ? wd.stick : s.place === 'cave' && s.cave.role !== 'explorer' && !s.cave.dream ? woodsMap(s.cave.seed).cave + 1 : 0;   // (older saves in mid-adventure have one)
+      var dn = wd.down; if (dn && s.place === 'forest' && !s.woods.stick && okT(dn.id) && dn.x >= 0 && dn.y >= 0 && dn.x < 1e5 && dn.y < 1e5) s.woods.down = { id: Math.floor(dn.id), x: Math.round(dn.x), y: Math.round(dn.y) };
       s.woods.found = wd.found ? clamp(Math.floor(wd.found), 1, 1e6) : 0;
       s.woods.at = (s.place === 'forest' || s.place === 'cave') && okT(wd.at) ? wd.at : woodsMap(s.cave.seed).start;
       if (s.place === 'cave') s.woods.at = woodsMap(s.cave.seed).cave;
