@@ -409,14 +409,14 @@
       '<g id="map-lights" opacity="0" fill="url(#map-glow)" style="mix-blend-mode:screen;pointer-events:none">' + MAPLIGHTS.map(function (l) { return '<ellipse cx="' + l[0] + '" cy="' + l[1] + '" rx="' + l[2] + '" ry="' + l[2] * 0.72 + '"/>'; }).join('') + '</g>';
     function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
       var R = small ? 58 : 92, pw = Math.max(small ? 60 : 80, label.length * 5.8);   // wide enough for "(closed)"
-      var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !open, me = here === id || (id === 'cave' && here === 'forest' && M.woodsTile(S).cave);
+      var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !open, atCave = here === 'forest' && S.woods.found && M.woodsTile(S).cave, me = id === 'cave' ? here === id || atCave : here === id && !(id === 'forest' && atCave);   // one pin only
       return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>' + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
         '<rect class="pill" x="' + (x - pw) + '" y="' + (y + 66) + '" width="' + pw * 2 + '" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text>' +
         (me ? '<g class="here" style="pointer-events:none"><path d="M' + x + ' ' + (y + 68) + 'c-14-17-14-36 0-36s14 19 0 36z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y + 46) + '" r="5" fill="#fff"/></g>' : '') + '</g>';
     }
     o += place('pond', 240, 300, 'Pond', '');
-    o += place('forest', MAPAT.forest[0], MAPAT.forest[1], 'Woods', '', true);
+    o += place('forest', woodsAt()[0], woodsAt()[1], 'Woods', '', true);
     if (S.woods && S.woods.found) o += place('cave', MAPAT.cave[0], MAPAT.cave[1], 'Cave', '', true);
     o += place('home', MAPAT.home[0], MAPAT.home[1], 'Home', '', true);
     o += place('garage', MAPAT.garage[0], MAPAT.garage[1], 'Garage', '', true);
@@ -5807,7 +5807,8 @@
     }
     if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,' + Math.min(1, sn).toFixed(2) + ')'; c.beginPath(); c.ellipse(x - 2 * k, y - (cover > 0.3 ? 36 : 34) * k, 8 * k, 2.6 * k, 0, 0, 7); c.fill(); }
   }
-  var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [640, 425], forest: [276, 118], shops: [724, 300], cave: [118, 118] };
+  var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [640, 425], forest: [276, 118], shops: [724, 300], cave: [276, 74] };
+  function woodsAt() { return S.woods && S.woods.found ? [136, 44] : MAPAT.forest; }   // once the cave is there in the middle of the woods, the woods' own name moves over to the left
   var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M690 404C708 380 716 364 720 350', 'M352 344C440 400 510 424 556 430'];
   function mapArt(mc) {
     var s = mc.width / W, c = mc.getContext('2d'), sn = LOOK ? LOOK.snow : 0;
@@ -5846,9 +5847,10 @@
       if (tx < 200 && Math.abs(ty - (72 + tx * 0.95)) < 40) continue;
       spots.push([tx, ty]); }
     // the woods, north of the pond: a thick stand of trees around a small clearing where the path ends
-    var wr = rng(57); for (var wn = 0; wn < 44; wn++) { var wa = wr() * Math.PI * 2, wd = 0.45 + Math.sqrt(wr()) * 0.6, wx = 276 + Math.cos(wa) * 116 * wd, wy = 82 + Math.sin(wa) * 62 * wd; if (wy > 22 && wy < 170 && !(Math.abs(wx - 276) < 70 && wy > 112) && !(S.woods && S.woods.found && Math.hypot((wx - MAPAT.cave[0]) / 60, (wy - MAPAT.cave[1]) / 50) < 1)) spots.push([wx, wy, 1]); }
+    var wr = rng(57); for (var wn = 0; wn < 44; wn++) { var wa = wr() * Math.PI * 2, wd = 0.45 + Math.sqrt(wr()) * 0.6, wx = 276 + Math.cos(wa) * 116 * wd, wy = 82 + Math.sin(wa) * 62 * wd; if (wy > 22 && wy < 170 && !(Math.abs(wx - 276) < 70 && wy > 112) && !(S.woods && S.woods.found && Math.hypot((wx - MAPAT.cave[0]) / 52, (wy - MAPAT.cave[1] + 14) / 46) < 1)) spots.push([wx, wy, 1]); }
+    if (S.woods && S.woods.found) [[176, 60], [196, 40], [214, 66], [188, 88], [210, 98], [228, 46], [166, 92], [228, 112], [252, 30], [276, 26], [300, 30], [324, 46], [340, 68], [326, 112], [346, 98], [362, 48], [372, 76], [358, 116], [384, 34], [212, 24], [340, 24], [150, 74], [236, 24], [316, 22]].forEach(function (p) { spots.push([p[0], p[1], 1]); });   // trees close in all round the cave
     c.restore(); spots.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (p, i) { if (p[2] && i % 2) pineTree(c, p[0], p[1], 0.36 + (i % 3) * 0.05, i); else mapTree(c, p[0], p[1], 0.9 + (i % 3) * 0.15, i); });
-    var at = MAPAT[placeOf()];
+    var at = placeOf() === 'forest' ? S.woods.found && M.woodsTile(S).cave ? MAPAT.cave : woodsAt() : MAPAT[placeOf()];
     if (M.townOpen(S) && M.marketOpen(S)) { drawFriend(c, 'cogi', 634, 445, 0, 0.3, { flip: -1 }); drawFriend(c, 'oulik', 686, 445, 0, 0.3, {}); }
     drawKreos(c, at[0] + (placeOf() === 'pond' ? 70 : -34), at[1] + (placeOf() === 'pond' ? 66 : 34), 0, 0.5, {});
   }
