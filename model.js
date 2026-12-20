@@ -533,7 +533,7 @@
   // the treasure the hand-drawn map leads to: buried by the pond's back gate, where the woods begin
   var TREASURE = { coins: 25, name: 'An old tin chest', text: 'Under the X by the back gate, Kreos dug up an old tin chest. Inside: 25 old coins and a brass compass. The compass needle doesn’t point north. It points at the back gate, into the woods.' };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', enterCave: 'forest', leaveCave: 'cave', woodsMove: 'forest', caveMove: 'cave', caveFight: 'cave', openChest: 'cave', buyFantasy: 'cave', buildPal: 'cave', palPart: 'cave', pickBuddy: 'cave', drinkPotion: 'cave', buyGear: 'shops' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', enterCave: 'forest', leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: 'cave', openChest: 'cave', buyFantasy: 'cave', buildPal: 'cave', palPart: 'cave', pickBuddy: 'cave', drinkPotion: 'cave', buyGear: 'shops' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -1082,6 +1082,15 @@
     if (N.cave) s.woods.found = s.woods.found || s.day;
     if (first) log(s, 'Found a cave in the woods!');
     var r = ok(first ? 'What’s that in the rocks? A cave!' : 'Kreos walked ' + { n: 'north', s: 'south', e: 'east', w: 'west' }[dir] + ' through the trees.'); r.found = first; return r;
+  };
+  // the woods are one big wood to wander through: walking into another clearing's part of it, whichever way
+  A.woodsEnter = function (s, id) {
+    var Wm = woodsMap(s.cave.seed), N = Wm.tiles[id]; if (typeof id !== 'number' || !N) return no('There’s no such place in the woods.');
+    if (!s.woods) s.woods = { at: Wm.start, seen: {}, found: 0 };
+    s.woods.at = id; s.woods.seen[id] = true;
+    var first = !s.woods.found && N.cave; if (N.cave) s.woods.found = s.woods.found || s.day;
+    if (first) log(s, 'Found a cave in the woods!');
+    var r = ok(first ? 'What’s that in the rocks? A cave!' : 'Kreos wandered on through the trees.'); r.found = first; return r;
   };
   // into the cave from the woods, with a stick, as a warrior or a magician
   A.enterCave = function (s, role) {

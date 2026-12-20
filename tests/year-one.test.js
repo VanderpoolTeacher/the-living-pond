@@ -1008,6 +1008,16 @@ test('the woods are a few clearings to explore, laid out once, with the cave in 
   M.act(s, 'leaveCave'); M.act(s, 'travel', 'pond'); M.act(s, 'travel', 'forest'); assert.strictEqual(s.woods.at, W2.start);   // back in through the gate
 });
 
+test('the woods are one big wood: walking straight into the cave clearing finds the cave', function () {
+  var s = M.newState(), W2 = M.woodsMap(s.cave.seed); M.act(s, 'travel', 'forest');
+  assert.strictEqual(M.act(s, 'woodsEnter', 99).ok, false); assert.strictEqual(M.act(s, 'woodsEnter', '1').ok, false);
+  var other = W2.tiles.filter(function (T) { return !T.cave && T.id !== W2.start; })[0];
+  var r = M.act(s, 'woodsEnter', other.id); assert.ok(r.ok && !r.found); assert.strictEqual(s.woods.at, other.id); assert.ok(s.woods.seen[other.id]);
+  r = M.act(s, 'woodsEnter', W2.cave); assert.ok(r.ok && r.found && s.woods.found);
+  assert.strictEqual(M.act(s, 'woodsEnter', W2.cave).found, false);   // only found once
+  var p = M.newState(); assert.strictEqual(M.act(p, 'woodsEnter', W2.start).ok, false);   // only in the woods
+});
+
 test('just exploring the cave: everything stays real, so no creatures and no make-believe treasure', function () {
   var s = M.newState(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; s.gear.lantern = 1;
   assert.strictEqual(M.act(s, 'enterCave', 'explorer').ok, true);

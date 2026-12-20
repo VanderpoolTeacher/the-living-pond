@@ -441,8 +441,8 @@
     if (id === 'home' && from === 'garage') { HK.x = 64; HK.y = 350; }
     if (id === 'forest') HK.dir = 1;
     MAP.open = false; doAct('travel', [id]); tab = tabsAt()[0]; render('tab-' + tab);
-    if (id === 'forest' && placeOf() === 'forest') woodsStartAt([WGATE[0], WGATE[1] - 30]);   // in through the gate at the bottom
-    if (id === 'cave' && placeOf() === 'forest') { woodsStartAt([CAVE.x - 40, CAVE.y + 40]); advance(r.steps * HOUR / 12); save(); render(); }   // straight to the cave, but the walk still takes as long
+    if (id === 'forest' && placeOf() === 'forest') woodsStartAt(woodsGatePt());   // in through the gate at the bottom
+    if (id === 'cave' && placeOf() === 'forest') { woodsStartAt(woodsCavePt()); advance(r.steps * HOUR / 12); save(); render(); }   // straight to the cave, but the walk still takes as long
     if (placeOf() === 'pond') backAtPond();
     if (id === 'pond' && from === 'forest' && placeOf() === 'pond') { KW.mode = 'glide'; KW.gx = BGATE.x; KW.gy = BGATE.y + 4; settleGlide(performance.now() / 1000, true); }   // back through the gate
   }
@@ -701,7 +701,7 @@
     var before = snapshot(), was = placeOf();
     var r = M.act.apply(null, [S, name].concat(args || []));
     if (r.ok && placeOf() !== was && name !== 'travel') {   // into or out of the cave
-      tab = tabsAt()[0]; if (placeOf() === 'forest') woodsStartAt([CAVE.x - 40, CAVE.y + 40]);
+      tab = tabsAt()[0]; if (placeOf() === 'forest') woodsStartAt(woodsCavePt());
       if (placeOf() === 'cave') { CFX = { at: -99 }; HK.x = CIN.n[0]; HK.y = CIN.n[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.dir = 1; }
       save(); render('tab-' + tab); toast(r.msg); return;
     }
@@ -1193,9 +1193,9 @@
   function lookKey(L) { if (!L) return ''; var q = function (v) { return Math.round(v * 20); }; return [q(L.w.summer), q(L.w.fall), q(L.w.winter), q(L.snow)].join('.'); }
   // repaint only the green parts of the cached land (grass, leaves, the vegetable bed), so the path,
   // fence and duck house keep their colours; snow settles on the grass
-  function recolor(cv2, L) {
+  function recolor(cv2, L, sc0, ox, oy) {   // (sc0, ox, oy: for a piece of a bigger picture, so the snow lines up across the pieces)
     var P = seasonParams(L); if (!P.dh && P.sat === 1 && !P.lit && !P.snow) return;
-    var c = cv2.getContext('2d'), im = c.getImageData(0, 0, cv2.width, cv2.height), a = im.data, sc = cv2.width / W;
+    var c = cv2.getContext('2d'), im = c.getImageData(0, 0, cv2.width, cv2.height), a = im.data, sc = sc0 || cv2.width / W;
     for (var i = 0; i < a.length; i += 4) {
       var r = a[i] / 255, gg = a[i + 1] / 255, b = a[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
       if (d < 0.05 || mx !== gg && !(mx === r && gg > b && r - gg < 0.12)) continue;
@@ -1208,7 +1208,7 @@
       if (hh < 60) { R = C; G = X; Bb = 0; } else if (hh < 120) { R = X; G = C; Bb = 0; } else if (hh < 180) { R = 0; G = C; Bb = X; } else { R = 0; G = X; Bb = C; }
       R = (R + m0) * 255; G = (G + m0) * 255; Bb = (Bb + m0) * 255;
       if (P.snow) {
-        var px = (i / 4) % cv2.width / sc, py = Math.floor(i / 4 / cv2.width) / sc;
+        var px = (i / 4) % cv2.width / sc + (ox || 0), py = Math.floor(i / 4 / cv2.width) / sc + (oy || 0);
         var n = 0.5 + 0.22 * Math.sin(px * 0.011 + Math.sin(py * 0.019) * 2.2) + 0.16 * Math.sin(py * 0.023 + px * 0.006 + 1.3) + 0.12 * Math.sin((px - py) * 0.031 + 0.7);
         var cover = Math.max(0, Math.min(1, (P.snow * 1.25 - n) / 0.06 + 0.5)) * wt;
         if (cover > 0) { var sh = 236 + 16 * Math.max(0, Math.min(1, (n - 0.3) * 1.6)); R += (sh - 6 - R) * cover; G += (sh - 2 - G) * cover; Bb += (Math.min(255, sh + 6) - Bb) * cover; }
@@ -4838,82 +4838,114 @@
     });
     c.restore();
   }
-  // ---------- the woods: through the back gate, north of the pond (quiet for now) ----------
-  // Looking north from the gate: a needle path winds up from the gate at the bottom into tall old trees.
+  // ---------- the woods: through the back gate, north of the pond ----------
+  // One big wood that Kreos walks through and the view follows: old trees everywhere, with needle paths winding
+  // between a few clearings (M.woodsMap lays them out once per farm, a grid of clearings joined by paths).
+  // The back gate is at the bottom; the cave is in the rocks by the farthest clearing, waiting to be found.
   // Broadleaf trees follow the season like the ones on the map; pines stay green and hold the snow.
-  // The woods are a few clearings (M.woodsMap), each its own screen: paths lead off the edges to the clearings
-  // next door. The first one is just inside the back gate; the cave is in the farthest one, waiting to be found.
-  var WGATE = [400, 548], WBOX = [40, 300, W - 40, 536], WMID = [400, 410];
-  var WEXIT = { n: [400, -30], e: [840, 410], w: [-40, 410], s: [400, 620] }, WEDGE = { n: [412, 304], e: [756, 420], w: [44, 420], s: [400, 532] }, WIN = { n: [400, 520], s: [412, 312], e: [64, 420], w: [736, 420] };
-  function woodsHere() { return M.woodsTile(S); }
-  function woodsPaths(T) { return Object.keys(T.doors).concat(T.id === M.woodsMap(S.cave.seed).start ? ['s'] : []).filter(function (d, i, a) { return a.indexOf(d) === i; }); }
-  function woodsPathD(d) { var E = WEXIT[d], m = WMID; return 'M' + m[0] + ' ' + m[1] + 'Q' + ((m[0] + E[0]) / 2 + (d === 'n' || d === 's' ? 24 : 0)) + ' ' + ((m[1] + E[1]) / 2 + (d === 'e' || d === 'w' ? -20 : 0)) + ' ' + E[0] + ' ' + E[1]; }
-  function nearPath(T, x, y, gap) {
-    return woodsPaths(T).some(function (d) { var E = WEXIT[d]; for (var u = 0; u <= 1; u += 0.05) { var px = WMID[0] + (E[0] - WMID[0]) * u, py = WMID[1] + (E[1] - WMID[1]) * u; if (Math.hypot(x - px, (y - py) * 1.3) < gap) return true; } return false; }) || Math.hypot(x - WMID[0], (y - WMID[1]) * 1.3) < gap + 40;
-  }
-  var WT_CACHE = {};
-  function nearLine(x, y, a, b, gap) { for (var u = 0; u <= 1; u += 0.05) if (Math.hypot(x - (a[0] + (b[0] - a[0]) * u), (y - (a[1] + (b[1] - a[1]) * u)) * 1.3) < gap) return true; return false; }
-  function woodsTrees(T) {   // x, y (foot of the trunk), size, pine?, for this clearing
-    var key = S.cave.seed + '-' + T.id; if (WT_CACHE[key]) return WT_CACHE[key];
-    var r = rng(700 + T.id * 37 + S.cave.seed % 1000), out = [];
-    for (var n = 0; n < 120 && out.length < 15; n++) {
-      var x = 20 + r() * 760, y = 200 + r() * 360, k = 0.9 + (y - 200) / 360 * 1.1 + r() * 0.2;
-      if (nearPath(T, x, y, 80) || (y > 400 && nearPath(T, x, y - 70 * k, 70)) || (T.cave && (Math.hypot(x - CAVE.x, (y - CAVE.y) * 1.2) < 190 || (Math.abs(x - CAVE.x) < 190 && y > CAVE.y && y < CAVE.y + 320) || nearLine(x, y, WMID, [CAVE.x - 40, CAVE.y + 40], 90))) || (y > 500 && T.id === M.woodsMap(S.cave.seed).start && Math.abs(x - 400) < 140)) continue;
-      if (out.some(function (o) { return Math.hypot(x - o[0], (y - o[1]) * 1.6) < 70; })) continue;
-      out.push([x, y, k, r() < 0.5 ? 1 : 0]);
-    }
-    return (WT_CACHE[key] = out);
-  }
-  var WDRAW = null;   // the clearing being drawn into a layer
-  // ---- the woods as one place that scrolls: clearings side by side on a grid (M.woodsMap), each W x H.
-  // Kreos and the camera are in woods coordinates; a clearing's own drawing is in its own coordinates.
+  // Everything is in woods coordinates: the whole wood is cols*W by rows*H, and each clearing's square of it is W x H.
   function WMAP() { return M.woodsMap(S.cave.seed); }
-  function wTile(tx, ty) { var r = null; WMAP().tiles.forEach(function (T) { if (T.x === tx && T.y === ty) r = T; }); return r; }
-  function wLocal(wx, wy) { var tx = Math.floor(wx / W), ty = Math.floor(wy / H), T = wTile(tx, ty); return T ? { T: T, x: wx - tx * W, y: wy - ty * H } : null; }
-  function wWorld(T, p) { return [T.x * W + p[0], T.y * H + p[1]]; }
+  function woodsHere() { return M.woodsTile(S); }
   function wSize() { var cx = 0, cy = 0; WMAP().tiles.forEach(function (T) { cx = Math.max(cx, T.x + 1); cy = Math.max(cy, T.y + 1); }); return [cx * W, cy * H]; }
-  function woodsObstFor(T) { return woodsTrees(T).map(function (o) { return { e: [o[0], o[1], 22 * o[2], 9 * o[2]] }; }).concat(T.id === WMAP().start ? [{ r: [0, 528, 352, 560] }, { r: [448, 528, W, 560] }] : []).concat(T.cave ? [{ e: [CAVE.x, CAVE.y - 10, 134, 36] }] : []); }
-  function woodsObst() { return woodsObstFor(woodsHere()); }
-  // where Kreos can stand: the floor of a clearing, or the path running through a gap in the trees to the next one
-  function wFree(wx, wy) {
-    var L = wLocal(wx, wy); if (!L) return false; var T = L.T, x = L.x, y = L.y, st = T.id === WMAP().start;
-    var floor = x >= 40 && x <= W - 40 && y >= 300 && y <= 536;
-    var path = (T.doors.n !== undefined && y < 300 && Math.abs(x - 400) < 42) || ((T.doors.s !== undefined || st) && y > 536 && Math.abs(x - 400) < 42) ||
-      (T.doors.e !== undefined && x > W - 40 && Math.abs(y - 420) < 44) || (T.doors.w !== undefined && x < 40 && Math.abs(y - 420) < 44);
-    return (floor || path) && !woodsObstFor(T).some(function (o) { return hits(x, y, o); });
+  function wTileAt(wx, wy) { var tx = Math.floor(wx / W), ty = Math.floor(wy / H), r = null; WMAP().tiles.forEach(function (T) { if (T.x === tx && T.y === ty) r = T; }); return r; }
+  var WL_CACHE = {};
+  // the layout of the whole wood: clearings, the paths between them, the gate, the cave, trees, ferns and stones
+  function woodsLayout() {
+    var seed = S.cave.seed; if (WL_CACHE[seed]) return WL_CACHE[seed];
+    var Wm = WMAP(), sz = wSize(), r = rng(1 + seed % 2147483000), L = { sz: sz, ctr: [], paths: [], trees: [], deco: [], buckets: {} };
+    Wm.tiles.forEach(function (T) { L.ctr[T.id] = [T.x * W + 400 + (r() - 0.5) * 200, T.y * H + 330 + (r() - 0.5) * 110]; });
+    var S0 = Wm.tiles[Wm.start], Tc = Wm.tiles[Wm.cave];
+    L.ctr[S0.id][1] = Math.min(L.ctr[S0.id][1], S0.y * H + 320);
+    L.gate = [S0.x * W + 400, sz[1]];
+    L.cave = [L.ctr[Tc.id][0] + 120, L.ctr[Tc.id][1] - 60];   // the cave mouth, in the rocks up the slope from the clearing
+    L.caveFront = [L.cave[0] - 40, L.cave[1] + 52];   // where Kreos stands to look in
+    var addPath = function (a, b, bend) {
+      var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, ctl = [mx - dy / d * bend, my + dx / d * bend], pts = [];
+      for (var u = 0; u <= 1.0001; u += 0.02) pts.push([(1 - u) * (1 - u) * a[0] + 2 * u * (1 - u) * ctl[0] + u * u * b[0], (1 - u) * (1 - u) * a[1] + 2 * u * (1 - u) * ctl[1] + u * u * b[1]]);
+      L.paths.push({ d: 'M' + a[0] + ' ' + a[1] + 'Q' + ctl[0] + ' ' + ctl[1] + ' ' + b[0] + ' ' + b[1], pts: pts });
+    };
+    Wm.tiles.forEach(function (T) { ['e', 's'].forEach(function (d) { if (T.doors[d] !== undefined) addPath(L.ctr[T.id], L.ctr[T.doors[d]], (r() - 0.5) * 160); }); });
+    addPath(L.ctr[S0.id], [L.gate[0], sz[1] + 20], (r() - 0.5) * 120);   // down to the gate
+    addPath(L.ctr[Tc.id], L.caveFront, 20);   // up to the cave
+    L.near = function (x, y, gap) {   // close to a path or a clearing?
+      for (var i = 0; i < L.paths.length; i++) { var P = L.paths[i].pts; for (var j = 0; j < P.length; j++) if (Math.abs(x - P[j][0]) < gap && Math.hypot(x - P[j][0], (y - P[j][1]) * 1.3) < gap) return true; }
+      return L.ctr.some(function (c) { return Math.hypot((x - c[0]) / 1.5, y - c[1]) < gap + 50; });
+    };
+    var nearCave = function (x, y) { return Math.abs(x - L.cave[0]) < 210 && y > L.cave[1] - 200 && y < L.cave[1] + 170; };
+    var nearGate = function (x, y) { return Math.abs(x - L.gate[0]) < 160 && y > sz[1] - 190; };
+    // trees: all over, thick at the top where the wood goes on, never on the paths
+    for (var n = 0; n < 5000 && L.trees.length < 330; n++) {
+      var x = -40 + r() * (sz[0] + 80), y = 40 + r() * (sz[1] - 50), k = 1 + r() * 0.45;
+      if (L.near(x, y, 66) || nearCave(x, y) || nearGate(x, y)) continue;
+      var gap = y < 150 ? 46 : 84;
+      if (L.trees.some(function (o) { return Math.abs(x - o[0]) < gap && Math.hypot(x - o[0], (y - o[1]) * 1.7) < gap; })) continue;
+      L.trees.push([x, y, y < 150 ? k * 0.85 : k, r() < 0.5 ? 1 : 0, Math.floor(r() * 6)]);
+    }
+    L.trees.forEach(function (o) { var key = Math.floor(o[0] / 100) + ',' + Math.floor(o[1] / 100); (L.buckets[key] = L.buckets[key] || []).push(o); });
+    // the little things on the ground
+    for (var f = 0; f < 140; f++) { var fx = r() * sz[0], fy = 160 + r() * (sz[1] - 200), k2 = r(), kind = k2 < 0.6 ? 'fern' : k2 < 0.85 ? 'stone' : k2 < 0.93 ? 'log' : 'shrooms'; if (L.near(fx, fy, kind === 'log' ? 90 : 46) || nearCave(fx, fy) || nearGate(fx, fy)) continue; L.deco.push([kind, fx, fy, r() * 1000]); }
+    return (WL_CACHE[seed] = L);
   }
-  // the way from one clearing to another, as directions
-  function woodsRoute(a, b) {
-    var tiles = WMAP().tiles, seen = {}, q = [[a, []]]; seen[a] = true;
-    while (q.length) { var x = q.shift(); if (x[0] === b) return x[1]; var T = tiles[x[0]]; Object.keys(T.doors).forEach(function (d) { var n = T.doors[d]; if (!seen[n]) { seen[n] = true; q.push([n, x[1].concat([d])]); } }); }
-    return null;
+  // where Kreos can stand: anywhere between the trees, inside the wood, not in the rocks of the cave or through the fence
+  function wFree(x, y) {
+    var L = woodsLayout(), sz = L.sz;
+    if (x < 36 || x > sz[0] - 36 || y < 150 || y > sz[1] - 4) return false;
+    if (y > sz[1] - 34 && Math.abs(x - L.gate[0]) > 40) return false;   // the fence, but for the gate
+    if (Math.abs(x - L.cave[0]) < 140 && y > L.cave[1] - 160 && y < L.cave[1] + 14) return false;   // the rocks around the cave
+    var bx = Math.floor(x / 100), by = Math.floor(y / 100);
+    for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) { var b = L.buckets[(bx + i) + ',' + (by + j)]; if (b) for (var q = 0; q < b.length; q++) { var o = b[q], rx = 22 * o[2], ry = 10 * o[2]; if (Math.pow((x - o[0]) / rx, 2) + Math.pow((y - o[1]) / ry, 2) < 1) return false; } }
+    return true;
   }
-  var WDOOR = { n: [400, 304], s: [400, 532], e: [756, 420], w: [44, 420] }, WOPP = { n: 's', s: 'n', e: 'w', w: 'e' };
-  // a walk to a spot anywhere in the woods: through the clearings in between, along the paths
+  // a way between two spots, round the trees: a grid search, then straightened out wherever the way is clear
+  var WGRID = { seed: null }, WG = 20;
+  function wGrid() {
+    if (WGRID.seed === S.cave.seed) return WGRID; var sz = wSize(), cols = Math.ceil(sz[0] / WG), rows = Math.ceil(sz[1] / WG), free = new Uint8Array(cols * rows), L = woodsLayout(), onPath = new Uint8Array(cols * rows);
+    for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) { var x = i * WG + WG / 2, y = j * WG + WG / 2; free[j * cols + i] = wFree(x, y) ? 1 : 0; onPath[j * cols + i] = L.near(x, y, 30) ? 1 : 0; }
+    WGRID = { seed: S.cave.seed, cols: cols, rows: rows, free: free, onPath: onPath }; return WGRID;
+  }
+  function wClear(a, b) { var d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 8); for (var i = 1; i <= n; i++) if (!wFree(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false; return true; }
+  function wRoute(a, b) {
+    var G = wGrid(), C = G.cols, cell = function (p) { return Math.max(0, Math.min(G.rows - 1, Math.floor(p[1] / WG))) * C + Math.max(0, Math.min(C - 1, Math.floor(p[0] / WG))); };
+    var snap = function (id) { if (G.free[id]) return id; var x0 = id % C, y0 = Math.floor(id / C); for (var r = 1; r < 8; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) { var x = x0 + dx, y = y0 + dy; if (x >= 0 && y >= 0 && x < C && y < G.rows && G.free[y * C + x]) return y * C + x; } return -1; };
+    var s0 = snap(cell(a)), g0 = snap(cell(b)); if (s0 < 0 || g0 < 0) return null;
+    var gx = g0 % C, gy = Math.floor(g0 / C), cost = new Float32Array(C * G.rows).fill(1e9), from = new Int32Array(C * G.rows).fill(-1), heap = [[0, s0]]; cost[s0] = 0;
+    var push = function (it) { heap.push(it); var i = heap.length - 1; while (i > 0) { var p = (i - 1) >> 1; if (heap[p][0] <= it[0]) break; heap[i] = heap[p]; i = p; } heap[i] = it; };
+    var pop = function () { var top = heap[0], last = heap.pop(); if (heap.length) { var i = 0; for (;;) { var l = 2 * i + 1, rr = l + 1, m = i; if (l < heap.length && heap[l][0] < (m === i ? last[0] : heap[m][0])) m = l; if (rr < heap.length && heap[rr][0] < (m === i ? last[0] : heap[m][0])) m = rr; if (m === i) break; heap[i] = heap[m]; i = m; } heap[i] = last; } return top; };
+    var found = false;
+    while (heap.length) {
+      var it = pop(), id = it[1]; if (id === g0) { found = true; break; }
+      var x = id % C, y = Math.floor(id / C), base = cost[id];
+      if (it[0] - Math.hypot(x - gx, y - gy) * 0.8 > base + 1e-3) continue;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; var nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= G.rows) continue; var nid = ny * C + nx; if (!G.free[nid]) continue;
+        if (dx && dy && (!G.free[y * C + nx] || !G.free[ny * C + x])) continue;
+        var nc = base + (dx && dy ? 1.414 : 1) * (G.onPath[nid] ? 0.8 : 1);   // a little keener on the paths
+        if (nc < cost[nid]) { cost[nid] = nc; from[nid] = id; push([nc + Math.hypot(nx - gx, ny - gy) * 0.8, nid]); }
+      }
+    }
+    if (!found) return null;
+    var cells = []; for (var c = g0; c >= 0; c = from[c]) cells.unshift([(c % C) * WG + WG / 2, Math.floor(c / C) * WG + WG / 2]);
+    var end = wFree(b[0], b[1]) ? [b[0], b[1]] : cells[cells.length - 1]; cells[cells.length - 1] = end;
+    var out = [], at = [a[0], a[1]], i = 0;
+    while (i < cells.length - 1) { var j = i + 1; while (j + 1 < cells.length && wClear(at, cells[j + 1])) j++; out.push(cells[j]); at = cells[j]; i = j; }
+    if (!out.length) out.push(end);
+    return out;
+  }
+  // a walk to a spot anywhere in the woods
   function woodsWalkTo(wx, wy, then) {
-    var A = wLocal(HK.x, HK.y), B = wLocal(wx, wy); if (!A || !B) return;
-    var route = woodsRoute(A.T.id, B.T.id); if (!route) return toast('The trees are too thick that way.');
-    var clampB = function (p) { return [Math.max(WBOX[0], Math.min(WBOX[2], p[0])), Math.max(WBOX[1], Math.min(WBOX[3], p[1]))]; };
-    var pts = [], T = A.T, at = clampB([A.x, A.y]), tiles = WMAP().tiles;
-    if (at[0] !== A.x || at[1] !== A.y) pts.push(wWorld(T, at));   // out of a path's gap and onto the clearing first
-    route.forEach(function (d) {
-      pts = pts.concat(findPath(at, WDOOR[d], woodsObstFor(T), WBOX).map(function (p) { return wWorld(T, p); }));
-      T = tiles[T.doors[d]]; at = WDOOR[WOPP[d]]; pts.push(wWorld(T, at));
-    });
-    var goal = clampB([B.x, B.y]);
-    pts = pts.concat(findPath(at, goal, woodsObstFor(T), WBOX).map(function (p) { return wWorld(T, p); }));
+    var pts = wRoute([HK.x, HK.y], [wx, wy]); if (!pts) return toast('The trees are too thick that way.');
     HK.free = true; hkGo(pts, function () { HK.free = false; if (then) then(); });
   }
-  // keep the game's idea of which clearing Kreos is in up to date as he walks from one to the next
+  // keep the game's idea of which clearing Kreos is in up to date as he walks through the wood (a few steps past the line, so it doesn't flicker)
   function woodsTrack() {
-    var L = wLocal(HK.x, HK.y), at = S.woods.at;
-    if (!L) { var Tc = WMAP().tiles[at]; HK.x = Tc.x * W + 400; HK.y = Tc.y * H + 420; return; }
-    if (L.T.id === at) return;
-    var route = woodsRoute(at, L.T.id), found = false;
-    if (!route || (route.length > 1 && !prefs.reducedMotion)) { var T0 = WMAP().tiles[at]; HK.x = T0.x * W + 400; HK.y = T0.y * H + 420; HK.path = []; HK.phase = 'idle'; return; }
-    route.forEach(function (d) { var r = M.act(S, 'woodsMove', d); if (r.ok && r.found) found = true; });
+    var at = S.woods.at, T = wTileAt(HK.x, HK.y);
+    if (!T && HK.phase === 'walk') return;   // (out through the gate)
+    if (!T) { var Tc = WMAP().tiles[at], c0 = woodsLayout().ctr[Tc.id]; HK.x = c0[0]; HK.y = c0[1]; return; }
+    if (T.id === at) return;
+    var O = WMAP().tiles[at], m = 24; if (HK.x > O.x * W - m && HK.x < O.x * W + W + m && HK.y > O.y * H - m && HK.y < O.y * H + H + m) return;
+    var r = M.act(S, 'woodsEnter', T.id); if (!r.ok) return;
     advance(HOUR / 12); save(); render();
-    if (found) { tab = 'forest'; render('tab-forest'); toast('What’s that in the rocks? A cave! Tap it to go in.'); }
+    if (r.found) { tab = 'forest'; render('tab-forest'); toast('What’s that in the rocks? A cave! Tap it to go in.'); }
   }
   var WCAM = { x: 0, y: 0, snap: true };
   function woodsCam() {
@@ -4921,7 +4953,21 @@
     if (WCAM.snap || prefs.reducedMotion) { WCAM.x = tx; WCAM.y = ty; WCAM.snap = false; } else { WCAM.x += (tx - WCAM.x) * 0.12; WCAM.y += (ty - WCAM.y) * 0.12; }
   }
   function woodsPt(x, y) { return [x + WCAM.x, y + WCAM.y]; }   // a tap on the screen, in the woods
-  function woodsStartAt(p) { var T = WMAP().tiles[S.woods.at]; var w = wWorld(T, p); HK.x = w[0]; HK.y = w[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; WCAM.snap = true; WCAM.fresh = true; }
+  function woodsGatePt() { var g = woodsLayout().gate; return [g[0], g[1] - 46]; }
+  function woodsCavePt() { return woodsLayout().caveFront.slice(); }
+  function woodsStartAt(p) { HK.x = p[0]; HK.y = p[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; WCAM.snap = true; WCAM.fresh = true; }
+  // trees are drawn once each kind into a little picture of their own (coloured for the season), then placed all over
+  var WSPR = {};
+  function woodsSprite(key, w, h, ax, ay, draw) {
+    var s = cv.width / W * 1.5, full = key + '|' + lookKey(LOOK) + '|' + cv.width, hit = WSPR[key]; if (hit && hit.key === full) return hit;
+    var g = document.createElement('canvas'); g.width = Math.ceil(w * s); g.height = Math.ceil(h * s);
+    var c = g.getContext('2d'); c.setTransform(s, 0, 0, s, ax * s, ay * s); c.lineJoin = 'round'; c.lineCap = 'round'; draw(c);
+    recolor(g, LOOK, s, 0, 0); return (WSPR[key] = { key: full, cv: g, w: w, h: h, ax: ax, ay: ay });
+  }
+  function woodsTree(c, o) {   // o: x, y (foot of the trunk), size, pine?, which broadleaf
+    var sp = o[3] ? woodsSprite('pine', 200, 200, 100, 186, function (cc) { pineTree(cc, 0, 0, 1, 0); }) : woodsSprite('leafy' + o[4], 210, 170, 100, 156, function (cc) { mapTree(cc, 0, 0, 3.4, 600 + o[4] * 7); });
+    var m = o[2] * (o[3] ? 0.9 : 1); c.drawImage(sp.cv, o[0] - sp.ax * m, o[1] - sp.ay * m, sp.w * m, sp.h * m);
+  }
   function pineTree(c, x, y, k, i) {
     var sn = LOOK ? LOOK.snow : 0;
     c.fillStyle = 'rgba(20,45,15,.3)'; c.beginPath(); c.ellipse(x + 14 * k, y + 3 * k, 46 * k, 12 * k, 0, 0, 7); c.fill();
@@ -4934,40 +4980,8 @@
       if (sn > 0.2) { c.fillStyle = 'rgba(250,252,255,' + Math.min(0.95, sn).toFixed(2) + ')'; c.beginPath(); c.moveTo(x - hw * 0.8, by - 3 * k); c.quadraticCurveTo(x - hw * 0.35, by - h * 0.4, x, by - h + 2 * k); c.quadraticCurveTo(x + hw * 0.35, by - h * 0.4, x + hw * 0.8, by - 3 * k); c.quadraticCurveTo(x, by - h * 0.3, x - hw * 0.8, by - 3 * k); c.fill(); }
     });
   }
-  function woodsTree(c, T, i) { if (T[3]) pineTree(c, T[0], T[1], T[2] * 0.9, i); else mapTree(c, T[0], T[1], T[2] * 3, 600 + i); }
-  function woodsBack(c, g) {
-    var T = WDRAW || woodsHere(), start = T.id === M.woodsMap(S.cave.seed).start;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0); c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
-    var r = rng(83 + T.id * 11);
-    // deep woods along the top, darker the farther in
-    c.fillStyle = lin(c, 0, 0, 0, 230, '#244a22', 'rgba(36,74,34,0)'); c.fillRect(0, 0, W, 230);
-    for (var i = 0; i < 26; i++) { var x = -20 + i * 33 + (r() - 0.5) * 14, y = 96 + r() * 40, k = 0.55 + r() * 0.3; if (T.doors.n !== undefined && Math.abs(x - 400) < 64) continue; if (r() < 0.5) pineTree(c, x, y, k, 900 + i); else mapTree(c, x, y, k * 3.1, 900 + i); }
-    c.fillStyle = 'rgba(20,45,20,.18)'; c.fillRect(0, 0, W, 150);
-    // needle paths from the middle of the clearing out to the clearings next door
-    var paths = woodsPaths(T).map(function (d) { return new Path2D(woodsPathD(d)); });
-    paths.forEach(function (P) { c.strokeStyle = 'rgba(90,60,30,.25)'; c.lineWidth = 74; c.stroke(P); });
-    c.fillStyle = 'rgba(90,60,30,.25)'; c.beginPath(); c.ellipse(WMID[0], WMID[1], 96, 50, 0, 0, 7); c.fill();
-    paths.forEach(function (P) { c.strokeStyle = '#b8956a'; c.lineWidth = 64; c.stroke(P); });
-    c.fillStyle = '#b8956a'; c.beginPath(); c.ellipse(WMID[0], WMID[1], 90, 44, 0, 0, 7); c.fill();
-    paths.forEach(function (P) { c.strokeStyle = 'rgba(240,215,170,.35)'; c.lineWidth = 24; c.stroke(P); });
-    for (var n = 0; n < 260; n++) { var nx = r() * W, ny = 160 + r() * 400; if (!nearPath(T, nx, ny, 26)) continue; c.strokeStyle = r() < 0.5 ? '#8a6238' : '#c9a170'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(nx, ny); c.lineTo(nx + (r() - 0.5) * 8, ny + (r() - 0.5) * 3); c.stroke(); }
-    // ferns, mossy stones, and sometimes a fallen log or a ring of mushrooms
-    for (var f = 0; f < 18; f++) { var fx = 40 + r() * 720, fy = 260 + r() * 260; if (nearPath(T, fx, fy, 60)) continue; fern(c, fx, fy, 0.7 + r() * 0.5, r); }
-    for (var st = 0; st < 4; st++) { var sx = 60 + r() * 680, sy = 280 + r() * 240; if (!nearPath(T, sx, sy, 50)) stone(c, sx, sy, 10 + r() * 6, 6 + r() * 3, r, true); }
-    var lx = 150 + r() * 500, ly = 300 + r() * 200;
-    if (r() < 0.6 && !nearPath(T, lx, ly, 90) && !(T.cave && Math.hypot(lx - CAVE.x, ly - CAVE.y) < 170)) { c.save(); c.translate(lx, ly); c.rotate((r() - 0.5) * 0.3); c.fillStyle = 'rgba(30,50,15,.3)'; c.beginPath(); c.ellipse(4, 12, 74, 9, 0, 0, 7); c.fill();
-      c.fillStyle = lin(c, 0, -10, 0, 12, '#9a6a3e', '#5e3c1e'); c.beginPath(); c.rect(-66, -10, 132, 22); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
-      c.fillStyle = '#d9b27a'; c.beginPath(); c.ellipse(66, 1, 6, 11, 0, 0, 7); c.fill(); c.stroke(); c.strokeStyle = '#a8794a'; c.beginPath(); c.ellipse(66, 1, 3, 6, 0, 0, 7); c.stroke();
-      c.fillStyle = 'rgba(110,160,60,.7)'; c.beginPath(); c.ellipse(-20, -9, 22, 4, 0, 0, 7); c.fill(); c.restore(); }
-    var mx = 120 + r() * 560, my = 300 + r() * 200;
-    if (r() < 0.5 && !nearPath(T, mx, my, 70)) for (var mu = 0; mu < 7; mu++) { var a = mu / 7 * 6.28, ux = mx + Math.cos(a) * 34, uy = my + Math.sin(a) * 14; c.fillStyle = '#efe6d2'; c.fillRect(ux - 1.5, uy - 6, 3, 7); c.fillStyle = mu % 2 ? '#d64a3a' : '#e8b04a'; c.beginPath(); c.ellipse(ux, uy - 7, 6, 4, 0, Math.PI, 0); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(ux - 2, uy - 8, 1, 0, 7); c.fill(); }
-    if (T.cave) caveMouth(c);
-    ['e', 'w'].forEach(function (d) { if (T.doors[d] !== undefined) return; var hx = d === 'e' ? W - 14 : 14; for (var b = 0; b < 9; b++) { var by = 250 + b * 36 + r() * 10; c.fillStyle = b % 2 ? '#2f6a2c' : '#3a7a34'; c.beginPath(); c.ellipse(hx + (r() - 0.5) * 10, by, 30 + r() * 10, 24 + r() * 6, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.07)'; c.beginPath(); c.ellipse(hx - 6, by - 8, 14, 8, 0, 0, 7); c.fill(); if (r() < 0.5) { c.fillStyle = '#8a2a4a'; c.beginPath(); c.arc(hx + (r() - 0.5) * 30, by + (r() - 0.5) * 20, 3, 0, 7); c.fill(); } } });
-    woodsTrees(T).forEach(function (o, i) { if (o[1] < 400) woodsTree(c, o, i); });
-    if (LOOK && LOOK.snow > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.6, (LOOK.snow - 0.12) * 0.9).toFixed(2) + ')'; c.fillRect(0, 150, W, H); }
-    recolor(g, LOOK);
-  }
-  // a cave in a rocky bank, up the slope to the right of the path. It will lead to a small dungeon one day.
+  // a cave in a rocky bank, up the slope from the farthest clearing. It leads to a small make-believe dungeon.
+  // (caveMouth0 draws it around CAVE; the woods move it to its spot in the wood)
   var CAVE = { x: 600, y: 300 };
   function caveMouth(c) {
     c.save(); c.translate(CAVE.x, CAVE.y); c.scale(1.4, 1.4); c.translate(-CAVE.x, -CAVE.y); caveMouth0(c); c.restore();
@@ -4985,46 +4999,69 @@
     c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 38, y - 4); c.quadraticCurveTo(x - 40, y - 56, x, y - 62); c.quadraticCurveTo(x + 40, y - 56, x + 38, y - 4); c.stroke();   // a light rim of rock around the hole
     [[-44, 2, 12], [40, 3, 10], [-58, 4, 8]].forEach(function (p) { stone(c, x + p[0], y + p[1], p[2], p[2] * 0.6, r, true); });
   }
-  function onCave(x, y) { if (placeOf() !== 'forest') return false; var L = wLocal(x + WCAM.x, y + WCAM.y); return !!L && L.T.cave && Math.abs(L.x - CAVE.x) < 90 && L.y > CAVE.y - 110 && L.y < CAVE.y + 20; }
   function fern(c, x, y, k, r) {
     c.fillStyle = 'rgba(20,50,10,.22)'; c.beginPath(); c.ellipse(x, y + 2, 22 * k, 5 * k, 0, 0, 7); c.fill();
     for (var i = 0; i < 6; i++) { var a = -Math.PI / 2 + (i - 2.5) * 0.42, L = (22 + r() * 8) * k; c.strokeStyle = i % 2 ? '#4f9a3a' : '#3d8530'; c.lineWidth = 2.4 * k; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * L * 0.5, y + Math.sin(a) * L * 0.8, x + Math.cos(a) * L, y + Math.sin(a) * L * 0.55 + 4 * k); c.stroke(); }
   }
-  // the front: the big near trees, and at the first clearing the fence and open gate along the bottom (the pond is behind it)
-  function woodsFront(c) {
-    var T = WDRAW || woodsHere(); woodsTrees(T).forEach(function (o, i) { if (o[1] >= 400) woodsTree(c, o, i); });
-    if (T.id !== M.woodsMap(S.cave.seed).start) return;
-    var r = rng(91);
-    [[0, 352], [448, W]].forEach(function (seg) { var y = 556; for (var k = 0; k < 2; k++) plank(c, seg[0], y - 22 + k * 11, seg[1] - seg[0], 6, '#d8ad75', '#9c6c3a', r, false);
-      for (var px = seg[0] + (seg[0] ? 0 : 16); px <= seg[1] - 8; px += 48) plank(c, px, y - 30, 9, 32, '#e2b882', '#8e5f30', r, true); });
-    plank(c, 346, 522, 10, 38, '#e2b882', '#8e5f30', r, true); plank(c, 444, 522, 10, 38, '#e2b882', '#8e5f30', r, true);
-    c.save(); c.translate(454, 556); c.transform(0.45, -0.22, 0, 1, 0, 0);   // the gate, swung open toward the woods
-    for (var i = 0; i < 5; i++) { plank(c, 2 + i * 8, -32, 7, 32, '#e8c592', '#8e5f30', r, true); } plank(c, 0, -26, 42, 5, '#c99a63', '#86603a', r, false); plank(c, 0, -11, 42, 5, '#c99a63', '#86603a', r, false);
+  function onCave(x, y) { if (placeOf() !== 'forest') return false; var w = woodsPt(x, y), C = woodsLayout().cave; return Math.abs(w[0] - C[0]) < 110 && w[1] > C[1] - 140 && w[1] < C[1] + 30; }
+  function onWoodsGate(x, y) { if (placeOf() !== 'forest') return false; var w = woodsPt(x, y), g = woodsLayout().gate; return w[1] > g[1] - 50 && Math.abs(w[0] - g[0]) < 70; }
+  // the ground of the wood, in pieces the size of the screen so it can be drawn once and kept: grass, moss,
+  // the needle paths and clearings, ferns, stones and logs, the cave in its rocks, and the fence along the bottom
+  var WCHUNK = null;   // the piece being drawn: its top left corner in the wood
+  function woodsGround(c, g) {
+    var L = woodsLayout(), ox = WCHUNK[0], oy = WCHUNK[1], sz = L.sz, sn = LOOK ? LOOK.snow : 0, r = rng(5 + ox * 7 + oy * 13);
+    var vis = function (x, y, m) { return x > ox - m && x < ox + W + m && y > oy - m && y < oy + H + m; };
+    c.translate(-ox, -oy);
+    c.fillStyle = '#7cc848'; c.fillRect(ox, oy, W, H);
+    c.save(); c.globalAlpha = 0.1; c.fillStyle = '#ffffff';   // the same soft stripes as the fields, carried on across the wood
+    var k0 = Math.floor((ox - 0.6 * (oy + H)) / 64) * 64; for (var k = k0; k < ox + W; k += 64) { c.beginPath(); c.moveTo(k + 0.6 * oy, oy); c.lineTo(k + 32 + 0.6 * oy, oy); c.lineTo(k + 32 + 0.6 * (oy + H), oy + H); c.lineTo(k + 0.6 * (oy + H), oy + H); c.closePath(); c.fill(); }
     c.restore();
+    L.trees.forEach(function (o) { if (vis(o[0], o[1], 260)) { c.fillStyle = 'rgba(40,96,34,.22)'; c.beginPath(); c.ellipse(o[0] + 10, o[1] - 6, 110 * o[2], 60 * o[2], 0, 0, 7); c.fill(); } });   // moss and shade under the trees
+    for (var i = 0; i < 70; i++) { var x = ox + r() * W, y = oy + r() * H; c.strokeStyle = '#4f9a28'; c.lineWidth = 2; for (var j = -1; j <= 1; j++) { c.beginPath(); c.moveTo(x + j * 3, y); c.quadraticCurveTo(x + j * 4, y - 5, x + j * 6, y - 9); c.stroke(); } }
+    if (oy < 240) { c.fillStyle = lin(c, 0, 0, 0, 240, '#244a22', 'rgba(36,74,34,0)'); c.fillRect(ox, 0, W, 240); }   // the wood goes on, darker, past the top
+    var paths = L.paths.map(function (P) { return new Path2D(P.d); });
+    paths.forEach(function (P) { c.strokeStyle = 'rgba(90,60,30,.25)'; c.lineWidth = 74; c.stroke(P); });
+    L.ctr.forEach(function (p) { c.fillStyle = 'rgba(90,60,30,.25)'; c.beginPath(); c.ellipse(p[0], p[1], 110, 56, 0, 0, 7); c.fill(); });
+    paths.forEach(function (P) { c.strokeStyle = '#b8956a'; c.lineWidth = 64; c.stroke(P); });
+    L.ctr.forEach(function (p) { c.fillStyle = '#b8956a'; c.beginPath(); c.ellipse(p[0], p[1], 104, 50, 0, 0, 7); c.fill(); });
+    paths.forEach(function (P) { c.strokeStyle = 'rgba(240,215,170,.35)'; c.lineWidth = 24; c.stroke(P); });
+    L.paths.forEach(function (P) { P.pts.forEach(function (p) { if (!vis(p[0], p[1], 40)) return; for (var n = 0; n < 6; n++) { var nx = p[0] + (r() - 0.5) * 54, ny = p[1] + (r() - 0.5) * 40; c.strokeStyle = r() < 0.5 ? '#8a6238' : '#c9a170'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(nx, ny); c.lineTo(nx + (r() - 0.5) * 8, ny + (r() - 0.5) * 3); c.stroke(); } }); });   // needles
+    L.deco.forEach(function (d) {
+      var x = d[1], y = d[2], q = rng(1 + Math.floor(d[3])); if (!vis(x, y, 90)) return;
+      if (d[0] === 'fern') fern(c, x, y, 0.8 + q() * 0.5, q);
+      else if (d[0] === 'stone') stone(c, x, y, 10 + q() * 7, 6 + q() * 3, q, true);
+      else if (d[0] === 'log') { c.save(); c.translate(x, y); c.rotate((q() - 0.5) * 0.3); c.fillStyle = 'rgba(30,50,15,.3)'; c.beginPath(); c.ellipse(4, 12, 74, 9, 0, 0, 7); c.fill();
+        c.fillStyle = lin(c, 0, -10, 0, 12, '#9a6a3e', '#5e3c1e'); c.beginPath(); c.rect(-66, -10, 132, 22); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke();
+        c.fillStyle = '#d9b27a'; c.beginPath(); c.ellipse(66, 1, 6, 11, 0, 0, 7); c.fill(); c.stroke(); c.strokeStyle = '#a8794a'; c.beginPath(); c.ellipse(66, 1, 3, 6, 0, 0, 7); c.stroke();
+        c.fillStyle = 'rgba(110,160,60,.7)'; c.beginPath(); c.ellipse(-20, -9, 22, 4, 0, 0, 7); c.fill(); c.restore(); }
+      else for (var mu = 0; mu < 7; mu++) { var a = mu / 7 * 6.28, ux = x + Math.cos(a) * 34, uy = y + Math.sin(a) * 14; c.fillStyle = '#efe6d2'; c.fillRect(ux - 1.5, uy - 6, 3, 7); c.fillStyle = mu % 2 ? '#d64a3a' : '#e8b04a'; c.beginPath(); c.ellipse(ux, uy - 7, 6, 4, 0, Math.PI, 0); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(ux - 2, uy - 8, 1, 0, 7); c.fill(); }
+    });
+    if (vis(L.cave[0], L.cave[1], 200)) { c.save(); c.translate(L.cave[0] - CAVE.x, L.cave[1] - CAVE.y); caveMouth(c); c.restore(); }
+    if (oy + H >= sz[1]) {   // the fence and the open back gate along the bottom (the pond is behind it)
+      var fr = rng(91), gx = L.gate[0], y0 = sz[1] - 4;
+      [[ox - 20, gx - 48], [gx + 48, ox + W + 20]].forEach(function (seg) { if (seg[1] <= seg[0]) return; for (var k2 = 0; k2 < 2; k2++) plank(c, seg[0], y0 - 22 + k2 * 11, seg[1] - seg[0], 6, '#d8ad75', '#9c6c3a', fr, false);
+        for (var px = Math.ceil(seg[0] / 48) * 48 + 8; px <= seg[1] - 8; px += 48) plank(c, px, y0 - 30, 9, 32, '#e2b882', '#8e5f30', fr, true); });
+      if (vis(gx, y0, 80)) { plank(c, gx - 54, y0 - 34, 10, 38, '#e2b882', '#8e5f30', fr, true); plank(c, gx + 44, y0 - 34, 10, 38, '#e2b882', '#8e5f30', fr, true);
+        c.save(); c.translate(gx + 54, y0); c.transform(0.45, -0.22, 0, 1, 0, 0);   // the gate, swung open toward the woods
+        for (var gi = 0; gi < 5; gi++) plank(c, 2 + gi * 8, -32, 7, 32, '#e8c592', '#8e5f30', fr, true); plank(c, 0, -26, 42, 5, '#c99a63', '#86603a', fr, false); plank(c, 0, -11, 42, 5, '#c99a63', '#86603a', fr, false);
+        c.restore(); }
+    }
+    if (sn > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.6, (sn - 0.12) * 0.9).toFixed(2) + ')'; c.fillRect(ox, Math.max(oy, 150), W, H); }
+    c.setTransform(1, 0, 0, 1, 0, 0); recolor(g, LOOK, cv.width / W, ox, oy);
   }
-  // the little map of the woods in the corner: clearings Kreos has been to, and where the cave is once found
+  // the little map of the woods in the corner: clearings Kreos has been to, the paths, the cave once found, and Kreos
   function woodsMini(c) {
-    var Wm = M.woodsMap(S.cave.seed), cs = 22, x0 = 18, y0 = 16, seen = S.woods.seen || {};
-    c.save(); c.fillStyle = 'rgba(30,50,20,.7)'; c.strokeStyle = '#cfe8a0'; c.lineWidth = 2; c.beginPath(); c.rect(x0 - 8, y0 - 8, 3 * cs + 16, 3 * cs + 16); c.fill(); c.stroke();
-    Wm.tiles.forEach(function (T) { if (!seen[T.id] && T.id !== S.woods.at) return; var x = x0 + T.x * cs, y = y0 + T.y * cs;
-      c.strokeStyle = 'rgba(232,210,160,.9)'; c.lineWidth = 3; Object.keys(T.doors).forEach(function (d) { c.beginPath(); c.moveTo(x + cs / 2, y + cs / 2); c.lineTo(x + cs / 2 + { e: 1, w: -1, n: 0, s: 0 }[d] * cs / 2, y + cs / 2 + { s: 1, n: -1, e: 0, w: 0 }[d] * cs / 2); c.stroke(); }); });
-    Wm.tiles.forEach(function (T) { if (!seen[T.id] && T.id !== S.woods.at) return; var x = x0 + T.x * cs, y = y0 + T.y * cs;
-      c.fillStyle = T.id === S.woods.at ? '#8c52ff' : '#5f9a44'; c.fillRect(x + 4, y + 4, cs - 8, cs - 8);
-      if (T.cave) { c.fillStyle = '#2a2a2a'; c.beginPath(); c.arc(x + cs / 2, y + cs / 2 + 2, 4, Math.PI, 0); c.fill(); }
-      if (T.id === Wm.start) { c.fillStyle = '#e2b882'; c.fillRect(x + cs / 2 - 4, y + cs - 3, 8, 3); } });
+    var Wm = WMAP(), Lw = woodsLayout(), cs = 22, x0 = 18, y0 = 16, seen = S.woods.seen || {}, sc = cs / W, sy = cs / H, cols = Lw.sz[0] / W, rows = Lw.sz[1] / H;
+    c.save(); c.fillStyle = 'rgba(30,50,20,.7)'; c.strokeStyle = '#cfe8a0'; c.lineWidth = 2; c.beginPath(); c.rect(x0 - 8, y0 - 8, cols * cs + 16, rows * cs + 16); c.fill(); c.stroke();
+    var known = function (T) { return seen[T.id] || T.id === S.woods.at; };
+    c.strokeStyle = 'rgba(232,210,160,.9)'; c.lineWidth = 2.5;
+    Wm.tiles.forEach(function (T) { if (!known(T)) return; Object.keys(T.doors).forEach(function (d) { var a = Lw.ctr[T.id], b = Lw.ctr[T.doors[d]]; c.beginPath(); c.moveTo(x0 + a[0] * sc, y0 + a[1] * sy); c.lineTo(x0 + (a[0] + b[0]) / 2 * sc, y0 + (a[1] + b[1]) / 2 * sy); c.stroke(); }); });
+    Wm.tiles.forEach(function (T) { if (!known(T)) return; var p = Lw.ctr[T.id];
+      c.fillStyle = '#5f9a44'; c.beginPath(); c.arc(x0 + p[0] * sc, y0 + p[1] * sy, 4, 0, 7); c.fill();
+      if (T.cave && S.woods.found) { c.fillStyle = '#2a2a2a'; c.beginPath(); c.arc(x0 + Lw.cave[0] * sc, y0 + Lw.cave[1] * sy + 2, 4.5, Math.PI, 0); c.fill(); }
+      if (T.id === Wm.start) { c.fillStyle = '#e2b882'; c.fillRect(x0 + Lw.gate[0] * sc - 4, y0 + Lw.sz[1] * sy - 3, 8, 3); } });
+    c.fillStyle = '#8c52ff'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(x0 + HK.x * sc, y0 + HK.y * sy, 3.6, 0, 7); c.fill(); c.stroke();   // Kreos
     c.restore();
-  }
-  function woodsExitAt(x, y) { return null; }   // (the woods scroll now: walking along a path just carries on)
-  function onWoodsGate(x, y) { if (placeOf() !== 'forest') return false; var L = wLocal(x + WCAM.x, y + WCAM.y); return !!L && L.T.id === WMAP().start && L.y > 505 && Math.abs(L.x - 400) < 70; }
-  // walk to the edge along the path, then on to the next clearing (or out through the gate)
-  // a walk button: on to the next clearing that way (or out through the gate)
-  function woodsGo(d) {
-    if (placeOf() !== 'forest' || SLEEP.start) return;
-    if (HK.phase !== 'idle' && !HK.free) return;
-    var T = woodsHere(), out = d === 's' && T.id === WMAP().start;
-    if (out) { var g = wWorld(T, [400, 548]); return woodsWalkTo(g[0], g[1] - 14, function () { HK.free = false; HK.path = [[g[0], g[1] + 6]]; HK.phase = 'walk'; HK.then = function () { goTo('pond'); }; }); }
-    if (T.doors[d] === undefined) return toast('The trees are too thick that way.');
-    var N = WMAP().tiles[T.doors[d]], p = wWorld(N, [400, 420]); woodsWalkTo(p[0], p[1]);
   }
   // arrow keys (or WASD) walk Kreos around the woods and the cave; walking off along a path goes on to the next place
   var KEYS = {};
@@ -5042,55 +5079,73 @@
     var dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0); if (!dx && !dy) return;
     var cave = placeOf() === 'cave'; if (HK.phase !== 'idle' && !HK.free) return;
     if (HK.phase === 'walk' && HK.free && !HK.then) { HK.phase = 'idle'; HK.path = []; } else if (HK.phase === 'walk') return;
-    var box = cave ? CBOX : WBOX, ob = cave ? caveObst() : [], sp = 190 * dt, L = Math.hypot(dx, dy), nx = HK.x + dx / L * sp, ny = HK.y + dy / L * sp * 0.75;
+    var sp = 190 * dt, L = Math.hypot(dx, dy), nx = HK.x + dx / L * sp, ny = HK.y + dy / L * sp * 0.75;
     if (dx) HK.dir = dx;
     if (!cave) {
-      var Lw = wLocal(nx, ny); if (Lw && Lw.T.id === WMAP().start && Lw.y > 548 && dy > 0) { KEYS = {}; return goTo('pond'); }   // out through the gate
+      var g = woodsLayout().gate; if (dy > 0 && ny > g[1] - 8 && Math.abs(nx - g[0]) < 44) { KEYS = {}; return goTo('pond'); }   // out through the gate
       if (wFree(nx, ny)) { HK.x = nx; HK.y = ny; } else if (wFree(nx, HK.y)) HK.x = nx; else if (wFree(HK.x, ny)) HK.y = ny;
       HK.walkT = now; return;
     }
-    // off the edge along a path or into a tunnel: on to the next place
-    var ex = cave ? ['n', 'e', 'w', 's'].filter(function (d) { var R = M.caveRoom(S); return R && caveExits(R).indexOf(d) >= 0 && Math.hypot(nx - CEDGE[d][0], ny - CEDGE[d][1]) < 40 && ({ n: dy < 0, s: dy > 0, e: dx > 0, w: dx < 0 })[d]; })[0]
-      : null;
-    if (ex) { KEYS = {}; return cave ? caveGo(ex) : woodsGo(ex); }
-    var free = function (x, y) { return x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3] && !ob.some(function (o) { return hits(x, y, o); }); };
+    // into a tunnel: on to the next room
+    var ex = ['n', 'e', 'w', 's'].filter(function (d) { var R = M.caveRoom(S); return R && caveExits(R).indexOf(d) >= 0 && Math.hypot(nx - CEDGE[d][0], ny - CEDGE[d][1]) < 40 && ({ n: dy < 0, s: dy > 0, e: dx > 0, w: dx < 0 })[d]; })[0];
+    if (ex) { KEYS = {}; return caveGo(ex); }
+    var box = CBOX, ob = caveObst(), free = function (x, y) { return x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3] && !ob.some(function (o) { return hits(x, y, o); }); };
     if (free(nx, ny)) { HK.x = nx; HK.y = ny; } else if (free(nx, HK.y)) HK.x = nx; else if (free(HK.x, ny)) HK.y = ny;
     HK.walkT = now;
   }
+  // a walk button: along the path to the next clearing that way (or out through the gate)
+  function woodsGo(d) {
+    if (placeOf() !== 'forest' || SLEEP.start) return;
+    if (HK.phase !== 'idle' && !HK.free) return;
+    var T = woodsHere(), Lw = woodsLayout();
+    if (d === 's' && T.id === WMAP().start) { var g = Lw.gate; return woodsWalkTo(g[0], g[1] - 20, function () { HK.free = false; HK.path = [[g[0], g[1] + 6]]; HK.phase = 'walk'; HK.then = function () { goTo('pond'); }; }); }
+    if (T.doors[d] === undefined) return toast('The trees are too thick that way.');
+    var p = Lw.ctr[T.doors[d]]; woodsWalkTo(p[0], p[1]);
+  }
   function woodsTap(x, y) {
     var w = woodsPt(x, y);
-    if (onCave(x, y)) { var Tc = wLocal(w[0], w[1]).T, cp = wWorld(Tc, [CAVE.x - 50, CAVE.y + 40]); woodsWalkTo(cp[0], cp[1]); tab = 'forest'; render('tab-forest'); var sc = $('sec-cave'); if (sc) sc.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); return toast('A dark cave in the rocks. Cool air drifts out. Go in as a warrior, a magician, or just explore.'); }
+    if (onCave(x, y)) { var cp = woodsCavePt(); woodsWalkTo(cp[0], cp[1]); tab = 'forest'; render('tab-forest'); var sc = $('sec-cave'); if (sc) sc.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); return toast('A dark cave in the rocks. Cool air drifts out. Go in as a warrior, a magician, or just explore.'); }
     if (onWoodsGate(x, y)) return woodsGo('s');
     if (isNight(S.time || 0) || SLEEP.start || (HK.phase !== 'idle' && !HK.free)) return;
     woodsWalkTo(w[0], w[1]);
   }
+  var WBUILT = {};
   function woodsScene(c, t, nowS) {
-    var s = cv.width / W; LIGHTS = []; GLOWS = [];
+    var s = cv.width / W, Lw = woodsLayout(), seed = S.cave.seed; LIGHTS = []; GLOWS = [];
     if (!isNight(S.time || 0)) woodsScene.camp = false;
-    else if (S.gear.sleepingbag && !SLEEP.start && !woodsScene.camp) { woodsScene.camp = true; var Tb = WMAP().tiles[S.woods.at], pb = wWorld(Tb, [WMID[0] + 50, WMID[1] + 20]); HK.x = pb[0]; HK.y = pb[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; WCAM.fresh = true; WCAM.snap = true;   // in the open middle of the clearing
+    else if (S.gear.sleepingbag && !SLEEP.start && !woodsScene.camp) { woodsScene.camp = true; var cb = Lw.ctr[S.woods.at]; HK.x = cb[0] + 40; HK.y = cb[1] + 16; HK.path = []; HK.phase = 'idle'; HK.free = false; WCAM.fresh = true; WCAM.snap = true;   // in the open middle of the clearing
     toast('Bedtime! Kreos rolled out his sleeping bag and camped under the trees.'); goToSleep(); }
     if (isNight(S.time || 0) && !S.gear.sleepingbag && !SLEEP.start && !MAP.open && !woodsScene.leaving) {   // dusk: Kreos heads back to the gate and home to the pond (a sleeping bag lets him camp instead)
       woodsScene.leaving = true; HK.free = false; HK.phase = 'idle';
       toast('It’s getting dark, so Kreos headed back through the woods to the gate.');
       setTimeout(function () { woodsScene.leaving = false; if (placeOf() === 'forest' && isNight(S.time || 0)) goTo('pond'); }, prefs.reducedMotion ? 0 : 1200);
     }
-    if (nowS - (woodsScene.lastT || -9) > 0.5 && !WCAM.fresh) { var Tn = WMAP().tiles[S.woods.at]; woodsStartAt(Tn.cave ? [CAVE.x - 40, CAVE.y + 40] : [400, 420]); }   // back in the woods some other way (or the page was reloaded): stand in this clearing
+    if (nowS - (woodsScene.lastT || -9) > 0.5 && !WCAM.fresh) { var Tn = WMAP().tiles[S.woods.at]; woodsStartAt(Tn.cave ? woodsCavePt() : Lw.ctr[Tn.id].slice()); }   // back in the woods some other way (or the page was reloaded): stand in this clearing
     WCAM.fresh = false; woodsScene.lastT = nowS;
     if (!SLEEP.start) { hkStep(); keyWalk(); woodsTrack(); } woodsCam();
-    // the clearings in view, each drawn once into its own layer; the ones out of view are let go
-    var sz = W * H, seed = S.cave.seed, vis = WMAP().tiles.filter(function (T) { return T.x * W < WCAM.x + W && T.x * W + W > WCAM.x && T.y * H < WCAM.y + H && T.y * H + H > WCAM.y; }), ids = vis.map(function (T) { return T.id; });
-    Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^forest-(?:front-)?(\d+)-(\d+)$/.exec(k); if (m && (+m[1] !== seed || ids.indexOf(+m[2]) < 0)) delete PLACE_CACHE[k]; });
-    var at = function (T) { return [Math.round((T.x * W - WCAM.x) * s), Math.round((T.y * H - WCAM.y) * s)]; };
+    // the ground, a screen-sized piece at a time, each drawn once and kept (one more is got ready each frame, so walking on doesn't stutter)
+    Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^wood-(\d+)-/.exec(k); if (m && +m[1] !== seed) delete PLACE_CACHE[k]; });
+    var built = false, want = lookKey(LOOK) + '|' + cv.width + '|' + seed;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    vis.forEach(function (T) { WDRAW = T; var L = placeLayer('forest-' + seed + '-' + T.id, woodsBack); WDRAW = null; var o = at(T); c.drawImage(L, o[0], o[1]); });
+    WMAP().tiles.forEach(function (T) {
+      var ox = T.x * W, oy = T.y * H, id = 'wood-' + seed + '-' + T.id, inView = ox < WCAM.x + W && ox + W > WCAM.x && oy < WCAM.y + H && oy + H > WCAM.y;
+      if (!inView && (built || WBUILT[id] === want)) return;
+      WCHUNK = [ox, oy]; var g = placeLayer(id, woodsGround); WCHUNK = null;
+      if (WBUILT[id] !== want) { WBUILT[id] = want; built = built || !inView; }
+      if (inView) c.drawImage(g, Math.round((ox - WCAM.x) * s), Math.round((oy - WCAM.y) * s), g.width + 1, g.height + 1);   // (a pixel over, so no hairline shows between pieces)
+    });
     c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     if (LOOK && LOOK.fallen) groundLeaves(c);
+    // the trees and Kreos, back to front, so he walks behind the trees below him and in front of the ones above
+    // (a tree in front of him goes see-through, so he never gets lost behind it)
     c.setTransform(s, 0, 0, s, -WCAM.x * s, -WCAM.y * s);
+    var x0 = WCAM.x - 130, x1 = WCAM.x + W + 130, y0 = WCAM.y - 20, y1 = WCAM.y + H + 200, items = [];
+    Lw.trees.forEach(function (o) { if (o[0] > x0 && o[0] < x1 && o[1] > y0 && o[1] < y1) items.push(o); });
+    var bag = SLEEP.start && S.gear.sleepingbag; if (!bag) items.push(null);
+    items.sort(function (a, b) { return (a ? a[1] : HK.y) - (b ? b[1] : HK.y); });
     var stepping = HK.phase === 'walk' || performance.now() / 1000 - (HK.walkT || 0) < 0.12;
-    if (!(SLEEP.start && S.gear.sleepingbag)) drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : { wave: (t % 12) < 1.3 });
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    vis.forEach(function (T) { WDRAW = T; var L = placeLayer('forest-front-' + seed + '-' + T.id, function (cc, g) { woodsFront(cc); recolor(g, LOOK); }); WDRAW = null; var o = at(T); c.drawImage(L, o[0], o[1]); });
-    if (SLEEP.start && S.gear.sleepingbag) { c.setTransform(s, 0, 0, s, -WCAM.x * s, -WCAM.y * s); sleepingBag(c, HK.x, HK.y, 0.95, t, nowS); }   // camping: always in view, in front of the trees
+    items.forEach(function (o) { var fade = o && !bag && o[1] > HK.y && Math.abs(o[0] - HK.x) < 80 * o[2] && o[1] - 190 * o[2] < HK.y - 20; if (fade) c.globalAlpha = 0.5; if (o) woodsTree(c, o); c.globalAlpha = 1; if (!o) drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : { wave: (t % 12) < 1.3 }); });
+    if (bag) sleepingBag(c, HK.x, HK.y, 0.95, t, nowS);   // camping: always in view, in front of the trees
     c.setTransform(s, 0, 0, s, 0, 0);
     woodsMini(c);
   }
