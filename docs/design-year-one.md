@@ -587,3 +587,4 @@ The egg's dream is now a world of its own. It's made at random the first time Kr
 - The Lore tab, at home and in the realm, keeps the pages he has and hints at who knows the rest.
 - The last page says "How to hatch…" and is torn off. How hatching works is still to be decided (issue #73).
 - The dream world is called **the Imagination Realm** everywhere players see it (1.13.1). Coins in the woods cave are still "fantasy coins".
+- Tapping the small map in the corner opens the big one; tapping again closes it (1.13.1).

@@ -6085,6 +6085,7 @@ var BSET = null;
   function realmTap(x, y) {
     var nowS = performance.now() / 1000; if (RW.map) { RW.map = false; return; }
     if (inBattle(nowS)) { var bi = battleAt(x, y); if (bi >= 0) return battlePick(bi); if (onPal(x, y)) return palTap(); if (onHero(x, y) && !S.realm.foe) return; if (!S.realm.foe) { LOOT = null; CFX.at = -99; } else if (Math.hypot(x - CFOE[0], y - CFOE[1] + 60) < 110) caveFightGo('attack'); return; }
+    if (onMini(x, y)) return toggleMap(true);
     if (RW.say && RW.say.box && x > RW.say.box[0] && x < RW.say.box[0] + RW.say.box[2] && y > RW.say.box[1] && y < RW.say.box[1] + RW.say.box[3]) return sayNext();
     if (onHero(x, y)) return heroMenu(); if (onPal(x, y)) return palTap();
     var X = (x + RW.cam[0]) / TL, Y = (y + RW.cam[1]) / TL, w = realmAt(X, Y); RW.say = null;
@@ -6096,7 +6097,8 @@ var BSET = null;
     for (var i = 0; i < RW.people.length; i++) { var p = RW.people[i]; if (Math.abs(X - p.x) < 0.7 && Y > p.y - 1.7 && Y < p.y + 0.3) return { person: p }; }
     var T = rmap().things.filter(function (q) { var big = q.type === 'castle' ? [2, 4] : /cave|door|up|down|treasure|gate/.test(q.type) ? [1.1, 2] : [0.8, 1.3]; return q.type !== 'ruler' && Math.abs(X - q.x - 0.5) < big[0] && Y > q.y + 1 - big[1] && Y < q.y + 1.2; })[0]; return T ? { thing: T } : null;
   }
-  function onRealm(x, y) { return RPG() && !S.realm.foe && !RW.map && RW.cam && !!realmAt((x + RW.cam[0]) / TL, (y + RW.cam[1]) / TL); }
+  function onMini(x, y) { return RPG() && !S.realm.foe && !RW.map && !OVER && S.realm.map !== 'castle' && x > W - 136 && y > H - 104; }   // the small map: tap it for the big one
+  function onRealm(x, y) { return onMini(x, y) || RPG() && !S.realm.foe && !RW.map && RW.cam && !!realmAt((x + RW.cam[0]) / TL, (y + RW.cam[1]) / TL); }
   // one step: Kreos (arrow keys or the way he was sent), then the creatures
   function realmStep(dt, nowS) {
     var m = rmap(), dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0), t = m.t[Math.floor(RW.y) * m.w + Math.floor(RW.x)], sp = 4.6 * (t === 5 ? M.vaultOf(S.realm.map) ? M.vaultOf(S.realm.map).pace : 0.55 : t === 1 || t === 6 ? 1.3 : 1) * (M.kit(S, 'speed') ? 1.35 : 1) * dt, ox = RW.x, oy = RW.y, keyed = dx || dy; RW.moving = false;
@@ -6296,7 +6298,7 @@ var BSET = null;
     if (RW.map || S.realm.map === 'castle') return; var w = 116, h = 84, x = W - w - 12, y = H - h - 12, k = 2.5, m = rmap(), sx = Math.max(0, Math.min(m.w - w / k, RW.x - w / k / 2)), sy = Math.max(0, Math.min(m.h - h / k, RW.y - h / k / 2)); c.fillStyle = '#05041a'; c.fillRect(x - 5, y - 5, w + 10, h + 10); c.fillStyle = '#fff'; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), sx, sy, w / k, h / k, x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x - sx * k, y - sy * k, k, true); c.fillStyle = '#ff3131'; c.fillRect(x + (RW.x - sx) * k - 3, y + (RW.y - sy) * k - 3, 6, 6); c.restore();
   }
   function realmBig(c, t) {
-    var m = rmap(), k = Math.min(720 / m.w, 440 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 62 + (440 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The Imagination Realm' : RW.name, 36, 38); c.fillStyle = '#c4ccff'; c.font = '400 17px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 36, 38); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
+    var m = rmap(), k = Math.min(756 / m.w, 452 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 56 + (452 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The Imagination Realm' : RW.name, 36, 38); c.fillStyle = '#c4ccff'; c.font = '400 17px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 36, 38); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
     if (S.realm.map === 'world') m.towns.forEach(function (T) { if (mapSeen({ x: T.x + 8, y: T.y + 8 })) pixWords(c, T.name, x + (T.x + T.w / 2) * k, y + T.y * k - 4, 16, '#fff', 'center'); }); if (m.castle && mapSeen(m.castle)) pixWords(c, 'Castle', x + m.castle.x * k, y + (m.castle.y - 7) * k, 16, '#ffe066', 'center');
     if (Math.floor(t * 3) % 2 || prefs.reducedMotion) { c.fillStyle = '#fff'; c.fillRect(x + RW.x * k - 6, y + RW.y * k - 6, 12, 12); } c.fillStyle = '#ff3131'; c.fillRect(x + RW.x * k - 4, y + RW.y * k - 4, 8, 8);
     c.textAlign = 'left'; c.font = '400 16px ' + PIX; var lx = 36; [['#ff3131', 'Kreos'], ['#ffd23f', 'chest'], ['#7cd0ff', 'spring'], ['#120a24', 'cave'], ['#ff9ac0', 'star door']].forEach(function (q) { c.fillStyle = '#fff'; c.fillRect(lx - 1, H - 43, 14, 14); c.fillStyle = q[0]; c.fillRect(lx, H - 42, 12, 12); c.fillStyle = '#fff'; c.fillText(q[1], lx + 19, H - 35); lx += 34 + c.measureText(q[1]).width; }); c.restore();
