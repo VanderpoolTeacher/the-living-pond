@@ -1107,6 +1107,17 @@ test('potions give back hearts, only in the make-believe cave', function () {
   var s = inCave('warrior'); s.fantasy.potions = 1; assert.strictEqual(M.act(s, 'drinkPotion').ok, false);   // hearts already full
   s.cave.hp = 2; assert.strictEqual(M.act(s, 'drinkPotion').ok, true); assert.strictEqual(s.cave.hp, 5); assert.strictEqual(s.fantasy.potions, 0);
 });
+test('the dragon egg: a dream into the fantasy realm and back to bed', function () {
+  var s = M.demo(); s.place = 'home'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false);   // no egg yet
+  M.debugJump(s, 'dragon egg'); assert.strictEqual(M.act(s, 'enterDream', 'explorer').ok, false);
+  s.place = 'pond'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false); s.place = 'home';
+  assert.ok(M.act(s, 'enterDream', 'warrior').ok); assert.strictEqual(s.place, 'cave'); assert.ok(s.cave.dream);
+  assert.strictEqual(M.act(s, 'travel', 'pond').ok, false);
+  var v = M.validate(JSON.parse(JSON.stringify(s))); v = v.state || v; assert.strictEqual(v.place, 'cave'); assert.strictEqual(v.cave.dream, true);   // a saved dream goes on
+  assert.ok(M.act(s, 'leaveCave').ok); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false);
+  M.act(s, 'enterDream', 'magician'); s.cave.wild = { at: s.cave.at, kind: 'golem' }; s.cave.foeHp = 99; s.cave.hp = 1;   // losing wakes him up
+  var r = M.act(s, 'caveFight', 'attack', 0.5); assert.ok(r.lost); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false);
+});
 test('debug box gives fantasy coins, pieces, parts, potions, companions and a full bestiary', function () {
   var s = M.newState();
   assert.ok(M.debugJump(s, 'fantasy coins 50').ok); assert.strictEqual(s.fantasy.coins, 50);

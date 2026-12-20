@@ -519,3 +519,4 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - The rune circle chalked on the cave floor is gone.
 - The dark puddle is gone too (it looked like a hole), and the rocks round the tunnels are greyer so they stand out from the floor.
 - **On the map, Kreos is outside (1.9.2):** while the map is open the side panel only offers places to go and the Guide. Nothing inside the place he left can be used until he goes back in.
+- **The egg's dream (1.9.2, issue #73):** at night, tapping the egg (or "Touch the dragon egg") lets Kreos pick warrior or magician and dream himself into the fantasy realm: the make-believe cave, with clouds round the edge. No time passes. Leaving, or running out of hearts, wakes him in bed. Coins and pieces he wins are his to keep.

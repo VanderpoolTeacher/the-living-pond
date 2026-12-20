@@ -175,16 +175,16 @@
     var F = S.fantasy, P = M.buddy(S), potion = F.potions && c.hp < M.CAVE.hp ? btn('Drink a fizzy potion (' + F.potions + ' left)', 'drinkPotion', []) : '';
     var h = '<div class="card" id="sec-cave"><h3>' + (real ? 'Kreos the explorer' : 'Kreos the ' + (c.role === 'magician' ? 'magician' : 'warrior') + ' <small>' + hearts(c.hp, M.CAVE.hp) + '</small>') + '</h3>' +
       (real ? '' : '<p class="fantasy-line"><span title="Fantasy coins: they only buy make-believe things">✨ <b>' + F.coins + '</b> fantasy coins</span>' + (P ? ' · <b>' + esc(P.name) + '</b> is with Kreos' : '') + '</p>') +
-      '<div class="row links">' + btn('Leave the cave', 'leaveCave', [], 'go') + '</div>';
+      '<div class="row links">' + btn(c.dream ? 'Wake up' : 'Leave the cave', 'leaveCave', [], 'go') + '</div>';
     if (f) {
       h += '<p><b>' + K.name + '</b> ' + hearts(c.foeHp, K.hp).replace(/❤️/g, '💎').replace(/🤍/g, '▫️') + '<br>' + esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.' + (K.weak ? ' <small>' + (K.weak === c.role ? 'Weak to ' + c.role + 's!' : 'Tough against ' + c.role + 's.') + '</small>' : '') + '</p>' +
         '<div class="row">' + btn(mv.attack.name, 'caveFight', ['attack'], 'go') + btn(mv.guard.name, 'caveFight', ['guard']) + (P ? btn('Summon ' + P.name + ' (' + M.palPower(P) + ')', 'caveFight', ['summon'], 'summon') : '') + potion + '</div>';
     } else {
-      if (!real && R.id === M.caveMap(c.seed).start) h += '<p>By the daylight, the <b>Sparkle Trader</b> has set up a cardboard stall covered in gems. Creature pieces and fantasy coins go a long way here.</p><div class="row"><button class="btn" data-tabto="pals">Visit the Sparkle Trader</button></div>';
+      if (!real && R.id === M.caveMap(c.seed).start) h += '<p>' + (c.dream ? 'By the moonlight' : 'By the daylight') + ', the <b>Sparkle Trader</b> has set up a cardboard stall covered in gems. Creature pieces and fantasy coins go a long way here.</p><div class="row"><button class="btn" data-tabto="pals">Visit the Sparkle Trader</button></div>';
       if (potion) h += '<div class="row">' + potion + '</div>';
       if (R.chest && !real) h += '<p>' + (c.chest ? 'The chest is empty now. The treasure is Kreos’s!' : 'A glittering treasure chest!') + '</p>' + (c.chest ? '' : '<div class="row">' + btn('Open the chest', 'openChest', [], 'go') + '</div>');
       var ds = ['n', 'w', 'e', 's'].filter(function (d) { return R.doors[d] !== undefined; });
-      h += '<p>' + (R.id === M.caveMap(c.seed).start ? 'Daylight comes in from the way out, at the bottom. ' : '') + (real ? 'Cold rock, drips, and echoes. ' : '') + 'Tunnels lead ' + ds.map(function (d) { return DIRNAME[d]; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Tap the floor or a tunnel to walk, or use the arrow keys.</p><div class="row">' +
+      h += '<p>' + (R.id === M.caveMap(c.seed).start ? (c.dream ? 'Follow the light at the bottom to wake up. ' : 'Daylight comes in from the way out, at the bottom. ') : '') + (real ? 'Cold rock, drips, and echoes. ' : '') + 'Tunnels lead ' + ds.map(function (d) { return DIRNAME[d]; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Tap the floor or a tunnel to walk, or use the arrow keys.</p><div class="row">' +
         ds.map(function (d) { var N = M.caveMap(c.seed).rooms[R.doors[d]], seen = M.caveKnown(S, N.id); return btn('Go ' + DIRNAME[d] + (N.dark && !M.hasLight(S) ? ' (dark)' : !real && seen && M.roomFoe(S, N) ? ' (' + M.CREATURES[N.foe].name + ')' : ''), 'caveMove', [d]); }).join('') + '</div>';
     }
     return h + '</div>';
@@ -427,7 +427,7 @@
   var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market', forest: 'Woods', cave: 'Cave', shops: 'Shops' };
   function fitTitle() {
     var h = $('place-title'), p = placeOf();
-    h.textContent = M.PLACES[p].title; h.style.whiteSpace = '';
+    h.textContent = p === 'cave' && S.cave.dream ? 'The Fantasy Realm' : M.PLACES[p].title; h.style.whiteSpace = '';
     var one = parseFloat(getComputedStyle(h).lineHeight) || h.getBoundingClientRect().height;
     if (h.getBoundingClientRect().height > one * 1.4) h.textContent = SHORT_TITLE[p];
   }
@@ -449,7 +449,9 @@
     return '<div class="card" id="sec-map"><h3>Out and about</h3><p>Kreos is outside. Where should he go?</p><div class="row"><button class="btn go" data-ui="closemap">' + IN[here] + '</button></div><div class="row">' +
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div></div>';
   }
-  function toggleMap(open) { if (open !== MAP.open) { if (open) MAP.tab = tab; MAP.open = open; tab = open ? 'map' : MAP.tab || tab; render(); } else placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); if (g) g.focus(); } else $('map-btn').focus(); }
+  function toggleMap(open) {
+    if (open && S.cave.dream) return toast('Kreos is dreaming. There’s no map for that! Wake up first.');
+    if (open !== MAP.open) { if (open) MAP.tab = tab; MAP.open = open; tab = open ? 'map' : MAP.tab || tab; render(); } else placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); if (g) g.focus(); } else $('map-btn').focus(); }
   function goTo(id) {
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
     var r = probe('travel', id); if (!r.ok) return toast(r.msg);
@@ -477,7 +479,8 @@
     if (placeOf() !== 'home') return '<div class="card"><h3>Kreos’s house</h3><p>Open the map and walk home.</p></div>';
     var reps = M.openRepairs(S), owned = M.DECOR_ORDER.filter(function (k) { return S.house.owned[k]; });
     var h = '<div class="card" id="sec-house"><h3>Kreos’s house <small>cozy ' + M.cozy(S) + ' · materials ' + SV().inv.materials + '</small></h3>' +
-      (owned.length ? '' : '<p>Plain and nondescript for now. Buy home goods at the market to make it Kreos’s own.</p>');
+      (owned.length ? '' : '<p>Plain and nondescript for now. Buy home goods at the market to make it Kreos’s own.</p>') +
+      (S.fantasy.egg ? isNight(S.time || 0) ? '<div class="row"><button class="btn go" data-ui="egg">Touch the dragon egg</button></div>' : '<p>The dragon egg is on the dresser in his bedroom. It glows at night.</p>' : '');
     // what Kreos owns is already out in the room, so the list only opens when the player wants to move things
     if (owned.length) {
       var away = owned.filter(function (k) { return !S.house.placed[k]; }).length;
@@ -723,10 +726,11 @@
     var r = M.act.apply(null, [S, name].concat(args || []));
     if (r.ok && placeOf() !== was && name !== 'travel') {   // into or out of the cave
       tab = tabsAt()[0]; if (placeOf() === 'forest') woodsStartAt(woodsCavePt());
+      if (placeOf() === 'home') hkReset();
       if (placeOf() === 'cave') { CFX = { at: -99 }; HK.x = CIN.n[0]; HK.y = CIN.n[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.dir = 1; }
       save(); render('tab-' + tab); toast(r.msg); return;
     }
-    if (r.ok && name === 'caveMove') advance(HOUR / 6);
+    if (r.ok && name === 'caveMove' && !S.cave.dream) advance(HOUR / 6);   // no time passes in a dream
     if (r.ok && name === 'friendHelp' && !prefs.reducedMotion) { startHelper(args[0], r.msg); advance(HOUR); save(); render(); return; }
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
@@ -899,6 +903,7 @@
     if (b.dataset.act === 'buildPal') { doAct('buildPal', JSON.parse(b.dataset.args).concat([PALNAME])); return; }
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
     if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
+    if (b.dataset.ui === 'egg') return touchEgg();
     if (b.dataset.ui === 'closemap') return toggleMap(false);
     if (b.dataset.ui === 'arrange') { ARRANGE = !ARRANGE; return render(b.id); }
     if (b.dataset.decor) { doAct('placeDecor', [b.dataset.decor, b.getAttribute('aria-pressed') !== 'true']); return render(b.id); }
@@ -999,8 +1004,8 @@
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
   function tickClock(nowMs) {
     var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs;
-    var night = (S.time || 0) >= kreosHome() - 0.02 && !SLEEP.start; if ($('next-day').hidden === night) $('next-day').hidden = !night;
-    if (!document.hidden && $('dialog').hidden && !SLEEP.start) {
+    var night = (S.time || 0) >= kreosHome() - 0.02 && !SLEEP.start && !S.cave.dream; if ($('next-day').hidden === night) $('next-day').hidden = !night;
+    if (!document.hidden && $('dialog').hidden && !SLEEP.start && !S.cave.dream && !DREAM) {
       if (!(GJ && /^(cleanJunk|bringIn)$/.test(GJ.name))) advance(dt / DAY_SECONDS);   // each trip in or out of the garage has its own set time, so the whole clear-out fits in a day
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
     }
@@ -1480,7 +1485,7 @@
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = onEgg(x, y) || onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
@@ -1494,6 +1499,7 @@
     if (placeOf() === 'forest') return woodsTap(x, y);
     if (placeOf() === 'cave') return caveTap(x, y);
     if (placeOf() === 'shops') { if (y > 120 && y < 420 && x > 60 && x < 330) { tab = 'hardware'; return render('tab-hardware'); } return; }
+    if (onEgg(x, y)) return touchEgg();
     if (onMapBoard(x, y)) return toggleMap(true);
     var ms = marketSpot(x, y); if (ms) { tab = ms; return render('tab-' + tab); }   // tapping a stall opens its tab
     if (placeOf() !== 'pond') { if (onShelf(x, y)) readBook(); else if (onRecords(x, y)) playRecord(); else if (onDJ(x, y)) askDJ(); else if (onHouseGarageDoor(x, y)) throughGarageDoor(); else if (onDoor(x, y) && HK.phase === 'idle' && !READING) toggleMap(true); else hkWalk(x, y); return; }   // pond taps don't reach through the house or the market
@@ -4284,7 +4290,7 @@
       if (HK.phase !== 'idle' || HK.x !== HSPOT[0]) hkReset();
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('bedroom', bedroomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
       LIGHTS.push([560 + 33, 44 + ROOM_DY + 32, 46, 0.6 * (1 - Math.cos(moonPhase() * Math.PI * 2)) / 2 + 0.1]);   // moonlight in the window
-      if (S.fantasy.egg) dragonEgg(c, 676, 222, t);
+      if (S.fantasy.egg) dragonEgg(c, EGGAT[0], EGGAT[1], t);
       nightstand(c); bed(c); drawKreos(c, 384, 352, t, 1.05, { sleep: true }); quilt(c); zzz(c, { x: 408, y: 334, k: 1.05 }, nowS);   // rising from his head on the pillow
       return;
     }
@@ -4725,6 +4731,33 @@
     c.save(); c.clip(); for (var qx = x + 90; qx < x + w; qx += 26, k++) for (var qy = y - 60, m = 0; qy < y + 44; qy += 26, m++) { c.fillStyle = ['#e04e40', '#ffd23f', '#3fa7c9', '#f3e3bf', '#7cc64a'][(k + m * 2) % 5]; c.fillRect(qx, qy, 26, 26); }
     c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke();
     c.beginPath(); c.moveTo(x + 96, y - 66); c.quadraticCurveTo(x + 80, y - 20, x + 92, y + 32); c.lineWidth = 7; c.strokeStyle = '#fbf8f0'; c.stroke();   // the folded-down sheet
+  }
+  // tapping the egg at night: Kreos picks who to be, the egg's light swallows the room, and he's in the fantasy realm
+  var EGGAT = [676, 222], DREAM = null;
+  function onEgg(x, y) { return placeOf() === 'home' && S.fantasy.egg && isNight(S.time || 0) && !SLEEP.start && !DREAM && Math.abs(x - EGGAT[0]) < 34 && y > EGGAT[1] - 66 && y < EGGAT[1] + 10; }
+  function touchEgg() {
+    if (DREAM || SLEEP.start || placeOf() !== 'home' || !S.fantasy.egg) return;
+    if (!isNight(S.time || 0)) return toast('The dragon egg only glows at night.');
+    var go = function (role) { return function () { if (prefs.reducedMotion) return doAct('enterDream', [role]); DREAM = { at: performance.now() / 1000, role: role }; }; };
+    dialog('The egg is glowing', 'It feels warm, and it’s humming a little. Kreos’s eyes are getting heavy… Who will he be in the fantasy realm?', [{ label: 'A warrior', go: true, run: go('warrior') }, { label: 'A magician', go: true, run: go('magician') }, { label: 'Not tonight' }]);
+  }
+  function dreamSwirl(c, nowS) {
+    if (!DREAM) return; var e = nowS - DREAM.at, len = 1.1;
+    if (!DREAM.gone && e >= len) { DREAM.gone = true; doAct('enterDream', [DREAM.role]); SCN.at = -99; }
+    if (e > len + 0.9) { DREAM = null; return; }
+    var u = Math.min(1, e / len), a = e < len ? 1 : 1 - (e - len) / 0.9, r = 20 + u * u * 900, x = EGGAT[0], y = EGGAT[1] - 28;
+    c.save(); c.globalAlpha = Math.max(0, a); var g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, '#fffdf0'); g.addColorStop(0.55, '#d9c2ff'); g.addColorStop(0.85, 'rgba(122,82,224,.9)'); g.addColorStop(1, 'rgba(122,82,224,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (var i = 0; i < 40; i++) { var an = i * 2.4 + e * 3, d = ((i * 37) % 100) / 100 * r; sparkle(c, x + Math.cos(an) * d, y + Math.sin(an) * d * 0.8, 6 + i % 5, 1); }
+    c.restore();
+  }
+  // soft clouds round the edge of the picture: this one's a dream
+  function dreamClouds(c, t) {
+    c.save();
+    [[0, 560, 1.25], [150, 590, 1], [650, 590, 1], [800, 560, 1.25], [0, 0, 1], [800, 0, 1], [-20, 290, 0.7], [820, 290, 0.7]].forEach(function (q, i) {
+      var x = q[0] + Math.sin(t * 0.35 + i * 1.7) * 12, y = q[1] + Math.cos(t * 0.3 + i) * 5, k = q[2];
+      [[0, 0, 70], [-58, 14, 48], [58, 14, 48], [-28, -26, 44], [32, -24, 46]].forEach(function (p) { var px = x + p[0] * k, py = y + p[1] * k, r = p[2] * k, g = c.createRadialGradient(px, py, r * 0.2, px, py, r); g.addColorStop(0, 'rgba(236,226,255,.5)'); g.addColorStop(1, 'rgba(236,226,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(px, py, r, 0, 7); c.fill(); });
+    });
+    c.restore();
   }
   // the mysterious dragon egg, on a cushion on the bedroom dresser (issue #73): bedazzled cardboard, with a slow glow
   function dragonEgg(c, x, y, t) {
@@ -5234,9 +5267,9 @@
     HK.free = true; hkGo(findPath([HK.x, HK.y], CKREOS, caveObst(), CBOX), function () { HK.free = false; caveAct('caveFight', [move]); });
   }
   function caveAct(name, args) {
-    var f = M.caveFoe(S), hp = S.cave.foeHp, me = S.cave.hp, had = { coins: S.fantasy.coins, pieces: Object.assign({}, S.fantasy.pieces) }, spot = { room: S.cave.at, x: HK.x, y: HK.y };
+    var f = M.caveFoe(S), hp = S.cave.foeHp, me = S.cave.hp, had = { coins: S.fantasy.coins, pieces: Object.assign({}, S.fantasy.pieces) }, spot = { room: S.cave.at, x: HK.x, y: HK.y, dream: !!S.cave.dream };
     doAct(name, args.concat([Math.random()]));
-    if (name === 'caveFight' && f && placeOf() === 'forest') { LOOT = null; return gameOver(f, spot); }   // out of hearts
+    if (name === 'caveFight' && f && placeOf() !== 'cave') { LOOT = null; return gameOver(f, spot); }   // out of hearts
     LOOT = null; if (name === 'caveFight' && placeOf() === 'cave') lootDrop(had);
     if (name === 'caveFight' && placeOf() === 'cave') CFX = { at: performance.now() / 1000, move: args[0], foe: f, dealt: hp - S.cave.foeHp, took: me - S.cave.hp, won: f && !M.caveFoe(S) ? f : null };
     if (name === 'caveMove') CFX = { at: -99 };
@@ -5245,13 +5278,14 @@
   // with Try again. The model already put him back in the woods; time stands still while this is up.
   var OVER = null;
   function gameOver(f, spot) {
-    OVER = { at: performance.now() / 1000, foe: f, room: spot.room, x: spot.x, y: spot.y, role: S.cave.role };
+    OVER = { at: performance.now() / 1000, foe: f, room: spot.room, x: spot.x, y: spot.y, role: S.cave.role, place: placeOf(), dream: spot.dream };
+    $('go-woods').textContent = spot.dream ? 'Wake up' : 'Back to the woods'; S.cave.foeHp = 0;
     var el = $('game-over'); $('go-text').textContent = 'The ' + M.CREATURES[f].name + ' won this round. Kreos keeps all his coins and creature pieces.';
-    $('toast').classList.remove('show'); $('place-title').textContent = M.PLACES.cave.title; el.hidden = false;
+    $('toast').classList.remove('show'); $('place-title').textContent = spot.dream ? 'The Fantasy Realm' : M.PLACES.cave.title; el.hidden = false;
     var me = OVER; setTimeout(function () { if (OVER === me) $('go-again').focus(); }, prefs.reducedMotion ? 0 : 1900);
   }
   function overEnd() { OVER = null; $('game-over').hidden = true; fitTitle(); }
-  $('go-again').addEventListener('click', function () { if (!OVER) return; var role = OVER.role; overEnd(); doAct('enterCave', [role]); });
+  $('go-again').addEventListener('click', function () { if (!OVER) return; var role = OVER.role, dream = OVER.dream; overEnd(); doAct(dream ? 'enterDream' : 'enterCave', [role]); });
   $('go-woods').addEventListener('click', function () { overEnd(); });
   $('game-over').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); overEnd(); } });
   function bigHeart(c, x, y, k) {
@@ -5476,7 +5510,7 @@
       var g = c.createLinearGradient(0, -40, 0, 20); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, out ? 'rgba(255,236,180,.75)' : 'rgba(0,0,0,.85)');
       c.fillStyle = g; c.beginPath(); c.moveTo(-70, -40); c.quadraticCurveTo(0, -52, 70, -40); c.lineTo(110, 14); c.lineTo(-110, 14); c.closePath(); c.fill();
       [-1, 1].forEach(function (sd) { for (var i = 0; i < 3; i++) { var B = new Path2D(); B.ellipse(sd * (96 + i * 26), -6 - i * 12, 30 - i * 4, 20 - i * 3, 0, 0, 7); boulder(B, 'rgba(40,30,20,.45)'); } });
-      if (out) { c.fillStyle = 'rgba(255,240,200,.9)'; c.font = '800 13px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('the way out', 0, 4); }
+      if (out) { c.fillStyle = 'rgba(255,240,200,.9)'; c.font = '800 13px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(S.cave.dream ? 'wake up' : 'the way out', 0, 4); }
     } else {
       var side = d !== 'n', sk = d === 'e' ? 1 : d === 'w' ? -1 : 0, w = side ? 44 : 66, h = side ? 132 : 110;
       var hole = new Path2D(); hole.moveTo(-w, h * 0.42); hole.bezierCurveTo(-w - 6, -h * 0.1, -w * 0.6 + sk * 10, -h * 0.55, sk * 12, -h * 0.58); hole.bezierCurveTo(w * 0.6 + sk * 10, -h * 0.55, w + 6, -h * 0.1, w, h * 0.42); hole.closePath();
@@ -5641,7 +5675,7 @@
   function caveScene(c, t, nowS) {
     var s = cv.width / W, R = M.caveRoom(S), real = S.cave.role === 'explorer'; LIGHTS = []; GLOWS = [];
     if (!R) return;
-    if (!isNight(S.time || 0)) caveScene.camp = false;
+    if (!isNight(S.time || 0) || S.cave.dream) caveScene.camp = false;
     else if (!SLEEP.start) {
       if (S.gear.sleepingbag) { if (!caveScene.camp) { caveScene.camp = true; HK.x = 330; HK.y = 440; HK.path = []; HK.phase = 'idle'; HK.free = false; toast('Bedtime! Kreos rolled out his sleeping bag and camped in the cave.'); goToSleep(); } }
       else {   // it's getting late: Kreos comes out of the cave, then heads home from the woods (a sleeping bag lets him camp instead)
@@ -5708,7 +5742,7 @@
     var s = cv.width / W, p = placeOf();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     INDOORS_DRAW = p === 'home' || p === 'garage';
-    if (OVER && (p !== 'forest' || MAP.open)) overEnd();   // he went somewhere else from the map
+    if (OVER && (p !== OVER.place || MAP.open)) overEnd();   // he went somewhere else from the map
     if (OVER) { overScene(c, t, nowS); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
@@ -5717,7 +5751,9 @@
     if (p === 'market' || p === 'forest' || p === 'shops') weatherFx(c, t);
     INDOORS = p !== 'market' && p !== 'forest' && p !== 'shops'; if (p !== 'cave') tint(c, lightTime(), t); INDOORS = false;   // the cave has its own dark
     placeGlow(c);
+    if (S.cave.dream && p === 'cave') dreamClouds(c, t);
     sceneFade(c);
+    dreamSwirl(c, nowS);
     stepSleep(c);
     tickClock(now);
     requestAnimationFrame(frame);
