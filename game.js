@@ -996,7 +996,8 @@
   // why it's quiet here, for when the music button is pressed
   function whyQuiet() {
     var p = placeOf();
-    if (p === 'forest' || p === 'cave') return 'There’s no music in ' + M.PLACES[p].name + '. Just the birds and the wind. The music comes back when Kreos heads out.';
+    if (p === 'forest') return 'There’s no music in the woods, just ' + (/Dusk|Night/.test(phaseName(S.time || 0)) ? 'the crickets, an owl' : 'the birds') + ' and the wind. The music comes back when Kreos heads out.';
+    if (p === 'cave') return 'There’s no music in the cave. The music comes back when Kreos heads out.';
     if (p === 'home') return isNight(S.time || 0) ? 'Kreos is asleep, so the record player is off until morning.' : 'There’s nothing to play music on in the house yet. The home goods stall at the market sells a record player.';
     if (p === 'garage') return 'Nothing in the garage plays music yet. Keep clearing out the junk.';
     if (p === 'market') return 'DJ Efikas has packed up for the night, so the market is quiet.';
@@ -1008,7 +1009,7 @@
   // after a move, a new record, or a new day: the right song for this place, playing or paused
   function syncMusic() {
     var sp = musicSpot(); if (sp) cue(prefs.songs[sp]);
-    rainSound();
+    rainSound(); natureSound();
     if (!HEARD) return;   // browsers only play sound after the first tap
     if (!prefs.music || quietHere()) { if (!audio.paused) audio.pause(); }
     else if (audio.paused) startMusic();
@@ -1037,6 +1038,57 @@
     if (lvl && RAINS.ac.state === 'suspended') RAINS.ac.resume();
     RAINS.lp.frequency.setTargetAtTime(lvl < 1 ? 1100 : 5200, now, 0.3);   // through a wall it's a duller patter
     RAINS.g.gain.setTargetAtTime(lvl * 0.22, now, 0.6);
+  }
+  // The woods have no music, but you can hear them: birds calling in the daytime, crickets and an owl at night,
+  // and a soft wind in the trees. Made with the Web Audio API, a little at a time; it goes with the music button too.
+  var NATURE = null;
+  function natureSound() {
+    var on = HEARD && prefs.music && placeOf() === 'forest';
+    if (!NATURE && !on) return;
+    if (!NATURE) {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      var ac = new AC(), out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
+      var len = ac.sampleRate * 4, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0), b = 0;
+      for (var i = 0; i < len; i++) { b = 0.995 * b + (Math.random() * 2 - 1) * 0.05; d[i] = b; }   // brown-ish noise: wind
+      var wind = ac.createBufferSource(); wind.buffer = buf; wind.loop = true;
+      var wl = ac.createBiquadFilter(); wl.type = 'lowpass'; wl.frequency.value = 500; var wg = ac.createGain(); wg.gain.value = 0.5;
+      wind.connect(wl); wl.connect(wg); wg.connect(out); wind.start();
+      NATURE = { ac: ac, out: out, wg: wg, next: { bird: 0, cricket: 0, cricket2: 0, owl: 0 }, timer: 0 };
+    }
+    var N = NATURE, ac = N.ac, now = ac.currentTime;
+    if (on && ac.state === 'suspended') ac.resume();
+    N.out.gain.setTargetAtTime(on ? 0.5 : 0, now, 0.5);
+    if (on && !N.timer) N.timer = setInterval(natureTick, 250);
+    if (!on && N.timer) { clearInterval(N.timer); N.timer = 0; }
+  }
+  function natureTick() {
+    var N = NATURE, ac = N.ac, t = ac.currentTime, nx = N.next, ph = phaseName(S.time || 0), night = ph === 'Dusk' || ph === 'Night', r = Math.random;   // the crickets start up at dusk
+    N.wg.gain.setTargetAtTime(0.35 + 0.25 * Math.sin(t / 5), t, 1);   // gusts come and go
+    var tone = function (at, f0, f1, dur, vol, pan, type) {
+      var o = ac.createOscillator(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + Math.min(0.02, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(N.out); } else g.connect(N.out);
+      o.start(at); o.stop(at + dur + 0.05);
+    };
+    if (!night) {
+      if (t >= nx.bird) {   // a bird calls from somewhere in the trees: a whistle, a trill, or a fee-bee
+        var pan = r() * 1.6 - 0.8, k = Math.floor(r() * 3), at = t + 0.05, v = 0.05 + r() * 0.04;
+        if (k === 0) { tone(at, 2600, 3500, 0.13, v, pan); tone(at + 0.2, 3500, 2500, 0.16, v, pan); }
+        else if (k === 1) for (var i = 0; i < 7; i++) tone(at + i * 0.06, i % 2 ? 4300 : 3800, i % 2 ? 4100 : 3900, 0.045, v * 0.8, pan);
+        else { tone(at, 4000, 3900, 0.24, v, pan); tone(at + 0.3, 3400, 3300, 0.28, v, pan); }
+        nx.bird = t + 1.5 + r() * 4;
+      }
+    } else {
+      [['cricket', 4400, -0.5, 0.7], ['cricket2', 4700, 0.6, 0.9]].forEach(function (c) {   // crickets chirping, each at its own pace
+        if (t < nx[c[0]]) return; for (var j = 0; j < 3; j++) tone(t + 0.05 + j * 0.045, c[1], c[1], 0.025, 0.018, c[2]);
+        nx[c[0]] = t + c[3] * (0.85 + r() * 0.3);
+      });
+      if (t >= nx.owl) {   // an owl: hoo, hoo-hoo
+        if (nx.owl) { var op = r() * 1.2 - 0.6; tone(t + 0.1, 400, 370, 0.4, 0.06, op); tone(t + 0.7, 410, 380, 0.18, 0.05, op); tone(t + 0.95, 400, 360, 0.32, 0.055, op); }
+        nx.owl = t + 7 + r() * 9;
+      }
+    }
   }
   function pickSong(i, announce) {
     var sp = musicSpot(); if (sp) { prefs.songs[sp] = i; savePrefs(); }
