@@ -1047,7 +1047,7 @@ var BSET = null;
   }
   var VIS = { here: null, at: -99, out: -99, last: null };
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
-  // time goes slower in the fantasy realm: in the egg's dream, and in the cave as a warrior or a magician
+  // time goes slower in the Imagination Realm: in the egg's dream, and in the cave as a warrior or a magician
   var SLOW = 6, DREAMSLOW = 40;   // a whole night's adventure fits in what's left of the day
   function slowBy() { return S.cave.dream ? DREAMSLOW : M.makeBelieve(S) ? SLOW : 1; }
   function tickClock(nowMs) {
@@ -4789,14 +4789,14 @@ var BSET = null;
     c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke();
     c.beginPath(); c.moveTo(x + 96, y - 66); c.quadraticCurveTo(x + 80, y - 20, x + 92, y + 32); c.lineWidth = 7; c.strokeStyle = '#fbf8f0'; c.stroke();   // the folded-down sheet
   }
-  // tapping the egg at night: Kreos picks who to be, the egg's light swallows the room, and he's in the fantasy realm
+  // tapping the egg at night: Kreos picks who to be, the egg's light swallows the room, and he's in the Imagination Realm
   var EGGAT = [676, 222], DREAM = null;
   function onEgg(x, y) { return placeOf() === 'home' && S.fantasy.egg && isNight(S.time || 0) && !SLEEP.start && !DREAM && Math.abs(x - EGGAT[0]) < 34 && y > EGGAT[1] - 66 && y < EGGAT[1] + 10; }
   function touchEgg() {
     if (DREAM || SLEEP.start || placeOf() !== 'home' || !S.fantasy.egg) return;
     if (!isNight(S.time || 0)) return toast('The ' + M.eggName(S) + ' only glows at night.');
     var go = function (role) { return function () { if (prefs.reducedMotion) return doAct('enterDream', [role]); DREAM = { at: performance.now() / 1000, role: role }; }; };
-    dialog('The egg is glowing', 'It feels warm, and it’s humming a little. Kreos’s eyes are getting heavy… Who will he be in the fantasy realm?', [{ label: 'A warrior', go: true, run: go('warrior') }, { label: 'A magician', go: true, run: go('magician') }, { label: 'Not tonight' }]);
+    dialog('The egg is glowing', 'It feels warm, and it’s humming a little. Kreos’s eyes are getting heavy… Who will he be in the Imagination Realm?', [{ label: 'A warrior', go: true, run: go('warrior') }, { label: 'A magician', go: true, run: go('magician') }, { label: 'Not tonight' }]);
   }
   function dreamSwirl(c, nowS) {
     if (!DREAM) return; var e = nowS - DREAM.at, len = 1.1;
@@ -5973,7 +5973,7 @@ var BSET = null;
     });
   }
 
-  // ---------- the fantasy realm's own look: an old-school role-playing game ----------
+  // ---------- the Imagination Realm's own look: an old-school role-playing game ----------
   // Only in the egg's dream. The scene is drawn as usual, then shrunk to 320 by 224 with few colours and blown up
   // again with hard edges (pixelate). Words and windows go on top afterwards (POST), so they stay sharp. With FLAT on,
   // cut-outs are painted in plain shades instead of cardboard. The town and the dungeon have their own pixel tiles.
@@ -6011,7 +6011,7 @@ var BSET = null;
       if (icon === 'potion') { pr(c, '#7a4a34', sx + 8, sy + 2, 4, 2); pr(c, '#d83a8a', sx + 8, sy + 4, 4, 3); pr(c, '#d83a8a', sx + 6, sy + 7, 8, 6); pr(c, '#ffb0d8', sx + 7, sy + 8, 2, 3); }
       else { pr(c, '#5a6a8a', sx + 9, sy + 1, 3, 9); pr(c, '#dce6f4', sx + 9, sy + 1, 2, 8); pr(c, '#d8a020', sx + 6, sy + 9, 9, 2); pr(c, '#7a4a34', sx + 9, sy + 11, 3, 3); } }
   }
-  // ---------- the fantasy realm: a big scrolling world (design section "The realm") ----------
+  // ---------- the Imagination Realm: a big scrolling world (design section "The realm") ----------
   // M.realmMap makes the maps; here Kreos walks them, a camera follows, creatures wander and chase, and the pixel art
   // is drawn. A tile is 16 big pixels, TL units on the 800 by 560 scene. The ground is painted once in chunks of
   // 20 by 14 tiles; trees, houses and people are sprites, sorted by how far down the screen they stand.
@@ -6085,6 +6085,7 @@ var BSET = null;
   function realmTap(x, y) {
     var nowS = performance.now() / 1000; if (RW.map) { RW.map = false; return; }
     if (inBattle(nowS)) { var bi = battleAt(x, y); if (bi >= 0) return battlePick(bi); if (onPal(x, y)) return palTap(); if (onHero(x, y) && !S.realm.foe) return; if (!S.realm.foe) { LOOT = null; CFX.at = -99; } else if (Math.hypot(x - CFOE[0], y - CFOE[1] + 60) < 110) caveFightGo('attack'); return; }
+    if (onMini(x, y)) return toggleMap(true);
     if (RW.say && RW.say.box && x > RW.say.box[0] && x < RW.say.box[0] + RW.say.box[2] && y > RW.say.box[1] && y < RW.say.box[1] + RW.say.box[3]) return sayNext();
     if (onHero(x, y)) return heroMenu(); if (onPal(x, y)) return palTap();
     var X = (x + RW.cam[0]) / TL, Y = (y + RW.cam[1]) / TL, w = realmAt(X, Y); RW.say = null;
@@ -6096,7 +6097,8 @@ var BSET = null;
     for (var i = 0; i < RW.people.length; i++) { var p = RW.people[i]; if (Math.abs(X - p.x) < 0.7 && Y > p.y - 1.7 && Y < p.y + 0.3) return { person: p }; }
     var T = rmap().things.filter(function (q) { var big = q.type === 'castle' ? [2, 4] : /cave|door|up|down|treasure|gate/.test(q.type) ? [1.1, 2] : [0.8, 1.3]; return q.type !== 'ruler' && Math.abs(X - q.x - 0.5) < big[0] && Y > q.y + 1 - big[1] && Y < q.y + 1.2; })[0]; return T ? { thing: T } : null;
   }
-  function onRealm(x, y) { return RPG() && !S.realm.foe && !RW.map && RW.cam && !!realmAt((x + RW.cam[0]) / TL, (y + RW.cam[1]) / TL); }
+  function onMini(x, y) { return RPG() && !S.realm.foe && !RW.map && !OVER && S.realm.map !== 'castle' && x > W - 136 && y > H - 104; }   // the small map: tap it for the big one
+  function onRealm(x, y) { return onMini(x, y) || RPG() && !S.realm.foe && !RW.map && RW.cam && !!realmAt((x + RW.cam[0]) / TL, (y + RW.cam[1]) / TL); }
   // one step: Kreos (arrow keys or the way he was sent), then the creatures
   function realmStep(dt, nowS) {
     var m = rmap(), dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0), t = m.t[Math.floor(RW.y) * m.w + Math.floor(RW.x)], sp = 4.6 * (t === 5 ? M.vaultOf(S.realm.map) ? M.vaultOf(S.realm.map).pace : 0.55 : t === 1 || t === 6 ? 1.3 : 1) * (M.kit(S, 'speed') ? 1.35 : 1) * dt, ox = RW.x, oy = RW.y, keyed = dx || dy; RW.moving = false;
@@ -6296,7 +6298,7 @@ var BSET = null;
     if (RW.map || S.realm.map === 'castle') return; var w = 116, h = 84, x = W - w - 12, y = H - h - 12, k = 2.5, m = rmap(), sx = Math.max(0, Math.min(m.w - w / k, RW.x - w / k / 2)), sy = Math.max(0, Math.min(m.h - h / k, RW.y - h / k / 2)); c.fillStyle = '#05041a'; c.fillRect(x - 5, y - 5, w + 10, h + 10); c.fillStyle = '#fff'; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), sx, sy, w / k, h / k, x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x - sx * k, y - sy * k, k, true); c.fillStyle = '#ff3131'; c.fillRect(x + (RW.x - sx) * k - 3, y + (RW.y - sy) * k - 3, 6, 6); c.restore();
   }
   function realmBig(c, t) {
-    var m = rmap(), k = Math.min(720 / m.w, 440 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 62 + (440 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The realm' : RW.name, 36, 38); c.fillStyle = '#c4ccff'; c.font = '400 17px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 36, 38); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
+    var m = rmap(), k = Math.min(756 / m.w, 452 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 56 + (452 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The Imagination Realm' : RW.name, 36, 38); c.fillStyle = '#c4ccff'; c.font = '400 17px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 36, 38); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
     if (S.realm.map === 'world') m.towns.forEach(function (T) { if (mapSeen({ x: T.x + 8, y: T.y + 8 })) pixWords(c, T.name, x + (T.x + T.w / 2) * k, y + T.y * k - 4, 16, '#fff', 'center'); }); if (m.castle && mapSeen(m.castle)) pixWords(c, 'Castle', x + m.castle.x * k, y + (m.castle.y - 7) * k, 16, '#ffe066', 'center');
     if (Math.floor(t * 3) % 2 || prefs.reducedMotion) { c.fillStyle = '#fff'; c.fillRect(x + RW.x * k - 6, y + RW.y * k - 6, 12, 12); } c.fillStyle = '#ff3131'; c.fillRect(x + RW.x * k - 4, y + RW.y * k - 4, 8, 8);
     c.textAlign = 'left'; c.font = '400 16px ' + PIX; var lx = 36; [['#ff3131', 'Kreos'], ['#ffd23f', 'chest'], ['#7cd0ff', 'spring'], ['#120a24', 'cave'], ['#ff9ac0', 'star door']].forEach(function (q) { c.fillStyle = '#fff'; c.fillRect(lx - 1, H - 43, 14, 14); c.fillStyle = q[0]; c.fillRect(lx, H - 42, 12, 12); c.fillStyle = '#fff'; c.fillText(q[1], lx + 19, H - 35); lx += 34 + c.measureText(q[1]).width; }); c.restore();

@@ -420,7 +420,7 @@
     market: { name: 'the market', title: 'The Market' },
     forest: { name: 'the woods', title: 'The Woods' },   // through the back gate of the pond, north of it; open from the first day
     cave: { name: 'the cave', title: 'The Cave' },   // in the woods; on the map once Kreos has found it
-    village: { name: 'the fantasy village', title: 'The Fantasy Village' },   // only in the egg's dream
+    village: { name: 'the Imagination Realm', title: 'The Imagination Realm' },   // only in the egg's dream
     shops: { name: 'the shopping center', title: 'The Shopping Center' }   // beside the market: the hardware store
   };
   // ---- the cave in the woods: a small pretend dungeon (issues #60, #61) ----
@@ -1229,7 +1229,7 @@
     if (s.place !== 'home') return no('The egg is in Kreos’s bedroom.');
     if (role !== 'warrior' && role !== 'magician') return no('Pick warrior or magician for the dream.');
     var c = s.cave; if (!s.realm) s.realm = freshRealm(c.seed); s.realm.trip++; c.role = role; c.dream = true; toVillage(s);   // the realm is made the first time, and kept
-    return ok('The egg glowed brighter and brighter, and Kreos drifted into the fantasy realm as a ' + role + '!');
+    return ok('The egg glowed brighter and brighter, and Kreos drifted into the Imagination Realm as a ' + role + '!');
   };
   A.leaveCave = function (s) {
     s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.place = 'forest';
@@ -1405,7 +1405,7 @@
     F.potions--; c.hp = Math.min(maxHp(s), c.hp + POTION.hearts);
     return ok('Glug, glug, fizz! Kreos drank a fizzy potion and feels great.');
   };
-  // ==== the fantasy realm (design section "The realm") ====
+  // ==== the Imagination Realm (design section "The realm") ====
   // A whole country Kreos dreams of: a big world with a small village in the middle, five kinds of land, and a cave of
   // two large levels. It is made at random from a seed the first time, and stays the same ever after. Positions are in
   // tiles (a tile is 16 pixels of the pixel art); x + 0.5 is the middle of a tile.
