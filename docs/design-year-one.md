@@ -504,3 +504,10 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - **Travel time:** decided: travel takes no game time (section 48).
 - **Prices and costs** in this document are first guesses for playtesting.
 - **Time stops when the page isn't drawing.** The clock runs on `requestAnimationFrame`, so it pauses in a hidden tab. That's fine for a player at the screen, but a "Paused" label might help when someone comes back to a background tab.
+
+## The light on the map, and weather through every opening (1.9.1)
+
+- The map takes the same light as the pond: pink at dawn, plain by day, orange and purple at dusk, deep blue at night, with lamps lit at the house, the shops and the market. It keeps changing while the map is open.
+- When it rains or snows, it shows through the living-room window, the little kitchen window and the garage's big door. Reduced motion turns the falling drops off, as before.
+- The you-are-here pin stands on the place's name.
+- **Dragon egg, first step (issue #73):** once Kreos has it, the egg sits on a cushion on his bedroom dresser and glows at night. For now only the debug box gives it ("dragon egg"). Finding it in the cave, learning about dragons, hatching it and dreaming into the fantasy world are still to come.

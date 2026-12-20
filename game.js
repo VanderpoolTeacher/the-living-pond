@@ -389,17 +389,29 @@
   }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
+  // the map has the same light as the world outside: dawn, day, dusk and night, changing while it's open. The
+  // labels stay bright. After dark the house, the shops and the market glow.
+  var MAPLIGHTS = [[432, 186, 46], [694, 296, 34], [736, 296, 34], [602, 440, 40], [646, 440, 40], [692, 440, 40]], MAPSKY = { at: 0, open: null };
+  function mapSky(now) {
+    if (now - MAPSKY.at < 250) return; MAPSKY.at = now;
+    var open = M.marketOpen(S); if (MAPSKY.open !== null && MAPSKY.open !== open) { $('map').dataset.on = ''; placeView(); } MAPSKY.open = open;   // the market opened or closed
+    var r = $('map-sky'), K = skyColor(skyTime(lightTime())), lum = (K[0] + K[1] + K[2]) / 765; if (!r) return;
+    r.setAttribute('fill', 'rgb(' + K.join(',') + ')'); $('map-lights').setAttribute('opacity', Math.max(0, Math.min(1, (0.8 - lum) / 0.3)).toFixed(2));
+  }
   // the map: the pond, the house and the market, joined by footpaths
   function mapSVG() {
     var here = placeOf(), open = M.townOpen(S), F = 'font-family="Avenir Next, Montserrat, system-ui, sans-serif"';
-    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><image href="' + mapImage() + '" x="0" y="0" width="800" height="560"/>';
+    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><image href="' + mapImage() + '" x="0" y="0" width="800" height="560"/>' +
+      '<rect id="map-sky" width="800" height="560" fill="#fff" style="mix-blend-mode:multiply;pointer-events:none"/>' +
+      '<defs><radialGradient id="map-glow"><stop offset="0" stop-color="#ffdf8a" stop-opacity=".95"/><stop offset=".45" stop-color="#ffb84d" stop-opacity=".4"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs>' +
+      '<g id="map-lights" opacity="0" fill="url(#map-glow)" style="mix-blend-mode:screen;pointer-events:none">' + MAPLIGHTS.map(function (l) { return '<ellipse cx="' + l[0] + '" cy="' + l[1] + '" rx="' + l[2] + '" ry="' + l[2] * 0.72 + '"/>'; }).join('') + '</g>';
     function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
-      var R = small ? 58 : 92, pw = small ? 60 : 80;
+      var R = small ? 58 : 92, pw = Math.max(small ? 60 : 80, label.length * 5.8);   // wide enough for "(closed)"
       var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !open, me = here === id || (id === 'cave' && here === 'forest' && M.woodsTile(S).cave);
       return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>' + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
         '<rect class="pill" x="' + (x - pw) + '" y="' + (y + 66) + '" width="' + pw * 2 + '" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text>' +
-        (me ? '<g><path d="M' + x + ' ' + (y - 70) + 'c-16-20-16-40 0-40s16 20 0 40z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y - 94) + '" r="6" fill="#fff"/></g>' : '') + '</g>';
+        (me ? '<g class="here" style="pointer-events:none"><path d="M' + x + ' ' + (y + 68) + 'c-14-17-14-36 0-36s14 19 0 36z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y + 46) + '" r="5" fill="#fff"/></g>' : '') + '</g>';
     }
     o += place('pond', 240, 300, 'Pond', '');
     o += place('forest', MAPAT.forest[0], MAPAT.forest[1], 'Woods', '', true);
@@ -423,7 +435,7 @@
     fitTitle();
     pv.hidden = true; pv.innerHTML = '';   // the house and the market are drawn on the scene canvas now, like the pond
     var mp = $('map'); mp.hidden = !MAP.open; $('map-btn').setAttribute('aria-expanded', MAP.open ? 'true' : 'false');
-    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; }
+    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; if (LOOK) { MAPSKY.at = -1e9; MAPSKY.open = M.marketOpen(S); mapSky(0); } }
     if (!MAP.open) { mp.dataset.on = ''; mp.innerHTML = ''; }
     var allowed = tabsAt();
     document.querySelectorAll('.tabs button').forEach(function (b) { b.hidden = allowed.indexOf(b.dataset.tab) < 0; });
@@ -3678,11 +3690,15 @@
     if (tm < 0.35) return Math.max(0, tm - (s.rise - 0.07));        // dawn moves with sunrise
     return Math.min(0.95, tm - (s.set - 0.645));                    // dusk moves with sunset
   }
-  function tint(c, tm, t) {
-    tm = skyTime(tm);
+  // the light at a time of day, as a color to multiply by: white is full daylight
+  function skyColor(tm) {
     var i = 1; while (i < SKY.length - 1 && SKY[i][0] < tm) i++;
     var a = SKY[i - 1], b = SKY[i], f = (tm - a[0]) / ((b[0] - a[0]) || 1), mix = function (k) { return Math.round(a[k] + (b[k] - a[k]) * f); };
-    var R = mix(1), G = mix(2), Bl = mix(3), al = 1 - (R + G + Bl) / 765; if (al < 0.004) return;
+    return [mix(1), mix(2), mix(3)];
+  }
+  function tint(c, tm, t) {
+    tm = skyTime(tm);
+    var K = skyColor(tm), R = K[0], G = K[1], Bl = K[2], al = 1 - (R + G + Bl) / 765; if (al < 0.004) return;
     c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + R + ',' + G + ',' + Bl + ')'; c.fillRect(0, 0, W, H); c.restore();
     // fireflies: the first one appears at dusk, then more and more as night goes on. None in the morning.
     if (!SLEEP.start && !INDOORS) fireflies(c, t, fireflyCount(tm), 1);
@@ -4238,6 +4254,19 @@
     } });
     items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
   }
+  // rain or snow falling outside, seen through a window or the garage door
+  var KW_WIN = { x: 156, y: 78, w: 70, h: 70 };   // the little window over the kitchen sink (see kitchen)
+  function weatherOut(c, t, x, y, w, h) {
+    var wx = M.weather(S); if (!wx || prefs.reducedMotion || (wx.id !== 'rain' && wx.id !== 'snow') || isNight(S.time || 0)) return;
+    var rain = wx.id === 'rain', n = Math.max(12, Math.min(60, Math.round(w * h / 750)));
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+    c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.fillStyle = '#fff';
+    for (var i = 0; i < n; i++) {
+      var px = x + (i * 37 + t * (rain ? 20 : 8)) % w, py = y + (i * 53 + t * (rain ? 300 : 26)) % (h + 10) - 10;
+      c.beginPath(); if (rain) { c.moveTo(px, py); c.lineTo(px - 3, py + 10); c.stroke(); } else { c.arc(px + Math.sin(t + i) * 3, py, 1.8, 0, 7); c.fill(); }
+    }
+    c.restore();
+  }
   function homeScene(c, t, nowS) {
     var s = cv.width / W, night = isNight(S.time || 0), P = S.house.placed;
     LIGHTS = []; GLOWS = [];
@@ -4245,18 +4274,13 @@
       if (HK.phase !== 'idle' || HK.x !== HSPOT[0]) hkReset();
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('bedroom', bedroomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
       LIGHTS.push([560 + 33, 44 + ROOM_DY + 32, 46, 0.6 * (1 - Math.cos(moonPhase() * Math.PI * 2)) / 2 + 0.1]);   // moonlight in the window
+      if (S.fantasy.egg) dragonEgg(c, 676, 222, t);
       nightstand(c); bed(c); drawKreos(c, 384, 352, t, 1.05, { sleep: true }); quilt(c); zzz(c, { x: 408, y: 334, k: 1.05 }, nowS);   // rising from his head on the pillow
       return;
     }
     hkStep();
     c.setTransform(1, 0, 0, 1, 0, 0); var layer = placeLayer('home', roomBack); c.setTransform(-1, 0, 0, 1, cv.width, 0); c.drawImage(layer, 0, 0); c.setTransform(-s, 0, 0, s, cv.width, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    var wx = M.weather(S);
-    if (wx && !prefs.reducedMotion && (wx.id === 'rain' || wx.id === 'snow')) {
-      c.save(); c.beginPath(); c.rect(HW.x, HW.y + ROOM_DY, HW.w, HW.h); c.clip();
-      for (var i = 0; i < 30; i++) { var px = HW.x + (i * 37 + t * (wx.id === 'rain' ? 20 : 8)) % HW.w, py = HW.y + ROOM_DY + (i * 53 + t * (wx.id === 'rain' ? 300 : 26)) % 150;
-        if (wx.id === 'rain') { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(px, py); c.lineTo(px - 3, py + 10); c.stroke(); } else { c.fillStyle = '#fff'; c.beginPath(); c.arc(px + Math.sin(t + i) * 4, py, 1.6, 0, 7); c.fill(); } }
-      c.restore();
-    }
+    weatherOut(c, t, HW.x, HW.y + ROOM_DY, HW.w, HW.h); weatherOut(c, t, KW_WIN.x + KITCHEN_DX, KW_WIN.y + ROOM_DY, KW_WIN.w, KW_WIN.h);
     roomFront(c, t);
     if (night) { var kx = 640, ky = 474, kk = 1.1; /* asleep on the rug */ drawKreos(c, kx, ky, t, kk, { sleep: true }); zzz(c, { x: kx, y: ky, k: kk }, nowS); }
     if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
@@ -4571,6 +4595,7 @@
     }
     hkStep(); garageStep();
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    weatherOut(c, t, GDOOR.x, GDOOR.y + 31, GDOOR.w, GDOOR.h - 31);   // below the rolled-up door
     if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114 + GDX, SHELF_Y + 2, 1.05, nowS - FINDTAP);
     var items = [{ y: HK.y, d: function () {
       c.save(); if (HK.y < 306) { c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 8); c.clip(); }   // out in the yard: only seen through the door
@@ -4690,6 +4715,22 @@
     c.save(); c.clip(); for (var qx = x + 90; qx < x + w; qx += 26, k++) for (var qy = y - 60, m = 0; qy < y + 44; qy += 26, m++) { c.fillStyle = ['#e04e40', '#ffd23f', '#3fa7c9', '#f3e3bf', '#7cc64a'][(k + m * 2) % 5]; c.fillRect(qx, qy, 26, 26); }
     c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke();
     c.beginPath(); c.moveTo(x + 96, y - 66); c.quadraticCurveTo(x + 80, y - 20, x + 92, y + 32); c.lineWidth = 7; c.strokeStyle = '#fbf8f0'; c.stroke();   // the folded-down sheet
+  }
+  // the mysterious dragon egg, on a cushion on the bedroom dresser (issue #73): bedazzled cardboard, with a slow glow
+  function dragonEgg(c, x, y, t) {
+    var pulse = prefs.reducedMotion ? 0.6 : 0.6 + 0.4 * Math.sin(t * 1.6);
+    LIGHTS.push([x, y - 26, 80, 0.5 + 0.25 * pulse]);
+    c.save(); c.lineWidth = 1.2; c.strokeStyle = SOFT;
+    c.beginPath(); c.ellipse(x, y - 5, 25, 7, 0, 0, 7); c.fillStyle = lin(c, 0, y - 12, 0, y + 2, '#d65a7a', '#8e2f4e'); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x, y - 54); c.bezierCurveTo(x + 15, y - 54, x + 21, y - 32, x + 19, y - 21); c.bezierCurveTo(x + 17, y - 5, x - 17, y - 5, x - 19, y - 21); c.bezierCurveTo(x - 21, y - 32, x - 15, y - 54, x, y - 54); c.closePath();
+    c.fillStyle = lin(c, x - 18, y - 50, x + 18, y - 6, '#8ff0d2', '#5a3fb0'); c.fill(); c.stroke();
+    c.save(); c.clip(); c.strokeStyle = 'rgba(30,20,80,.45)'; c.lineWidth = 1;   // scales
+    for (var j = 0; j < 7; j++) for (var i = -3; i <= 3; i++) { c.beginPath(); c.arc(x + i * 9 + (j % 2 ? 4.5 : 0), y - 50 + j * 7, 4.8, 0.15, Math.PI - 0.15); c.stroke(); }
+    c.restore();
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(x - 7, y - 40, 3, 7, 0.35, 0, 7); c.fill();
+    [['#ffd23f', 6, -36], ['#ff6ad5', -4, -24], ['#5ec2f0', 8, -20]].forEach(function (g) { c.fillStyle = g[0]; c.beginPath(); c.arc(x + g[1], y + g[2], 2.3, 0, 7); c.fill(); });   // glued-on gems
+    sparkle(c, x + 17, y - 48, 6, pulse); sparkle(c, x - 21, y - 34, 4, 1.2 - pulse);
+    c.restore();
   }
   function nightstand(c) {
     var r = rng(97), x = 150, y = 340;
@@ -5661,6 +5702,7 @@
     if (now - SYNCED > 1000) { SYNCED = now; syncMusic(); }   // a place can go quiet on its own (the DJ packs up at dusk, Kreos falls asleep)
     var t = prefs.reducedMotion ? 0 : now / 1000, c = cx, s = cv.width / W;
     V = VS || S; stepWater(); LASTSWIM = SWIM; SWIM = []; LOOK = M.seasonLook(S);
+    if (MAP.open) mapSky(now); else MAPSKY.at = 0;
     var nowS = performance.now() / 1000;
     if (placeOf() !== 'pond') return placeFrame(c, t, nowS, now);   // at home or at the market: that place's scene
     // first fill: water runs down the stream once the gate is open, and the pond fills from
