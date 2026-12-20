@@ -1158,6 +1158,13 @@ test('experience: beaten creatures give it, levels give hearts and harder hits',
   var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(M.level(v), M.LEVELS.max); assert.strictEqual(v.cave.hp, s.cave.hp);
   var old = JSON.parse(JSON.stringify(s)); delete old.fantasy.xp; delete old.fantasy.kit; delete old.fantasy.wear; var o = M.validate(old).state; assert.strictEqual(M.level(o), 1); assert.strictEqual(M.maxHp(o), M.CAVE.hp);   // older saves start at level 1
 });
+test('in the dark it is harder to hit, more so deeper in', function () {
+  var s = inCave('warrior'), dark = M.caveMap(1).rooms.filter(function (R) { return R.dark; }).sort(function (a, b) { return a.depth - b.depth; }), first = dark[0], last = dark[dark.length - 1];
+  assert.strictEqual(M.missChance(s), 0); s.cave.at = first.id; var m1 = M.missChance(s); s.cave.at = last.id; var m2 = M.missChance(s); assert.ok(m1 > 0 && m2 > m1 && m2 <= 0.5, m1 + ' ' + m2);
+  s.gear.lantern = 0; s.gear.flashlight = 1; assert.ok(M.missChance(s) > m2 || m2 === 0.5);
+  s.cave.wild = { at: last.id, kind: 'golem' }; s.cave.foeHp = 5; s.cave.hp = 6; var r = M.act(s, 'caveFight', 'attack', 0.9, [0.5, 0.5, 1, 1, 0.01]); assert.ok(r.missed); assert.strictEqual(s.cave.foeHp, 5);
+  r = M.act(s, 'caveFight', 'attack', 0.9, [0.5, 0.5, 1, 1, 0.99]); assert.ok(!r.missed && s.cave.foeHp < 5);
+});
 test('equipment: bought in the village, one thing in each slot, better gear needs a level', function () {
   var s = M.demo(); s.place = 'home'; s.fantasy.egg = 1; M.act(s, 'enterDream', 'warrior'); s.fantasy.coins = 200;
   assert.ok(M.act(s, 'buyKit', 'foil').ok); assert.strictEqual(s.fantasy.wear.weapon, 'foil'); assert.strictEqual(M.heroHit(s), 1); assert.strictEqual(M.act(s, 'buyKit', 'foil').ok, false);

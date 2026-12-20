@@ -1214,10 +1214,15 @@
     var part = L[3] < (K.boss ? 0.35 : 0.06) ? PART_ORDER[Math.floor(L[3] / (K.boss ? 0.35 : 0.06) * PART_ORDER.length)] : null;
     return { coins: luck ? min + Math.floor(L[0] * (max - min + 1)) : K.fc, pieces: !luck ? n : K.boss ? 1 + Math.floor(L[1] * 3) : L[1] < 0.25 ? 0 : L[1] < 0.87 ? 1 : 2, potion: L[2] < 0.14 ? 1 : 0, part: part };
   }
+  // how dark it is where Kreos stands: 0 in a lit room, then 1, 2, 3... the deeper he goes. A lantern only lights so much
+  function darkness(s) { var R = caveRoom(s); return R && R.dark ? Math.max(1, R.depth - CAVE.darkFrom + 1) : 0; }
+  // the chance that a swing or a spell misses in the dark: 12% in the first dark room with a lantern and 8% more each
+  // room deeper; 12% more with only a flashlight's narrow beam. A companion always finds its mark
+  function missChance(s) { var d = darkness(s); return d ? Math.min(0.5, 0.04 + 0.08 * d + (s.gear && s.gear.lantern ? 0 : 0.12)) : 0; }
   A.caveFight = function (s, move, roll, luck) {
     var c = s.cave, f = caveFoe(s); if (!f) return no('Nothing to fight here.');
     var M2 = MOVES[c.role], K = CREATURES[f], rr = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : 0.5, msg;
-    var P = buddy(s);
+    var P = buddy(s), missed = false;
     if (move === 'summon') {
       if (!P) return no('Kreos has no creature companion with him. Build one at the Sparkle Trader by the cave entrance.');
       if (c.summoned) return no(P.name + ' already helped in this battle. Once per battle!');
@@ -1226,6 +1231,8 @@
       var pw = palPower(P) + kit(s, 'pal'); c.foeHp = Math.max(0, c.foeHp - pw); c.summoned = true; c.guard = true;
       msg = 'Kreos held up ' + P.name + '’s card and called: “' + P.name + ', I summon you!” ' + P.name + ' the ' + CREATURES[P.kind].name.split(' ').pop().toLowerCase() + ' leapt in: −' + pw + '.';
       if (P.parts.indexOf('heart') >= 0 && c.hp < maxHp(s)) { c.hp += 1; msg += ' Its button heart glowed: +1 heart.'; }
+    } else if (move === 'attack' && luck && luck[4] < missChance(s)) {
+      missed = true; c.guard = false; msg = (c.role === 'warrior' ? 'Whoosh! ' : 'Fizzle! ') + 'It’s hard to see in here. Kreos missed the ' + K.name + '.';
     } else if (move === 'attack') {
       var dmg = M2.attack.dmg + (M2.attack.spread ? Math.floor(rr * (M2.attack.spread + 1)) : 0) + (K.weak === c.role ? 1 : 0) + heroHit(s);
       c.foeHp = Math.max(0, c.foeHp - dmg);
@@ -1256,9 +1263,9 @@
     if (c.hp <= 0) {   // out of hearts: Kreos laughs, runs back out of the cave, and the creature settles down again
       if (c.dream) { toVillage(s); msg += ' Out of hearts! Kreos found himself back in the village, giggling.'; }
       else { c.at = -1; c.foeHp = 0; c.hp = maxHp(s); c.wild = null; c.summoned = false; s.place = 'forest'; msg += ' Out of hearts! Kreos ran all the way back out of the cave, giggling. Try again!'; }
-      res = ok(msg); res.lost = true; return res;
+      res = ok(msg); res.lost = true; res.missed = missed; return res;
     }
-    return ok(msg);
+    res = ok(msg); res.missed = missed; return res;
   };
   A.openChest = function (s) {
     var c = s.cave, R = caveRoom(s); if (!R || !R.chest || c.role === 'explorer') return no('There’s no chest here.');
@@ -1963,7 +1970,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
-    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
+    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
