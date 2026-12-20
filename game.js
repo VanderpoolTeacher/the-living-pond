@@ -158,13 +158,14 @@
       (dug && !S.woods.found ? '<p>The brass compass from the tin chest points deeper into the trees. What could be out there?</p>' : '') +
       '<div class="row">' + ds.map(function (d) { return '<button class="btn" data-woods="' + d + '">Walk ' + DIRNAME[d] + '</button>'; }).join('') + '</div>' +
       '<div class="row links">' + (start ? '<button class="btn go" data-woods="s">Back through the gate to the pond</button>' : '<button class="btn go" data-go="pond">Head back to the pond</button>') + '</div></div>';
-    return h + (T.cave ? caveDoorCard() : '');
+    return h + (T.cave ? caveDoorCard() : '') + (T.cave ? '' : stickCard());
   }
-  // at the cave mouth: pick up a stick and play a warrior or a magician, or just go in and look around
+  function stickCard() { return '<div class="row links">' + (S.woods.stick ? '<p class="note">Kreos is carrying a good stick.</p>' : '<button class="btn" data-ui="stick">Pick up a stick</button>') + '</div>'; }
+  // at the cave mouth: with a stick, play a warrior or a magician, or just go in and look around
   function caveDoorCard() {
     var c = S.cave, light = S.gear.lantern ? 'a lantern' : S.gear.flashlight ? 'a flashlight' : '';
-    return '<div class="card" id="sec-cave"><h3>The cave <small>' + (c.chest ? 'treasure found' : 'treasure somewhere inside') + '</small></h3><p>Kreos found a good, straight stick. Inside the cave, it can be a sword or a magic wand. Or he can just go in and look around. Who will Kreos be?</p>' +
-      '<div class="row">' + btn('Go in as a warrior', 'enterCave', ['warrior'], 'go') + btn('Go in as a magician', 'enterCave', ['magician'], 'go') + btn('Just explore', 'enterCave', ['explorer']) + '</div>' +
+    return '<div class="card" id="sec-cave"><h3>The cave <small>' + (c.chest ? 'treasure found' : 'treasure somewhere inside') + '</small></h3><p>' + (S.woods.stick ? 'Kreos has a good, straight stick. Inside the cave, it can be a sword or a magic wand. Or he can just go in and look around. Who will Kreos be?' : 'Kreos can go in and look around. With a stick from the ground in his hand, he could be a warrior or a magician.') + '</p>' +
+      '<div class="row">' + (S.woods.stick ? btn('Go in as a warrior', 'enterCave', ['warrior'], 'go') + btn('Go in as a magician', 'enterCave', ['magician'], 'go') : '<button class="btn go" data-ui="stick">Pick up a stick</button>') + btn('Just explore', 'enterCave', ['explorer']) + '</div>' +
       '<p class="care-note">' + (light ? 'Kreos has ' + light + ' for the dark rooms deep inside.' : 'The deeper rooms are pitch dark. A lantern or flashlight from the hardware store at the shopping center would help.') +
       (S.gear.sleepingbag ? ' With his sleeping bag, he can camp in the cave overnight.' : ' At bedtime Kreos has to come out, unless he has a sleeping bag to camp in there.') + '</p></div>';
   }
@@ -735,7 +736,7 @@
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|leaveCave|caveFight|caveMove|openChest|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|leaveCave|caveFight|caveMove|openChest|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
       if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
@@ -904,6 +905,7 @@
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
     if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
     if (b.dataset.ui === 'egg') return touchEgg();
+    if (b.dataset.ui === 'stick') { if (placeOf() === 'forest' && !SLEEP.start && (HK.phase === 'idle' || HK.free)) fetchStick(S.woods.at); return; }
     if (b.dataset.ui === 'closemap') return toggleMap(false);
     if (b.dataset.ui === 'arrange') { ARRANGE = !ARRANGE; return render(b.id); }
     if (b.dataset.decor) { doAct('placeDecor', [b.dataset.decor, b.getAttribute('aria-pressed') !== 'true']); return render(b.id); }
@@ -1004,7 +1006,7 @@
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
   function tickClock(nowMs) {
     var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs;
-    var night = (S.time || 0) >= kreosHome() - 0.02 && !SLEEP.start && !S.cave.dream; if ($('next-day').hidden === night) $('next-day').hidden = !night;
+    var night = (S.time || 0) >= kreosHome() - 0.02 && !SLEEP.start && !S.cave.dream && !DREAM; if ($('next-day').hidden === night) $('next-day').hidden = !night;
     if (!document.hidden && $('dialog').hidden && !SLEEP.start && !S.cave.dream && !DREAM) {
       if (!(GJ && /^(cleanJunk|bringIn)$/.test(GJ.name))) advance(dt / DAY_SECONDS);   // each trip in or out of the garage has its own set time, so the whole clear-out fits in a day
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
@@ -1485,7 +1487,7 @@
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = onEgg(x, y) || onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = onEgg(x, y) || onStick(x, y) || onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
@@ -5186,9 +5188,35 @@
     if (T.doors[d] === undefined) return toast('The trees are too thick that way.');
     var p = Lw.ctr[T.doors[d]]; woodsWalkTo(p[0], p[1]);
   }
+  // a good, straight stick lies in every clearing (where the one Kreos carries lay is empty until he leaves it at the gate)
+  function woodsSticks() {
+    var L = woodsLayout(); if (L.sticks) return L.sticks; var r = rng(77 + S.cave.seed % 2147483000);
+    L.sticks = WMAP().tiles.map(function (T) {
+      var c = T.cave ? L.caveFront : L.ctr[T.id];
+      for (var i = 0; i < 80; i++) { var a = r() * 6.28, d = 66 + i * 0.6 + r() * 50, x = c[0] + Math.cos(a) * d * 1.3, y = c[1] + Math.abs(Math.sin(a)) * d * 0.6 * (T.cave ? 1 : Math.sin(a) < 0 ? -1 : 1);
+        if (wFree(x, y) && !L.trees.some(function (o) { return Math.abs(o[0] - x) < 62 * o[2] && y < o[1] + 12 && y > o[1] - 190 * o[2]; })) return [x, y, (r() - 0.5) * 0.9]; }   // not hidden behind a tree
+      return [c[0] + 46, c[1] + 12, 0.3];
+    });
+    return L.sticks;
+  }
+  function stickAt(wx, wy) { if (S.woods.stick) return -1; var K = woodsSticks(); for (var i = 0; i < K.length; i++) if (Math.abs(wx - K[i][0]) < 34 && Math.abs(wy - K[i][1]) < 22) return i; return -1; }
+  function onStick(x, y) { if (placeOf() !== 'forest' || MAP.open) return false; var w = woodsPt(x, y); return stickAt(w[0], w[1]) >= 0; }
+  function fetchStick(i) {
+    var K = woodsSticks()[i], sd = HK.x < K[0] ? -1 : 1, px = wFree(K[0] + sd * 20, K[1]) ? K[0] + sd * 20 : K[0];
+    woodsWalkTo(px, K[1], function () { if (placeOf() !== 'forest') return; HK.dir = -sd; doAct('pickStick', [i]); });
+  }
+  function heldStick(c, t, walking) {
+    var d = HK.dir || 1, h = kreosHand(HK.x, HK.y, 0.95, d, t, walking ? t * 7 : undefined, d); c.save(); c.translate(h.x, h.y); c.rotate(-0.75 + h.swing * 0.8); c.translate(-12, 0); stickArt(c, 64); c.restore();
+  }
+  function stickArt(c, len) {   // lying along x, from the thick end
+    c.lineCap = 'round'; c.strokeStyle = '#4c2f16'; c.lineWidth = 6.5; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * 0.5, -2.5, len, 0); c.stroke();
+    c.strokeStyle = '#a8703c'; c.lineWidth = 4.2; c.stroke(); c.strokeStyle = 'rgba(255,225,180,.55)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(4, -1.6); c.quadraticCurveTo(len * 0.5, -4, len - 4, -1.4); c.stroke();
+    c.strokeStyle = '#4c2f16'; c.lineWidth = 4; c.beginPath(); c.moveTo(len * 0.66, -1); c.lineTo(len * 0.78, -11); c.stroke(); c.strokeStyle = '#a8703c'; c.lineWidth = 2.2; c.stroke();
+  }
   function woodsTap(x, y) {
     var w = woodsPt(x, y);
-    if (onCave(x, y)) { var cp = woodsCavePt(); woodsWalkTo(cp[0], cp[1]); tab = 'forest'; render('tab-forest'); var sc = $('sec-cave'); if (sc) sc.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); return toast('A dark cave in the rocks. Cool air drifts out. Go in as a warrior, a magician, or just explore.'); }
+    if (onCave(x, y)) { var cp = woodsCavePt(); woodsWalkTo(cp[0], cp[1]); tab = 'forest'; render('tab-forest'); var sc = $('sec-cave'); if (sc) sc.scrollIntoView({ block: 'nearest', behavior: prefs.reducedMotion ? 'auto' : 'smooth' }); return toast('A dark cave in the rocks. Cool air drifts out. ' + (S.woods.stick ? 'Go in as a warrior, a magician, or just explore.' : 'Go in and explore, or find a stick to play a warrior or a magician.')); }
+    var sk = stickAt(w[0], w[1]); if (sk >= 0 && !isNight(S.time || 0) && !SLEEP.start && (HK.phase === 'idle' || HK.free)) return fetchStick(sk);
     if (onWoodsGate(x, y)) return woodsGo('s');
     if (isNight(S.time || 0) || SLEEP.start || (HK.phase !== 'idle' && !HK.free)) return;
     woodsWalkTo(w[0], w[1]);
@@ -5225,10 +5253,15 @@
     c.setTransform(s, 0, 0, s, -WCAM.x * s, -WCAM.y * s);
     var x0 = WCAM.x - 130, x1 = WCAM.x + W + 130, y0 = WCAM.y - 20, y1 = WCAM.y + H + 200, items = [];
     Lw.trees.forEach(function (o) { if (o[0] > x0 && o[0] < x1 && o[1] > y0 && o[1] < y1) items.push(o); });
+    woodsSticks().forEach(function (K, i) {
+      if (S.woods.stick === i + 1 || K[0] < WCAM.x - 60 || K[0] > WCAM.x + W + 60 || K[1] < WCAM.y - 40 || K[1] > WCAM.y + H + 40) return;
+      c.save(); c.translate(K[0], K[1]); c.fillStyle = 'rgba(20,50,10,.28)'; c.beginPath(); c.ellipse(0, 6, 30, 5, 0, 0, 7); c.fill(); c.rotate(K[2]); c.translate(-27, 0); stickArt(c, 54); c.restore();
+      if (!S.woods.stick) sparkle(c, K[0] + 20, K[1] - 10, 8, prefs.reducedMotion ? 0.8 : Math.max(0, Math.sin(t * 2.2 + i)));   // a glint, so it catches the eye
+    });
     var bag = SLEEP.start && S.gear.sleepingbag; if (!bag) items.push(null);
     items.sort(function (a, b) { return (a ? a[1] : HK.y) - (b ? b[1] : HK.y); });
     var stepping = HK.phase === 'walk' || performance.now() / 1000 - (HK.walkT || 0) < 0.12;
-    items.forEach(function (o) { var fade = o && !bag && o[1] > HK.y && Math.abs(o[0] - HK.x) < 80 * o[2] && o[1] - 190 * o[2] < HK.y - 20; if (fade) c.globalAlpha = 0.5; if (o) woodsTree(c, o); c.globalAlpha = 1; if (!o) drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : { wave: (t % 12) < 1.3 }); });
+    items.forEach(function (o) { var fade = o && !bag && o[1] > HK.y && Math.abs(o[0] - HK.x) < 80 * o[2] && o[1] - 190 * o[2] < HK.y - 20; if (fade) c.globalAlpha = 0.5; if (o) woodsTree(c, o); c.globalAlpha = 1; if (!o) drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : S.woods.stick ? { flip: HK.dir || 1 } : { wave: (t % 12) < 1.3 }); if (!o && S.woods.stick) heldStick(c, t, stepping); });
     if (bag) sleepingBag(c, HK.x, HK.y, 0.95, t, nowS);   // camping: always in view, in front of the trees
     c.setTransform(s, 0, 0, s, 0, 0);
     woodsMini(c);
@@ -5281,7 +5314,7 @@
     OVER = { at: performance.now() / 1000, foe: f, room: spot.room, x: spot.x, y: spot.y, role: S.cave.role, place: placeOf(), dream: spot.dream };
     $('go-woods').textContent = spot.dream ? 'Wake up' : 'Back to the woods'; S.cave.foeHp = 0;
     var el = $('game-over'); $('go-text').textContent = 'The ' + M.CREATURES[f].name + ' won this round. Kreos keeps all his coins and creature pieces.';
-    $('toast').classList.remove('show'); $('place-title').textContent = spot.dream ? 'The Fantasy Realm' : M.PLACES.cave.title; el.hidden = false;
+    $('next-day').hidden = true; $('toast').classList.remove('show'); $('place-title').textContent = spot.dream ? 'The Fantasy Realm' : M.PLACES.cave.title; el.hidden = false;
     var me = OVER; setTimeout(function () { if (OVER === me) $('go-again').focus(); }, prefs.reducedMotion ? 0 : 1900);
   }
   function overEnd() { OVER = null; $('game-over').hidden = true; fitTitle(); }
