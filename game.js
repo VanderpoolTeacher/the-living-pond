@@ -389,12 +389,24 @@
   }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
+  // the map has the same light as the world outside: dawn, day, dusk and night, changing while it's open. The
+  // labels stay bright. After dark the house, the shops and the market glow.
+  var MAPLIGHTS = [[432, 186, 46], [694, 296, 34], [736, 296, 34], [602, 440, 40], [646, 440, 40], [692, 440, 40]], MAPSKY = { at: 0, open: null };
+  function mapSky(now) {
+    if (now - MAPSKY.at < 250) return; MAPSKY.at = now;
+    var open = M.marketOpen(S); if (MAPSKY.open !== null && MAPSKY.open !== open) { $('map').dataset.on = ''; placeView(); } MAPSKY.open = open;   // the market opened or closed
+    var r = $('map-sky'), K = skyColor(skyTime(lightTime())), lum = (K[0] + K[1] + K[2]) / 765; if (!r) return;
+    r.setAttribute('fill', 'rgb(' + K.join(',') + ')'); $('map-lights').setAttribute('opacity', Math.max(0, Math.min(1, (0.8 - lum) / 0.3)).toFixed(2));
+  }
   // the map: the pond, the house and the market, joined by footpaths
   function mapSVG() {
     var here = placeOf(), open = M.townOpen(S), F = 'font-family="Avenir Next, Montserrat, system-ui, sans-serif"';
-    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><image href="' + mapImage() + '" x="0" y="0" width="800" height="560"/>';
+    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><image href="' + mapImage() + '" x="0" y="0" width="800" height="560"/>' +
+      '<rect id="map-sky" width="800" height="560" fill="#fff" style="mix-blend-mode:multiply;pointer-events:none"/>' +
+      '<defs><radialGradient id="map-glow"><stop offset="0" stop-color="#ffdf8a" stop-opacity=".95"/><stop offset=".45" stop-color="#ffb84d" stop-opacity=".4"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs>' +
+      '<g id="map-lights" opacity="0" fill="url(#map-glow)" style="mix-blend-mode:screen;pointer-events:none">' + MAPLIGHTS.map(function (l) { return '<ellipse cx="' + l[0] + '" cy="' + l[1] + '" rx="' + l[2] + '" ry="' + l[2] * 0.72 + '"/>'; }).join('') + '</g>';
     function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
-      var R = small ? 58 : 92, pw = small ? 60 : 80;
+      var R = small ? 58 : 92, pw = Math.max(small ? 60 : 80, label.length * 5.8);   // wide enough for "(closed)"
       var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !open, me = here === id || (id === 'cave' && here === 'forest' && M.woodsTile(S).cave);
       return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>' + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
@@ -423,7 +435,7 @@
     fitTitle();
     pv.hidden = true; pv.innerHTML = '';   // the house and the market are drawn on the scene canvas now, like the pond
     var mp = $('map'); mp.hidden = !MAP.open; $('map-btn').setAttribute('aria-expanded', MAP.open ? 'true' : 'false');
-    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; }
+    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; if (LOOK) { MAPSKY.at = -1e9; MAPSKY.open = M.marketOpen(S); mapSky(0); } }
     if (!MAP.open) { mp.dataset.on = ''; mp.innerHTML = ''; }
     var allowed = tabsAt();
     document.querySelectorAll('.tabs button').forEach(function (b) { b.hidden = allowed.indexOf(b.dataset.tab) < 0; });
@@ -3678,11 +3690,15 @@
     if (tm < 0.35) return Math.max(0, tm - (s.rise - 0.07));        // dawn moves with sunrise
     return Math.min(0.95, tm - (s.set - 0.645));                    // dusk moves with sunset
   }
-  function tint(c, tm, t) {
-    tm = skyTime(tm);
+  // the light at a time of day, as a color to multiply by: white is full daylight
+  function skyColor(tm) {
     var i = 1; while (i < SKY.length - 1 && SKY[i][0] < tm) i++;
     var a = SKY[i - 1], b = SKY[i], f = (tm - a[0]) / ((b[0] - a[0]) || 1), mix = function (k) { return Math.round(a[k] + (b[k] - a[k]) * f); };
-    var R = mix(1), G = mix(2), Bl = mix(3), al = 1 - (R + G + Bl) / 765; if (al < 0.004) return;
+    return [mix(1), mix(2), mix(3)];
+  }
+  function tint(c, tm, t) {
+    tm = skyTime(tm);
+    var K = skyColor(tm), R = K[0], G = K[1], Bl = K[2], al = 1 - (R + G + Bl) / 765; if (al < 0.004) return;
     c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + R + ',' + G + ',' + Bl + ')'; c.fillRect(0, 0, W, H); c.restore();
     // fireflies: the first one appears at dusk, then more and more as night goes on. None in the morning.
     if (!SLEEP.start && !INDOORS) fireflies(c, t, fireflyCount(tm), 1);
@@ -5661,6 +5677,7 @@
     if (now - SYNCED > 1000) { SYNCED = now; syncMusic(); }   // a place can go quiet on its own (the DJ packs up at dusk, Kreos falls asleep)
     var t = prefs.reducedMotion ? 0 : now / 1000, c = cx, s = cv.width / W;
     V = VS || S; stepWater(); LASTSWIM = SWIM; SWIM = []; LOOK = M.seasonLook(S);
+    if (MAP.open) mapSky(now); else MAPSKY.at = 0;
     var nowS = performance.now() / 1000;
     if (placeOf() !== 'pond') return placeFrame(c, t, nowS, now);   // at home or at the market: that place's scene
     // first fill: water runs down the stream once the gate is open, and the pond fills from
