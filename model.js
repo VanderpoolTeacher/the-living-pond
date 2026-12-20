@@ -1151,7 +1151,15 @@
     var r = ok(msg); r.foe = f; return r;
   };
   // one round of pretend battle: Kreos's move, then the creature's. roll (0 to 1) picks the spark's size and whether the creature misses
-  A.caveFight = function (s, move, roll) {
+  // what a beaten creature leaves behind, at random. luck: four numbers from 0 to 1 (without them: its usual coins and
+  // piece). Always some coins, half to one and a half times the usual; three times in four its piece, now and then
+  // two; sometimes a potion; rarely a companion part. The boss always leaves at least one piece
+  function caveDrop(f, luck) {
+    var K = CREATURES[f], L = luck || [0.5, 0.5, 1, 1], min = Math.max(1, Math.ceil(K.fc * 0.5)), max = Math.round(K.fc * 1.5), n = K.pieces || 1;
+    var part = L[3] < (K.boss ? 0.35 : 0.06) ? PART_ORDER[Math.floor(L[3] / (K.boss ? 0.35 : 0.06) * PART_ORDER.length)] : null;
+    return { coins: luck ? min + Math.floor(L[0] * (max - min + 1)) : K.fc, pieces: !luck ? n : K.boss ? 1 + Math.floor(L[1] * 3) : L[1] < 0.25 ? 0 : L[1] < 0.87 ? 1 : 2, potion: L[2] < 0.14 ? 1 : 0, part: part };
+  }
+  A.caveFight = function (s, move, roll, luck) {
     var c = s.cave, f = caveFoe(s); if (!f) return no('Nothing to fight here.');
     var M2 = MOVES[c.role], K = CREATURES[f], rr = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : 0.5, msg;
     var P = buddy(s);
@@ -1173,10 +1181,15 @@
     if (c.foeHp <= 0) {
       if (c.wild && c.wild.at === R.id) c.wild = null; else c.beaten[R.id] = s.day; c.guard = false; c.summoned = false;
       msg += ' The ' + K.name + ' ' + (K.boss ? 'curls up, sparkles and puffs away. The way to the chest is open!' : 'pops into a cloud of glitter and is gone!');
-      var F = s.fantasy, np = K.pieces || 1; F.coins += K.fc; F.pieces[f] += np; F.won[f] = (F.won[f] || 0) + 1; if (!F.met[f]) F.met[f] = s.day;
-      msg += ' It left behind ' + (np > 1 ? np + ' ' + K.pl : 'a ' + K.piece) + ' and ' + K.fc + ' fantasy coins.';
-      log(s, 'In the cave, Kreos the ' + c.role + ' beat a ' + K.name + ' and got ' + (np > 1 ? np + ' ' + K.pl : 'a ' + K.piece) + ' and ' + K.fc + ' fantasy coins.');
-      res = ok(msg); res.won = f; res.piece = f; return res;
+      var F = s.fantasy, D = caveDrop(f, luck), got = []; F.coins += D.coins; F.pieces[f] += D.pieces; F.potions += D.potion; if (D.part) F.parts[D.part] += 1;
+      F.won[f] = (F.won[f] || 0) + 1; if (!F.met[f]) F.met[f] = s.day;
+      if (D.pieces) got.push(D.pieces > 1 ? D.pieces + ' ' + K.pl : 'a ' + K.piece);
+      if (D.part) got.push(D.part === 'horn' || D.part === 'heart' ? 'a ' + PARTS[D.part].name.toLowerCase() : 'a pair of ' + PARTS[D.part].name.toLowerCase());
+      if (D.potion) got.push('a ' + POTION.name.toLowerCase());
+      got.push(D.coins + ' fantasy coin' + (D.coins > 1 ? 's' : '')); var loot = got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got[got.length - 1] : got[0];
+      msg += ' It left behind ' + loot + '.';
+      log(s, 'In the cave, Kreos the ' + c.role + ' beat a ' + K.name + ' and got ' + loot + '.');
+      res = ok(msg); res.won = f; res.piece = D.pieces ? f : null; return res;
     }
     // the creature's turn
     if (c.guard && move === 'summon') { msg += ' The ' + K.name + ' was too busy with ' + P.name + ' to hit back!'; c.guard = false; }
@@ -1668,6 +1681,7 @@
     log(s, summary);
     var toyNews = sellToys(s);
     var openBefore = openRepairs(s).map(function (r) { return r.id; });
+    var dreamt = !!(s.cave && s.cave.dream); if (dreamt) { s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.cave.dream = false; s.place = 'home'; }   // morning: the dream is over and he's in bed
     var camp = s.gear && s.gear.sleepingbag && ((s.place === 'cave' && s.cave.at >= 0) || s.place === 'forest');   // with a sleeping bag, Kreos camps in the cave or the woods and wakes up there
     s.day++; s.time = 0; s.market = { sold: {}, earned: 0, looked: {}, buzz: 0 }; s.place = camp ? s.place : townOpen(s) ? 'home' : 'pond';   // each morning Kreos wakes up in the house (at the pond until the house opens)
     dropStick(s);

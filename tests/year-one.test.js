@@ -1116,6 +1116,17 @@ test('a stick from the woods makes a warrior or a magician; it stays behind at t
   assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.woods.stick, C + 1);
   M.act(s, 'travel', 'pond'); assert.strictEqual(s.woods.stick, 0);
 });
+test('creature drops are random, but always worth something', function () {
+  var kinds = {}, seed = 5, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (var i = 0; i < 600; i++) {
+    var s = inCave('warrior'), boss = i % 3 === 0, k = boss ? 'wyrm' : 'slime', K = M.CREATURES[k]; s.cave.wild = { at: s.cave.at, kind: k }; s.cave.foeHp = 1;
+    var r = M.act(s, 'caveFight', 'attack', 0.5, [rnd(), rnd(), rnd(), rnd()]), F = s.fantasy; assert.strictEqual(r.won, k);
+    assert.ok(F.coins >= Math.ceil(K.fc / 2) && F.coins <= Math.round(K.fc * 1.5), 'coins ' + F.coins); assert.ok(F.pieces[k] >= (boss ? 1 : 0) && F.pieces[k] <= (boss ? 3 : 2));
+    kinds[k + F.pieces[k]] = (kinds[k + F.pieces[k]] || 0) + 1; if (F.potions) kinds.potion = (kinds.potion || 0) + 1; if (M.PART_ORDER.some(function (p) { return F.parts[p]; })) kinds[k + 'part'] = (kinds[k + 'part'] || 0) + 1;
+  }
+  ['slime0', 'slime1', 'slime2', 'wyrm1', 'wyrm2', 'wyrm3', 'potion', 'slimepart', 'wyrmpart'].forEach(function (x) { assert.ok(kinds[x] > 0, x + ' ' + JSON.stringify(kinds)); });
+  assert.ok(kinds.slime1 > kinds.slime0 && kinds.slime0 > kinds.slimepart);
+});
 test('the dragon egg: a dream into the fantasy realm and back to bed', function () {
   var s = M.demo(); s.place = 'home'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false);   // no egg yet
   M.debugJump(s, 'dragon egg'); assert.strictEqual(M.act(s, 'enterDream', 'explorer').ok, false);
@@ -1126,6 +1137,7 @@ test('the dragon egg: a dream into the fantasy realm and back to bed', function 
   assert.ok(M.act(s, 'leaveCave').ok); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false);
   M.act(s, 'enterDream', 'magician'); s.cave.wild = { at: s.cave.at, kind: 'golem' }; s.cave.foeHp = 99; s.cave.hp = 1;   // losing wakes him up
   var r = M.act(s, 'caveFight', 'attack', 0.5); assert.ok(r.lost); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false);
+  M.act(s, 'enterDream', 'warrior'); s.gear.sleepingbag = 1; nextDay0(s); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false); assert.strictEqual(s.cave.at, -1);   // morning ends a dream, sleeping bag or not
 });
 test('debug box gives fantasy coins, pieces, parts, potions, companions and a full bestiary', function () {
   var s = M.newState();
