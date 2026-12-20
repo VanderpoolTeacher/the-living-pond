@@ -450,7 +450,23 @@
     spider: { name: 'Straw Scuttler', hp: 8, xp: 11, hit: 2, weak: 'warrior', fc: 8, piece: 'bendy leg', pl: 'bendy legs', text: 'a scuttling thing with eight bendy straw legs and far too many eyes', pal: { name: 'Bendy', power: 4 } },
     ghost: { name: 'Googly Ghost', hp: 8, xp: 11, hit: 2, weak: 'magician', fc: 8, piece: 'googly eye', pl: 'googly eyes', text: 'a pale cut-out ghost covered in googly eyes, all looking at Kreos', pal: { name: 'Peek', power: 4 } },
     knight: { name: 'Tape Knight', hp: 12, xp: 16, hit: 2, weak: 'warrior', fc: 11, piece: 'strip of armor tape', pl: 'strips of armor tape', text: 'a stout knight in painted box armor, held together with shiny tape', pal: { name: 'Sir Sticky', power: 5 } },
-    dragon: { name: 'Grand Cardboard Dragon', hp: 34, xp: 70, hit: 3, boss: true, fc: 40, pieces: 3, piece: 'dragon scale', pl: 'dragon scales', text: 'a towering dragon, painted red and gold, with a straw mane and paper flames', pal: { name: 'Ember', power: 7 } }
+    dragon: { name: 'Grand Cardboard Dragon', hp: 34, xp: 70, hit: 3, boss: true, fc: 40, pieces: 3, piece: 'dragon scale', pl: 'dragon scales', text: 'a towering dragon, painted red and gold, with a straw mane and paper flames', pal: { name: 'Ember', power: 7 } },
+    // and behind the star doors, three for each dungeon: two to meet on the way, and its boss
+    sprout: { name: 'Paper Sprout', hp: 9, xp: 14, hit: 2, weak: 'magician', fc: 9, piece: 'green paper leaf', pl: 'green paper leaves', text: 'a snappy green bud, all curled paper leaves and one stubborn root', pal: { name: 'Bud', power: 4 } },
+    tangler: { name: 'Vine Tangler', hp: 11, xp: 15, hit: 2, weak: 'warrior', fc: 10, piece: 'curly vine', pl: 'curly vines', text: 'a knot of pipe-cleaner vines that never sits still', pal: { name: 'Knots', power: 4 } },
+    trunk: { name: 'Old Grumbletrunk', hp: 30, xp: 60, hit: 3, boss: true, pieces: 3, fc: 35, piece: 'bark button', pl: 'bark buttons', text: 'an enormous stump with a grumpy painted face, straw branches and a crown of paper leaves', pal: { name: 'Stumpy', power: 7 } },
+    wrapling: { name: 'Wrapling', hp: 11, xp: 15, hit: 2, weak: 'warrior', fc: 10, piece: 'strip of wrapping', pl: 'strips of wrapping', text: 'a shuffling bundle wound up in paper strips, with two bright eyes peeking out', pal: { name: 'Ravel', power: 4 } },
+    drifter: { name: 'Dune Drifter', hp: 10, xp: 15, hit: 2, weak: 'magician', fc: 10, piece: 'sandy corner', pl: 'sandy corners', text: 'a floating paper pyramid with a single googly eye', pal: { name: 'Pointy', power: 4 } },
+    crinkle: { name: 'The Great Crinkle', hp: 32, xp: 60, hit: 3, boss: true, pieces: 3, fc: 35, piece: 'golden stripe', pl: 'golden stripes', text: 'the biggest wrapped-up thing in the desert, in a headdress of gold and blue straws', pal: { name: 'Crinkly', power: 7 } },
+    imp: { name: 'Icicle Imp', hp: 10, xp: 15, hit: 2, weak: 'warrior', fc: 10, piece: 'chilly point', pl: 'chilly points', text: 'a pointy blue imp with frozen straw horns and a wicked grin', pal: { name: 'Nip', power: 4 } },
+    spinner: { name: 'Snowflake Spinner', hp: 11, xp: 16, hit: 2, weak: 'magician', fc: 10, piece: 'snowy arm', pl: 'snowy arms', text: 'a whirling six-armed flake of white pipe cleaners', pal: { name: 'Twirl', power: 5 } },
+    flurry: { name: 'Big Flurry', hp: 34, xp: 60, hit: 3, boss: true, pieces: 3, fc: 35, piece: 'frosty crown straw', pl: 'frosty crown straws', text: 'a towering snow giant, three painted circles high, under a crown of icicle straws', pal: { name: 'Flurry', power: 7 } },
+    bubbler: { name: 'Soggy Bubbler', hp: 11, xp: 15, hit: 2, weak: 'magician', fc: 10, piece: 'blue bubble', pl: 'blue bubbles', text: 'a wobbly stack of painted bubbles that blub when they bump', pal: { name: 'Blub', power: 4 } },
+    rustler: { name: 'Reed Rustler', hp: 12, xp: 16, hit: 2, weak: 'warrior', fc: 11, piece: 'bent reed', pl: 'bent reeds', text: 'a bundle of green straws, tied in the middle, that rustles up behind you', pal: { name: 'Reedy', power: 5 } },
+    snapper: { name: 'Gloopsnapper', hp: 36, xp: 60, hit: 3, boss: true, pieces: 3, fc: 35, piece: 'paper tooth', pl: 'paper teeth', text: 'a mountain of painted marsh goo that is mostly mouth, with eyes up on stalks', pal: { name: 'Gloop', power: 8 } },
+    roller: { name: 'Pebble Roller', hp: 12, xp: 16, hit: 2, weak: 'magician', fc: 11, piece: 'round pebble', pl: 'round pebbles', text: 'a heavy cardboard wheel, painted like stone, that only knows how to go downhill', pal: { name: 'Rolly', power: 5 } },
+    whirligig: { name: 'Whirligig', hp: 11, xp: 16, hit: 2, weak: 'warrior', fc: 11, piece: 'pinwheel blade', pl: 'pinwheel blades', text: 'a paper pinwheel hopping about on a single striped straw', pal: { name: 'Whizz', power: 5 } },
+    rumble: { name: 'Rumblestack', hp: 38, xp: 60, hit: 3, boss: true, pieces: 3, fc: 40, piece: 'rumbling box', pl: 'rumbling boxes', text: 'a tower of painted boxes, each with its own cross face, held together with tape', pal: { name: 'Boxy', power: 8 } }
   };
   Object.keys(RC).forEach(function (k) { CREATURES[k] = RC[k]; });
   var CREATURE_ORDER = ['sprite', 'slime', 'gargoyle', 'golem'], BESTIARY = CREATURE_ORDER.concat(['wyrm']), REALM_BEASTS = Object.keys(RC), BEASTS = BESTIARY.concat(REALM_BEASTS);
@@ -1235,7 +1251,7 @@
     return { coins: luck ? min + Math.floor(L[0] * (max - min + 1)) : K.fc, pieces: !luck ? n : K.boss ? 1 + Math.floor(L[1] * 3) : L[1] < 0.25 ? 0 : L[1] < 0.87 ? 1 : 2, potion: L[2] < 0.14 ? 1 : 0, part: part };
   }
   // how dark it is where Kreos stands: 0 in a lit room, then 1, 2, 3... the deeper he goes. A lantern only lights so much
-  function darkness(s) { if (s.place === 'village') return kit(s, 'light') || !s.realm ? 0 : ({ d1: 1, d2: 2 }[s.realm.map] || 0); var R = caveRoom(s); return R && R.dark ? Math.max(1, R.depth - CAVE.darkFrom + 1) : 0; }
+  function darkness(s) { if (s.place === 'village') return kit(s, 'light') || !s.realm ? 0 : vaultOf(s.realm.map) ? vaultOf(s.realm.map).dark : ({ d1: 1, d2: 2 }[s.realm.map] || 0); var R = caveRoom(s); return R && R.dark ? Math.max(1, R.depth - CAVE.darkFrom + 1) : 0; }
   // the chance that a swing or a spell misses in the dark: 22% in the first dark room with a lantern and 12% more each
   // room deeper; 12% more with only a flashlight's narrow beam. A companion always finds its mark
   function missChance(s) { var d = darkness(s); if (s.place === 'village') return d * 0.1; return d ? Math.min(0.55, 0.1 + 0.12 * d + (s.gear && s.gear.lantern ? 0 : 0.12)) : 0; }
@@ -1261,7 +1277,7 @@
     } else if (move === 'guard') { c.guard = true; msg = c.role === 'warrior' ? 'Kreos held up the stick to block.' : 'Kreos drew a shimmering shield in the air.'; }
     var R = caveRoom(s), res;
     if (c.foeHp <= 0) {
-      var rf = s.place === 'village' ? s.realm.foe : null; if (rf) { s.realm.beaten[rf.id] = s.realm.trip; if (rf.boss) s.realm.boss = s.day; s.realm.foe = null; } else if (c.wild && c.wild.at === R.id) c.wild = null; else c.beaten[R.id] = s.day; c.guard = false; c.summoned = false;
+      var rf = s.place === 'village' ? s.realm.foe : null; if (rf) { s.realm.beaten[rf.id] = s.realm.trip; if (rf.id === 'boss') s.realm.boss = s.day; s.realm.foe = null; } else if (c.wild && c.wild.at === R.id) c.wild = null; else c.beaten[R.id] = s.day; c.guard = false; c.summoned = false;
       msg += ' The ' + K.name + ' ' + (K.boss ? 'curls up, sparkles and puffs away. The way to the ' + (rf ? 'treasure' : 'chest') + ' is open!' : 'pops into a cloud of glitter and is gone!');
       var F = s.fantasy, D = caveDrop(f, luck), got = []; D.coins += kit(s, 'coins'); var lv0 = level(s); F.xp = Math.min(1e6, F.xp + K.xp); F.coins += D.coins; F.pieces[f] += D.pieces; F.potions += D.potion; if (D.part) F.parts[D.part] += 1;
       F.won[f] = (F.won[f] || 0) + 1; if (!F.met[f]) F.met[f] = s.day;
@@ -1347,7 +1363,12 @@
   var REALM = { w: 128, h: 96, dw: 64, dh: 48, cw: 28, ch: 20, block: 4, sight: 8, foes: 74, chests: 22 };
   var LANDS = ['plains', 'forest', 'desert', 'mountains', 'marsh', 'hills'];
   var LAND_FOES = { plains: ['puff', 'puff', 'stalker'], forest: ['stalker', 'stalker', 'puff'], desert: ['cactus', 'cactus', 'stalker'], mountains: ['yeti', 'yeti', 'cactus'], marsh: ['toad', 'toad', 'stalker'], hills: ['puff', 'toad', 'stalker', 'cactus'] };
-  var CAVE_FOES = { d1: ['bat', 'bat', 'spider', 'ghost'], d2: ['spider', 'ghost', 'knight', 'knight'] }, MAPS = ['world', 'd1', 'd2', 'castle'];
+  // behind each star door: a dungeon of its own land, its own creatures and its own boss, with one of the best things
+  // in the game at the end. dark: how dark it is (as in the cave); pace: how fast its floor patches are (brambles, quicksand, ice, bog, cart rails)
+  var VAULTS = [{ name: 'The Rootwork', land: 'forest', dark: 0, pace: 0.55, foes: ['sprout', 'tangler'], boss: 'trunk' }, { name: 'The Crinkled Tomb', land: 'desert', dark: 1, pace: 0.45, foes: ['wrapling', 'drifter'], boss: 'crinkle' }, { name: 'The Frostfold Halls', land: 'mountains', dark: 0, pace: 1.7, foes: ['imp', 'spinner'], boss: 'flurry' },
+    { name: 'The Sunken Sogworks', land: 'marsh', dark: 1, pace: 0.5, foes: ['bubbler', 'rustler'], boss: 'snapper' }, { name: 'The Hollow Hill', land: 'hills', dark: 1, pace: 1.7, foes: ['roller', 'whirligig'], boss: 'rumble' }];
+  function vaultOf(key) { return /^v[0-4]$/.test(key) ? VAULTS[+key[1]] : null; }
+  var CAVE_FOES = { d1: ['bat', 'bat', 'spider', 'ghost'], d2: ['spider', 'ghost', 'knight', 'knight'] }, MAPS = ['world', 'd1', 'd2', 'castle', 'v0', 'v1', 'v2', 'v3', 'v4'];
   var OPEN = { 0: 1, 1: 1, 5: 1, 6: 1, 10: 1 };
   // the villages: the first is home. houses: left and bottom tile (a house is 5 wide and 4 deep), who keeps shop there
   var TOWN = [{ name: 'Foldover', w: 23, h: 17, well: [11, 11], houses: [{ x: 2, y: 6, roof: 'red', who: 'trader' }, { x: 9, y: 6, roof: 'blue', who: 'kit' }, { x: 16, y: 6, roof: 'purple' }, { x: 2, y: 14, roof: 'green' }, { x: 16, y: 14, roof: 'red' }] },
@@ -1412,8 +1433,8 @@
     m.things.push({ id: 'gate', type: 'gate', x: 13, y: h - 1 }, { id: 'ruler', type: 'ruler', x: 13, y: 4 }, { id: 'royal0', type: 'chest', x: 3, y: 3, gold: 25, extra: 0.1 }, { id: 'royal1', type: 'chest', x: 24, y: 3, gold: 25, extra: 0.5 }); m.solid[3 * w + 3] = m.solid[3 * w + 24] = 1; m.start = { x: 14, y: h - 2.6 }; return m;
   }
   function dungeonMap(seed, key) {
-    var C = REALM, w = C.dw, h = C.dh, two = key === 'd2', r = seeded(Math.imul(seed ^ (two ? 0x51ed270b : 0x2545f491), 2654435761) >>> 0), m = newMap(key, w, h, 12), rooms = [], n, i, x, y, k;
-    for (n = 0; n < 500 && rooms.length < 17; n++) { var rw = 6 + Math.floor(r() * 7), rh = 5 + Math.floor(r() * 5), rx = 3 + Math.floor(r() * (w - rw - 6)), ry = 4 + Math.floor(r() * (h - rh - 7)); if (rooms.some(function (q) { return rx < q.x + q.w + 3 && rx + rw + 3 > q.x && ry < q.y + q.h + 4 && ry + rh + 4 > q.y; })) continue; rooms.push({ x: rx, y: ry, w: rw, h: rh, cx: rx + (rw >> 1), cy: ry + (rh >> 1), to: [], d: -1 }); }
+    var C = REALM, w = C.dw, h = C.dh, V = vaultOf(key), two = key !== 'd1', most = V ? 11 : 17, r = seeded(Math.imul(seed ^ (V ? 0x1b873593 + 7919 * (+key[1] + 1) : two ? 0x51ed270b : 0x2545f491), 2654435761) >>> 0), m = newMap(key, w, h, 12), rooms = [], n, i, x, y, k;
+    for (n = 0; n < 500 && rooms.length < most; n++) { var rw = 6 + Math.floor(r() * 7), rh = 5 + Math.floor(r() * 5), rx = 3 + Math.floor(r() * (w - rw - 6)), ry = 4 + Math.floor(r() * (h - rh - 7)); if (rooms.some(function (q) { return rx < q.x + q.w + 3 && rx + rw + 3 > q.x && ry < q.y + q.h + 4 && ry + rh + 4 > q.y; })) continue; rooms.push({ x: rx, y: ry, w: rw, h: rh, cx: rx + (rw >> 1), cy: ry + (rh >> 1), to: [], d: -1 }); }
     var dig = function (x, y) { if (x > 1 && y > 2 && x < w - 2 && y < h - 2) m.t[y * w + x] = 10; };
     rooms.forEach(function (q) { for (var yy = 0; yy < q.h; yy++) for (var xx = 0; xx < q.w; xx++) dig(q.x + xx, q.y + yy); });
     var join = function (a, b) { var A = rooms[a], B = rooms[b], x = A.cx, y = A.cy, side = r() < 0.5, go = function (hor) { while (hor ? x !== B.cx : y !== B.cy) { if (hor) x += B.cx > x ? 1 : -1; else y += B.cy > y ? 1 : -1; dig(x, y); dig(x + 1, y); dig(x, y + 1); dig(x + 1, y + 1); } }; go(side); go(!side); A.to.push(b); B.to.push(a); };
@@ -1425,16 +1446,20 @@
     for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { k = y * w + x; if (m.t[k] === 12 && [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1].some(function (d) { return m.t[k + d] === 10; })) m.t[k] = 11; }
     var A = rooms[si], Z = rooms[fi], add = function (id, type, x, y, more) { var T = { id: id, type: type, x: x, y: y }; Object.keys(more || {}).forEach(function (q) { T[q] = more[q]; }); m.things.push(T); m.solid[y * w + x] = 1; };
     add('up', 'up', A.cx, A.y); m.start = { x: A.cx + 0.5, y: A.y + 1.6 };
-    if (!two) { add('down', 'down', Z.cx, Z.y); m.end = { x: Z.cx + 0.5, y: Z.y + 1.6 }; } else { add('treasure', 'treasure', Z.cx, Z.y); m.foes.push({ id: 'boss', kind: 'dragon', x: Z.cx + 0.5, y: Z.y + 2.2, boss: true }); add('spring9', 'spring', A.x, A.y); }
+    if (!two) { add('down', 'down', Z.cx, Z.y); m.end = { x: Z.cx + 0.5, y: Z.y + 1.6 }; } else { add(V ? 'prize' + key[1] : 'treasure', 'treasure', Z.cx, Z.y); m.foes.push({ id: V ? key + 'boss' : 'boss', kind: V ? V.boss : 'dragon', x: Z.cx + 0.5, y: Z.y + 2.2, boss: true }); add(V ? key + 'spring' : 'spring9', 'spring', A.x, A.y); }
     var left = rooms.map(function (q, i) { return i; }).filter(function (i) { return i !== si && i !== fi; }).sort(function (a, b) { return rooms[a].to.length - rooms[b].to.length || rooms[b].d - rooms[a].d; });
-    left.slice(0, 7).forEach(function (a, i) { var q = rooms[a]; add(key + 'chest' + i, 'chest', q.x + (r() < 0.5 ? 0 : q.w - 1), q.y, { gold: 12 + Math.floor(r() * 18) + (two ? 8 : 0), extra: r() }); });
-    left.forEach(function (a) { var q = rooms[a], L = CAVE_FOES[key], c = 1 + Math.floor(r() * 2); for (var j = 0; j < c; j++) m.foes.push({ id: key + 'f' + m.foes.length, kind: L[Math.floor(r() * L.length)], x: q.x + 1 + r() * (q.w - 2), y: q.y + 1.5 + r() * (q.h - 2.5) }); });
+    left.slice(0, V ? 4 : 7).forEach(function (a, i) { var q = rooms[a]; add(key + 'chest' + i, 'chest', q.x + (r() < 0.5 ? 0 : q.w - 1), q.y, { gold: 12 + Math.floor(r() * 18) + (two ? 8 : 0), extra: r() }); });
+    if (V) {   // what grows there: patches of its own floor (5), and things standing about (4), never two together and never in the way
+      var pn = noise2(Math.floor(r() * 1e9), 3); for (y = 2; y < h - 2; y++) for (x = 2; x < w - 2; x++) if (m.t[y * w + x] === 10 && pn(x, y) > 0.66 && Math.hypot(x - A.cx, y - A.y) > 3) m.t[y * w + x] = 5;
+      rooms.forEach(function (q, i) { for (var n = 0; n < 12; n++) { var px = q.x + 1 + Math.floor(r() * (q.w - 2)), py = q.y + 1 + Math.floor(r() * (q.h - 2)), pk = py * w + px; if (Math.abs(px - q.cx) < 2 || Math.abs(py - q.cy) < 2 && i !== fi || Math.hypot(px - Z.cx, py - Z.y) < 4 || [0, 1, -1, w, -w, w + 1, w - 1, 1 - w, -1 - w].some(function (d) { var t = m.t[pk + d]; return (t !== 10 && t !== 5) || m.solid[pk + d]; })) continue; m.t[pk] = 4; } });
+    }
+    left.forEach(function (a) { var q = rooms[a], L = V ? V.foes : CAVE_FOES[key], c = 1 + Math.floor(r() * 2); for (var j = 0; j < c; j++) { var fx = q.x + 1 + r() * (q.w - 2), fy = q.y + 1.5 + r() * (q.h - 2.5), kd = L[Math.floor(r() * L.length)]; if (!realmOpen(m, fx, fy)) { fx = q.cx + 0.5; fy = q.cy + 0.5; } m.foes.push({ id: key + 'f' + m.foes.length, kind: kd, x: fx, y: fy }); } });
     m.rooms = rooms; return m;
   }
-  function realmMap(seed, key) { var id = seed + key; if (!REALM_CACHE[id]) { var ks = Object.keys(REALM_CACHE); if (ks.length > 8) delete REALM_CACHE[ks[0]]; REALM_CACHE[id] = key === 'world' ? worldMap(seed) : key === 'castle' ? castleMap() : dungeonMap(seed, key); } return REALM_CACHE[id]; }
+  function realmMap(seed, key) { var id = seed + key; if (!REALM_CACHE[id]) { var ks = Object.keys(REALM_CACHE); if (ks.length > 10) delete REALM_CACHE[ks[0]]; REALM_CACHE[id] = key === 'world' ? worldMap(seed) : key === 'castle' ? castleMap() : dungeonMap(seed, key); } return REALM_CACHE[id]; }
   function realmHere(s) { return realmMap(s.realm.seed, s.realm.map); }
-  function blank(key) { var C = REALM, n = { world: C.w * C.h, castle: C.cw * C.ch, d1: C.dw * C.dh, d2: C.dw * C.dh }[key] / C.block / C.block; return new Array(n + 1).join('0'); }
-  function freshRealm(seed) { return { seed: (Math.imul(seed ^ 0x3c6ef372, 1597334677) >>> 0), map: 'world', x: 0, y: 0, trip: 0, key: 0, boss: 0, royal: 0, foe: null, retry: null, opened: {}, beaten: {}, seen: { world: blank('world'), d1: blank('d1'), d2: blank('d2'), castle: blank('castle') } }; }
+  function blank(key) { var C = REALM, n = ({ world: C.w * C.h, castle: C.cw * C.ch }[key] || C.dw * C.dh) / C.block / C.block; return new Array(n + 1).join('0'); }
+  function freshRealm(seed) { var seen = {}; MAPS.forEach(function (k) { seen[k] = blank(k); }); return { seed: (Math.imul(seed ^ 0x3c6ef372, 1597334677) >>> 0), map: 'world', x: 0, y: 0, trip: 0, key: 0, boss: 0, royal: 0, foe: null, retry: null, opened: {}, beaten: {}, seen: seen }; }
   function reveal(s) {
     var R = s.realm, m = realmHere(s), B = REALM.block, cols = m.w / B, rows = m.h / B, a = R.seen[R.map].split(''), sight = R.map === 'world' ? REALM.sight : R.map === 'castle' ? 30 : 5, n = 0;
     for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) if (a[y * cols + x] === '0' && Math.hypot((x + 0.5) * B - R.x, (y + 0.5) * B - R.y) < sight + 1) { a[y * cols + x] = '1'; n++; }
@@ -1474,21 +1499,26 @@
     if (T.type === 'ruler') {   // the ruler marks the map: first the cave, and once Kreos has the key, the sealed doors
       var was = R.royal; R.royal = R.key ? 2 : 1; c.hp = maxHp(s); r = ok(R.royal > was ? (R.key ? 'The five sealed doors are on the map now.' : 'The cave is on the map now.') : 'The ruler nodded.'); r.ruler = R.royal; r.news = true; return r;
     }
+    if (T.type === 'up' && vaultOf(R.map)) { var O = realmMap(R.seed, 'world').things.filter(function (q) { return q.id === 'door' + R.map[1]; })[0]; toPlace(s, 'world', { x: O.x + 0.5, y: O.y + 1.6 }); return ok('Back out through the star door.'); }
+    if (T.type === 'door') {
+      if (!R.key) return no('A sealed door with a star-shaped keyhole. No ordinary key will open it.');
+      var first = !R.opened[id], vk = 'v' + T.n; R.opened[id] = R.opened[id] || s.day; toPlace(s, vk, realmMap(R.seed, vk).start); return ok(first ? 'The Magic Key turned all by itself! Behind the star door: ' + VAULTS[T.n].name + '.' : 'Back into ' + VAULTS[T.n].name + '.');
+    }
     if (T.type === 'up') { if (R.map === 'd1') { var W = realmMap(R.seed, 'world').things[0]; toPlace(s, 'world', { x: W.x + 0.5, y: W.y + 1.6 }); return ok('Out in the open again.'); } toPlace(s, 'd1', realmMap(R.seed, 'd1').end); return ok('Back up to the first level.'); }
     if (T.type === 'down') { toPlace(s, 'd2', realmMap(R.seed, 'd2').start); return ok('Down the stairs. It’s even darker here.'); }
     if (T.type === 'spring') { if (c.hp >= maxHp(s)) return no('Cool, clear water. Kreos’s hearts are already full.'); c.hp = maxHp(s); return ok('Cool, clear water! All of Kreos’s hearts are back.'); }
-    if (R.opened[id]) return no(T.type === 'door' ? 'The room behind the door is empty now.' : 'It’s empty now.');
+    if (R.opened[id]) return no('It’s empty now.');
     if (T.type === 'chest') {
       R.opened[id] = s.day; F.coins += T.gold; var more = '';
       if (T.extra < 0.4) { F.potions++; more = ' and a ' + POTION.name.toLowerCase(); } else if (T.extra < 0.55) { var pk = PART_ORDER[Math.floor((T.extra - 0.4) / 0.15 * PART_ORDER.length)]; F.parts[pk]++; more = ' and ' + (pk === 'horn' || pk === 'heart' ? 'a ' : 'a pair of ') + PARTS[pk].name.toLowerCase(); }
       r = ok('A chest! ' + T.gold + ' fantasy coins' + more + '.'); r.loot = true; return r;
     }
-    if (T.type === 'treasure') { if (!R.boss) return no('The ' + CREATURES.dragon.name + ' is guarding it!'); R.opened[id] = s.day; R.key = s.day; F.coins += 60; r = ok('The Magic Key! It hums in Kreos’s paw. Somewhere out there, five sealed doors just lit up. (+60 fantasy coins)'); r.loot = r.key = true; return r; }
-    if (T.type === 'door') {
-      if (!R.key) return no('A sealed door with a star-shaped keyhole. No ordinary key will open it.');
-      var it = BEST_ORDER[T.n], K = KIT[it]; R.opened[id] = s.day; F.kit[it] = s.day; F.wear[K.slot] = it; c.hp = Math.max(c.hp, maxHp(s));
-      r = ok('The Magic Key turned all by itself! Inside: the ' + K.name + '! ' + K.text); r.loot = true; r.item = it; return r;
+    if (T.type === 'treasure' && vaultOf(R.map)) {   // one of the five best things
+      var Vt = vaultOf(R.map); if (!R.beaten[R.map + 'boss']) return no(CREATURES[Vt.boss].name + ' is guarding it!');
+      var it = BEST_ORDER[+R.map[1]], K = KIT[it]; R.opened[id] = s.day; F.kit[it] = F.kit[it] || s.day; F.wear[K.slot] = it; c.hp = maxHp(s);
+      r = ok('The treasure of ' + Vt.name.replace('The ', 'the ') + ': the ' + K.name + '! ' + K.text); r.loot = true; r.item = it; return r;
     }
+    if (T.type === 'treasure') { if (!R.boss) return no('The ' + CREATURES.dragon.name + ' is guarding it!'); R.opened[id] = s.day; R.key = s.day; F.coins += 60; r = ok('The Magic Key! It hums in Kreos’s paw. Somewhere out there, five sealed doors just lit up. (+60 fantasy coins)'); r.loot = r.key = true; return r; }
     return no('Nothing happened.');
   };
   // after "Game over": try again from the last way in, hearts full
@@ -2076,7 +2106,7 @@
       var ro = obj.realm; if (ro && typeof ro.seed === 'number') {
         var RR = s.realm = freshRealm(0), okp = function (k) { var n0 = Math.floor(k); return n0 >= 1 ? Math.min(n0, 1e6) : 0; }; RR.seed = Math.floor(Math.abs(ro.seed)) % 4294967296; RR.trip = okp(ro.trip); RR.key = okp(ro.key); RR.boss = okp(ro.boss); RR.royal = Math.min(2, okp(ro.royal));
         MAPS.forEach(function (k) { var v = ro.seen && ro.seen[k]; if (typeof v === 'string' && v.length === RR.seen[k].length && /^[01]+$/.test(v)) RR.seen[k] = v; var Mk = realmMap(RR.seed, k); Mk.things.forEach(function (q) { if (ro.opened && okp(ro.opened[q.id])) RR.opened[q.id] = okp(ro.opened[q.id]); }); Mk.foes.forEach(function (q) { if (ro.beaten && okp(ro.beaten[q.id])) RR.beaten[q.id] = okp(ro.beaten[q.id]); }); });
-        if (MAPS.indexOf(ro.map) >= 0 && realmOpen(realmMap(RR.seed, ro.map), ro.x, ro.y)) { RR.map = ro.map; RR.x = ro.x; RR.y = ro.y; }
+        if (MAPS.indexOf(ro.map) >= 0 && realmOpen(realmMap(RR.seed, ro.map), ro.x, ro.y)) { RR.map = ro.map; RR.x = ro.x; RR.y = ro.y; } else { var st0 = realmMap(RR.seed, 'world').start; RR.x = st0.x; RR.y = st0.y; }   // somewhere he can't stand: back to the village
         var ff = ro.foe && realmHere(s).foes.filter(function (q) { return q.id === ro.foe.id; })[0]; if (ff && obj.place === 'village' && cv && cv.foeHp > 0) { RR.foe = { id: ff.id, kind: ff.kind, boss: !!ff.boss }; s.cave.foeHp = clamp(Math.floor(cv.foeHp), 1, CREATURES[ff.kind].hp); s.cave.summoned = cv.summoned === true; }
       }
       if (s.place === 'village') { if (F.egg && cv && cv.dream === true && (cv.role === 'warrior' || cv.role === 'magician')) { s.cave.role = cv.role; s.cave.dream = true; s.cave.hp = clamp(Math.floor(cv.hp) || 1, 1, maxHp(s)); if (!s.realm) { s.realm = freshRealm(s.cave.seed); s.realm.trip = 1; toVillage(s); } } else s.place = 'home'; }
@@ -2151,7 +2181,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
-    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmOpen: realmOpen, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
+    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmOpen: realmOpen, VAULTS: VAULTS, vaultOf: vaultOf, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

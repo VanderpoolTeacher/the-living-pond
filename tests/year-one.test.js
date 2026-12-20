@@ -1184,13 +1184,13 @@ test('the realm: the same seed makes the same world, with six lands, three villa
   assert.ok(M.realmMap(77, 'd1').rooms.length + M.realmMap(77, 'd2').rooms.length > M.caveMap(77).rooms.length * 1.5);
 });
 test('the realm: everything can be walked to, whatever the seed', function () {
-  for (var seed = 1; seed <= 30; seed++) ['world', 'd1', 'd2', 'castle'].forEach(function (k) {
+  for (var seed = 1; seed <= 30; seed++) ['world', 'd1', 'd2', 'castle', 'v0', 'v1', 'v2', 'v3', 'v4'].forEach(function (k) {
     var m = M.realmMap(seed * 7919, k), w = m.w, seen = {}, s0 = Math.floor(m.start.y) * w + Math.floor(m.start.x), q = [s0]; seen[s0] = 1; assert.ok(M.realmOpen(m, m.start.x, m.start.y));
     while (q.length) { var i = q.pop(); [1, -1, w, -w].forEach(function (d) { var j = i + d; if (!seen[j] && M.realmOpen(m, j % w, Math.floor(j / w))) { seen[j] = 1; q.push(j); } }); }
     m.things.forEach(function (T) { var c = T.y * w + T.x; assert.ok([1, -1, w, -w].some(function (d) { return seen[c + d]; }), seed + k + T.id); }); m.foes.forEach(function (f) { assert.ok(seen[Math.floor(f.y) * w + Math.floor(f.x)], seed + k + f.id); });
   });
 });
-test('the realm: the ruler, the dragon, the Magic Key and what the sealed doors hold', function () {
+test('the realm: the ruler, the dragon, the Magic Key and the five star-door dungeons', function () {
   var s = dreamer(5), go = function (map, T, dy) { s.realm.map = map; s.realm.x = T.x + 0.5; s.realm.y = T.y + (dy || 1.6); }, th = function (map, type) { return M.realmMap(s.realm.seed, map).things.filter(function (q) { return q.type === type; }); };
   var door = th('world', 'door')[0]; go('world', door); assert.strictEqual(M.act(s, 'realmTouch', door.id).ok, false);   // locked
   go('castle', th('castle', 'ruler')[0]); assert.ok(M.act(s, 'realmTouch', 'ruler').ok); assert.strictEqual(s.realm.royal, 1);
@@ -1199,9 +1199,12 @@ test('the realm: the ruler, the dragon, the Magic Key and what the sealed doors 
   var key = th('d2', 'treasure')[0], boss = M.realmHere(s).foes.filter(function (f) { return f.boss; })[0]; go('d2', key); assert.strictEqual(M.act(s, 'realmTouch', key.id).ok, false);
   assert.ok(M.act(s, 'realmMeet', boss.id).ok); assert.strictEqual(M.act(s, 'realmRun', 0).ok, false); s.cave.foeHp = 1; assert.ok(M.act(s, 'caveFight', 'attack', 0.9, [0.9, 0.9, 0.9, 0.9, 0.9]).ok); assert.ok(s.realm.boss);
   assert.ok(M.act(s, 'realmTouch', key.id).key); assert.ok(s.realm.key);
-  th('world', 'door').forEach(function (d, i) { go('world', d); var r = M.act(s, 'realmTouch', d.id); assert.strictEqual(r.item, M.BEST_ORDER[i]); assert.ok(s.fantasy.kit[r.item]); });
+  th('world', 'door').forEach(function (d, i) { go('world', d); assert.ok(M.act(s, 'realmTouch', d.id).ok); var vk = 'v' + i, pz = th(vk, 'treasure')[0], vb = M.realmHere(s).foes.filter(function (f) { return f.boss; })[0]; assert.strictEqual(s.realm.map, vk); assert.strictEqual(vb.kind, M.VAULTS[i].boss); assert.ok(M.realmHere(s).foes.every(function (f) { return f.boss || M.VAULTS[i].foes.indexOf(f.kind) >= 0; }));
+    go(vk, pz); assert.strictEqual(M.act(s, 'realmTouch', pz.id).ok, false); assert.ok(M.act(s, 'realmMeet', vb.id).ok); s.cave.foeHp = 1; M.act(s, 'caveFight', 'attack', 0.9, [0.9, 0.9, 0.9, 0.9, 0.9]); assert.ok(!M.realmLeft(s, vb));
+    var r = M.act(s, 'realmTouch', pz.id); assert.strictEqual(r.item, M.BEST_ORDER[i]); assert.ok(s.fantasy.kit[r.item]); assert.strictEqual(M.act(s, 'realmTouch', pz.id).ok, false); var u = th(vk, 'up')[0]; go(vk, u); assert.ok(M.act(s, 'realmTouch', 'up').ok); assert.strictEqual(s.realm.map, 'world'); assert.ok(M.realmOpen(M.realmHere(s), s.realm.x, s.realm.y)); });
   shopAt(s, 'kit'); assert.strictEqual(M.act(s, 'buyKit', 'rainbow').ok, false);   // never for sale
   var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.realm, s.realm); assert.deepStrictEqual(v.fantasy.kit, s.fantasy.kit);
+  var lost = JSON.parse(JSON.stringify(s)); lost.realm.x = 0.5; lost.realm.y = 0.5; var f2 = M.validate(lost).state; assert.ok(M.inVillage(f2));   // a bad spot: back to the village
   M.act(s, 'wakeUp'); M.act(s, 'enterDream', 'magician'); assert.ok(s.realm.key && s.realm.opened[door.id]); assert.strictEqual(s.realm.map, 'world');   // the realm is kept from dream to dream
 });
 test('the realm: creatures beaten stay away for this dream, and Kreos can run from all but the boss', function () {
