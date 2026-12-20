@@ -1130,6 +1130,10 @@ test('creature drops are random, but always worth something', function () {
   ['slime0', 'slime1', 'slime2', 'wyrm1', 'wyrm2', 'wyrm3', 'potion', 'slimepart', 'wyrmpart'].forEach(function (x) { assert.ok(kinds[x] > 0, x + ' ' + JSON.stringify(kinds)); });
   assert.ok(kinds.slime1 > kinds.slime0 && kinds.slime0 > kinds.slimepart);
 });
+test('there is room for companions of every kind, and for several of the same kind', function () {
+  var s = inCave('warrior'), n = 0; M.BESTIARY.forEach(function (k) { s.fantasy.pieces[k] = 9; for (var i = 0; i < 3; i++) { assert.ok(M.act(s, 'buildPal', k, '').ok); n++; } });
+  assert.strictEqual(s.fantasy.pals.length, n); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.fantasy.pals.length, n);
+});
 test('the dragon egg: a dream into the fantasy realm and back to bed', function () {
   var s = M.demo(); s.place = 'home'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false);   // no egg yet
   M.debugJump(s, 'dragon egg'); assert.strictEqual(M.act(s, 'enterDream', 'explorer').ok, false);

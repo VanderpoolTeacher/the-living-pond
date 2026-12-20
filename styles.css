@@ -284,12 +284,6 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 /* 1.8: the Sparkle Trader, creature companions and the bestiary: cards of bedazzled cardboard */
 .fantasy-line { font-size: 14px; color: #5a2a6e; }
 .btn.summon { background: linear-gradient(135deg, #ffd6f0, #d9ccff); border-color: #8a4fb0; font-weight: 800; }
-.pieces { display: grid; gap: 4px; margin-top: 8px; }
-.piece { display: grid; grid-template-columns: 56px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 3px 0; }
-.piece + .piece { border-top: 1.5px solid #e2d6c4; }
-.piece canvas { width: 56px; height: 42px; }
-.piece .btn { padding: 6px 12px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
 /* creature trading cards: a border of scales in the creature's colour, with a gem in each corner */
 .tslot { display: grid; gap: 6px; grid-template-rows: 1fr; align-content: start; justify-items: center; }
 .tslot .btn { padding: 5px 10px; font-size: 13px; width: 100%; }
@@ -309,6 +303,22 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .tc-in footer { display: flex; justify-content: space-between; background: var(--line); color: #fff; font-size: 9.5px; font-weight: 700; padding: 2px 7px; }
 .tslot.on .tcard { box-shadow: 0 0 0 4px #ffd23f, 0 4px 0 4px #8a6400; }
 .tcard.unmet { --a: #cfcfcf; --b: #9a9a9a; }
+/* the stacks of companion cards: one for each kind, and the picked one big below */
+.stacks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 8px 6px 0 0; }
+.stack { --a: #b56bff; --b: #6a34b8; position: relative; display: grid; gap: 1px; padding: 5px 5px 3px; border: 2.5px solid var(--line); border-radius: 11px; background: radial-gradient(circle at 50% 0, var(--a) 0 4px, transparent 4.6px) 0 0 / 11px 10px, var(--b); color: #fff; font: 800 11.5px var(--font); cursor: pointer; text-align: center; }
+.stack.k-sprite { --a: #ff9fd2; --b: #c93d88; } .stack.k-slime { --a: #7ee6a4; --b: #1b8a50; } .stack.k-gargoyle { --a: #a9afc9; --b: #565c7c; } .stack.k-golem { --a: #b4d26a; --b: #5d7c25; } .stack.k-wyrm { --a: #c79bff; --b: #6a34b8; }
+.stack canvas, .stack .unknown { display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 4 / 3; border: 2px solid var(--line); border-radius: 6px; background: #24123f; } .stack .unknown { display: grid; }
+.stack b { background: var(--b); border-radius: 6px; }
+.stack.n2 { box-shadow: 3px 3px 0 -1px #fff, 3px 3px 0 1px var(--line); } .stack.n3 { box-shadow: 3px 3px 0 -1px #fff, 3px 3px 0 1px var(--line), 7px 7px 0 -1px #fff, 7px 7px 0 1px var(--line); }
+.stack.none canvas { opacity: .4; } .stack.unmet { --a: #bdbdbd !important; --b: #7c7c7c !important; }
+.stack em { position: absolute; right: -7px; top: -8px; min-width: 22px; padding: 1px 5px; border: 2.5px solid var(--line); border-radius: 12px; background: #ffd23f; color: #18202b; font: 900 12px/1.3 var(--font); }
+.stack[aria-pressed="true"] { outline: 4px solid #ffd23f; outline-offset: 1px; }
+.picked { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 14px; margin-top: 18px; align-items: start; }
+.pick-do { display: grid; gap: 7px; justify-items: stretch; } .pick-do .btn { padding: 6px 10px; font-size: 14px; width: 100%; } .pick-do .tag { justify-self: start; font-size: 13px; font-weight: 800; color: #6b4a00; background: #ffe27a; border: 2px solid var(--line); border-radius: 12px; padding: 3px 12px; }
+.pick-do p { margin: 0; font-size: 13.5px; line-height: 1.4; }
+.flip { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; } .flip .btn { padding: 0; min-height: 40px; font-size: 22px; }
+.makeone { border-top: 1.5px solid #d8d8d8; padding-top: 7px; display: grid; gap: 6px; } .makeone p { margin: 0; font-size: 13.5px; line-height: 1.35; } .makeone .toy-name { width: 100%; box-sizing: border-box; }
+@media (max-width: 440px) { .stacks { gap: 9px; } .stack { font-size: 10px; } .picked { gap: 10px; } }
 .unknown { display: grid; place-items: center; width: 56px; height: 42px; border-radius: 8px; background: rgba(40,20,60,.75); color: #fff; font: 900 22px var(--font); }
 .tcard .unknown { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; font-size: 46px; }
 /* out of hearts in the cave: shown over the scene after Kreos tips over */

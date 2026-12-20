@@ -441,7 +441,7 @@
   // themselves. The Sparkle Trader, a cardboard stall just inside the cave, sells companion parts and potions.
   // Three pieces of one creature build a companion; parts stick onto it. One companion comes along into the
   // cave and can be summoned once per battle, like playing a card. Just exploring, none of this is there.
-  var PALS = { cost: 3, max: 6, nameMax: 14 };
+  var PALS = { cost: 3, max: 60, nameMax: 14 };   // room for plenty: companions of the same kind stack
   var PARTS = {
     horn: { name: 'Glitter horn', cost: 10, text: 'Hits harder when summoned: +1 power.' },
     wings: { name: 'Foil wings', cost: 8, text: 'Flies ahead and spots creatures in the dark, so nothing jumps out at Kreos.' },

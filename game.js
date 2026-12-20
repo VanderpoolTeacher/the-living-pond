@@ -182,7 +182,7 @@
       h += '<p><b>' + K.name + '</b> ' + hearts(c.foeHp, K.hp).replace(/❤️/g, '💎').replace(/🤍/g, '▫️') + '<br>' + esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.' + (K.weak ? ' <small>' + (K.weak === c.role ? 'Weak to ' + c.role + 's!' : 'Tough against ' + c.role + 's.') + '</small>' : '') + '</p>' +
         '<div class="row">' + btn(mv.attack.name, 'caveFight', ['attack'], 'go') + btn(mv.guard.name, 'caveFight', ['guard']) + (P ? btn('Summon ' + P.name + ' (' + M.palPower(P) + ')', 'caveFight', ['summon'], 'summon') : '') + potion + '</div>';
     } else {
-      if (!real && R.id === M.caveMap(c.seed).start) h += '<p>' + (c.dream ? 'By the moonlight' : 'By the daylight') + ', the <b>Sparkle Trader</b> has set up a cardboard stall covered in gems. Creature pieces and fantasy coins go a long way here.</p><div class="row"><button class="btn" data-tabto="pals">Visit the Sparkle Trader</button></div>';
+      if (!real && R.id === M.caveMap(c.seed).start) h += '<p>' + (c.dream ? 'By the moonlight' : 'By the daylight') + ', the <b>Sparkle Trader</b> has set up a cardboard stall covered in gems. Creature pieces and fantasy coins go a long way here.</p><div class="row"><button class="btn" data-tabto="trader">Visit the Sparkle Trader</button></div>';
       if (potion) h += '<div class="row">' + potion + '</div>';
       if (R.chest && !real) h += '<p>' + (c.chest ? 'The chest is empty now. The treasure is Kreos’s!' : 'A glittering treasure chest!') + '</p>' + (c.chest ? '' : '<div class="row">' + btn('Open the chest', 'openChest', [], 'go') + '</div>');
       var ds = ['n', 'w', 'e', 's'].filter(function (d) { return R.doors[d] !== undefined; });
@@ -200,39 +200,42 @@
     var n = M.BESTIARY.indexOf(k) + 1;
     return '<div class="tcard k-' + k + '"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i><div class="tc-in"><header><b>' + o.name + '</b></header><div class="tc-art">' + cardCanvas(k, o.parts, 240) + '<span>' + o.role + '</span></div><small>' + o.sub + '</small><p>' + o.text + '</p><dl>' + o.stats.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl><footer><span>Creature card</span><span>' + n + '/' + M.BESTIARY.length + '</span></footer></div></div>';
   }
-  function palsPanel() {
+  function traderPanel() {
     var F = S.fantasy, at = M.atTrader(S);
     var h = '<div class="card" id="sec-trader"><h3>The Sparkle Trader <small>✨ ' + F.coins + ' fantasy coins</small></h3>' +
       '<p>' + (at ? '“Welcome, brave ' + S.cave.role + '! Fantasy coins only, please.”' : 'The stall is by the cave entrance, where the daylight comes in. Head back there to shop and build.') + '</p><ul class="list">' +
       M.PART_ORDER.map(function (k) { var T = M.PARTS[k]; return '<li><b>' + T.name + '</b> (✨ ' + T.cost + ')' + (F.parts[k] ? ' <small>you have ' + F.parts[k] + '</small>' : '') + ': ' + T.text + '</li>'; }).join('') +
       '<li><b>' + M.POTION.name + '</b> (✨ ' + M.POTION.cost + ')' + (F.potions ? ' <small>you have ' + F.potions + '</small>' : '') + ': ' + M.POTION.text + '</li></ul>' +
       '<div class="row">' + M.PART_ORDER.concat(['potion']).map(function (k) { var T = k === 'potion' ? M.POTION : M.PARTS[k]; return btn('Buy ' + T.name.toLowerCase() + ' (✨ ' + T.cost + ')', 'buyFantasy', [k]); }).join('') + '</div></div>';
-    // build a companion
-    h += '<div class="card" id="sec-build"><h3>Build a companion <small>' + M.PALS.cost + ' pieces each</small></h3><p>Beaten creatures often leave a piece of themselves behind. Glue ' + M.PALS.cost + ' pieces of the same creature together to build a companion of your own.</p>' +
-      '<input aria-label="Name your companion" id="pal-name" class="toy-name" maxlength="' + M.PALS.nameMax + '" autocomplete="off" placeholder="Name it (optional)" value="' + esc(PALNAME) + '">' +
-      '<div class="pieces">' + M.BESTIARY.map(function (k) { var K = M.CREATURES[k], met = S.fantasy.met[k]; return '<div class="piece">' + (met ? cardCanvas(k, [], 72) : '<span class="unknown" aria-hidden="true">?</span>') +
-        '<div class="sp-name"><b>' + (met ? K.pl.charAt(0).toUpperCase() + K.pl.slice(1) : '???') + '</b><span>' + F.pieces[k] + ' of ' + M.PALS.cost + (met ? ' · makes ' + K.pal.name + ' (power ' + K.pal.power + ')' : '') + '</span></div>' +
-        (met ? btn('Build', 'buildPal', [k]) : '') + '</div>'; }).join('') + '</div></div>';
-    // the team: companion cards
-    h += '<div class="card" id="sec-pals"><h3>Kreos’s companions <small>' + F.pals.length + ' of ' + M.PALS.max + '</small></h3>';
-    if (!F.pals.length) h += '<p>No companions yet. Beat creatures, collect their pieces, then build one here. A companion comes along into the cave and can be summoned once per battle, like playing a card.</p>';
-    else h += '<div class="cards">' + F.pals.map(function (P, i) { var K = M.CREATURES[P.kind], on = F.buddy === i;
-      var kit = P.parts.map(function (k) { return M.PARTS[k].name; }).join(', ');
-      return '<div class="tslot' + (on ? ' on' : '') + '">' + creatureCard(P.kind, { name: esc(P.name), parts: P.parts, role: 'Companion', sub: K.name, text: (K.boss ? 'A rare jewel of a friend. ' : '') + 'Summon once per battle: hits for ' + M.palPower(P) + ', and the creature can’t hit back.' + (kit ? ' Wears: ' + kit + '.' : ''), stats: [['Power', M.palPower(P)], ['Parts', P.parts.length + '/' + M.PART_ORDER.length]] }) +
-        (on ? '<span class="tag">Coming along</span>' : btn('Bring along', 'pickBuddy', [i])) +
-        M.PART_ORDER.filter(function (k) { return F.parts[k] && P.parts.indexOf(k) < 0; }).map(function (k) { return btn('Add ' + M.PARTS[k].name.toLowerCase(), 'palPart', [i, k]); }).join('') + '</div>'; }).join('') + '</div>';
-    return h + '</div>';
+    return h;
+  }
+  // the companions: one stack for each kind of creature, all five always on show. Pick a stack to see its top card,
+  // flip through the cards in it, and build another one (design: everything fits on one screen)
+  var PICK = { kind: null, at: 0 };
+  function palsPanel() {
+    var F = S.fantasy, at = M.atTrader(S), B = F.pals[F.buddy], of = function (k) { return F.pals.map(function (P, i) { return i; }).filter(function (i) { return F.pals[i].kind === k; }); };
+    if (!PICK.kind) { PICK.kind = B ? B.kind : F.pals.length ? F.pals[0].kind : M.BESTIARY.filter(function (k) { return F.met[k]; })[0] || M.BESTIARY[0]; PICK.at = B ? of(B.kind).indexOf(F.buddy) : 0; }
+    var k = PICK.kind, K = M.CREATURES[k], met = F.met[k] || of(k).length, list = of(k), n = list.length; PICK.at = n ? (PICK.at % n + n) % n : 0;
+    var h = '<div class="card" id="sec-pals"><h3>Kreos’s companions <small>' + (F.pals.length ? F.pals.length + (B ? ' · ' + esc(B.name) + ' is coming along' : '') : 'none yet') + '</small></h3><div class="stacks">' +
+      M.BESTIARY.map(function (q) { var m = of(q).length, known = F.met[q] || m, nm = known ? M.CREATURES[q].name.split(' ').pop() : '???';
+        return '<button class="stack k-' + q + (known ? '' : ' unmet') + (m ? ' n' + Math.min(3, m) : ' none') + '" id="st-' + q + '" data-stack="' + q + '" aria-pressed="' + (q === k) + '" aria-label="' + nm + ', ' + m + ' card' + (m === 1 ? '' : 's') + '">' + (known ? cardCanvas(q, m ? F.pals[of(q)[q === k ? PICK.at : 0]].parts : [], 96) : '<span class="unknown" aria-hidden="true">?</span>') + '<b>' + nm + '</b>' + (m ? '<em>×' + m + '</em>' : '') + '</button>'; }).join('') + '</div>';
+    var i = list[PICK.at], P = F.pals[i], on = P && F.buddy === i, kit = P ? P.parts.map(function (p) { return M.PARTS[p].name; }).join(', ') : '';
+    h += '<div class="picked"><div class="tslot' + (on ? ' on' : '') + '">' + (P ? creatureCard(k, { name: esc(P.name), parts: P.parts, role: 'Companion', sub: K.name, text: 'Summon once per battle: hits for ' + M.palPower(P) + ', and the creature can’t hit back.' + (kit ? ' Wears: ' + kit + '.' : ''), stats: [['Power', M.palPower(P)], ['Parts', P.parts.length + '/' + M.PART_ORDER.length]] }) :
+      '<div class="tcard empty k-' + k + (met ? '' : ' unmet') + '"><div class="tc-in"><header><b>' + (met ? K.pal.name + '?' : '???') + '</b></header><span class="unknown" aria-hidden="true">' + (met ? '+' : '?') + '</span><p>' + (met ? 'A spot for a ' + K.name.toLowerCase() + ' companion.' : 'Not met yet. Keep exploring as a warrior or a magician.') + '</p></div></div>') + '</div><div class="pick-do">';
+    if (n > 1) h += '<div class="flip"><button class="btn" id="st-prev" data-flip="-1" aria-label="Previous card">‹</button><b>' + (PICK.at + 1) + ' of ' + n + '</b><button class="btn" id="st-next" data-flip="1" aria-label="Next card">›</button></div>';
+    if (P) h += (on ? '<span class="tag">Coming along</span>' : btn('Bring ' + esc(P.name) + ' along', 'pickBuddy', [i], 'go')) + M.PART_ORDER.filter(function (p) { return F.parts[p] && P.parts.indexOf(p) < 0; }).map(function (p) { return btn('Add ' + M.PARTS[p].name.toLowerCase(), 'palPart', [i, p]); }).join('');
+    if (met) h += '<div class="makeone"><p><b>' + F.pieces[k] + '</b> ' + (F.pieces[k] === 1 ? K.piece : K.pl) + '. ' + M.PALS.cost + ' make a companion' + (at ? '.' : ', at the Sparkle Trader’s table by the cave entrance.') + '</p>' + (at && F.pieces[k] >= M.PALS.cost ? '<input aria-label="Name your companion" id="pal-name" class="toy-name" maxlength="' + M.PALS.nameMax + '" autocomplete="off" placeholder="Name it (optional)" value="' + esc(PALNAME) + '">' + btn('Build ' + (n ? 'another' : 'one'), 'buildPal', [k], P ? '' : 'go') : '') + '</div>';
+    return h + '</div></div></div>';
   }
   // the bestiary: a card for every creature Kreos has met, and ??? for the ones still out there
+  var BOOK = null;
   function bestiaryPanel() {
-    var F = S.fantasy, n = Object.keys(F.met).length;
-    var h = '<div class="card" id="sec-bestiary"><h3>Bestiary <small>' + n + ' of ' + M.BESTIARY.length + ' creatures</small></h3><p>Every make-believe creature Kreos meets in the cave gets a card here.</p><div class="cards">';
-    M.BESTIARY.forEach(function (k) {
-      var K = M.CREATURES[k];
-      if (!F.met[k]) { h += '<div class="tslot"><div class="tcard unmet"><div class="tc-in"><header><b>???</b></header><span class="unknown" aria-hidden="true">?</span><p>Not met yet. ' + (K.boss ? 'Something big waits in the deepest part of the cave.' : 'Keep exploring as a warrior or a magician.') + '</p></div></div></div>'; return; }
-      h += '<div class="tslot">' + creatureCard(k, { name: K.name, role: K.boss ? 'Boss' : 'Creature', sub: K.weak ? 'Weak to ' + K.weak + 's' : 'No weakness', text: esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '. Drops ✨ and ' + (K.boss ? K.pl : 'often a ' + K.piece) + '. Sometimes more!', stats: [['Hearts', K.hp], ['Hits', K.hit], ['Beaten', F.won[k] || 0]] }) + '</div>';
-    });
-    return h + '</div></div>';
+    var F = S.fantasy, n = M.BESTIARY.filter(function (k) { return F.met[k]; }).length, k = BOOK || M.BESTIARY.filter(function (q) { return F.met[q]; })[0] || M.BESTIARY[0], K = M.CREATURES[k], met = F.met[k];
+    var h = '<div class="card" id="sec-bestiary"><h3>Bestiary <small>' + n + ' of ' + M.BESTIARY.length + ' creatures</small></h3><p>Every make-believe creature Kreos meets in the cave gets a card here.</p><div class="stacks">' +
+      M.BESTIARY.map(function (q) { var m = F.met[q], nm = m ? M.CREATURES[q].name.split(' ').pop() : '???'; return '<button class="stack k-' + q + (m ? '' : ' unmet') + '" id="bk-' + q + '" data-book="' + q + '" aria-pressed="' + (q === k) + '">' + (m ? cardCanvas(q, [], 96) : '<span class="unknown" aria-hidden="true">?</span>') + '<b>' + nm + '</b></button>'; }).join('') + '</div><div class="picked"><div class="tslot">';
+    if (!met) return h + '<div class="tcard unmet"><div class="tc-in"><header><b>???</b></header><span class="unknown" aria-hidden="true">?</span><p>Not met yet.</p></div></div></div><div class="pick-do"><p>' + (K.boss ? 'Something big waits in the deepest part of the cave.' : 'Keep exploring as a warrior or a magician to meet this one.') + '</p></div></div></div>';
+    return h + creatureCard(k, { name: K.name, role: K.boss ? 'Boss' : 'Creature', sub: K.weak ? 'Weak to ' + K.weak + 's' : 'No weakness', text: esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.', stats: [['Hearts', K.hp], ['Hits', K.hit], ['Beaten', F.won[k] || 0]] }) +
+      '</div><div class="pick-do"><p><b>What it drops:</b> some fantasy coins' + (K.boss ? ', and always a few ' + K.pl : ', and often a ' + K.piece) + '. Now and then there’s a potion, and once in a while something rare.</p><p><b>As a companion:</b> ' + M.PALS.cost + ' ' + K.pl + ' make one, with power ' + K.pal.power + '.</p></div></div></div>';
   }
   function drawCards() {
     document.querySelectorAll('canvas[data-creature]').forEach(function (c) {
@@ -389,11 +392,11 @@
   }
   // ---------- places and the map (Year One) ----------
   // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
-  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'bestiary', 'guide'], shops: ['hardware', 'guide'] };
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'guide'] };
   function tabsAt() {
     if (MAP.open) return ['map', 'guide'];   // out on the map: nothing inside the place he left can be used
     var p = placeOf(), t = TABS[p === 'garage' && S.house.workshop ? 'workshop' : p];
-    return t.filter(function (id) { return id === 'pals' ? M.makeBelieve(S) : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
+    return t.filter(function (id) { return id === 'pals' ? M.makeBelieve(S) : id === 'trader' ? M.atTrader(S) : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
   }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
@@ -700,7 +703,7 @@
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { map: mapPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { map: mapPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, guide: guidePanel }[tab]();
     var view = tab + (tab === 'guide' ? GUIDE : ''); if (view !== render.view) { $('panel').scrollTop = 0; render.view = view; }   // a new tab starts at the top
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     drawCards();
@@ -907,10 +910,13 @@
     if (b.dataset.act === 'makeToy') { doAct('makeToy', [draftSpec()]); return; }
     if (b.dataset.go) return goTo(b.dataset.go);
     if (b.dataset.tabto) { tab = b.dataset.tabto; return render('tab-' + tab); }
-    if (b.dataset.act === 'buildPal') { doAct('buildPal', JSON.parse(b.dataset.args).concat([PALNAME])); return; }
+    if (b.dataset.act === 'buildPal') { var had = S.fantasy.pals.length, bk = JSON.parse(b.dataset.args)[0]; doAct('buildPal', [bk, PALNAME]); if (S.fantasy.pals.length > had) { PALNAME = ''; PICK.kind = bk; PICK.at = S.fantasy.pals.filter(function (P) { return P.kind === bk; }).length - 1; render('st-' + bk); } return; }   // the new one goes on top
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
     if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
     if (b.dataset.ui === 'egg') return touchEgg();
+    if (b.dataset.stack) { if (PICK.kind === b.dataset.stack) PICK.at++; else { PICK.kind = b.dataset.stack; PICK.at = 0; } return render(b.id); }   // tapping the same stack again flips to the next card
+    if (b.dataset.book) { BOOK = b.dataset.book; return render(b.id); }
+    if (b.dataset.flip) { PICK.at += +b.dataset.flip; return render(b.id); }
     if (b.dataset.ui === 'putstick') { if (placeOf() === 'forest' && !SLEEP.start && (HK.phase === 'idle' || HK.free)) { var sx = HK.x + (HK.dir || 1) * 34; doAct('putStick', [wFree(sx, HK.y + 8) ? sx : HK.x, HK.y + 8]); } return; }
     if (b.dataset.ui === 'stick') { if (placeOf() === 'forest' && !SLEEP.start && (HK.phase === 'idle' || HK.free)) fetchStick(nearStick()); return; }
     if (b.dataset.ui === 'closemap') return toggleMap(false);
@@ -5446,7 +5452,7 @@
     var R = M.caveRoom(S); if (!R) return;
     var f = M.caveFoe(S);
     if (f && Math.hypot(x - CFOE[0], y - CFOE[1] + 50) < 100) return caveFightGo('attack');
-    if (traderHere() && Math.abs(x - TRADER[0]) < 100 && y > TRADER[1] - 130 && y < TRADER[1] + 30) { HK.free = true; tab = 'pals'; render('tab-pals'); toast('“Welcome, welcome! Pieces, parts and potions!” said the Sparkle Trader.'); return hkGo(findPath([HK.x, HK.y], [TRADER[0] - 40, TRADER[1] + 60], caveObst(), CBOX), function () { HK.free = false; }); }
+    if (traderHere() && Math.abs(x - TRADER[0]) < 100 && y > TRADER[1] - 130 && y < TRADER[1] + 30) { HK.free = true; tab = 'trader'; render('tab-trader'); toast('“Welcome, welcome! Pieces, parts and potions!” said the Sparkle Trader.'); return hkGo(findPath([HK.x, HK.y], [TRADER[0] - 40, TRADER[1] + 60], caveObst(), CBOX), function () { HK.free = false; }); }
     if (R.chest && !S.cave.chest && !f && Math.hypot(x - CFOE[0], y - CFOE[1]) < 80) { HK.free = true; return hkGo(findPath([HK.x, HK.y], [CFOE[0] - 80, CFOE[1] + 20], caveObst(), CBOX), function () { HK.free = false; doAct('openChest'); }); }
     for (var d in CDOOR) if (caveExits(R).indexOf(d) >= 0 && Math.hypot(x - CDOOR[d][0], (y - CDOOR[d][1]) * (d === 'n' ? 0.7 : 1)) < 80) return caveGo(d);
     if (caveBusy()) return;
@@ -5584,7 +5590,13 @@
       var g = c.createLinearGradient(0, -40, 0, 20); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, out ? 'rgba(255,236,180,.75)' : 'rgba(0,0,0,.85)');
       c.fillStyle = g; c.beginPath(); c.moveTo(-70, -40); c.quadraticCurveTo(0, -52, 70, -40); c.lineTo(110, 14); c.lineTo(-110, 14); c.closePath(); c.fill();
       [-1, 1].forEach(function (sd) { for (var i = 0; i < 3; i++) { var B = new Path2D(); B.ellipse(sd * (96 + i * 26), -6 - i * 12, 30 - i * 4, 20 - i * 3, 0, 0, 7); boulder(B, 'rgba(40,30,20,.45)'); } });
-      if (out) { c.fillStyle = 'rgba(255,240,200,.9)'; c.font = '800 13px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(S.cave.dream ? 'wake up' : 'the way out', 0, 4); }
+      if (out) {   // light pours in from outside: daylight, or moonlight in a dream. No sign needed
+        var L = S.cave.dream ? '205,225,255' : '255,240,190'; c.save(); c.globalCompositeOperation = 'screen';
+        var pool = c.createRadialGradient(0, 18, 6, 0, 18, 235); pool.addColorStop(0, 'rgba(' + L + ',1)'); pool.addColorStop(0.28, 'rgba(' + L + ',.72)'); pool.addColorStop(0.62, 'rgba(' + L + ',.24)'); pool.addColorStop(1, 'rgba(' + L + ',0)');
+        c.save(); c.scale(1, 0.8); c.fillStyle = pool; c.beginPath(); c.arc(0, 18, 235, 0, 7); c.fill(); c.restore();
+        [-0.34, -0.12, 0.1, 0.32].forEach(function (a, q) { var len = 210 - Math.abs(a) * 120, g2 = c.createLinearGradient(0, 14, Math.sin(a) * len, 14 - len); g2.addColorStop(0, 'rgba(' + L + ',.5)'); g2.addColorStop(1, 'rgba(' + L + ',0)'); c.fillStyle = g2;   // soft beams
+          var w = 15 + q % 2 * 8; c.beginPath(); c.moveTo(Math.sin(a) * 60 - w, 14); c.lineTo(Math.sin(a) * 60 + w, 14); c.lineTo(Math.sin(a) * len * 1.35 + w * 2, 14 - len); c.lineTo(Math.sin(a) * len * 1.35 - w * 2, 14 - len); c.closePath(); c.fill(); });
+        c.restore(); }
     } else {
       var side = d !== 'n', sk = d === 'e' ? 1 : d === 'w' ? -1 : 0, w = side ? 44 : 66, h = side ? 132 : 110;
       var hole = new Path2D(); hole.moveTo(-w, h * 0.42); hole.bezierCurveTo(-w - 6, -h * 0.1, -w * 0.6 + sk * 10, -h * 0.55, sk * 12, -h * 0.58); hole.bezierCurveTo(w * 0.6 + sk * 10, -h * 0.55, w + 6, -h * 0.1, w, h * 0.42); hole.closePath();
