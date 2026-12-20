@@ -160,12 +160,13 @@
       '<div class="row links">' + (start ? '<button class="btn go" data-woods="s">Back through the gate to the pond</button>' : '<button class="btn go" data-go="pond">Head back to the pond</button>') + '</div></div>';
     return h + (T.cave ? caveDoorCard() : '') + (T.cave ? '' : stickCard());
   }
-  function stickCard() { return '<div class="row links">' + (S.woods.stick ? '<p class="note">Kreos is carrying a good stick.</p>' : '<button class="btn" data-ui="stick">Pick up a stick</button>') + '</div>'; }
+  var PUTDOWN = '<button class="btn" data-ui="putstick">Put down the stick</button>';
+  function stickCard() { return '<div class="row links">' + (S.woods.stick ? PUTDOWN : '<button class="btn" data-ui="stick">Pick up a stick</button>') + '</div>'; }
   // at the cave mouth: with a stick, play a warrior or a magician, or just go in and look around
   function caveDoorCard() {
     var c = S.cave, light = S.gear.lantern ? 'a lantern' : S.gear.flashlight ? 'a flashlight' : '';
     return '<div class="card" id="sec-cave"><h3>The cave <small>' + (c.chest ? 'treasure found' : 'treasure somewhere inside') + '</small></h3><p>' + (S.woods.stick ? 'Kreos has a good, straight stick. Inside the cave, it can be a sword or a magic wand. Or he can just go in and look around. Who will Kreos be?' : 'Kreos can go in and look around. With a stick from the ground in his hand, he could be a warrior or a magician.') + '</p>' +
-      '<div class="row">' + (S.woods.stick ? btn('Go in as a warrior', 'enterCave', ['warrior'], 'go') + btn('Go in as a magician', 'enterCave', ['magician'], 'go') : '<button class="btn go" data-ui="stick">Pick up a stick</button>') + btn('Just explore', 'enterCave', ['explorer']) + '</div>' +
+      '<div class="row">' + (S.woods.stick ? btn('Go in as a warrior', 'enterCave', ['warrior'], 'go') + btn('Go in as a magician', 'enterCave', ['magician'], 'go') : '<button class="btn go" data-ui="stick">Pick up a stick</button>') + btn('Just explore', 'enterCave', ['explorer']) + (S.woods.stick ? PUTDOWN : '') + '</div>' +
       '<p class="care-note">' + (light ? 'Kreos has ' + light + ' for the dark rooms deep inside.' : 'The deeper rooms are pitch dark. A lantern or flashlight from the hardware store at the shopping center would help.') +
       (S.gear.sleepingbag ? ' With his sleeping bag, he can camp in the cave overnight.' : ' At bedtime Kreos has to come out, unless he has a sleeping bag to camp in there.') + '</p></div>';
   }
@@ -741,7 +742,7 @@
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|leaveCave|caveFight|caveMove|openChest|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
       if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
@@ -910,7 +911,8 @@
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
     if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
     if (b.dataset.ui === 'egg') return touchEgg();
-    if (b.dataset.ui === 'stick') { if (placeOf() === 'forest' && !SLEEP.start && (HK.phase === 'idle' || HK.free)) fetchStick(S.woods.at); return; }
+    if (b.dataset.ui === 'putstick') { if (placeOf() === 'forest' && !SLEEP.start && (HK.phase === 'idle' || HK.free)) { var sx = HK.x + (HK.dir || 1) * 34; doAct('putStick', [wFree(sx, HK.y + 8) ? sx : HK.x, HK.y + 8]); } return; }
+    if (b.dataset.ui === 'stick') { if (placeOf() === 'forest' && !SLEEP.start && (HK.phase === 'idle' || HK.free)) fetchStick(nearStick()); return; }
     if (b.dataset.ui === 'closemap') return toggleMap(false);
     if (b.dataset.ui === 'arrange') { ARRANGE = !ARRANGE; return render(b.id); }
     if (b.dataset.decor) { doAct('placeDecor', [b.dataset.decor, b.getAttribute('aria-pressed') !== 'true']); return render(b.id); }
@@ -5201,15 +5203,18 @@
   }
   // a good, straight stick lies in every clearing (where the one Kreos carries lay is empty until he leaves it at the gate)
   function woodsSticks() {
-    var L = woodsLayout(); if (L.sticks) return L.sticks; var r = rng(77 + S.cave.seed % 2147483000);
+    var L = woodsLayout(), dn = S.woods.down; if (L.sticks) return dn ? L.sticks.map(function (K, i) { return i === dn.id ? [dn.x, dn.y, 0.12] : K; }) : L.sticks;   // (the one he put down lies where he left it)
+    var r = rng(77 + S.cave.seed % 2147483000);
     L.sticks = WMAP().tiles.map(function (T) {
       var c = T.cave ? L.caveFront : L.ctr[T.id];
       for (var i = 0; i < 80; i++) { var a = r() * 6.28, d = 66 + i * 0.6 + r() * 50, x = c[0] + Math.cos(a) * d * 1.3, y = c[1] + Math.abs(Math.sin(a)) * d * 0.6 * (T.cave ? 1 : Math.sin(a) < 0 ? -1 : 1);
         if (wFree(x, y) && !L.trees.some(function (o) { return Math.abs(o[0] - x) < 62 * o[2] && y < o[1] + 12 && y > o[1] - 190 * o[2]; })) return [x, y, (r() - 0.5) * 0.9]; }   // not hidden behind a tree
       return [c[0] + 46, c[1] + 12, 0.3];
     });
-    return L.sticks;
+    return woodsSticks();
   }
+  // the stick in this clearing, or the one he put down if that's closer
+  function nearStick() { var K = woodsSticks(), a = S.woods.at, dn = S.woods.down, far = function (i) { return Math.hypot(K[i][0] - HK.x, K[i][1] - HK.y); }; return dn && far(dn.id) < far(a) ? dn.id : a; }
   function stickAt(wx, wy) { if (S.woods.stick) return -1; var K = woodsSticks(); for (var i = 0; i < K.length; i++) if (Math.abs(wx - K[i][0]) < 34 && Math.abs(wy - K[i][1]) < 22) return i; return -1; }
   function onStick(x, y) { if (placeOf() !== 'forest' || MAP.open) return false; var w = woodsPt(x, y); return stickAt(w[0], w[1]) >= 0; }
   function fetchStick(i) {
@@ -5689,9 +5694,9 @@
     else if (S.gear.flashlight) { var fd2 = L.dir || 1, lg2 = c.createRadialGradient(L.x, L.y, 0, L.x, L.y, 520); lg2.addColorStop(0, 'rgba(255,250,210,.22)'); lg2.addColorStop(1, 'rgba(255,250,210,0)'); c.fillStyle = lg2; c.beginPath(); c.moveTo(L.x, L.y - 3); c.lineTo(L.x + fd2 * 560, L.y - 112); c.lineTo(L.x + fd2 * 560, L.y + 112); c.lineTo(L.x, L.y + 3); c.closePath(); c.fill(); }
     c.restore();
   }
-  // the cave map in the corner: rooms Kreos has seen (and, with the flashlight, the rooms next door)
+  // the cave map in the lower right corner: rooms Kreos has seen (and, with the flashlight, the rooms next door)
   function caveMini(c) {
-    var Mp = M.caveMap(S.cave.seed), cs = 18, x0 = 18, y0 = 16;
+    var Mp = M.caveMap(S.cave.seed), cs = 18, x0 = W - 18 - M.CAVE.cols * cs, y0 = H - 18 - M.CAVE.rows * cs;   // lower right
     c.save(); c.fillStyle = 'rgba(30,20,10,.75)'; c.strokeStyle = '#c9a170'; c.lineWidth = 2; c.beginPath(); c.rect(x0 - 8, y0 - 8, M.CAVE.cols * cs + 16, M.CAVE.rows * cs + 16); c.fill(); c.stroke();
     Mp.rooms.forEach(function (R) {
       if (!M.caveKnown(S, R.id)) return; var x = x0 + R.x * cs, y = y0 + R.y * cs;

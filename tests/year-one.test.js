@@ -1114,6 +1114,9 @@ test('a stick from the woods makes a warrior or a magician; it stays behind at t
   assert.ok(M.act(s, 'pickStick', C).ok); assert.strictEqual(M.act(s, 'pickStick', C).ok, false); assert.strictEqual(M.act(s, 'pickStick', 999).ok, false);
   assert.ok(M.act(s, 'enterCave', 'warrior').ok); M.act(s, 'leaveCave'); assert.strictEqual(s.woods.stick, C + 1);   // still in his hand
   assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.woods.stick, C + 1);
+  assert.ok(M.act(s, 'putStick', 500, 400).ok); assert.strictEqual(s.woods.stick, 0); assert.strictEqual(M.act(s, 'putStick', 1, 1).ok, false); assert.strictEqual(M.act(s, 'enterCave', 'warrior').ok, false);   // empty-handed again
+  assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.woods.down, { id: C, x: 500, y: 400 });
+  assert.ok(M.act(s, 'pickStick', C).ok); assert.strictEqual(s.woods.down, null);
   M.act(s, 'travel', 'pond'); assert.strictEqual(s.woods.stick, 0);
 });
 test('creature drops are random, but always worth something', function () {
