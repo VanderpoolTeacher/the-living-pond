@@ -518,3 +518,4 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - **Losing:** when the hearts run out they drop off the screen, Kreos tips over and the creature dances. Then "Game over" with Try again (back in as the same role, from the entrance) or Back to the woods. Time stands still meanwhile. He keeps his coins and pieces.
 - The rune circle chalked on the cave floor is gone.
 - The dark puddle is gone too (it looked like a hole), and the rocks round the tunnels are greyer so they stand out from the floor.
+- **On the map, Kreos is outside (1.9.2):** while the map is open the side panel only offers places to go and the Guide. Nothing inside the place he left can be used until he goes back in.
