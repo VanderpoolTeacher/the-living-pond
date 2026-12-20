@@ -1116,6 +1116,9 @@ test('debug box gives fantasy coins, pieces, parts, potions, companions and a fu
   assert.ok(M.debugJump(s, 'potion 2').ok); assert.strictEqual(s.fantasy.potions, 2);
   assert.ok(M.debugJump(s, 'companion wyrm').ok); assert.strictEqual(s.fantasy.pals[0].kind, 'wyrm');
   assert.ok(M.debugJump(s, 'bestiary').ok); assert.strictEqual(Object.keys(s.fantasy.met).length, 5);
+  var eggs = s.inv.eggs; assert.strictEqual(s.fantasy.egg, 0); assert.ok(M.debugJump(s, 'dragon egg').ok); assert.strictEqual(s.fantasy.egg, s.day); assert.strictEqual(s.inv.eggs, eggs);   // not a duck egg
+  assert.ok(M.debugJump(s, 'eggs 5').ok); assert.strictEqual(s.inv.eggs, eggs + 5);
+  var back = M.validate(JSON.parse(JSON.stringify(s))); assert.strictEqual((back.state || back).fantasy.egg, s.day);
   var v = M.validate(JSON.parse(JSON.stringify(s))); assert.ok(v.ok); assert.strictEqual(v.state.fantasy.pals[0].name, 'Twinkle'); assert.strictEqual(v.state.fantasy.coins, 50);
   var old = JSON.parse(JSON.stringify(M.newState())); delete old.fantasy; var v2 = M.validate(old); assert.ok(v2.ok); assert.strictEqual(v2.state.fantasy.buddy, -1);   // older saves
 });

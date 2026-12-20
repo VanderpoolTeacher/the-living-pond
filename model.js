@@ -361,7 +361,7 @@
   // any game object, for free: "lantern", "eggs 20", "coins 500", "map", "solar", "rug"; "items" lists them all
   function debugItems() {
     return { gear: GEAR_ORDER.map(function (k) { return GEAR[k].name.toLowerCase(); }), things: Object.keys(newState().inv).concat(['coins']), finds: FIND_ORDER.concat(['boombox']), upgrades: UPGRADE_ORDER, house: DECOR_ORDER,
-      fantasy: ['fantasy coins', 'pieces', 'sprite pieces (or slime, gargoyle, golem, wyrm)', 'potion', 'horn', 'wings', 'heart', 'eyes', 'companion sprite (or another creature)', 'companions', 'bestiary'] };
+      fantasy: ['fantasy coins', 'pieces', 'sprite pieces (or slime, gargoyle, golem, wyrm)', 'potion', 'horn', 'wings', 'heart', 'eyes', 'companion sprite (or another creature)', 'companions', 'bestiary', 'dragon egg'] };
   }
   // the make-believe things: "fantasy coins 50", "pieces 5" (of every creature), "wyrm pieces 3", "potion 3",
   // "horn" (or wings, heart, eyes), "companion golem", "companions" (one of each), "bestiary" (meet every creature)
@@ -370,6 +370,7 @@
     if (/^(fantasy coins?|fcoins?|fc)$/.test(id)) { F.coins += n || 100; return (n || 100) + ' fantasy coins'; }
     if (id === 'piece' || id === 'pieces' || id === 'creature pieces') { BESTIARY.forEach(function (k) { F.pieces[k] += n || 3; }); return (n || 3) + ' pieces of every creature'; }
     if ((m = id.match(/^(sprite|slime|gargoyle|golem|wyrm)( pieces?)?$/))) { F.pieces[m[1]] += n || 3; return (n || 3) + ' ' + CREATURES[m[1]].pl; }
+    if (id === 'dragon egg' || id === 'egg') { F.egg = F.egg || s.day; return 'the mysterious dragon egg. It’s on the dresser in his bedroom, where you can see it at night'; }   // issue #73
     if (/^(fizzy )?potion$/.test(id)) { F.potions += n || 3; return (n || 3) + ' fizzy potions'; }
     var pid = PART_ORDER.filter(function (k) { return id === k || id === PARTS[k].name.toLowerCase() || id === k.replace(/s$/, ''); })[0];
     if (pid) { F.parts[pid] += n || 1; return (n || 1) + ' ' + PARTS[pid].name.toLowerCase(); }
@@ -449,7 +450,7 @@
   };
   var PART_ORDER = ['horn', 'wings', 'heart', 'eyes'];
   var POTION = { name: 'Fizzy potion', cost: 4, hearts: 3, text: 'Bubbly and pink. Drinking one gives Kreos back 3 hearts.' };
-  function freshFantasy() { var p = {}; BESTIARY.forEach(function (k) { p[k] = 0; }); return { coins: 0, pieces: p, parts: { horn: 0, wings: 0, heart: 0, eyes: 0 }, potions: 0, pals: [], buddy: -1, met: {}, won: {} }; }
+  function freshFantasy() { var p = {}; BESTIARY.forEach(function (k) { p[k] = 0; }); return { egg: 0, coins: 0, pieces: p, parts: { horn: 0, wings: 0, heart: 0, eyes: 0 }, potions: 0, pals: [], buddy: -1, met: {}, won: {} }; }
   function palPower(P) { return CREATURES[P.kind].pal.power + (P.parts.indexOf('horn') >= 0 ? 1 : 0); }
   function buddy(s) { var F = s.fantasy; return F && F.buddy >= 0 && F.pals[F.buddy] ? F.pals[F.buddy] : null; }
   function makeBelieve(s) { return s.place === 'cave' && s.cave.at >= 0 && s.cave.role !== 'explorer'; }
@@ -1785,7 +1786,7 @@
       s.woods.found = wd.found ? clamp(Math.floor(wd.found), 1, 1e6) : 0;
       s.woods.at = (s.place === 'forest' || s.place === 'cave') && okT(wd.at) ? wd.at : woodsMap(s.cave.seed).start;
       if (s.place === 'cave') s.woods.at = woodsMap(s.cave.seed).cave;
-      var fo = obj.fantasy || {}, F = s.fantasy = freshFantasy(), num = function (v, hi) { return clamp(Math.floor(Number(v)) || 0, 0, hi); };
+      var fo = obj.fantasy || {}, F = s.fantasy = freshFantasy(), num = function (v, hi) { return clamp(Math.floor(Number(v)) || 0, 0, hi); }; F.egg = num(fo.egg, 1e6);
       F.coins = num(fo.coins, 1e6); F.potions = num(fo.potions, 999);
       BESTIARY.forEach(function (k) { if (fo.pieces) F.pieces[k] = num(fo.pieces[k], 9999); if (fo.met && fo.met[k]) F.met[k] = clamp(Math.floor(fo.met[k]) || 1, 1, 1e6); if (fo.won && fo.won[k]) F.won[k] = num(fo.won[k], 1e6); });
       PART_ORDER.forEach(function (k) { if (fo.parts) F.parts[k] = num(fo.parts[k], 999); });

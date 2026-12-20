@@ -4274,6 +4274,7 @@
       if (HK.phase !== 'idle' || HK.x !== HSPOT[0]) hkReset();
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('bedroom', bedroomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
       LIGHTS.push([560 + 33, 44 + ROOM_DY + 32, 46, 0.6 * (1 - Math.cos(moonPhase() * Math.PI * 2)) / 2 + 0.1]);   // moonlight in the window
+      if (S.fantasy.egg) dragonEgg(c, 676, 222, t);
       nightstand(c); bed(c); drawKreos(c, 384, 352, t, 1.05, { sleep: true }); quilt(c); zzz(c, { x: 408, y: 334, k: 1.05 }, nowS);   // rising from his head on the pillow
       return;
     }
@@ -4714,6 +4715,22 @@
     c.save(); c.clip(); for (var qx = x + 90; qx < x + w; qx += 26, k++) for (var qy = y - 60, m = 0; qy < y + 44; qy += 26, m++) { c.fillStyle = ['#e04e40', '#ffd23f', '#3fa7c9', '#f3e3bf', '#7cc64a'][(k + m * 2) % 5]; c.fillRect(qx, qy, 26, 26); }
     c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke();
     c.beginPath(); c.moveTo(x + 96, y - 66); c.quadraticCurveTo(x + 80, y - 20, x + 92, y + 32); c.lineWidth = 7; c.strokeStyle = '#fbf8f0'; c.stroke();   // the folded-down sheet
+  }
+  // the mysterious dragon egg, on a cushion on the bedroom dresser (issue #73): bedazzled cardboard, with a slow glow
+  function dragonEgg(c, x, y, t) {
+    var pulse = prefs.reducedMotion ? 0.6 : 0.6 + 0.4 * Math.sin(t * 1.6);
+    LIGHTS.push([x, y - 26, 80, 0.5 + 0.25 * pulse]);
+    c.save(); c.lineWidth = 1.2; c.strokeStyle = SOFT;
+    c.beginPath(); c.ellipse(x, y - 5, 25, 7, 0, 0, 7); c.fillStyle = lin(c, 0, y - 12, 0, y + 2, '#d65a7a', '#8e2f4e'); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x, y - 54); c.bezierCurveTo(x + 15, y - 54, x + 21, y - 32, x + 19, y - 21); c.bezierCurveTo(x + 17, y - 5, x - 17, y - 5, x - 19, y - 21); c.bezierCurveTo(x - 21, y - 32, x - 15, y - 54, x, y - 54); c.closePath();
+    c.fillStyle = lin(c, x - 18, y - 50, x + 18, y - 6, '#8ff0d2', '#5a3fb0'); c.fill(); c.stroke();
+    c.save(); c.clip(); c.strokeStyle = 'rgba(30,20,80,.45)'; c.lineWidth = 1;   // scales
+    for (var j = 0; j < 7; j++) for (var i = -3; i <= 3; i++) { c.beginPath(); c.arc(x + i * 9 + (j % 2 ? 4.5 : 0), y - 50 + j * 7, 4.8, 0.15, Math.PI - 0.15); c.stroke(); }
+    c.restore();
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(x - 7, y - 40, 3, 7, 0.35, 0, 7); c.fill();
+    [['#ffd23f', 6, -36], ['#ff6ad5', -4, -24], ['#5ec2f0', 8, -20]].forEach(function (g) { c.fillStyle = g[0]; c.beginPath(); c.arc(x + g[1], y + g[2], 2.3, 0, 7); c.fill(); });   // glued-on gems
+    sparkle(c, x + 17, y - 48, 6, pulse); sparkle(c, x - 21, y - 34, 4, 1.2 - pulse);
+    c.restore();
   }
   function nightstand(c) {
     var r = rng(97), x = 150, y = 340;
