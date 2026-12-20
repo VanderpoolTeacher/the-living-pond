@@ -511,3 +511,18 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - When it rains or snows, it shows through the living-room window, the little kitchen window and the garage's big door. Reduced motion turns the falling drops off, as before.
 - The you-are-here pin stands on the place's name.
 - **Dragon egg, first step (issue #73):** once Kreos has it, the egg sits on a cushion on his bedroom dresser and glows at night. For now only the debug box gives it ("dragon egg"). Finding it in the cave, learning about dragons, hatching it and dreaming into the fantasy world are still to come.
+
+## Wins and losses in the cave (1.9.2)
+
+- **Winning:** the creature's piece and its fantasy coins burst out, bounce on the floor and fly to Kreos, then words over his head say what he got. The model counts them at once; the animation only shows it.
+- **Losing:** when the hearts run out they drop off the screen, Kreos tips over and the creature dances. Then "Game over" with Try again (back in as the same role, from the entrance) or Back to the woods. Time stands still meanwhile. He keeps his coins and pieces.
+- The rune circle chalked on the cave floor is gone.
+- The dark puddle is gone too (it looked like a hole), and the rocks round the tunnels are greyer so they stand out from the floor.
+- **On the map, Kreos is outside (1.9.2):** while the map is open the side panel only offers places to go and the Guide. Nothing inside the place he left can be used until he goes back in.
+- **The egg's dream (1.9.2, issue #73):** at night, tapping the egg (or "Touch the dragon egg") lets Kreos pick warrior or magician and dream himself into the fantasy realm: the make-believe cave, with clouds round the edge. Leaving, running out of hearts, or the sun coming up wakes him in bed. Coins and pieces he wins are his to keep.
+- **Sticks in the woods (1.9.2):** one lies in every clearing, with a glint. Tap it (or "Pick up a stick") and Kreos carries it. Only with a stick in his hand can he go into the cave as a warrior or a magician; without one he can just explore. He keeps it in the woods and the cave and leaves it behind when he goes. The egg's dream needs no stick.
+- **Time in the fantasy realm (1.9.2):** it runs six times slower than outside, in the dream and in the cave as a warrior or a magician. Just exploring, it runs as usual.
+- **Hearts (1.9.2):** they're on the scene, in the upper right corner, not in the side panel.
+- **Creature cards (1.9.2):** companions and the bestiary use trading cards: name, picture, what it does, numbers. The border is creature scales in the creature's own colour with a gem in each corner, so a creature card can't be mistaken for a character card.
+- **The cave on the map** is in the middle of the woods.
+- **Random drops (1.9.2):** a beaten creature always leaves coins, from half to one and a half times its usual number. Its piece drops three times in four, now and then two. One time in seven there's also a fizzy potion, and about one in seventeen a companion part. The Crystal Wyrm always leaves one to three scales, and a part about one time in three.

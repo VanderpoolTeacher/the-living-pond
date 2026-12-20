@@ -534,7 +534,7 @@
   // the treasure the hand-drawn map leads to: buried by the pond's back gate, where the woods begin
   var TREASURE = { coins: 25, name: 'An old tin chest', text: 'Under the X by the back gate, Kreos dug up an old tin chest. Inside: 25 old coins and a brass compass. The compass needle doesn’t point north. It points at the back gate, into the woods.' };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', enterCave: 'forest', leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: 'cave', openChest: 'cave', buyFantasy: 'cave', buildPal: 'cave', palPart: 'cave', pickBuddy: 'cave', drinkPotion: 'cave', buyGear: 'shops' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', enterCave: 'forest', enterDream: 'home', leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: 'cave', openChest: 'cave', buyFantasy: 'cave', buildPal: 'cave', palPart: 'cave', pickBuddy: 'cave', drinkPotion: 'cave', buyGear: 'shops' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -598,7 +598,7 @@
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
       place: 'pond', market: { sold: {}, earned: 0, looked: {}, buzz: 0 }, notebook: { friends: {}, shoppers: {} }, upgrades: {}, delivery: { packs: 0, materials: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null, dug: 0 }, toys: [], toyNext: 1, toySales: null,
-      cave: freshCave(Math.floor(Math.random() * 4294967295)), fantasy: freshFantasy(), gear: { lantern: 0, flashlight: 0 }, woods: { at: -1, seen: {}, found: 0 },
+      cave: freshCave(Math.floor(Math.random() * 4294967295)), fantasy: freshFantasy(), gear: { lantern: 0, flashlight: 0 }, woods: { at: -1, seen: {}, found: 0, stick: 0 },
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
       money: [], journal: [{ day: 1, text: 'An empty pond. A fresh start. Let’s see what we can grow together.' }]
     };
@@ -1051,6 +1051,7 @@
   A.travel = function (s, to) {
     var P = PLACES[to]; if (!P) return no('There is no such place on the map.');
     if (s.place === to) return no('Kreos is already at ' + P.name + '.');
+    if (s.cave.dream) return no('Kreos is dreaming. Wake up first.');
     if (to === 'cave') {   // once found, Kreos can head straight to the cave; the walk through the woods still takes its time
       if (!(s.woods && s.woods.found)) return no('The cave is somewhere in the woods. Explore the woods to find it.');
       if (s.place === 'forest' && woodsTile(s).cave) return no('Kreos is already at the cave.');
@@ -1063,7 +1064,7 @@
     if ((to === 'market' || to === 'shops') && !marketOpen(s)) return no(marketClosedMsg(s).replace('The market is', to === 'shops' ? 'The shopping center is' : 'The market is'));
     if (s.place === 'cave') { s.cave.at = -1; s.cave.guard = false; }
     if (to === 'forest') { var Ws = woodsMap(s.cave.seed).start; s.woods.at = Ws; s.woods.seen[Ws] = true; }
-    s.place = to;
+    s.place = to; dropStick(s);
     return ok(to === 'pond' ? 'Kreos walked back to the pond.' : to === 'home' ? 'Kreos walked home.' : to === 'garage' ? 'Kreos went to the garage.' : to === 'forest' ? 'Kreos went through the back gate into the woods.' : to === 'shops' ? 'Kreos walked to the shopping center.' : 'Kreos walked to the market.');
   };
   // with the treasure map from the garage, Kreos digs at the X by the pond's back gate (once per farm)
@@ -1093,15 +1094,36 @@
     if (first) log(s, 'Found a cave in the woods!');
     var r = ok(first ? 'What’s that in the rocks? A cave!' : 'Kreos wandered on through the trees.'); r.found = first; return r;
   };
-  // into the cave from the woods, with a stick, as a warrior or a magician
+  // a stick from the ground in the woods, one in each clearing: in the cave it's a sword or a magic wand. Kreos
+  // keeps it while he's in the woods or the cave, and leaves it by the gate when he goes
+  A.pickStick = function (s, id) {
+    if (id === undefined) id = s.woods.at; if (typeof id !== 'number' || !woodsMap(s.cave.seed).tiles[id]) return no('There’s no stick there.');
+    if (s.woods.stick) return no('Kreos already has a good stick.');
+    s.woods.stick = id + 1;
+    return ok('Kreos picked up a good, straight stick. In the cave, it could be a sword or a magic wand!');
+  };
+  function dropStick(s) { if (s.place !== 'forest' && s.place !== 'cave' && s.woods) s.woods.stick = 0; }
+  // into the cave from the woods: with a stick, as a warrior or a magician, or empty-handed to look around
   A.enterCave = function (s, role) {
     if (ROLES.indexOf(role) < 0) return no('Pick warrior, magician or explorer first.');
     if (!woodsTile(s).cave) return no('There’s no cave here. Explore the woods to find it.');
+    if (role !== 'explorer' && !s.woods.stick) return no('Kreos needs a stick to play a ' + role + '. Look on the ground in the woods.');
     var c = s.cave; c.role = role; c.hp = CAVE.hp; c.at = caveMap(c.seed).start; c.seen[c.at] = true; c.foeHp = 0; c.guard = false; c.wild = null; c.summoned = false;
     s.place = 'cave';
-    return ok('Kreos picked up a good stick and stepped into the cave as a ' + role + '!');
+    return ok(role === 'explorer' ? 'Kreos stepped into the cave to look around.' : 'Kreos held up his stick and stepped into the cave as a ' + role + '!');
+  };
+  // the dragon egg is a second way into the make-believe world (issue #73): at night, at home, Kreos dreams himself
+  // there. The same world as in the cave, but he can't just explore, and waking up puts him back in bed.
+  A.enterDream = function (s, role) {
+    if (!s.fantasy.egg) return no('Kreos has no dragon egg yet.');
+    if (s.place !== 'home') return no('The dragon egg is in Kreos’s bedroom.');
+    if (role !== 'warrior' && role !== 'magician') return no('Pick warrior or magician for the dream.');
+    var c = s.cave; c.role = role; c.hp = CAVE.hp; c.at = caveMap(c.seed).start; c.seen[c.at] = true; c.foeHp = 0; c.guard = false; c.wild = null; c.summoned = false; c.dream = true;
+    s.place = 'cave';
+    return ok('The egg glowed brighter and brighter, and Kreos drifted into the fantasy realm as a ' + role + '!');
   };
   A.leaveCave = function (s) {
+    if (s.cave.dream) { s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.cave.dream = false; s.place = 'home'; return ok('Kreos woke up in his own bed. What a dream! The egg is still glowing.'); }
     s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.place = 'forest';
     return ok('Kreos came back out of the cave, blinking in the daylight.');
   };
@@ -1129,7 +1151,15 @@
     var r = ok(msg); r.foe = f; return r;
   };
   // one round of pretend battle: Kreos's move, then the creature's. roll (0 to 1) picks the spark's size and whether the creature misses
-  A.caveFight = function (s, move, roll) {
+  // what a beaten creature leaves behind, at random. luck: four numbers from 0 to 1 (without them: its usual coins and
+  // piece). Always some coins, half to one and a half times the usual; three times in four its piece, now and then
+  // two; sometimes a potion; rarely a companion part. The boss always leaves at least one piece
+  function caveDrop(f, luck) {
+    var K = CREATURES[f], L = luck || [0.5, 0.5, 1, 1], min = Math.max(1, Math.ceil(K.fc * 0.5)), max = Math.round(K.fc * 1.5), n = K.pieces || 1;
+    var part = L[3] < (K.boss ? 0.35 : 0.06) ? PART_ORDER[Math.floor(L[3] / (K.boss ? 0.35 : 0.06) * PART_ORDER.length)] : null;
+    return { coins: luck ? min + Math.floor(L[0] * (max - min + 1)) : K.fc, pieces: !luck ? n : K.boss ? 1 + Math.floor(L[1] * 3) : L[1] < 0.25 ? 0 : L[1] < 0.87 ? 1 : 2, potion: L[2] < 0.14 ? 1 : 0, part: part };
+  }
+  A.caveFight = function (s, move, roll, luck) {
     var c = s.cave, f = caveFoe(s); if (!f) return no('Nothing to fight here.');
     var M2 = MOVES[c.role], K = CREATURES[f], rr = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : 0.5, msg;
     var P = buddy(s);
@@ -1151,10 +1181,15 @@
     if (c.foeHp <= 0) {
       if (c.wild && c.wild.at === R.id) c.wild = null; else c.beaten[R.id] = s.day; c.guard = false; c.summoned = false;
       msg += ' The ' + K.name + ' ' + (K.boss ? 'curls up, sparkles and puffs away. The way to the chest is open!' : 'pops into a cloud of glitter and is gone!');
-      var F = s.fantasy, np = K.pieces || 1; F.coins += K.fc; F.pieces[f] += np; F.won[f] = (F.won[f] || 0) + 1; if (!F.met[f]) F.met[f] = s.day;
-      msg += ' It left behind ' + (np > 1 ? np + ' ' + K.pl : 'a ' + K.piece) + ' and ' + K.fc + ' fantasy coins.';
-      log(s, 'In the cave, Kreos the ' + c.role + ' beat a ' + K.name + ' and got ' + (np > 1 ? np + ' ' + K.pl : 'a ' + K.piece) + ' and ' + K.fc + ' fantasy coins.');
-      res = ok(msg); res.won = f; res.piece = f; return res;
+      var F = s.fantasy, D = caveDrop(f, luck), got = []; F.coins += D.coins; F.pieces[f] += D.pieces; F.potions += D.potion; if (D.part) F.parts[D.part] += 1;
+      F.won[f] = (F.won[f] || 0) + 1; if (!F.met[f]) F.met[f] = s.day;
+      if (D.pieces) got.push(D.pieces > 1 ? D.pieces + ' ' + K.pl : 'a ' + K.piece);
+      if (D.part) got.push(D.part === 'horn' || D.part === 'heart' ? 'a ' + PARTS[D.part].name.toLowerCase() : 'a pair of ' + PARTS[D.part].name.toLowerCase());
+      if (D.potion) got.push('a ' + POTION.name.toLowerCase());
+      got.push(D.coins + ' fantasy coin' + (D.coins > 1 ? 's' : '')); var loot = got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got[got.length - 1] : got[0];
+      msg += ' It left behind ' + loot + '.';
+      log(s, 'In the cave, Kreos the ' + c.role + ' beat a ' + K.name + ' and got ' + loot + '.');
+      res = ok(msg); res.won = f; res.piece = D.pieces ? f : null; return res;
     }
     // the creature's turn
     if (c.guard && move === 'summon') { msg += ' The ' + K.name + ' was too busy with ' + P.name + ' to hit back!'; c.guard = false; }
@@ -1162,8 +1197,8 @@
     else if (rr > 0.75) msg += ' The ' + K.name + ' missed!';
     else { c.hp = Math.max(0, c.hp - K.hit); msg += ' The ' + K.name + ' hit back: −' + K.hit + (K.hit > 1 ? ' hearts.' : ' heart.'); }
     if (c.hp <= 0) {   // out of hearts: Kreos laughs, runs back out of the cave, and the creature settles down again
-      c.at = -1; c.foeHp = 0; c.hp = CAVE.hp; c.wild = null; c.summoned = false; s.place = 'forest';
-      msg += ' Out of hearts! Kreos ran all the way back out of the cave, giggling. Try again!';
+      c.at = -1; c.foeHp = 0; c.hp = CAVE.hp; c.wild = null; c.summoned = false; s.place = c.dream ? 'home' : 'forest';
+      msg += c.dream ? ' Out of hearts! Kreos woke up in his own bed, giggling.' : ' Out of hearts! Kreos ran all the way back out of the cave, giggling. Try again!'; c.dream = false;
       res = ok(msg); res.lost = true; return res;
     }
     return ok(msg);
@@ -1646,8 +1681,10 @@
     log(s, summary);
     var toyNews = sellToys(s);
     var openBefore = openRepairs(s).map(function (r) { return r.id; });
+    var dreamt = !!(s.cave && s.cave.dream); if (dreamt) { s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.cave.dream = false; s.place = 'home'; }   // morning: the dream is over and he's in bed
     var camp = s.gear && s.gear.sleepingbag && ((s.place === 'cave' && s.cave.at >= 0) || s.place === 'forest');   // with a sleeping bag, Kreos camps in the cave or the woods and wakes up there
     s.day++; s.time = 0; s.market = { sold: {}, earned: 0, looked: {}, buzz: 0 }; s.place = camp ? s.place : townOpen(s) ? 'home' : 'pond';   // each morning Kreos wakes up in the house (at the pond until the house opens)
+    dropStick(s);
     if (camp && s.place === 'cave') s.cave.hp = CAVE.hp;
     else if (s.cave) { s.cave.at = -1; s.cave.foeHp = 0; s.cave.guard = false; }
     var news = []; if (soft) news.push(soft); if (toyNews) news.push(toyNews);
@@ -1778,11 +1815,12 @@
         Object.keys(cv.beaten || {}).forEach(function (k) { if (okId(k)) s.cave.beaten[k] = clamp(Math.floor(cv.beaten[k]) || 1, 1, 1e6); });
         Object.keys(cv.seen || {}).forEach(function (k) { if (okId(k) && cv.seen[k] === true) s.cave.seen[k] = true; });
         s.cave.chest = cv.chest ? clamp(Math.floor(cv.chest), 1, 1e6) : 0; s.cave.gem = !!s.cave.chest;
-        if (obj.place === 'cave' && okId(cv.at) && ROLES.indexOf(cv.role) >= 0) { s.cave.at = cv.at; s.cave.role = cv.role; s.cave.hp = clamp(Math.floor(cv.hp) || CAVE.hp, 1, CAVE.hp); s.cave.foeHp = clamp(Math.floor(cv.foeHp) || 0, 0, 20); s.cave.summoned = cv.summoned === true; s.place = 'cave';
+        if (obj.place === 'cave' && okId(cv.at) && ROLES.indexOf(cv.role) >= 0) { s.cave.at = cv.at; s.cave.role = cv.role; s.cave.hp = clamp(Math.floor(cv.hp) || CAVE.hp, 1, CAVE.hp); s.cave.foeHp = clamp(Math.floor(cv.foeHp) || 0, 0, 20); s.cave.summoned = cv.summoned === true; s.cave.dream = cv.dream === true; s.place = 'cave';
           if (cv.wild && cv.wild.at === cv.at && CREATURE_ORDER.indexOf(cv.wild.kind) >= 0) s.cave.wild = { at: cv.at, kind: cv.wild.kind }; }
       }
       var wd = obj.woods || {}, nT = woodsMap(s.cave.seed).tiles.length, okT = function (k) { var n = Number(k); return n >= 0 && n < nT && Math.floor(n) === n; };
       Object.keys(wd.seen || {}).forEach(function (k) { if (okT(k) && wd.seen[k] === true) s.woods.seen[k] = true; });
+      if (s.place === 'forest' || s.place === 'cave') s.woods.stick = okT(wd.stick - 1) ? wd.stick : s.place === 'cave' && s.cave.role !== 'explorer' && !s.cave.dream ? woodsMap(s.cave.seed).cave + 1 : 0;   // (older saves in mid-adventure have one)
       s.woods.found = wd.found ? clamp(Math.floor(wd.found), 1, 1e6) : 0;
       s.woods.at = (s.place === 'forest' || s.place === 'cave') && okT(wd.at) ? wd.at : woodsMap(s.cave.seed).start;
       if (s.place === 'cave') s.woods.at = woodsMap(s.cave.seed).cave;

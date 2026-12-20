@@ -924,7 +924,7 @@ test('in the cave: pick a role, fight made-up creatures, dark rooms need a light
   s.woods.at = M.woodsMap(1).start; assert.strictEqual(M.act(s, 'enterCave', 'warrior').ok, false);   // the cave is out in the woods somewhere
   s.woods.at = M.woodsMap(1).cave;
   assert.strictEqual(M.act(s, 'enterCave', 'knight').ok, false);
-  assert.strictEqual(M.act(s, 'enterCave', 'warrior').ok, true);
+  M.act(s, 'pickStick'); assert.strictEqual(M.act(s, 'enterCave', 'warrior').ok, true);
   assert.strictEqual(s.place, 'cave');
   var m = M.caveMap(1), path = [], seen = {}, q = [[0, []]];   // the way to the chest
   while (q.length) { var x = q.shift(); if (seen[x[0]]) continue; seen[x[0]] = true; if (x[0] === m.chest) { path = x[1]; break; } var R = m.rooms[x[0]]; Object.keys(R.doors).forEach(function (d) { q.push([R.doors[d], x[1].concat([d])]); }); }
@@ -945,7 +945,7 @@ test('in the cave: pick a role, fight made-up creatures, dark rooms need a light
 });
 
 test('running out of hearts in the cave sends Kreos back out to the woods', function () {
-  var s = M.newState(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; M.act(s, 'enterCave', 'magician');
+  var s = M.newState(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; M.act(s, 'pickStick'); M.act(s, 'enterCave', 'magician');
   var m = M.caveMap(1), d = Object.keys(m.rooms[0].doors).filter(function (k) { return m.rooms[m.rooms[0].doors[k]].foe; })[0];
   assert.ok(d); M.act(s, 'caveMove', d, 0.9); s.cave.hp = 1;
   var r = M.act(s, 'caveFight', 'attack', 0.1);
@@ -1003,7 +1003,7 @@ test('the woods are a few clearings to explore, laid out once, with the cave in 
   while (q.length) { var x = q.shift(); if (seen[x[0]]) continue; seen[x[0]] = true; if (x[0] === W2.cave) { path = x[1]; break; } var T = W2.tiles[x[0]]; Object.keys(T.doors).forEach(function (d) { q.push([T.doors[d], x[1].concat([d])]); }); }
   var found = false; path.forEach(function (d) { var r = M.act(s, 'woodsMove', d); assert.ok(r.ok); if (r.found) found = true; });
   assert.ok(found && s.woods.found);
-  assert.strictEqual(M.act(s, 'enterCave', 'magician').ok, true);
+  M.act(s, 'pickStick'); assert.strictEqual(M.act(s, 'enterCave', 'magician').ok, true);
   var v = M.validate(JSON.parse(JSON.stringify(s))); assert.strictEqual(v.state.place, 'cave'); assert.strictEqual(v.state.woods.at, W2.cave);
   M.act(s, 'leaveCave'); M.act(s, 'travel', 'pond'); M.act(s, 'travel', 'forest'); assert.strictEqual(s.woods.at, W2.start);   // back in through the gate
 });
@@ -1031,10 +1031,10 @@ test('just exploring the cave: everything stays real, so no creatures and no mak
 
 test('bedtime in the cave: home to bed, unless Kreos has a sleeping bag to camp in there', function () {
   var s = M.newState(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave;
-  M.act(s, 'enterCave', 'warrior'); nextDay0(s);
+  M.act(s, 'pickStick'); M.act(s, 'enterCave', 'warrior'); nextDay0(s);
   assert.notStrictEqual(s.place, 'cave'); assert.strictEqual(s.cave.at, -1);
   assert.strictEqual(M.debugJump(s, '/sleeping bag').ok, true); assert.ok(s.gear.sleepingbag);
-  s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; M.act(s, 'enterCave', 'magician'); s.cave.hp = 2; var at = s.cave.at;
+  s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; M.act(s, 'pickStick'); M.act(s, 'enterCave', 'magician'); s.cave.hp = 2; var at = s.cave.at;
   nextDay0(s);   // the real one: this file's M.nextDay walks Kreos to the pond
   assert.strictEqual(s.place, 'cave'); assert.strictEqual(s.cave.at, at); assert.strictEqual(s.cave.hp, M.CAVE.hp);   // camped, and slept well
   assert.ok(M.GEAR.sleepingbag.cost > 0 && M.GEAR_ORDER.indexOf('sleepingbag') >= 0);   // sold at the hardware store
@@ -1043,7 +1043,7 @@ test('bedtime in the cave: home to bed, unless Kreos has a sleeping bag to camp 
 test('make-believe creatures sometimes wander into a cave room, and going away clears them', function () {
   var seed = 1, d; for (; seed < 500; seed++) { var mm = M.caveMap(seed), Rs = mm.rooms[mm.start]; d = Object.keys(Rs.doors).filter(function (k) { var N = mm.rooms[Rs.doors[k]]; return !N.foe && !N.chest; })[0]; if (d) break; }
   var s = M.newState(); s.cave.seed = seed; s.place = 'forest'; s.woods.at = M.woodsMap(seed).cave; s.gear.lantern = 1;
-  M.act(s, 'enterCave', 'warrior');
+  M.act(s, 'pickStick'); M.act(s, 'enterCave', 'warrior');
   var roll = 0.02;   // (roll * 9.73) % 1 is small: something wanders in
   assert.strictEqual(M.act(s, 'caveMove', d, roll).ok, true);
   var f = M.caveFoe(s); assert.ok(f && !M.CREATURES[f].boss, 'a wandering creature');
@@ -1064,7 +1064,7 @@ test('once the cave is found, Kreos can head straight to it, and the walk still 
 });
 
 // ---- 1.8: fantasy coins, creature pieces, creature companions and the bestiary (issue #70) ----
-function inCave(role) { var s = M.newState(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; s.gear.lantern = 1; M.act(s, 'enterCave', role || 'warrior'); return s; }
+function inCave(role) { var s = M.newState(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; s.gear.lantern = 1; M.act(s, 'pickStick'); M.act(s, 'enterCave', role || 'warrior'); return s; }
 function toFoe(s) {   // walk to the first room next to the entrance that has a creature
   var m = M.caveMap(1), R = m.rooms[0], d = Object.keys(R.doors).filter(function (k) { return m.rooms[R.doors[k]].foe; })[0];
   assert.ok(d); M.act(s, 'caveMove', d, 0.9); assert.ok(M.caveFoe(s)); return d;
@@ -1106,6 +1106,38 @@ test('three pieces build a companion; parts stick on; summoning it hits once per
 test('potions give back hearts, only in the make-believe cave', function () {
   var s = inCave('warrior'); s.fantasy.potions = 1; assert.strictEqual(M.act(s, 'drinkPotion').ok, false);   // hearts already full
   s.cave.hp = 2; assert.strictEqual(M.act(s, 'drinkPotion').ok, true); assert.strictEqual(s.cave.hp, 5); assert.strictEqual(s.fantasy.potions, 0);
+});
+test('a stick from the woods makes a warrior or a magician; it stays behind at the gate', function () {
+  var s = M.newState(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; var C = M.woodsMap(1).cave;
+  assert.strictEqual(M.act(s, 'enterCave', 'warrior').ok, false); assert.strictEqual(M.act(s, 'enterCave', 'magician').ok, false);
+  assert.ok(M.act(s, 'enterCave', 'explorer').ok); M.act(s, 'leaveCave');   // looking around needs nothing
+  assert.ok(M.act(s, 'pickStick', C).ok); assert.strictEqual(M.act(s, 'pickStick', C).ok, false); assert.strictEqual(M.act(s, 'pickStick', 999).ok, false);
+  assert.ok(M.act(s, 'enterCave', 'warrior').ok); M.act(s, 'leaveCave'); assert.strictEqual(s.woods.stick, C + 1);   // still in his hand
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.woods.stick, C + 1);
+  M.act(s, 'travel', 'pond'); assert.strictEqual(s.woods.stick, 0);
+});
+test('creature drops are random, but always worth something', function () {
+  var kinds = {}, seed = 5, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (var i = 0; i < 600; i++) {
+    var s = inCave('warrior'), boss = i % 3 === 0, k = boss ? 'wyrm' : 'slime', K = M.CREATURES[k]; s.cave.wild = { at: s.cave.at, kind: k }; s.cave.foeHp = 1;
+    var r = M.act(s, 'caveFight', 'attack', 0.5, [rnd(), rnd(), rnd(), rnd()]), F = s.fantasy; assert.strictEqual(r.won, k);
+    assert.ok(F.coins >= Math.ceil(K.fc / 2) && F.coins <= Math.round(K.fc * 1.5), 'coins ' + F.coins); assert.ok(F.pieces[k] >= (boss ? 1 : 0) && F.pieces[k] <= (boss ? 3 : 2));
+    kinds[k + F.pieces[k]] = (kinds[k + F.pieces[k]] || 0) + 1; if (F.potions) kinds.potion = (kinds.potion || 0) + 1; if (M.PART_ORDER.some(function (p) { return F.parts[p]; })) kinds[k + 'part'] = (kinds[k + 'part'] || 0) + 1;
+  }
+  ['slime0', 'slime1', 'slime2', 'wyrm1', 'wyrm2', 'wyrm3', 'potion', 'slimepart', 'wyrmpart'].forEach(function (x) { assert.ok(kinds[x] > 0, x + ' ' + JSON.stringify(kinds)); });
+  assert.ok(kinds.slime1 > kinds.slime0 && kinds.slime0 > kinds.slimepart);
+});
+test('the dragon egg: a dream into the fantasy realm and back to bed', function () {
+  var s = M.demo(); s.place = 'home'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false);   // no egg yet
+  M.debugJump(s, 'dragon egg'); assert.strictEqual(M.act(s, 'enterDream', 'explorer').ok, false);
+  s.place = 'pond'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false); s.place = 'home';
+  assert.ok(M.act(s, 'enterDream', 'warrior').ok); assert.strictEqual(s.place, 'cave'); assert.ok(s.cave.dream);
+  assert.strictEqual(M.act(s, 'travel', 'pond').ok, false);
+  var v = M.validate(JSON.parse(JSON.stringify(s))); v = v.state || v; assert.strictEqual(v.place, 'cave'); assert.strictEqual(v.cave.dream, true);   // a saved dream goes on
+  assert.ok(M.act(s, 'leaveCave').ok); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false);
+  M.act(s, 'enterDream', 'magician'); s.cave.wild = { at: s.cave.at, kind: 'golem' }; s.cave.foeHp = 99; s.cave.hp = 1;   // losing wakes him up
+  var r = M.act(s, 'caveFight', 'attack', 0.5); assert.ok(r.lost); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false);
+  M.act(s, 'enterDream', 'warrior'); s.gear.sleepingbag = 1; nextDay0(s); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false); assert.strictEqual(s.cave.at, -1);   // morning ends a dream, sleeping bag or not
 });
 test('debug box gives fantasy coins, pieces, parts, potions, companions and a full bestiary', function () {
   var s = M.newState();

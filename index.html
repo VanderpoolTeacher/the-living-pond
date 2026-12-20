@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Living Pond — Super Cool Kit</title>
-<link rel="stylesheet" href="styles.css?v=1.9.1">
+<link rel="stylesheet" href="styles.css?v=1.9.2">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -27,12 +27,13 @@
   <section class="scene-col" aria-label="The pond">
     <div class="scene-card">
       <div class="scene-head"><h2 id="place-title">Kreos’s Pond</h2><button class="map-btn" id="map-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#ffd27a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg><span>Map</span></button><p class="season-badge" id="r-season" aria-live="polite"></p><p class="day-badge" aria-label="Day"><span>Day</span><b id="r-day">1</b><span id="r-time" class="clock">8 AM</span></p></div>
-      <div class="scene"><canvas id="scene" aria-hidden="true"></canvas><div class="place-view" id="place-view" hidden></div><div class="map" id="map" role="dialog" aria-label="Map" hidden></div><p class="save" id="save-status">Not saved yet</p><div class="tricks" id="tricks" hidden></div><button id="next-day" class="primary" aria-label="Sleep until morning">Sleep</button></div>
+      <div class="scene"><canvas id="scene" aria-hidden="true"></canvas><div class="place-view" id="place-view" hidden></div><div class="map" id="map" role="dialog" aria-label="Map" hidden></div><p class="save" id="save-status">Not saved yet</p><div class="tricks" id="tricks" hidden></div><div class="game-over" id="game-over" role="dialog" aria-labelledby="go-title" aria-describedby="go-text" hidden><div class="go-box"><p class="go-kicker">Out of hearts</p><h2 id="go-title">Game over</h2><p id="go-text"></p><div class="go-row"><button class="btn go" id="go-again">Try again</button><button class="btn" id="go-woods">Back to the woods</button></div></div></div><button id="next-day" class="primary" aria-label="Sleep until morning">Sleep</button></div>
     </div>
     <div class="objective"><img src="kreos.png" alt="" width="56" height="35"><div><p id="objective" aria-live="polite"></p><p class="report" id="report"></p></div></div>
   </section>
   <section class="panel-col" aria-label="Actions">
     <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-map" data-tab="map" aria-controls="panel" hidden>Map</button>
       <button role="tab" id="tab-pond" data-tab="pond" aria-controls="panel">Pond</button>
       <button role="tab" id="tab-fish" data-tab="fish" aria-controls="panel">Fish</button>
       <button role="tab" id="tab-feed" data-tab="feed" aria-controls="panel">Feed</button>
@@ -56,7 +57,7 @@
     <div id="panel" class="panel" role="tabpanel" tabindex="-1"></div>
   </section>
 </main>
-<footer class="ver">The Living Pond · version <span id="ver">1.9.1</span></footer>
+<footer class="ver">The Living Pond · version <span id="ver">1.9.2</span></footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="dialog" class="dialog" hidden>
   <div class="dialog-box" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
@@ -68,7 +69,7 @@
 </div>
 <audio id="music" src="music/spring-breeze.mp3" preload="none"></audio>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
-<script src="model.js?v=1.9.1"></script>
-<script src="game.js?v=1.9.1"></script>
+<script src="model.js?v=1.9.2"></script>
+<script src="game.js?v=1.9.2"></script>
 </body>
 </html>
