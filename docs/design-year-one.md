@@ -578,3 +578,11 @@ The egg's dream is now a world of its own. It's made at random the first time Kr
 - **Big moves:** bosses and tough ones sometimes wind up for a big move, and a red sign says so. Guarding then stops it and leaves the creature dizzy, so the next hit does half as much again. Not guarding costs twice the usual hearts.
 - Balanced by simulating thousands of fights: just attacking loses to nearly every boss; guarding big moves, with a companion and three potions, wins most of them.
 - Debug: "level 8" sets the make-believe level.
+
+## The mysterious egg and dragon lore (1.13)
+
+- Until Kreos works it out, it's only ever called the mysterious egg (`eggName`).
+- **Dragon lore** is six pages (`LORE`). Five are told by people in the realm, one each: Ribbon in Foldover, Dusty in Tapewell, Clover and Bale in Strawton, and the ruler. They have a little book over their heads. The sixth is under the Grand Cardboard Dragon.
+- Nobody in the realm mentions his egg. With three pages or more, Kreos wakes up and realizes by himself that it's a dragon egg.
+- The Lore tab, at home and in the realm, keeps the pages he has and hints at who knows the rest.
+- The last page says "How to hatch…" and is torn off. How hatching works is still to be decided (issue #73).

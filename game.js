@@ -128,7 +128,7 @@
     var ready = nextReady(), key = RPG() ? 'realm:' + questText() : S.fantasy.carry ? 'egg' : ready ? 'next:' + M.objective(S) : 'busy:' + JQ[0].name;
     if (!force && key === objShown) return; objShown = key;
     if (RPG()) { $('objective').innerHTML = '<b>Quest:</b> ' + esc(questText()); return; }
-    if (S.fantasy.carry) { $('objective').innerHTML = '<b>Kreos suggests:</b> Take the dragon egg home, quick, while it’s still warm!'; return; }
+    if (S.fantasy.carry) { $('objective').innerHTML = '<b>Kreos suggests:</b> Take the mysterious egg home, quick, while it’s still warm!'; return; }
     $('objective').innerHTML = ready ? '<b>Kreos suggests:</b> ' + esc(M.objective(S)) : '<b>Kreos is busy:</b> ' + esc(doing(JQ[0].name, JQ[0].args).toLowerCase()) + '…';
   }
   function pondPanel() {
@@ -189,8 +189,8 @@
       if (M.atTrader(S)) h += '<p>By the daylight, the <b>Sparkle Trader</b> has set up a cardboard stall covered in gems. Creature pieces and fantasy coins go a long way here.</p><div class="row"><button class="btn" data-tabto="trader">Visit the Sparkle Trader</button></div>';
       if (potion) h += '<div class="row">' + potion + '</div>';
       if (R.chest && !real) h += '<p>' + (c.chest ? 'The chest is empty now. The treasure is Kreos’s!' : 'A glittering treasure chest!') + '</p>' + (c.chest ? '' : '<div class="row">' + btn('Open the chest', 'openChest', [], 'go') + '</div>');
-      if (M.eggHere(S)) h += '<p>In a nest of dry leaves lies something big, scaly and warm. Is that… an egg?</p><div class="row">' + btn('Pick up the dragon egg', 'takeEgg', [], 'go') + '</div>';
-      if (S.fantasy.carry) h += '<p>🥚 Kreos is carrying the <b>dragon egg</b>, wrapped in his scarf. Take it home!</p>';
+      if (M.eggHere(S)) h += '<p>In a nest of dry leaves lies something big, scaly and warm. Is that… an egg?</p><div class="row">' + btn('Pick up the mysterious egg', 'takeEgg', [], 'go') + '</div>';
+      if (S.fantasy.carry) h += '<p>🥚 Kreos is carrying the <b>mysterious egg</b>, wrapped in his scarf. Take it home!</p>';
       var ds = ['n', 'w', 'e', 's'].filter(function (d) { return R.doors[d] !== undefined; });
       h += '<p>' + (R.id === M.caveMap(c.seed).start ? 'Daylight comes in from the way out, at the bottom. ' : '') + (real ? 'Cold rock, drips, and echoes. ' : '') + 'Tunnels lead ' + ds.map(function (d) { return DIRNAME[d]; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Tap the floor or a tunnel to walk, or use the arrow keys.</p><div class="row">' +
         ds.map(function (d) { var N = M.caveMap(c.seed).rooms[R.doors[d]], seen = M.caveKnown(S, N.id); return btn('Go ' + DIRNAME[d] + (N.dark && !M.hasLight(S) ? ' (dark)' : !real && seen && M.roomFoe(S, N) ? ' (' + M.CREATURES[N.foe].name + ')' : ''), 'caveMove', [d]); }).join('') + '</div>';
@@ -412,11 +412,11 @@ var BSET = null;
   }
   // ---------- places and the map (Year One) ----------
   // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
-  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'guide'], village: ['village', 'trader', 'kit', 'pals', 'bestiary'] };
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'lore', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'guide'], village: ['village', 'trader', 'kit', 'pals', 'bestiary', 'lore'] };
   function tabsAt() {
     if (MAP.open) return ['map', 'guide'];   // out on the map: nothing inside the place he left can be used
     var p = placeOf(), t = TABS[p === 'garage' && S.house.workshop ? 'workshop' : p];
-    return t.filter(function (id) { return id === 'pals' ? M.makeBelieve(S) : id === 'trader' ? M.atTrader(S) && !(S.realm && S.realm.foe) : id === 'kit' ? M.realmNear(S) === 'kit' && !S.realm.foe : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
+    return t.filter(function (id) { return id === 'lore' ? M.loreCount(S) > 0 : id === 'pals' ? M.makeBelieve(S) : id === 'trader' ? M.atTrader(S) && !(S.realm && S.realm.foe) : id === 'kit' ? M.realmNear(S) === 'kit' && !S.realm.foe : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
   }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
@@ -511,7 +511,7 @@ var BSET = null;
     var reps = M.openRepairs(S), owned = M.DECOR_ORDER.filter(function (k) { return S.house.owned[k]; });
     var h = '<div class="card" id="sec-house"><h3>Kreos’s house <small>cozy ' + M.cozy(S) + ' · materials ' + SV().inv.materials + '</small></h3>' +
       (owned.length ? '' : '<p>Plain and nondescript for now. Buy home goods at the market to make it Kreos’s own.</p>') +
-      (S.fantasy.egg ? isNight(S.time || 0) ? '<div class="row"><button class="btn go" data-ui="egg">Touch the dragon egg</button></div>' : '<p>The dragon egg is on the dresser in his bedroom. It glows at night.</p>' : '');
+      (S.fantasy.egg ? isNight(S.time || 0) ? '<div class="row"><button class="btn go" data-ui="egg">Touch the ' + M.eggName(S) + '</button></div>' : '<p>The ' + M.eggName(S) + ' is on the dresser in his bedroom. It glows at night.' + (S.fantasy.knows ? '' : ' What could it be?') + '</p>' : '');
     // what Kreos owns is already out in the room, so the list only opens when the player wants to move things
     if (owned.length) {
       var away = owned.filter(function (k) { return !S.house.placed[k]; }).length;
@@ -724,7 +724,7 @@ var BSET = null;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { map: mapPanel, village: villagePanel, kit: kitPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { map: mapPanel, village: villagePanel, lore: lorePanel, kit: kitPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, guide: guidePanel }[tab]();
     var view = tab + (tab === 'guide' ? GUIDE : ''); if (view !== render.view) { $('panel').scrollTop = 0; render.view = view; }   // a new tab starts at the top
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     drawCards();
@@ -4794,7 +4794,7 @@ var BSET = null;
   function onEgg(x, y) { return placeOf() === 'home' && S.fantasy.egg && isNight(S.time || 0) && !SLEEP.start && !DREAM && Math.abs(x - EGGAT[0]) < 34 && y > EGGAT[1] - 66 && y < EGGAT[1] + 10; }
   function touchEgg() {
     if (DREAM || SLEEP.start || placeOf() !== 'home' || !S.fantasy.egg) return;
-    if (!isNight(S.time || 0)) return toast('The dragon egg only glows at night.');
+    if (!isNight(S.time || 0)) return toast('The ' + M.eggName(S) + ' only glows at night.');
     var go = function (role) { return function () { if (prefs.reducedMotion) return doAct('enterDream', [role]); DREAM = { at: performance.now() / 1000, role: role }; }; };
     dialog('The egg is glowing', 'It feels warm, and it’s humming a little. Kreos’s eyes are getting heavy… Who will he be in the fantasy realm?', [{ label: 'A warrior', go: true, run: go('warrior') }, { label: 'A magician', go: true, run: go('magician') }, { label: 'Not tonight' }]);
   }
@@ -6065,9 +6065,11 @@ var BSET = null;
     if (D[goal] === undefined) return null; var cells = []; for (var z = goal; z !== s0 && z !== undefined; z = P[z]) cells.push([z % w + 0.5, Math.floor(z / w) + 0.5]); cells.reverse(); if (cells.length) cells[cells.length - 1] = feetFree(tx, ty) ? [tx, ty] : cells[cells.length - 1]; return cells;
   }
   function realmWalk(x, y, then) { var r = realmRoute(x, y); RW.then = null; RW.path = r || []; if (!r) return toast('Kreos can’t find a way there.'); RW.then = then || null; if (!r.length && then) { RW.then = null; then(); } }
+  function loreOf(p) { return M.LORE.filter(function (L) { return L.who === p.name && !S.fantasy.lore[L.id]; })[0]; }
   function realmTalk(p) {
     RW.path = []; HK.dir = p.x < RW.x ? -1 : 1; if (RW.say && RW.say.p === p) return sayNext();
-    if (p.ruler) { var L = rulerLines(); realmDo('realmTouch', ['ruler'], true); return realmSay(p, L); }
+    if (p.ruler) { var L = rulerLines(); realmDo('realmTouch', ['ruler'], true); var Lr = loreOf(p); if (Lr) { realmDo('realmLore', [Lr.id]); L.push('And since you’re curious, some dragon lore: ' + Lr.text.charAt(0).toLowerCase() + Lr.text.slice(1)); } return realmSay(p, L); }
+    var Lo = loreOf(p); if (Lo && realmDo('realmLore', [Lo.id]).ok) return realmSay(p, ['Do you like dragon lore? Here’s some my grandparents told me.', Lo.text]);
     if (p.who && tabsAt().indexOf(p.who) >= 0) { tab = p.who; render('tab-' + p.who); $('panel').focus({ preventScroll: true }); }
     realmSay(p, [p.says[p.n++ % p.says.length]]);
   }
@@ -6243,7 +6245,8 @@ var BSET = null;
     m.towns.forEach(function (T) { var X = T.well[0] * TL - cx, Y = (T.well[1] - 0.3) * TL - cy; if (X > -60 && X < W + 60 && Y > -60 && Y < H + 60) put(T.well[1], function () { waterJet(c, Math.round(X / PX), Math.round(Y / PX), t); }); });
     if (m.castle) { var cs = castleSpr(), CX = (m.castle.x + 0.5) * TL - cx, CY = (m.castle.y + 1) * TL - cy; if (CX > -300 && CX < W + 300 && CY > -20 && CY < H + 500) put(m.castle.y + 0.95, function () { stampAt(c, cs, CX - 108 * PX, CY - 189 * PX); }); }
     m.things.forEach(function (q) { if (q.x < x0 - 1 || q.x > x1 || q.y < y0 - 1 || q.y > y1 + 1) return; var X = (q.x + 0.5) * TL - cx, Y = (q.y + 1) * TL - cy; if (q.type === 'spring') return put(q.y + 0.9, function () { waterJet(c, Math.round(X / PX), Math.round((Y - 16) / PX), t); sparkle(c, X + 24, Y - 46, 8, prefs.reducedMotion ? 0.8 : 0.5 + 0.5 * Math.sin(t * 3)); }); var sp = thingSpr(q); if (!sp) return; put(q.y + 0.94, function () { stampAt(c, sp, X - sp.width * PX / 2, Y - sp.height * PX + (q.type === 'cave' || q.type === 'door' ? PX : 0)); if ((q.type === 'door' && S.realm.key && !S.realm.opened['prize' + q.n]) || (q.type === 'treasure' && !S.realm.opened[q.id]) || (q.type === 'chest' && !S.realm.opened[q.id])) sparkle(c, X + 18, Y - sp.height * PX + 10, 9, prefs.reducedMotion ? 0.8 : Math.max(0, Math.sin(t * 2.4 + q.x))); }); });
-    RW.people.forEach(function (p, i) { var X = p.x * TL - cx, Y = p.y * TL - cy; if (X < -40 || X > W + 40 || Y < -20 || Y > H + 80) return; put(p.y, function () { person(c, p, X, Y, t, i); if (!RW.say && Math.hypot(p.x - RW.x, p.y - RW.y) < 2) { c.save(); c.scale(PX, PX); var bx = Math.round(X / PX), by = Math.round(Y / PX) - 36 - (prefs.reducedMotion ? 0 : Math.floor(t * 3) % 2); pr(c, '#1a1230', bx - 7, by - 1, 14, 9); pr(c, '#fff', bx - 6, by, 12, 7); [-4, -1, 2].forEach(function (d) { pr(c, '#1a1230', bx + d, by + 3, 2, 2); }); pr(c, '#fff', bx - 1, by + 7, 2, 3); c.restore(); } }); });
+    RW.people.forEach(function (p, i) { var X = p.x * TL - cx, Y = p.y * TL - cy; if (X < -40 || X > W + 40 || Y < -20 || Y > H + 80) return; put(p.y, function () { person(c, p, X, Y, t, i); if (!RW.say && !loreOf(p) && Math.hypot(p.x - RW.x, p.y - RW.y) < 2) { c.save(); c.scale(PX, PX); var bx = Math.round(X / PX), by = Math.round(Y / PX) - 36 - (prefs.reducedMotion ? 0 : Math.floor(t * 3) % 2); pr(c, '#1a1230', bx - 7, by - 1, 14, 9); pr(c, '#fff', bx - 6, by, 12, 7); [-4, -1, 2].forEach(function (d) { pr(c, '#1a1230', bx + d, by + 3, 2, 2); }); pr(c, '#fff', bx - 1, by + 7, 2, 3); c.restore(); }
+      else if (!RW.say && loreOf(p)) { c.save(); c.scale(PX, PX); var lx = Math.round(X / PX), ly = Math.round(Y / PX) - (p.ruler ? 44 : 37) - (prefs.reducedMotion ? 0 : Math.floor(t * 2) % 2); pr(c, '#1a1230', lx - 8, ly - 1, 16, 11); pr(c, '#c23a44', lx - 7, ly, 14, 9); pr(c, '#fff8e0', lx - 6, ly, 5, 8); pr(c, '#fff8e0', lx + 1, ly, 5, 8); pr(c, '#b8a888', lx - 5, ly + 2, 3, 1); pr(c, '#b8a888', lx + 2, ly + 2, 3, 1); pr(c, '#b8a888', lx - 5, ly + 4, 3, 1); pr(c, '#b8a888', lx + 2, ly + 4, 3, 1); c.restore(); } }); });   // a book: this one has dragon lore to tell
     RW.foes.forEach(function (o) { var X = o.x * TL - cx, Y = o.y * TL - cy; if (X < -80 || X > W + 80 || Y < -20 || Y > H + 120) return; put(o.y, function () { if (o.f.boss) return drawCreature(c, o.f.kind, X, Y, t + o.f.x, 0.72, -1, 1); if (M.CREATURES[o.f.kind].tough) { var T3 = walkSpr(o.f.kind, prefs.reducedMotion ? 0 : Math.floor((t + o.f.x) * 7) % 12); c.drawImage(T3, X - 78, Y - 109, 156, 125); return; } c.drawImage(walkSpr(o.f.kind, prefs.reducedMotion ? 0 : Math.floor((t + o.f.x) * 7) % 12), X - 60, Y - 84, 120, 96); }); });
     var pal = M.buddy(S); if (pal) { var px = RW.x - 1.2 * (HK.dir || 1), py = RW.y + 0.05; if (PALF.room !== 'realm') { PALF.wx = px; PALF.wy = py; PALF.room = 'realm'; } PALF.wx += (px - PALF.wx) * 0.09; PALF.wy += (py - PALF.wy) * 0.09; PALF.x = PALF.wx * TL - cx; PALF.y = PALF.wy * TL - cy; put(PALF.wy, function () { drawCreature(c, pal.kind, PALF.x, PALF.y, t + 1.3, palK(pal.kind) * 0.6, -1, 1, pal.parts); }); }
     put(RW.y + 0.02, function () { caveKreos(c, t, nowS); });
@@ -6400,6 +6403,12 @@ var BSET = null;
     if (f) { var K = M.CREATURES[f], mv = M.MOVES[S.cave.role], miss = M.missChance(S); return top + (S.cave.wind ? '<p><b>It’s winding up for a big move. Guard!</b></p>' : S.cave.dizzy ? '<p><b>It’s dizzy! The next hit will be a strong one.</b></p>' : '') + '<p><b>' + K.name + '</b><span class="sr">, ' + S.cave.foeHp + ' of ' + M.foeHp(S, f) + ' hearts left. Kreos has ' + S.cave.hp + ' of ' + M.maxHp(S) + '.</span><br>' + esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.' + (K.weak ? ' <small>' + (K.weak === S.cave.role ? 'Weak to ' + S.cave.role + 's!' : 'Tough against ' + S.cave.role + 's.') + '</small>' : '') + '</p>' + (miss ? '<p>It’s dark. About ' + Math.round(miss * 10) + ' in 10 ' + (S.cave.role === 'warrior' ? 'swings' : 'spells') + ' will miss.</p>' : '') + '<div class="row">' + btn(mv.attack.name, 'caveFight', ['attack'], 'go') + btn(mv.guard.name, 'caveFight', ['guard'], S.cave.wind ? 'go' : '') + (P && !S.cave.summoned ? btn('Summon ' + P.name + ' (' + M.palPower(P) + ')', 'caveFight', ['summon'], 'summon') : '') + hurt + (R.foe.boss ? '' : '<button class="btn" data-ui="realmrun">Run</button>') + '</div></div>'; }
     return top + '<p>Tap where Kreos should go, or use the arrow keys. Tap people to talk to them. Roads are quick, and hills are slow.</p>' +
       '<div class="row"><button class="btn go" data-ui="realmmap">Map</button>' + HEROBTN + hurt + '</div><div class="row links">' + btn('Wake up', 'wakeUp', []) + '</div></div>';
+  }
+  // the dragon lore he has gathered so far, and who might know the rest
+  function lorePanel() {
+    var n = M.loreCount(S), F = S.fantasy;
+    return '<div class="card" id="sec-lore"><h3>Dragon lore <small>' + n + ' of ' + M.LORE.length + ' pages</small></h3>' + (RPG() ? '' : F.egg ? '<p>' + (F.knows ? 'Kreos wrote down what he remembers from his dreams. The egg on his dresser is a dragon egg!' : 'Kreos wrote down what he remembers from his dreams. Some of it sounds a lot like the egg on his dresser…') + '</p>' : '') + '<ul class="list lore">' +
+      M.LORE.map(function (L) { return '<li><b>' + (F.lore[L.id] ? L.title + '.' : '???') + '</b> ' + (F.lore[L.id] ? L.text : '<small>' + (L.at === 'castle' ? 'Somebody in the castle knows this one.' : L.who ? 'Somebody in ' + L.at + ' knows this one.' : 'A very large dragon is sitting on this page.') + '</small>') + '</li>'; }).join('') + '</ul></div>';
   }
   function kitPanel() {
     var F = S.fantasy, lv = M.level(S);
