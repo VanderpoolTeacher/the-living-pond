@@ -411,7 +411,7 @@
       return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>' + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
         '<rect class="pill" x="' + (x - pw) + '" y="' + (y + 66) + '" width="' + pw * 2 + '" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text>' +
-        (me ? '<g><path d="M' + x + ' ' + (y - 70) + 'c-16-20-16-40 0-40s16 20 0 40z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y - 94) + '" r="6" fill="#fff"/></g>' : '') + '</g>';
+        (me ? '<g class="here" style="pointer-events:none"><path d="M' + x + ' ' + (y + 68) + 'c-14-17-14-36 0-36s14 19 0 36z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y + 46) + '" r="5" fill="#fff"/></g>' : '') + '</g>';
     }
     o += place('pond', 240, 300, 'Pond', '');
     o += place('forest', MAPAT.forest[0], MAPAT.forest[1], 'Woods', '', true);
