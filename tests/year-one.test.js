@@ -1134,17 +1134,41 @@ test('there is room for companions of every kind, and for several of the same ki
   var s = inCave('warrior'), n = 0; M.BESTIARY.forEach(function (k) { s.fantasy.pieces[k] = 9; for (var i = 0; i < 3; i++) { assert.ok(M.act(s, 'buildPal', k, '').ok); n++; } });
   assert.strictEqual(s.fantasy.pals.length, n); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.fantasy.pals.length, n);
 });
-test('the dragon egg: a dream into the fantasy realm and back to bed', function () {
+test('the dragon egg: a dream that starts in the village, into the cave, and back to bed', function () {
   var s = M.demo(); s.place = 'home'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false);   // no egg yet
   M.debugJump(s, 'dragon egg'); assert.strictEqual(M.act(s, 'enterDream', 'explorer').ok, false);
   s.place = 'pond'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false); s.place = 'home';
-  assert.ok(M.act(s, 'enterDream', 'warrior').ok); assert.strictEqual(s.place, 'cave'); assert.ok(s.cave.dream);
+  assert.ok(M.act(s, 'enterDream', 'warrior').ok); assert.strictEqual(s.place, 'village'); assert.ok(s.cave.dream && M.makeBelieve(s) && M.atTrader(s));
   assert.strictEqual(M.act(s, 'travel', 'pond').ok, false);
-  var v = M.validate(JSON.parse(JSON.stringify(s))); v = v.state || v; assert.strictEqual(v.place, 'cave'); assert.strictEqual(v.cave.dream, true);   // a saved dream goes on
-  assert.ok(M.act(s, 'leaveCave').ok); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false);
-  M.act(s, 'enterDream', 'magician'); s.cave.wild = { at: s.cave.at, kind: 'golem' }; s.cave.foeHp = 99; s.cave.hp = 1;   // losing wakes him up
-  var r = M.act(s, 'caveFight', 'attack', 0.5); assert.ok(r.lost); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false);
+  var load = function () { return M.validate(JSON.parse(JSON.stringify(s))).state; }; assert.strictEqual(load().place, 'village'); assert.strictEqual(load().cave.dream, true);   // a saved dream goes on
+  assert.ok(M.act(s, 'goDungeon').ok); assert.strictEqual(s.place, 'cave'); assert.strictEqual(load().place, 'cave'); assert.strictEqual(M.atTrader(s), false);   // in a dream the trader is in the village
+  s.cave.hp = 2; assert.ok(M.act(s, 'leaveCave').ok); assert.strictEqual(s.place, 'village'); assert.strictEqual(s.cave.hp, M.maxHp(s));
+  M.act(s, 'goDungeon'); s.cave.wild = { at: s.cave.at, kind: 'golem' }; s.cave.foeHp = 99; s.cave.hp = 1;   // losing: back in the village
+  var r = M.act(s, 'caveFight', 'attack', 0.5); assert.ok(r.lost); assert.strictEqual(s.place, 'village'); assert.ok(s.cave.dream);
+  assert.ok(M.act(s, 'wakeUp').ok); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false); assert.strictEqual(M.act(s, 'wakeUp').ok, false);
   M.act(s, 'enterDream', 'warrior'); s.gear.sleepingbag = 1; nextDay0(s); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false); assert.strictEqual(s.cave.at, -1);   // morning ends a dream, sleeping bag or not
+  var bad = JSON.parse(JSON.stringify(s)); bad.place = 'village'; assert.strictEqual(M.validate(bad).state.place, 'home');   // no dream, no village
+  assert.strictEqual(M.act(s, 'travel', 'village').ok, false);
+});
+test('experience: beaten creatures give it, levels give hearts and harder hits', function () {
+  var s = inCave('warrior'); assert.strictEqual(M.level(s), 1); assert.strictEqual(M.maxHp(s), M.CAVE.hp);
+  s.fantasy.xp = M.xpFor(2) - 1; s.cave.wild = { at: s.cave.at, kind: 'slime' }; s.cave.foeHp = 1; s.cave.hp = 3;
+  var r = M.act(s, 'caveFight', 'attack', 0.5); assert.strictEqual(r.level, 2); assert.strictEqual(r.xp, M.CREATURES.slime.xp); assert.strictEqual(M.maxHp(s), M.CAVE.hp + 1); assert.strictEqual(s.cave.hp, M.maxHp(s));
+  s.fantasy.xp = M.xpFor(3); assert.strictEqual(M.level(s), 3); assert.strictEqual(M.heroHit(s), 1); s.fantasy.xp = 1e6; assert.strictEqual(M.level(s), M.LEVELS.max);
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(M.level(v), M.LEVELS.max); assert.strictEqual(v.cave.hp, s.cave.hp);
+  var old = JSON.parse(JSON.stringify(s)); delete old.fantasy.xp; delete old.fantasy.kit; delete old.fantasy.wear; var o = M.validate(old).state; assert.strictEqual(M.level(o), 1); assert.strictEqual(M.maxHp(o), M.CAVE.hp);   // older saves start at level 1
+});
+test('equipment: bought in the village, one thing in each slot, better gear needs a level', function () {
+  var s = M.demo(); s.place = 'home'; s.fantasy.egg = 1; M.act(s, 'enterDream', 'warrior'); s.fantasy.coins = 200;
+  assert.ok(M.act(s, 'buyKit', 'foil').ok); assert.strictEqual(s.fantasy.wear.weapon, 'foil'); assert.strictEqual(M.heroHit(s), 1); assert.strictEqual(M.act(s, 'buyKit', 'foil').ok, false);
+  assert.strictEqual(M.act(s, 'buyKit', 'rhinestone').ok, false); s.fantasy.xp = M.xpFor(4); var h = M.maxHp(s);
+  assert.ok(M.act(s, 'buyKit', 'rhinestone').ok); assert.strictEqual(s.fantasy.wear.weapon, 'rhinestone'); assert.ok(M.act(s, 'buyKit', 'caps').ok); assert.strictEqual(M.maxHp(s), h + 2); assert.strictEqual(s.cave.hp, h + 2);
+  assert.strictEqual(M.act(s, 'wearKit', 'armor', 'foil').ok, false); assert.strictEqual(M.act(s, 'wearKit', 'armor', 'vest').ok, false);
+  M.act(s, 'goDungeon'); s.cave.wild = { at: s.cave.at, kind: 'golem' }; s.cave.foeHp = 20; assert.strictEqual(M.act(s, 'wearKit', 'armor', null).ok, false);   // not in battle
+  var hp = s.cave.hp; M.act(s, 'caveFight', 'attack', 0.5); assert.strictEqual(s.cave.hp, hp - 1); assert.strictEqual(s.cave.foeHp, 20 - (2 + 1 + M.heroHit(s)));   // a golem hits for 2; the armor takes 1 off
+  s.cave.wild = null; assert.ok(M.act(s, 'wearKit', 'armor', null).ok); assert.ok(s.cave.hp <= M.maxHp(s));
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.fantasy.wear, s.fantasy.wear); assert.deepStrictEqual(v.fantasy.kit, s.fantasy.kit);
+  s.fantasy.coins = 0; assert.strictEqual(M.act(s, 'buyKit', 'button').ok, false);
 });
 test('debug box gives fantasy coins, pieces, parts, potions, companions and a full bestiary', function () {
   var s = M.newState();
