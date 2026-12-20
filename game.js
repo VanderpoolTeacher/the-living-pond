@@ -4254,6 +4254,19 @@
     } });
     items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
   }
+  // rain or snow falling outside, seen through a window or the garage door
+  var KW_WIN = { x: 156, y: 78, w: 70, h: 70 };   // the little window over the kitchen sink (see kitchen)
+  function weatherOut(c, t, x, y, w, h) {
+    var wx = M.weather(S); if (!wx || prefs.reducedMotion || (wx.id !== 'rain' && wx.id !== 'snow') || isNight(S.time || 0)) return;
+    var rain = wx.id === 'rain', n = Math.max(12, Math.min(60, Math.round(w * h / 750)));
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+    c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.fillStyle = '#fff';
+    for (var i = 0; i < n; i++) {
+      var px = x + (i * 37 + t * (rain ? 20 : 8)) % w, py = y + (i * 53 + t * (rain ? 300 : 26)) % (h + 10) - 10;
+      c.beginPath(); if (rain) { c.moveTo(px, py); c.lineTo(px - 3, py + 10); c.stroke(); } else { c.arc(px + Math.sin(t + i) * 3, py, 1.8, 0, 7); c.fill(); }
+    }
+    c.restore();
+  }
   function homeScene(c, t, nowS) {
     var s = cv.width / W, night = isNight(S.time || 0), P = S.house.placed;
     LIGHTS = []; GLOWS = [];
@@ -4266,13 +4279,7 @@
     }
     hkStep();
     c.setTransform(1, 0, 0, 1, 0, 0); var layer = placeLayer('home', roomBack); c.setTransform(-1, 0, 0, 1, cv.width, 0); c.drawImage(layer, 0, 0); c.setTransform(-s, 0, 0, s, cv.width, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    var wx = M.weather(S);
-    if (wx && !prefs.reducedMotion && (wx.id === 'rain' || wx.id === 'snow')) {
-      c.save(); c.beginPath(); c.rect(HW.x, HW.y + ROOM_DY, HW.w, HW.h); c.clip();
-      for (var i = 0; i < 30; i++) { var px = HW.x + (i * 37 + t * (wx.id === 'rain' ? 20 : 8)) % HW.w, py = HW.y + ROOM_DY + (i * 53 + t * (wx.id === 'rain' ? 300 : 26)) % 150;
-        if (wx.id === 'rain') { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(px, py); c.lineTo(px - 3, py + 10); c.stroke(); } else { c.fillStyle = '#fff'; c.beginPath(); c.arc(px + Math.sin(t + i) * 4, py, 1.6, 0, 7); c.fill(); } }
-      c.restore();
-    }
+    weatherOut(c, t, HW.x, HW.y + ROOM_DY, HW.w, HW.h); weatherOut(c, t, KW_WIN.x + KITCHEN_DX, KW_WIN.y + ROOM_DY, KW_WIN.w, KW_WIN.h);
     roomFront(c, t);
     if (night) { var kx = 640, ky = 474, kk = 1.1; /* asleep on the rug */ drawKreos(c, kx, ky, t, kk, { sleep: true }); zzz(c, { x: kx, y: ky, k: kk }, nowS); }
     if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
@@ -4587,6 +4594,7 @@
     }
     hkStep(); garageStep();
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    weatherOut(c, t, GDOOR.x, GDOOR.y + 31, GDOOR.w, GDOOR.h - 31);   // below the rolled-up door
     if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114 + GDX, SHELF_Y + 2, 1.05, nowS - FINDTAP);
     var items = [{ y: HK.y, d: function () {
       c.save(); if (HK.y < 306) { c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 8); c.clip(); }   // out in the yard: only seen through the door
