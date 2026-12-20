@@ -557,3 +557,4 @@ The egg's dream is now a world of its own. It's made at random the first time Kr
 - **Time** runs 40 times slower in the dream, so a whole adventure fits in one night. Out of hearts: Try again goes back to the way in of the level he was on.
 - The highest level is now 12.
 - Code: `realmMap(seed, key)` in model.js makes 'world', 'd1', 'd2' and 'castle'; a test walks 30 random worlds to check that everything can be reached. In game.js, `realmScene` draws it and `realmStep` moves everyone.
+- **Speed:** the realm is drawn at 640 by 448 and blown up, so it costs the same on any screen and is never read back from the graphics card. Everywhere else, if half the pictures take longer than 24 ms, the scene is drawn with fewer dots until it keeps up (`keepPace`).

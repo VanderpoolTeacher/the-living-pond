@@ -1377,8 +1377,15 @@
     { id: 'pond', x: POND.x, y: POND.y, r: 200, tab: 'fish', sec: null }
   ];
   function resize() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth || 1;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(w * 0.7 * dpr);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth || 1, px = Math.round(Math.min(w * dpr, Math.max(Math.min(w * dpr, 640), 1600 * SHARP)));
+    if (cv.width === px && cv.height === Math.round(px * 0.7)) return; cv.width = px; cv.height = Math.round(px * 0.7);
+  }
+  // if the picture can't keep up on this computer, draw it with fewer dots (never below 640 across) until it can
+  var SHARP = 1, FRAMES = { last: 0, t: [], wait: 0 };
+  function keepPace(now) {
+    var d = now - FRAMES.last; FRAMES.last = now; if (document.hidden || d > 400) { FRAMES.t = []; return; }
+    if (FRAMES.wait > 0) { FRAMES.wait--; return; } FRAMES.t.push(d); if (FRAMES.t.length < 50) return;
+    var mid = FRAMES.t.sort(function (a, b) { return a - b; })[25]; FRAMES.t = []; if (mid > 24 && cv.width > 640) { SHARP = Math.max(0.4, cv.width / 1600 * 0.78); FRAMES.wait = 25; resize(); }
   }
   window.addEventListener('resize', resize);
   window.addEventListener('resize', fitTitle);
@@ -5383,9 +5390,9 @@
     c.restore();
   }
   function overScene(c, t, nowS) {
-    var s = cv.width / W, e = prefs.reducedMotion ? 9 : nowS - OVER.at, keep = S.cave.at, f = OVER.foe; LIGHTS = []; GLOWS = [];
+    var s = c.canvas.width / W, e = prefs.reducedMotion ? 9 : nowS - OVER.at, keep = S.cave.at, f = OVER.foe; LIGHTS = []; GLOWS = [];
     S.cave.at = OVER.room;   // just for drawing the room he lost in
-    if (OVER.dream) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('battle-' + RW.land, battleBack(RW.land)), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; S.cave.at = keep; } else try {
+    if (OVER.dream) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(battleLayer(RW.land), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; S.cave.at = keep; } else try {
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('cave-' + S.cave.seed + '-' + OVER.room + '-magic', caveBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
       var R = M.caveRoom(S); caveExits(R).forEach(function (d) { caveDoor(c, d, R); });
     } finally { S.cave.at = keep; }
@@ -5477,7 +5484,7 @@
     var se = still ? e : e - (T.pop + T.up + T.rest + T.fly); if (se < 0) return;
     var fade = Math.min(1, se / 0.2) * Math.max(0, Math.min(1, (all + T.say - e) / 0.4));
     var SAY = LOOT.say, hx0 = HK.x, hy0 = HK.y;
-    post(function () {
+    post(c, function (c) {
     c.save(); c.globalAlpha = fade; c.font = '900 ' + (FLAT ? 22 : 19) + 'px ' + gameFont(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     var wide = Math.max.apply(null, SAY.map(function (l) { return c.measureText(l).width; })) / 2 + 10, lx = Math.max(wide, Math.min(W - wide, hx0)), ly = Math.max(86, hy0 - 178 - Math.max(0, SAY.length - 2) * 24) - (still ? 0 : Math.min(16, se * 14));
     SAY.forEach(function (l, i) { c.strokeStyle = 'rgba(20,8,40,.9)'; c.lineWidth = 5; c.strokeText(l, lx, ly + i * 24); c.fillStyle = /^Level/.test(l) ? '#7dffb0' : i === SAY.length - 1 && /coin|gold/.test(l) ? '#ffd95a' : '#fff'; c.fillText(l, lx, ly + i * 24); });
@@ -5872,13 +5879,13 @@
     if (f && R.dark) { drawCreature(c, f, fx, CFOE[1], t, f === 'wyrm' ? 0.9 : 1, CFX.foe === f && CFX.dealt > 0 ? e : -1, 0.2); }   // just a shape in the gloom, with its gems catching the light
     lootDraw(c, t, nowS);
     caveMotes(c, t);
-    if (!battleOn()) caveMini(c); else post(function () { battleUI(c, t, nowS); });
+    if (!battleOn()) caveMini(c); else post(c, function (c) { battleUI(c, t, nowS); });
     if (!real) heartsHud(c, nowS);
     hitWords(c, nowS);
   }
   function hitWords(c, nowS) {
     var e = nowS - CFX.at;
-    if (e < 1.1 && e >= 0 && (CFX.missed || CFX.dealt > 0 || CFX.won) && CFX.move !== 'guard' && CFX.move !== 'run') post(function () {   // how it went, over the creature
+    if (e < 1.1 && e >= 0 && (CFX.missed || CFX.dealt > 0 || CFX.won) && CFX.move !== 'guard' && CFX.move !== 'run') post(c, function (c) {   // how it went, over the creature
       c.save(); c.globalAlpha = Math.min(1, (1.1 - e) / 0.4); c.font = '900 ' + (FLAT ? 36 : 26) + 'px ' + gameFont(); c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = 'rgba(20,8,40,.9)';
       var said = CFX.missed ? 'Miss!' : '−' + CFX.dealt, sy = CFOE[1] - 150 - (prefs.reducedMotion ? 0 : e * 34); c.strokeText(said, CFOE[0], sy); c.fillStyle = CFX.missed ? '#b9c6e8' : '#ffd95a'; c.fillText(said, CFOE[0], sy); c.restore();
     });
@@ -5891,17 +5898,17 @@
   var FLAT = false, POST = [], LORES = document.createElement('canvas'), PX = 2.5, PIX = '"Jersey 15", "Avenir Next", system-ui, sans-serif';
   LORES.width = 320; LORES.height = 224;
   function RPG() { return !!S && !!S.cave && S.cave.dream === true && placeOf() === 'village' && !!S.realm; }
-  function post(fn) { if (FLAT) POST.push(fn); else fn(); }
+  function post(c, fn) { if (FLAT) POST.push(fn); else fn(c); }
   function gameFont() { return FLAT ? PIX : '"Avenir Next", Montserrat, system-ui, sans-serif'; }
   function heroK(y) { return !HEROPIC && placeOf() === 'village' && !RW.fight ? 0.55 : 0.8 + 0.3 * Math.max(0, Math.min(1, (y - 300) / 240)); }   // small in the town, big in the dungeon
+  // The realm is drawn small from the start (LOW, two dots for every big pixel), never at full size and never read
+  // back, so it's quick on any screen. Then it's halved and blown up with hard edges.
+  var LOW = document.createElement('canvas'); LOW.width = 640; LOW.height = 448;
   function pixelate(c, coarse) {
-    var w = Math.max(20, Math.round(320 / coarse)), h = Math.round(w * 0.7), l = LORES.getContext('2d', { willReadFrequently: true });
-    l.imageSmoothingEnabled = true; l.imageSmoothingQuality = 'medium'; l.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, w, h);
-    var im = l.getImageData(0, 0, w, h), d = im.data, st = 17, B = [-6, 2, -4, 4, 6, -2, 4, -4, -3, 5, -5, 3, 5, -1, 3, -6];   // 16 steps a colour, with a touch of dither
-    for (var y = 0, i = 0; y < h; y++) for (var x = 0; x < w; x++, i += 4) { var b = B[(y & 3) * 4 + (x & 3)]; d[i] = Math.round((d[i] + b) / st) * st; d[i + 1] = Math.round((d[i + 1] + b) / st) * st; d[i + 2] = Math.round((d[i + 2] + b) / st) * st; d[i + 3] = 255; }
-    l.putImageData(im, 0, 0);
+    var w = Math.max(20, Math.round(320 / coarse)), h = Math.round(w * 0.7), l = LORES.getContext('2d');
+    l.imageSmoothingEnabled = true; l.drawImage(LOW, 0, 0, 640, 448, 0, 0, w, h);
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(LORES, 0, 0, w, h, 0, 0, cv.width, cv.height); c.imageSmoothingEnabled = true; c.restore();
-    var s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0); POST.splice(0).forEach(function (f) { f(); });
+    var s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; POST.splice(0).forEach(function (f) { f(c); });
   }
   // little helpers: rectangles and lumps in big pixels
   function pr(c, col, x, y, w, h) { c.fillStyle = col; c.fillRect(x, y, w, h); }
@@ -6102,7 +6109,7 @@
     var f = prefs.reducedMotion ? 0 : Math.floor(t * 6) % 3; c.save(); c.scale(PX, PX); c.fillStyle = 'rgba(14,20,60,.35)'; c.fillRect(x - 15, y + 5, 31, 4); plump(c, '#1a1230', x - 16, y - 8, 32, 16); plump(c, '#b8b0d0', x - 15, y - 7, 30, 13); plump(c, '#2f78d8', x - 11, y - 5, 22, 8); pr(c, '#8cd0ff', x - 7 + f * 3, y - 3, 5, 1); pr(c, '#1a1230', x - 3, y - 16, 6, 14); pr(c, '#d8d0ec', x - 2, y - 15, 4, 12); [[-5, -14], [4, -14], [-7, -10 + f], [6, -11 + f]].forEach(function (q) { pr(c, '#bfe8ff', x + q[0], y + q[1], 2, 3); }); c.restore();
   }
   function realmView(c, t, nowS) {
-    var m = rmap(), s = cv.width / W, map = S.realm.map, cw = m.w * TL, ch = m.h * TL, snap = function (v) { return Math.round(v / PX) * PX; }, cx = snap(cw < W ? (cw - W) / 2 : Math.max(0, Math.min(cw - W, RW.x * TL - W / 2))), cy = snap(ch < H ? (ch - H) / 2 : Math.max(0, Math.min(ch - H, RW.y * TL - H * 0.54))); RW.cam = [cx, cy];
+    var m = rmap(), s = c.canvas.width / W, map = S.realm.map, cw = m.w * TL, ch = m.h * TL, snap = function (v) { return Math.round(v / PX) * PX; }, cx = snap(cw < W ? (cw - W) / 2 : Math.max(0, Math.min(cw - W, RW.x * TL - W / 2))), cy = snap(ch < H ? (ch - H) / 2 : Math.max(0, Math.min(ch - H, RW.y * TL - H * 0.54))); RW.cam = [cx, cy];
     c.setTransform(s, 0, 0, s, 0, 0); c.fillStyle = '#0c0820'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = false; c.lineJoin = 'round'; c.lineCap = 'round';
     for (var gy = Math.floor(cy / 560); gy <= Math.floor((cy + H - 1) / 560); gy++) for (var gx = Math.floor(cx / 800); gx <= Math.floor((cx + W - 1) / 800); gx++) if (gx >= 0 && gy >= 0 && gx * 20 < m.w && gy * 14 < m.h) c.drawImage(chunk(gx, gy), gx * 800 - cx, gy * 560 - cy, 800, 560);
     var ks = Object.keys(RW.chunks); if (ks.length > 24) delete RW.chunks[ks[0]];
@@ -6111,7 +6118,7 @@
     if (map === 'world') for (var y = Math.max(0, y0); y <= Math.min(m.h - 1, y1); y++) for (var x = Math.max(0, x0); x <= Math.min(m.w - 1, x1); x++) { var k = m.t[y * m.w + x], b = m.b[y * m.w + x]; if (k !== 3 && k !== 4) continue; (function (x, y, k, b) { var v = (x * 7 + y * 13) % 3 === 0 ? 1 : 0, sp = k === 3 ? treeSpr(b, v) : rockSpr(b, v), jx = ((x * 31 + y * 17) % 5 - 2) * PX; put(y + 0.92, function () { stampAt(c, sp, (x + 0.5) * TL - cx - sp.width * PX / 2 + jx, (y + 1) * TL - cy - sp.height * PX); }); })(x, y, k, b); }
     else if (map !== 'castle') for (y = Math.max(0, y0); y <= Math.min(m.h - 2, y1); y++) for (x = Math.max(0, x0); x <= Math.min(m.w - 1, x1); x++) if (m.t[y * m.w + x] === 11 && m.t[(y + 1) * m.w + x] === 10 && (x * 5 + y * 3) % 11 === 0) torchAt(c, (x + 0.5) * TL - cx, y * TL - cy + 8, t, x);
     if (map === 'castle') { [[7, 7], [20, 7], [7, 11], [20, 11], [7, 15], [20, 15]].forEach(function (q) { put(q[1] + 0.95, function () { c.save(); c.scale(PX, PX); var X = Math.round(((q[0] + 0.5) * TL - cx) / PX), Y = Math.round(((q[1] + 1) * TL - cy) / PX); pr(c, '#1a1230', X - 8, Y - 48, 16, 48); pr(c, '#7a6eb0', X - 6, Y - 46, 12, 44); pr(c, '#a49ccc', X - 5, Y - 46, 4, 44); pr(c, '#1a1230', X - 10, Y - 8, 20, 8); pr(c, '#ffd23f', X - 9, Y - 7, 18, 5); pr(c, '#1a1230', X - 10, Y - 51, 20, 8); pr(c, '#ffd23f', X - 9, Y - 50, 18, 5); c.restore(); }); }); put(4.9, function () { c.save(); c.scale(PX, PX); var X = Math.round((14 * TL - cx) / PX), Y = Math.round((5 * TL - cy) / PX); pr(c, '#1a1230', X - 14, Y - 40, 28, 42); pr(c, '#ffd23f', X - 13, Y - 39, 26, 40); pr(c, '#8a2a9a', X - 9, Y - 34, 18, 32); pr(c, '#b050c8', X - 8, Y - 33, 6, 30); pr(c, '#ff4fa3', X - 2, Y - 38, 4, 3); c.restore(); }); }
-    m.houses.forEach(function (q) { if (q.x > x1 || q.x + 5 < x0 || q.y < y0 || q.y - 5 > y1) return; var hs = houseSpr(q); put(q.y + 0.95, function () { stampAt(c, hs, q.x * TL - cx - 5 * PX, (q.y + 1) * TL - cy - hs.height * PX + 2 * PX); }); if (q.who) { var X = (q.x + 2.5) * TL - cx, Y = (q.y - 3.85) * TL - cy; post(function () { pixWords(c, q.who === 'kit' ? 'Gear Maker' : 'Sparkle Trader', X, Y, 16, '#fff', 'center'); }); } });
+    m.houses.forEach(function (q) { if (q.x > x1 || q.x + 5 < x0 || q.y < y0 || q.y - 5 > y1) return; var hs = houseSpr(q); put(q.y + 0.95, function () { stampAt(c, hs, q.x * TL - cx - 5 * PX, (q.y + 1) * TL - cy - hs.height * PX + 2 * PX); }); if (q.who) { var X = (q.x + 2.5) * TL - cx, Y = (q.y - 3.85) * TL - cy; post(c, function (c) { pixWords(c, q.who === 'kit' ? 'Gear Maker' : 'Sparkle Trader', X, Y, 16, '#fff', 'center'); }); } });
     m.towns.forEach(function (T) { var X = T.well[0] * TL - cx, Y = (T.well[1] - 0.3) * TL - cy; if (X > -60 && X < W + 60 && Y > -60 && Y < H + 60) put(T.well[1], function () { waterJet(c, Math.round(X / PX), Math.round(Y / PX), t); }); });
     if (m.castle) { var cs = castleSpr(), CX = (m.castle.x + 0.5) * TL - cx, CY = (m.castle.y + 1) * TL - cy; if (CX > -300 && CX < W + 300 && CY > -20 && CY < H + 500) put(m.castle.y + 0.95, function () { stampAt(c, cs, CX - 108 * PX, CY - 189 * PX); }); }
     m.things.forEach(function (q) { if (q.x < x0 - 1 || q.x > x1 || q.y < y0 - 1 || q.y > y1 + 1) return; var X = (q.x + 0.5) * TL - cx, Y = (q.y + 1) * TL - cy; if (q.type === 'spring') return put(q.y + 0.9, function () { waterJet(c, Math.round(X / PX), Math.round((Y - 16) / PX), t); sparkle(c, X + 24, Y - 46, 8, prefs.reducedMotion ? 0.8 : 0.5 + 0.5 * Math.sin(t * 3)); }); var sp = thingSpr(q); if (!sp) return; put(q.y + 0.94, function () { stampAt(c, sp, X - sp.width * PX / 2, Y - sp.height * PX + (q.type === 'cave' || q.type === 'door' ? PX : 0)); if ((q.type === 'door' && S.realm.key && !S.realm.opened[q.id]) || (q.type === 'treasure' && !S.realm.opened[q.id]) || (q.type === 'chest' && !S.realm.opened[q.id])) sparkle(c, X + 18, Y - sp.height * PX + 10, 9, prefs.reducedMotion ? 0.8 : Math.max(0, Math.sin(t * 2.4 + q.x))); }); });
@@ -6124,7 +6131,7 @@
       var ra = (M.kit(S, 'light') ? 420 : map === 'd1' ? 250 : 185) * (prefs.reducedMotion ? 1 : 1 + 0.02 * Math.sin(t * 9)), g = c.createRadialGradient(HK.x, HK.y - 30, ra * 0.35, HK.x, HK.y - 30, ra); g.addColorStop(0, 'rgba(255,170,70,.06)'); g.addColorStop(0.6, 'rgba(6,3,20,.5)'); g.addColorStop(1, 'rgba(6,3,20,.95)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     }
     var fa = nowS - RW.fade; if (fa < 0.6 && !prefs.reducedMotion) { c.fillStyle = 'rgba(5,4,26,' + (1 - fa / 0.6).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
-    heartsHud(c, nowS); realmMini(c); post(function () { realmWords(c, t, nowS); });
+    heartsHud(c, nowS); realmMini(c); post(c, function (c) { realmWords(c, t, nowS); });
   }
   // a creature out in the world: twelve drawings, made once, so a screen full of them stays quick
   function walkSpr(kind, f) { return spr('walk' + kind + f, 240, 192, function (c) { c.scale(2, 2); c.lineJoin = 'round'; c.lineCap = 'round'; drawCreature(c, kind, 60, 84, f / 12 * 2.856 + 0.01, 0.42, -1, 1); }); }
@@ -6151,7 +6158,9 @@
   var MAPCOL = [['#4fae78', '#2a7a5a', '#e8c484', '#dfe8f4', '#6a8a5c', '#8cb85a'], ['#2f7a50', '#164a3c', '#a8803c', '#8aa0b8', '#4a6040', '#5c8a40'], ['#76708a', '#54686a', '#b0743c', '#8490b4', '#5c6452', '#8a8664'], ['#6cc08a', '#3a8a68', '#cfa45c', '#b4c4de', '#7c9a68', '#a4cc6c']];
   function mapPic() {
     if (RW.mapImg) return RW.mapImg; var m = rmap(), k = document.createElement('canvas'), c = k.getContext('2d'), sn = S.realm.seen[S.realm.map], B = M.REALM.block, cols = m.w / B; k.width = m.w; k.height = m.h;
-    for (var y = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) { if (sn[Math.floor(y / B) * cols + Math.floor(x / B)] !== '1') { c.fillStyle = (x + y) % 2 ? '#14104a' : '#18145a'; } else { var t = m.t[y * m.w + x], b = m.b[y * m.w + x]; c.fillStyle = t === 2 ? '#2f78d8' : t === 1 && S.realm.map === 'world' ? '#f4dcb4' : t === 6 ? '#b8804a' : t === 7 ? '#c23a44' : t === 8 ? '#7a5230' : t === 10 || t === 1 ? '#9a90cc' : t === 11 ? '#3c3266' : t === 12 ? '#120c30' : MAPCOL[t === 3 ? 1 : t === 4 ? 2 : t === 5 ? 3 : 0][b]; } c.fillRect(x, y, 1, 1); }
+    var im = c.createImageData(m.w, m.h), d = im.data, HEX = mapPic.hex || (mapPic.hex = {}), col, rgb, p;
+    for (var y = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) { if (sn[Math.floor(y / B) * cols + Math.floor(x / B)] !== '1') { col = (x + y) % 2 ? '#14104a' : '#18145a'; } else { var t = m.t[y * m.w + x], b = m.b[y * m.w + x]; col = t === 2 ? '#2f78d8' : t === 1 && S.realm.map === 'world' ? '#f4dcb4' : t === 6 ? '#b8804a' : t === 7 ? '#c23a44' : t === 8 ? '#7a5230' : t === 10 || t === 1 ? '#9a90cc' : t === 11 ? '#3c3266' : t === 12 ? '#120c30' : MAPCOL[t === 3 ? 1 : t === 4 ? 2 : t === 5 ? 3 : 0][b]; } rgb = HEX[col] || (HEX[col] = [1, 3, 5].map(function (q) { return parseInt(col.slice(q, q + 2), 16); })); p = (y * m.w + x) * 4; d[p] = rgb[0]; d[p + 1] = rgb[1]; d[p + 2] = rgb[2]; d[p + 3] = 255; }
+    c.putImageData(im, 0, 0);
     return (RW.mapImg = k);
   }
   function mapSeen(q) { var R = S.realm, m = rmap(), B = M.REALM.block; return R.seen[R.map][Math.floor(q.y / B) * (m.w / B) + Math.floor(q.x / B)] === '1' || (q.type === 'cave' && R.royal > 0) || (q.type === 'door' && R.royal > 1); }
@@ -6169,6 +6178,7 @@
   }
   // --- a battle out in the world
   function battleLand() { var R = S.realm, m = rmap(); return R.map === 'd1' || R.map === 'd2' ? R.map : M.LANDS[m.b[Math.floor(R.y) * m.w + Math.floor(R.x)]] || 'plains'; }
+  function battleLayer(land) { return spr('battle' + land, 640, 448, function (c) { c.scale(0.8, 0.8); battleBack(land)(c); }); }
   function battleBack(land) {
     return function (c) {
       if (land === 'd1' || land === 'd2') return dungeonBack(c, land === 'd1' ? 3 : 4, 17); var b = M.LANDS.indexOf(land), G = GROUND[b], r = rng(90 + b), i, x, y, sky = [['#7cc8f4', '#bfe8ff'], ['#2a5a6a', '#5a9a90'], ['#f4b860', '#ffe6a8'], ['#8ab4e8', '#dcecff'], ['#6a7a6a', '#a8b890'], ['#7cc8f4', '#d4f0d8']][b]; c.save(); c.scale(PX, PX);
@@ -6180,14 +6190,14 @@
     };
   }
   function realmBattle(c, t, nowS) {
-    var s = cv.width / W, f = M.caveFoe(S), e = nowS - CFX.at, land = battleLand(); LIGHTS = []; GLOWS = []; RW.fight = true; RW.land = land;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('battle-' + land, battleBack(land)), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; if (land === 'd1' || land === 'd2') torches(c, t);
+    var s = c.canvas.width / W, f = M.caveFoe(S), e = nowS - CFX.at, land = battleLand(); LIGHTS = []; GLOWS = []; RW.fight = true; RW.land = land;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(battleLayer(land), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; if (land === 'd1' || land === 'd2') torches(c, t);
     HK.x = CKREOS[0]; HK.y = CKREOS[1]; HK.dir = 1; HK.phase = 'idle'; HK.free = false; var big = function (k) { return k === 'dragon' ? 1.18 : 1; }, pal = M.buddy(S); if (pal) palFollow(c, pal, t, e, f || CFX.won, true);
     if (f) drawCreature(c, f, CFOE[0] + (f === 'dragon' ? 20 : 0), CFOE[1] + 6, t, big(f), CFX.foe === f && CFX.dealt > 0 ? e : -1, 1);
     var tip = caveKreos(c, t, nowS); if (pal) palFollow(c, pal, t, e, f || CFX.won, false);
     if (!f && CFX.won && e < 1.4) { drawCreature(c, CFX.won, CFOE[0], CFOE[1] - e * 30, t, (1 + e * 0.2) * big(CFX.won), -1, Math.max(0, 1 - e / 1.2)); for (var i = 0; i < 24; i++) { var a = i / 24 * 6.28, d2 = e * 160; sparkle(c, CFOE[0] + Math.cos(a) * d2, CFOE[1] - 60 + Math.sin(a) * d2 * 0.7, 10, Math.max(0, 1 - e / 1.4)); } }
     if (CFX.move === 'attack' && e < 0.8 && S.cave.role === 'magician' && !prefs.reducedMotion) { var u = Math.min(1, e / 0.35); for (var j = 0; j < 6; j++) sparkle(c, tip[0] + (CFOE[0] - tip[0]) * u + Math.sin(j * 2 + e * 20) * 10, tip[1] + (CFOE[1] - 70 - tip[1]) * u + Math.cos(j * 3) * 10, 12 - j, 1 - e / 0.8); }
-    if (CFX.took > 0 && e < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - e / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); } lootDraw(c, t, nowS); heartsHud(c, nowS); if (battleOn()) post(function () { battleUI(c, t, nowS); }); hitWords(c, nowS);
+    if (CFX.took > 0 && e < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - e / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); } lootDraw(c, t, nowS); heartsHud(c, nowS); if (battleOn()) post(c, function (c) { battleUI(c, t, nowS); }); hitWords(c, nowS);
   }
   var RT = 0;
   function realmScene(c, t, nowS) {
@@ -6331,10 +6341,10 @@
   function placeFrame(c, t, nowS, now) {
     var s = cv.width / W, p = placeOf();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
-    INDOORS_DRAW = p === 'home' || p === 'garage'; FLAT = RPG(); POST.length = 0;
+    INDOORS_DRAW = p === 'home' || p === 'garage'; FLAT = RPG(); POST.length = 0; var low = FLAT ? LOW.getContext('2d') : c;
     if (OVER && (p !== OVER.place || MAP.open)) overEnd();   // he went somewhere else from the map
-    if (OVER) { overScene(c, t, nowS); if (FLAT) pixelate(c, 1); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
-    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(c, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else homeScene(c, t, nowS);
+    if (OVER) { overScene(low, t, nowS); if (FLAT) pixelate(c, 1); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
+    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(low, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
@@ -6435,7 +6445,7 @@
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.drawImage(SCN.img, 0, 0); c.restore();
   }
   function frame(now) {
-    sceneChange();
+    keepPace(now); sceneChange();
     if (now - SYNCED > 1000) { SYNCED = now; syncMusic(); }   // a place can go quiet on its own (the DJ packs up at dusk, Kreos falls asleep)
     var t = prefs.reducedMotion ? 0 : now / 1000, c = cx, s = cv.width / W;
     V = VS || S; stepWater(); LASTSWIM = SWIM; SWIM = []; LOOK = M.seasonLook(S);
