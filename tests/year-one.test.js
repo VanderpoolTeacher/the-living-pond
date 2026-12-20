@@ -1211,6 +1211,24 @@ test('the realm: creatures beaten stay away for this dream, and Kreos can run fr
   var s = dreamer(9), f = M.realmHere(s).foes[0]; M.act(s, 'realmMeet', f.id); assert.ok(M.act(s, 'realmRun', 0.1).ran); assert.ok(M.realmLeft(s, f));
   M.act(s, 'realmMeet', f.id); s.cave.foeHp = 1; M.act(s, 'caveFight', 'attack', 0.9, [0.9, 0.9, 0.9, 0.9, 0.9]); assert.ok(!M.realmLeft(s, f)); M.act(s, 'wakeUp'); M.act(s, 'enterDream', 'warrior'); assert.ok(M.realmLeft(s, f));
 });
+test('the dragon egg: guarded by the Crystal Wyrm, carried home, then on the dresser', function () {
+  var s = M.demo(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; s.gear.lantern = 1; M.act(s, 'pickStick'); M.act(s, 'enterCave', 'warrior'); var room = M.caveMap(s.cave.seed).rooms.filter(function (R) { return R.chest; })[0]; assert.strictEqual(M.eggHere(s), false); assert.strictEqual(M.act(s, 'takeEgg').ok, false);
+  s.cave.at = room.id; s.cave.foeHp = 1; assert.ok(M.eggHere(s)); assert.strictEqual(M.caveFoe(s), 'wyrm'); assert.strictEqual(M.act(s, 'takeEgg').ok, false);
+  s.cave.role = 'explorer'; assert.strictEqual(M.eggHere(s), false); s.cave.role = 'warrior'; M.act(s, 'caveFight', 'attack', 0.5); assert.ok(M.act(s, 'takeEgg').ok); assert.strictEqual(M.eggHere(s), false);
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.ok(v.fantasy.carry && !v.fantasy.egg);
+  M.act(s, 'leaveCave'); assert.strictEqual(s.fantasy.egg, 0); assert.ok(M.act(s, 'travel', 'home').egg); assert.ok(s.fantasy.egg && !s.fantasy.carry); assert.ok(M.act(s, 'enterDream', 'warrior').ok);
+  v.place = 'pond'; v.cave.at = -1; nextDay0(v); assert.ok(v.fantasy.egg && !v.fantasy.carry);   // or it comes home with him at bedtime
+});
+test('creatures keep up with Kreos: tougher as he levels, fewer weak ones, and a few tough ones', function () {
+  var s = dreamer(21), all = M.realmHere(s).foes.length, kinds = function () { return M.realmFoes(s).map(function (f) { return M.CREATURES[f.kind]; }); }, tough = function (L) { return L.filter(function (K) { return K.tough; }).length; };
+  assert.strictEqual(kinds().length, all); assert.strictEqual(tough(kinds()), 0); var last = all + 1, hp = M.foeHp(s, 'puff'), weak = function (L) { return L.filter(function (K) { return K.xp <= 9 && !K.tough; }).length / L.length; }, w0 = weak(kinds());
+  [6, 9, 12].forEach(function (lv) { s.fantasy.xp = M.xpFor(lv); s.realm.lv = lv; var L = kinds(), n = tough(L); assert.ok(L.length < last, lv + ': ' + L.length); last = L.length; assert.ok(n > 2 && n < L.length * 0.6, lv + ': ' + n + '/' + L.length); assert.deepStrictEqual(M.realmFoes(s), M.realmFoes(s)); });
+  assert.ok(weak(kinds()) < w0); assert.ok(M.foeHp(s, 'puff') > hp && M.foeHit(s, 'puff') > M.CREATURES.puff.hit);
+});
+test('a big move is announced: guarding stops it and leaves the creature dizzy, not guarding hurts', function () {
+  var go = function (move) { var s = dreamer(4); s.realm.foe = { id: 'w0', kind: 'brute', boss: false }; s.cave.foeHp = 40; s.cave.hp = 9; var r = M.act(s, 'caveFight', 'attack', 0.5, [0, 0, 1, 1, 1, 0]); assert.ok(s.cave.wind && /winding up/.test(r.msg)); assert.strictEqual(s.cave.hp, 9); if (move === 'guard') { M.act(s, 'caveFight', 'guard', 0.5, [0, 0, 1, 1, 1, 1]); assert.strictEqual(s.cave.hp, 9); assert.ok(s.cave.dizzy); } var h = s.cave.foeHp; M.act(s, 'caveFight', 'attack', 0.9, [0, 0, 1, 1, 1, 1]); return [h - s.cave.foeHp, s.cave.hp]; };
+  var a = go('guard'), b = go('attack'); assert.ok(a[0] > b[0]); assert.ok(a[1] > b[1]);
+});
 test('debug box gives fantasy coins, pieces, parts, potions, companions and a full bestiary', function () {
   var s = M.newState();
   assert.ok(M.debugJump(s, 'fantasy coins 50').ok); assert.strictEqual(s.fantasy.coins, 50);

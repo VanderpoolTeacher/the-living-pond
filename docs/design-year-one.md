@@ -568,3 +568,13 @@ The egg's dream is now a world of its own. It's made at random the first time Kr
 - The highest level is now 12.
 - Code: `realmMap(seed, key)` in model.js makes 'world', 'd1', 'd2' and 'castle'; a test walks 30 random worlds to check that everything can be reached. In game.js, `realmScene` draws it and `realmStep` moves everyone.
 - **Speed:** the realm is drawn at 640 by 448 and blown up, so it costs the same on any screen and is never read back from the graphics card. Everywhere else, if half the pictures take longer than 24 ms, the scene is drawn with fewer dots until it keeps up (`keepPace`).
+
+## The dragon egg and tougher creatures (1.12)
+
+- **Finding the egg (issue #73):** it lies in a nest by the treasure chest in the deepest room of the woods cave, and glows in the dark. The Crystal Wyrm (now 15 hearts) is curled up around it. Only a warrior or a magician sees it. Once the Wyrm is beaten, Kreos picks it up (`takeEgg`, `fantasy.carry`) and carries it home, by walking there or at bedtime. It goes on the bedroom dresser (`fantasy.egg`), and that night it can be touched.
+- **Creatures keep up with Kreos,** though not quite: every second level, ordinary ones get 30% more hearts, tough ones 35% and bosses 36%. From level 6 everything hits 1 harder, from level 10 another 1 (`foeHp`, `foeHit`).
+- **Fewer weak ones:** from level 4 on, more and more creatures stay away from the realm, the weakest first (`realmFoes`).
+- **Tough ones:** from level 4 on, a few places have a tough creature instead: Stormkite (plains), Bramble Brute (forest), Sandwhirl (desert), Glacier Ogre (mountains), Mire Lurker (marsh), Cragjaw (hills), Midnight Fold and Gilded Guard (the cave). The lands' ones are also in their star dungeon. Where they are changes with every dream.
+- **Big moves:** bosses and tough ones sometimes wind up for a big move, and a red sign says so. Guarding then stops it and leaves the creature dizzy, so the next hit does half as much again. Not guarding costs twice the usual hearts.
+- Balanced by simulating thousands of fights: just attacking loses to nearly every boss; guarding big moves, with a companion and three potions, wins most of them.
+- Debug: "level 8" sets the make-believe level.
