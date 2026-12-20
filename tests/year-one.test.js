@@ -1219,6 +1219,13 @@ test('the dragon egg: guarded by the Crystal Wyrm, carried home, then on the dre
   M.act(s, 'leaveCave'); assert.strictEqual(s.fantasy.egg, 0); assert.ok(M.act(s, 'travel', 'home').egg); assert.ok(s.fantasy.egg && !s.fantasy.carry); assert.ok(M.act(s, 'enterDream', 'warrior').ok);
   v.place = 'pond'; v.cave.at = -1; nextDay0(v); assert.ok(v.fantasy.egg && !v.fantasy.carry);   // or it comes home with him at bedtime
 });
+test('dragon lore: told in the villages and the castle, and three pages solve the mystery of the egg', function () {
+  var s = dreamer(8), town = function (n) { var T = M.realmMap(s.realm.seed, 'world').towns[n]; s.realm.map = 'world'; s.realm.x = T.gate[0] + 0.5; s.realm.y = T.gate[1] + 1.5; }; assert.strictEqual(M.eggName(s), 'mysterious egg');
+  town(1); assert.strictEqual(M.act(s, 'realmLore', 'scales').ok, false); assert.ok(M.act(s, 'realmLore', 'glow').ok); assert.strictEqual(M.act(s, 'realmLore', 'glow').ok, false); assert.strictEqual(M.act(s, 'realmLore', 'friend').ok, false);
+  town(0); assert.ok(M.act(s, 'realmLore', 'scales').ok); M.act(s, 'wakeUp'); assert.strictEqual(s.fantasy.knows, 0);
+  M.act(s, 'enterDream', 'warrior'); s.realm.map = 'd2'; s.realm.foe = { id: 'boss', kind: 'dragon', boss: true }; s.cave.foeHp = 1; M.act(s, 'caveFight', 'attack', 0.5); assert.ok(s.fantasy.lore.friend); assert.strictEqual(M.eggName(s), 'mysterious egg');
+  assert.ok(/DRAGON egg/.test(M.act(s, 'wakeUp').msg)); assert.strictEqual(M.eggName(s), 'dragon egg'); var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.fantasy.lore, s.fantasy.lore); assert.strictEqual(v.fantasy.knows, s.fantasy.knows);
+});
 test('creatures keep up with Kreos: tougher as he levels, fewer weak ones, and a few tough ones', function () {
   var s = dreamer(21), all = M.realmHere(s).foes.length, kinds = function () { return M.realmFoes(s).map(function (f) { return M.CREATURES[f.kind]; }); }, tough = function (L) { return L.filter(function (K) { return K.tough; }).length; };
   assert.strictEqual(kinds().length, all); assert.strictEqual(tough(kinds()), 0); var last = all + 1, hp = M.foeHp(s, 'puff'), weak = function (L) { return L.filter(function (K) { return K.xp <= 9 && !K.tough; }).length / L.length; }, w0 = weak(kinds());
