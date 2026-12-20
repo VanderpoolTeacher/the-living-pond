@@ -511,3 +511,10 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - When it rains or snows, it shows through the living-room window, the little kitchen window and the garage's big door. Reduced motion turns the falling drops off, as before.
 - The you-are-here pin stands on the place's name.
 - **Dragon egg, first step (issue #73):** once Kreos has it, the egg sits on a cushion on his bedroom dresser and glows at night. For now only the debug box gives it ("dragon egg"). Finding it in the cave, learning about dragons, hatching it and dreaming into the fantasy world are still to come.
+
+## Wins and losses in the cave (1.9.2)
+
+- **Winning:** the creature's piece and its fantasy coins burst out, bounce on the floor and fly to Kreos, then words over his head say what he got. The model counts them at once; the animation only shows it.
+- **Losing:** when the hearts run out they drop off the screen, Kreos tips over and the creature dances. Then "Game over" with Try again (back in as the same role, from the entrance) or Back to the woods. Time stands still meanwhile. He keeps his coins and pieces.
+- The rune circle chalked on the cave floor is gone.
+- The dark puddle is gone too (it looked like a hole), and the rocks round the tunnels are greyer so they stand out from the floor.

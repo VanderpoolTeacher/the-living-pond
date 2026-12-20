@@ -305,3 +305,14 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .ccard .tag { font-size: 12px; font-weight: 800; color: #6b4a00; background: #ffe27a; border-radius: 10px; padding: 2px 8px; }
 .unknown { display: grid; place-items: center; width: 56px; height: 42px; border-radius: 8px; background: rgba(40,20,60,.75); color: #fff; font: 900 22px var(--font); }
 .ccard .unknown { width: 120px; height: 90px; font-size: 40px; }
+/* out of hearts in the cave: shown over the scene after Kreos tips over */
+.game-over { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; }
+.game-over[hidden] { display: none; }
+.go-box { text-align: center; padding: 10px 16px; max-width: 92%; color: #fff; }
+.go-box > * { animation: go-in .35s cubic-bezier(.3, 1.6, .6, 1) both; }
+.go-kicker { animation-delay: 1.2s; font: 800 13px var(--font); letter-spacing: .2em; text-transform: uppercase; color: #ff9fb2; }
+.go-box h2 { animation-delay: 1.4s; font: 900 clamp(30px, 7vw, 52px)/1.1 var(--font); text-transform: uppercase; color: #fff; text-shadow: 0 4px 0 #8c1f3c, 0 0 18px rgba(0, 0, 0, .6); }
+.go-box #go-text { animation-delay: 1.6s; margin: 6px auto 12px; max-width: 34ch; font-size: 14px; line-height: 1.4; text-shadow: 0 1px 4px #000; }
+.go-row { animation-delay: 1.8s; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+@keyframes go-in { from { opacity: 0; transform: scale(.6); visibility: hidden; } to { opacity: 1; transform: none; visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .go-box > * { animation: none; } }

@@ -5224,10 +5224,105 @@
     HK.free = true; hkGo(findPath([HK.x, HK.y], CKREOS, caveObst(), CBOX), function () { HK.free = false; caveAct('caveFight', [move]); });
   }
   function caveAct(name, args) {
-    var f = M.caveFoe(S), hp = S.cave.foeHp, me = S.cave.hp;
+    var f = M.caveFoe(S), hp = S.cave.foeHp, me = S.cave.hp, had = { coins: S.fantasy.coins, pieces: Object.assign({}, S.fantasy.pieces) }, spot = { room: S.cave.at, x: HK.x, y: HK.y };
     doAct(name, args.concat([Math.random()]));
+    if (name === 'caveFight' && f && placeOf() === 'forest') { LOOT = null; return gameOver(f, spot); }   // out of hearts
+    LOOT = null; if (name === 'caveFight' && placeOf() === 'cave') lootDrop(had);
     if (name === 'caveFight' && placeOf() === 'cave') CFX = { at: performance.now() / 1000, move: args[0], foe: f, dealt: hp - S.cave.foeHp, took: me - S.cave.hp, won: f && !M.caveFoe(S) ? f : null };
     if (name === 'caveMove') CFX = { at: -99 };
+  }
+  // out of hearts: the hearts drop off, Kreos tips over, the creature does a little victory dance, then "Game over"
+  // with Try again. The model already put him back in the woods; time stands still while this is up.
+  var OVER = null;
+  function gameOver(f, spot) {
+    OVER = { at: performance.now() / 1000, foe: f, room: spot.room, x: spot.x, y: spot.y, role: S.cave.role };
+    var el = $('game-over'); $('go-text').textContent = 'The ' + M.CREATURES[f].name + ' won this round. Kreos keeps all his coins and creature pieces.';
+    $('toast').classList.remove('show'); $('place-title').textContent = M.PLACES.cave.title; el.hidden = false;
+    var me = OVER; setTimeout(function () { if (OVER === me) $('go-again').focus(); }, prefs.reducedMotion ? 0 : 1900);
+  }
+  function overEnd() { OVER = null; $('game-over').hidden = true; fitTitle(); }
+  $('go-again').addEventListener('click', function () { if (!OVER) return; var role = OVER.role; overEnd(); doAct('enterCave', [role]); });
+  $('go-woods').addEventListener('click', function () { overEnd(); });
+  $('game-over').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); overEnd(); } });
+  function bigHeart(c, x, y, k) {
+    c.beginPath(); c.moveTo(x, y + 13 * k); c.bezierCurveTo(x - 24 * k, y - 2 * k, x - 14 * k, y - 20 * k, x, y - 7 * k); c.bezierCurveTo(x + 14 * k, y - 20 * k, x + 24 * k, y - 2 * k, x, y + 13 * k); c.closePath();
+    c.fillStyle = '#ff3b5c'; c.fill(); c.strokeStyle = '#3a0a18'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(x - 7 * k, y - 8 * k, 2.6 * k, 4 * k, 0.6, 0, 7); c.fill();
+  }
+  function overScene(c, t, nowS) {
+    var s = cv.width / W, e = prefs.reducedMotion ? 9 : nowS - OVER.at, keep = S.cave.at, f = OVER.foe; LIGHTS = []; GLOWS = [];
+    S.cave.at = OVER.room;   // just for drawing the room he lost in
+    try {
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('cave-' + S.cave.seed + '-' + OVER.room + '-magic', caveBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+      var R = M.caveRoom(S); caveExits(R).forEach(function (d) { caveDoor(c, d, R); });
+    } finally { S.cave.at = keep; }
+    var hop = prefs.reducedMotion || e < 0.7 ? 0 : Math.abs(Math.sin((e - 0.7) * 5)) * 26;
+    drawCreature(c, f, CFOE[0] + (f === 'wyrm' ? 40 : 0), CFOE[1] - hop, t, f === 'wyrm' ? 0.9 : 1, -1, 1);
+    // Kreos wobbles, then flops onto his back
+    var u = Math.max(0, Math.min(1, (e - 0.35) / 0.5)), fall = u * u, wob = e < 0.35 ? Math.sin(e * 40) * 0.07 : u === 1 && e < 1.3 ? Math.sin((e - 0.85) * 22) * 0.05 * (1.3 - e) : 0, k = 0.8 + 0.3 * Math.max(0, Math.min(1, (OVER.y - 300) / 240));
+    c.save(); c.translate(OVER.x, OVER.y); c.rotate(-Math.PI / 2 * 0.94 * fall + wob); c.translate(-OVER.x, -OVER.y + fall * 4); drawKreos(c, OVER.x + fall * 12 * k, OVER.y, t, k, { flip: 1, costume: OVER.role }); c.restore();
+    c.fillStyle = 'rgba(12,4,28,' + (0.6 * Math.min(1, e / 1.3)).toFixed(2) + ')'; c.fillRect(0, 0, W, H);
+    if (u === 1) for (var i = 0; i < 4; i++) { var a = (prefs.reducedMotion ? 0 : t * 3) + i * Math.PI / 2; sparkle(c, OVER.x - 100 * k + Math.cos(a) * 34, OVER.y - 48 * k + Math.sin(a) * 10, 11, 1); }   // seeing stars
+    if (e < 2.2) for (var h = 0; h < 6; h++) { var d = e - 0.25 - h * 0.12, hx = W / 2 + (h - 2.5) * 48, hy = 70; if (d > 0) { hy += d * d * 700 - d * 120; hx += (h - 2.5) * d * 22; } if (hy < H + 30) { c.save(); c.translate(hx, hy); c.rotate(d > 0 ? (h - 2.5) * d * 0.9 : 0); bigHeart(c, 0, 0, 1); c.restore(); } }
+  }
+  // what a beaten creature leaves behind: its piece and fantasy coins burst out, bounce on the floor, then fly to
+  // Kreos one after another. They're already his (the model counted them); this only shows it.
+  var LOOT = null, LOOT_T = { pop: 0.35, up: 0.55, rest: 0.95, gap: 0.12, fly: 0.4, say: 1.5 };
+  function lootDrop(had) {
+    var F = S.fantasy, n = F.coins - had.coins, it = [];
+    M.BESTIARY.forEach(function (k) { for (var i = 0; i < F.pieces[k] - had.pieces[k]; i++) it.push(k); });
+    if (n <= 0 && !it.length) return;
+    var say = it.length ? [(it.length > 1 ? '+' + it.length + ' ' : '+1 ') + (it.length > 1 ? M.CREATURES[it[0]].pl : M.CREATURES[it[0]].piece)] : [];
+    for (var c = 0; c < Math.min(n, 8); c++) it.push('coin');
+    if (n > 0) say.push('+' + n + ' fantasy coin' + (n > 1 ? 's' : ''));
+    var r = rng(Math.floor(Math.random() * 1e6));
+    LOOT = { at: performance.now() / 1000, say: say, items: it.map(function (k, i) { var a = (i + 0.5) / it.length; return { k: k, x: CFOE[0] - 120 + a * 210 + (r() - 0.5) * 22, y: CFOE[1] + 8 + r() * 46, h: 90 + r() * 60, spin: (r() - 0.5) * 8 }; }) };
+  }
+  function lootArt(c, k, r) {   // r: about half its size
+    c.save(); c.scale(r / 14, r / 14); c.lineJoin = 'round'; c.strokeStyle = '#3a2412'; c.lineWidth = 1.8;
+    if (k === 'coin') {   // gold card with a star punched in it
+      c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fillStyle = lin(c, -8, -10, 8, 10, '#ffe98a', '#e79a1c'); c.fill(); c.stroke();
+      c.fillStyle = '#8c52ff'; c.beginPath(); for (var i = 0; i < 10; i++) { var a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? 2.9 : 6.8; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fill();
+    } else if (k === 'sprite') {   // a foil wing
+      c.beginPath(); c.moveTo(-12, 12); c.bezierCurveTo(-16, -8, 2, -20, 14, -14); c.bezierCurveTo(16, -4, 8, 2, 4, 3); c.bezierCurveTo(6, 10, -4, 14, -12, 12); c.closePath(); c.fillStyle = lin(c, -12, 12, 14, -14, '#cfe0ff', '#ffc8ec'); c.fill(); c.stroke();
+      c.lineWidth = 1; c.beginPath(); c.moveTo(-11, 11); c.lineTo(9, -10); c.moveTo(-8, 8); c.lineTo(3, 2); c.stroke();
+    } else if (k === 'slime') {   // a blob of gem goo
+      c.beginPath(); c.moveTo(-14, 10); c.bezierCurveTo(-16, -4, -6, -14, 0, -14); c.bezierCurveTo(7, -14, 16, -3, 14, 10); c.bezierCurveTo(8, 14, -8, 14, -14, 10); c.closePath(); c.fillStyle = lin(c, 0, -14, 0, 12, '#b4ffd0', '#36b56e'); c.fill(); c.stroke(); gem(c, 0, 1, 5, GEMS[2]);
+      c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(-6, -6, 2, 3.4, 0.5, 0, 7); c.fill();
+    } else if (k === 'gargoyle') {   // a stone-grey horn
+      c.beginPath(); c.moveTo(-11, 12); c.quadraticCurveTo(-8, -8, 12, -15); c.quadraticCurveTo(8, 2, 5, 13); c.quadraticCurveTo(-3, 16, -11, 12); c.closePath(); c.fillStyle = lin(c, -10, 10, 10, -12, '#77788e', '#d9dae8'); c.fill(); c.stroke();
+      c.lineWidth = 1.2; c.beginPath(); c.moveTo(-9, 4); c.quadraticCurveTo(0, 8, 7, 4); c.moveTo(-5, -3); c.quadraticCurveTo(2, 0, 8, -4); c.stroke();
+    } else if (k === 'golem') {   // a chunk of moss
+      c.beginPath(); c.moveTo(-14, 4); c.lineTo(-8, 13); c.lineTo(9, 13); c.lineTo(14, 3); c.lineTo(9, -8); c.lineTo(-8, -9); c.closePath(); c.fillStyle = '#a77b4c'; c.fill(); c.stroke();
+      c.fillStyle = '#5fae45'; [[-9, -5, 6], [0, -9, 7], [8, -4, 6], [-2, -3, 6]].forEach(function (m) { c.beginPath(); c.arc(m[0], m[1], m[2], 0, 7); c.fill(); }); gem(c, 3, 5, 3.4, GEMS[4]);
+    } else {   // a jewelled wyrm scale
+      c.beginPath(); c.moveTo(0, -15); c.bezierCurveTo(13, -10, 14, 4, 0, 16); c.bezierCurveTo(-14, 4, -13, -10, 0, -15); c.closePath(); c.fillStyle = lin(c, -10, -12, 10, 12, '#d8b8ff', '#5a2fb8'); c.fill(); c.stroke(); gem(c, 0, -1, 5.5, GEMS[1]);
+    }
+    c.restore();
+  }
+  function lootDraw(c, t, nowS) {
+    if (!LOOT) return; var T = LOOT_T, e = nowS - LOOT.at, n = LOOT.items.length, all = T.pop + T.up + T.rest + n * T.gap + T.fly, still = prefs.reducedMotion;
+    if (e > all + T.say) { LOOT = null; return; }
+    var kx = HK.x, ky = HK.y - 62;
+    LOOT.items.forEach(function (it, i) {
+      var go = T.pop + T.up + T.rest + i * T.gap, x = it.x, y = it.y, a = 1, k = it.k === 'coin' ? 13 : 24, rot = 0;
+      if (still) { if (e > all) return; }
+      else if (e < T.pop) return;
+      else if (e < T.pop + T.up) { var u = (e - T.pop) / T.up; x = CFOE[0] + (it.x - CFOE[0]) * u; y = CFOE[1] - 60 + (it.y - CFOE[1] + 60) * u - Math.sin(u * Math.PI) * it.h; rot = it.spin * (1 - u); }
+      else if (e < go) { var b = e - T.pop - T.up; y -= Math.abs(Math.sin(b * 9)) * 22 * Math.max(0, 1 - b / 0.7); }
+      else if (e < go + T.fly) { var v = (e - go) / T.fly; v = v * v; x += (kx - x) * v; y += (ky - y) * v - Math.sin(v * Math.PI) * 40; k *= 1 - 0.45 * v; rot = v * 4; }
+      else { if (e < go + T.fly + 0.25) sparkle(c, kx, ky, 18 * (1 - (e - go - T.fly) / 0.25) + 4, 0.9); return; }
+      if (e < go || still) { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, it.y + k * 0.8, k * 0.8, k * 0.25, 0, 0, 7); c.fill(); }
+      var g = c.createRadialGradient(x, y, 2, x, y, k * 1.9); g.addColorStop(0, 'rgba(255,240,170,.55)'); g.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = g; c.fillRect(x - k * 2, y - k * 2, k * 4, k * 4);
+      c.save(); c.translate(x, y); c.rotate(rot); lootArt(c, it.k, k); c.restore();
+      if (!still) sparkle(c, x + k * 0.8, y - k * 0.8, 6, 0.5 + 0.5 * Math.sin(t * 6 + i));
+    });
+    // then what he got, in words, over his head
+    var se = still ? e : e - (T.pop + T.up + T.rest + T.fly); if (se < 0) return;
+    var fade = Math.min(1, se / 0.2) * Math.max(0, Math.min(1, (all + T.say - e) / 0.4));
+    c.save(); c.globalAlpha = fade; c.font = '900 19px "Avenir Next", Montserrat, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    var wide = Math.max.apply(null, LOOT.say.map(function (l) { return c.measureText(l).width; })) / 2 + 10, lx = Math.max(wide, Math.min(W - wide, HK.x)), ly = Math.max(50, HK.y - 178) - (still ? 0 : Math.min(16, se * 14));
+    LOOT.say.forEach(function (l, i) { c.strokeStyle = 'rgba(20,8,40,.9)'; c.lineWidth = 5; c.strokeText(l, lx, ly + i * 24); c.fillStyle = i === LOOT.say.length - 1 && /coin/.test(l) ? '#ffd95a' : '#fff'; c.fillText(l, lx, ly + i * 24); });
+    c.restore();
   }
   function caveTap(x, y) {
     var R = M.caveRoom(S); if (!R) return;
@@ -5320,7 +5415,7 @@
     var wall = new Path2D('M0 0H800V420C760 360 720 300 700 250C640 160 540 120 400 116C260 120 160 160 100 250C80 300 40 360 0 420Z');
     var floor = new Path2D(); floor.ellipse(400, 430, 390, 170, 0, 0, 7);
     if (real) {
-      // just exploring: a real cave. Layered brown rock, damp stone, a puddle, drips
+      // just exploring: a real cave. Layered brown rock, damp stone, drips
       c.fillStyle = '#14100d'; c.fillRect(0, 0, W, H);
       c.save(); c.clip(wall); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.globalAlpha = 0.72; c.fillStyle = lin(c, 0, 0, 0, 420, '#3e342c', '#5b4d40'); c.fillRect(0, 0, W, H); c.globalAlpha = 1;
       for (i = 0; i < 14; i++) { var sy = 20 + i * 28 + rr() * 10; c.strokeStyle = i % 2 ? 'rgba(25,18,12,.35)' : 'rgba(150,125,100,.18)'; c.lineWidth = 2 + rr() * 3; c.beginPath(); c.moveTo(0, sy); for (x = 0; x <= 800; x += 80) c.lineTo(x, sy + Math.sin(x / 120 + i) * 8 + rr() * 6); c.stroke(); }
@@ -5328,7 +5423,6 @@
       c.restore();
       c.save(); c.clip(floor); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.globalAlpha = 0.66; c.fillStyle = lin(c, 0, 260, 0, 600, '#3a3029', '#5a4b3e'); c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.restore();
       c.strokeStyle = 'rgba(10,6,3,.6)'; c.lineWidth = 3; c.stroke(floor);
-      var px = 180 + rr() * 440, py = 470 + rr() * 40; c.fillStyle = 'rgba(20,26,30,.85)'; c.beginPath(); c.ellipse(px, py, 60, 14, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(180,200,210,.18)'; c.beginPath(); c.ellipse(px - 14, py - 4, 26, 4, 0, 0, 7); c.fill();   // a puddle
       for (i = 0; i < 11; i++) {   // stalactites, and a few stalagmites growing up from the floor
         x = 40 + rr() * 720; h = 30 + rr() * 70; var sg = c.createLinearGradient(x - 12, 0, x + 12, 0); sg.addColorStop(0, '#6b5a4a'); sg.addColorStop(0.5, '#8a7663'); sg.addColorStop(1, '#4a3d31');
         var stp = new Path2D(); stp.moveTo(x - 12 - rr() * 6, 0); stp.quadraticCurveTo(x - 4, h * 0.6, x, h); stp.quadraticCurveTo(x + 4, h * 0.6, x + 12 + rr() * 6, 0); stp.closePath(); cutout(c, stp, 'rgba(70,58,48,.6)');
@@ -5339,15 +5433,13 @@
       return;
     }
     // make-believe: the same cave turned magical. Violet cardboard walls with glowing veins, giant glued-on crystals,
-    // glowing mushrooms, and a rune circle chalked on the floor
+    // and glowing mushrooms
     c.fillStyle = '#120822'; c.fillRect(0, 0, W, H);
     c.save(); c.clip(wall); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(60,24,110,.38)'; c.fillRect(0, 0, W, H);
     c.lineCap = 'round'; for (i = 0; i < 7; i++) { var vx = rr() * 800, vy = rr() * 300, col = ['#4fd1ff', '#ff4fa3', '#b56bff'][i % 3]; c.save(); c.shadowColor = col; c.shadowBlur = 10; c.strokeStyle = col; c.globalAlpha = 0.55; c.lineWidth = 2; c.beginPath(); c.moveTo(vx, vy); for (var q = 0; q < 5; q++) { vx += 20 + rr() * 40; vy += rr() * 40 - 20; c.lineTo(vx, vy); } c.stroke(); c.restore(); }
     c.restore();
     c.save(); c.clip(floor); c.fillStyle = cardFill(c); c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(50,22,90,.3)'; c.fillRect(0, 0, W, H); c.restore();
     c.strokeStyle = 'rgba(20,8,40,.7)'; c.lineWidth = 3; c.stroke(floor);
-    c.save(); c.translate(400, 400); c.scale(1, 0.32); c.strokeStyle = 'rgba(150,230,255,.28)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 110, 0, 7); c.stroke(); c.beginPath(); c.arc(0, 0, 88, 0, 7); c.stroke();
-    for (i = 0; i < 6; i++) { var a = i / 6 * Math.PI * 2; c.beginPath(); c.moveTo(Math.cos(a) * 88, Math.sin(a) * 88); c.lineTo(Math.cos(a + 2.1) * 88, Math.sin(a + 2.1) * 88); c.stroke(); } c.restore();
     for (i = 0; i < 9; i++) { x = 60 + rr() * 680; h = 34 + rr() * 60; var st = new Path2D(); st.moveTo(x - 15, 0); st.lineTo(x, h); st.lineTo(x + 15, 0); st.closePath(); cutout(c, st, 'rgba(60,20,110,.45)'); gem(c, x, h - 8, 4, GEMS[i % 6]); }
     var clusters = [[70, 330, 1.3], [730, 320, 1.4], [160, 250, 0.9], [640, 240, 0.9]]; for (i = 0; i < 3; i++) clusters.push([60 + rr() * 680, 160 + rr() * 120, 0.6 + rr() * 0.3]);
     clusters.forEach(function (cl, j) {
@@ -5368,7 +5460,7 @@
   }
   function caveDoor(c, d, R) {
     var p = CDOOR[d], out = caveOut(R, d), N = out ? null : M.caveMap(S.cave.seed).rooms[R.doors[d]], r = rng(300 + R.id * 7 + d.charCodeAt(0)), dark = N && N.dark && !M.hasLight(S);
-    var REAL = S.cave.role === 'explorer', boulder = function (P, tint) { cutout(c, P, REAL ? 'rgba(70,62,56,.62)' : tint); };
+    var REAL = S.cave.role === 'explorer', boulder = function (P, tint) { cutout(c, P, REAL ? 'rgba(148,138,128,.8)' : tint); };
     c.save(); c.translate(p[0], p[1]);
     if (d === 's') {   // toward the viewer: the floor runs off the bottom between two piles of rock
       var g = c.createLinearGradient(0, -40, 0, 20); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, out ? 'rgba(255,236,180,.75)' : 'rgba(0,0,0,.85)');
@@ -5563,6 +5655,7 @@
     if (CFX.move === 'attack' && e < 0.8 && S.cave.role === 'magician' && !prefs.reducedMotion) { var u = Math.min(1, e / 0.35); for (var j = 0; j < 6; j++) sparkle(c, tip[0] + (CFOE[0] - tip[0]) * u + Math.sin(j * 2 + e * 20) * 10, tip[1] + (CFOE[1] - 70 - tip[1]) * u + Math.cos(j * 3) * 10, 10 - j, 1 - e / 0.8); }
     if (CFX.took > 0 && e < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - e / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
     caveDark(c, R, t);
+    lootDraw(c, t, nowS);
     caveMotes(c, t);
     caveMini(c);
   }
@@ -5605,6 +5698,8 @@
     var s = cv.width / W, p = placeOf();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     INDOORS_DRAW = p === 'home' || p === 'garage';
+    if (OVER && (p !== 'forest' || MAP.open)) overEnd();   // he went somewhere else from the map
+    if (OVER) { overScene(c, t, nowS); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
