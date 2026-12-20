@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Living Pond — Super Cool Kit</title>
-<link rel="stylesheet" href="styles.css?v=1.10">
+<link rel="stylesheet" href="styles.css?v=1.11">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -47,7 +47,7 @@
       <button role="tab" id="tab-garage" data-tab="garage" aria-controls="panel">Garage</button>
       <button role="tab" id="tab-forest" data-tab="forest" aria-controls="panel">Woods</button>
       <button role="tab" id="tab-cave" data-tab="cave" aria-controls="panel">Cave</button>
-      <button role="tab" id="tab-village" data-tab="village" aria-controls="panel">Village</button>
+      <button role="tab" id="tab-village" data-tab="village" aria-controls="panel">Quest</button>
       <button role="tab" id="tab-pals" data-tab="pals" aria-controls="panel">Companions</button>
       <button role="tab" id="tab-kit" data-tab="kit" aria-controls="panel">Gear</button>
       <button role="tab" id="tab-trader" data-tab="trader" aria-controls="panel">Trader</button>
@@ -60,7 +60,8 @@
     <div id="panel" class="panel" role="tabpanel" tabindex="-1"></div>
   </section>
 </main>
-<footer class="ver">The Living Pond · version <span id="ver">1.10</span></footer>
+<footer class="ver">The Living Pond · version <span id="ver">1.11</span></footer>
+<p id="say" class="sr" aria-live="polite"></p>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="dialog" class="dialog" hidden>
   <div class="dialog-box" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
@@ -73,7 +74,7 @@
 <div id="hero" class="dialog" hidden><div class="dialog-box hero-box" role="dialog" aria-modal="true" aria-labelledby="hero-title" id="hero-box"></div></div>
 <audio id="music" src="music/spring-breeze.mp3" preload="none"></audio>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
-<script src="model.js?v=1.10"></script>
-<script src="game.js?v=1.10"></script>
+<script src="model.js?v=1.11"></script>
+<script src="game.js?v=1.11"></script>
 </body>
 </html>
