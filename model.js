@@ -1216,9 +1216,9 @@
   }
   // how dark it is where Kreos stands: 0 in a lit room, then 1, 2, 3... the deeper he goes. A lantern only lights so much
   function darkness(s) { var R = caveRoom(s); return R && R.dark ? Math.max(1, R.depth - CAVE.darkFrom + 1) : 0; }
-  // the chance that a swing or a spell misses in the dark: 12% in the first dark room with a lantern and 8% more each
+  // the chance that a swing or a spell misses in the dark: 22% in the first dark room with a lantern and 12% more each
   // room deeper; 12% more with only a flashlight's narrow beam. A companion always finds its mark
-  function missChance(s) { var d = darkness(s); return d ? Math.min(0.5, 0.04 + 0.08 * d + (s.gear && s.gear.lantern ? 0 : 0.12)) : 0; }
+  function missChance(s) { var d = darkness(s); return d ? Math.min(0.55, 0.1 + 0.12 * d + (s.gear && s.gear.lantern ? 0 : 0.12)) : 0; }
   A.caveFight = function (s, move, roll, luck) {
     var c = s.cave, f = caveFoe(s); if (!f) return no('Nothing to fight here.');
     var M2 = MOVES[c.role], K = CREATURES[f], rr = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : 0.5, msg;

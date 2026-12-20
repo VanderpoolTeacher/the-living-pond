@@ -1160,8 +1160,8 @@ test('experience: beaten creatures give it, levels give hearts and harder hits',
 });
 test('in the dark it is harder to hit, more so deeper in', function () {
   var s = inCave('warrior'), dark = M.caveMap(1).rooms.filter(function (R) { return R.dark; }).sort(function (a, b) { return a.depth - b.depth; }), first = dark[0], last = dark[dark.length - 1];
-  assert.strictEqual(M.missChance(s), 0); s.cave.at = first.id; var m1 = M.missChance(s); s.cave.at = last.id; var m2 = M.missChance(s); assert.ok(m1 > 0 && m2 > m1 && m2 <= 0.5, m1 + ' ' + m2);
-  s.gear.lantern = 0; s.gear.flashlight = 1; assert.ok(M.missChance(s) > m2 || m2 === 0.5);
+  assert.strictEqual(M.missChance(s), 0); s.cave.at = first.id; var m1 = M.missChance(s); s.cave.at = last.id; var m2 = M.missChance(s); assert.ok(m1 > 0 && m2 > m1 && m2 <= 0.55, m1 + ' ' + m2);
+  s.gear.lantern = 0; s.gear.flashlight = 1; assert.ok(M.missChance(s) > m2 || m2 === 0.55);
   s.cave.wild = { at: last.id, kind: 'golem' }; s.cave.foeHp = 5; s.cave.hp = 6; var r = M.act(s, 'caveFight', 'attack', 0.9, [0.5, 0.5, 1, 1, 0.01]); assert.ok(r.missed); assert.strictEqual(s.cave.foeHp, 5);
   r = M.act(s, 'caveFight', 'attack', 0.9, [0.5, 0.5, 1, 1, 0.99]); assert.ok(!r.missed && s.cave.foeHp < 5);
 });

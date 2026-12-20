@@ -519,7 +519,7 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - The rune circle chalked on the cave floor is gone.
 - The dark puddle is gone too (it looked like a hole), and the rocks round the tunnels are greyer so they stand out from the floor.
 - **On the map, Kreos is outside (1.9.2):** while the map is open the side panel only offers places to go and the Guide. Nothing inside the place he left can be used until he goes back in.
-- **The egg's dream (1.9.2, issue #73):** at night, tapping the egg (or "Touch the dragon egg") lets Kreos pick warrior or magician and dream himself into the fantasy realm: the make-believe cave, with clouds round the edge. Leaving, running out of hearts, or the sun coming up wakes him in bed. Coins and pieces he wins are his to keep.
+- **The egg's dream (1.9.2, issue #73):** at night, tapping the egg (or "Touch the dragon egg") lets Kreos pick warrior or magician and dream himself into the fantasy realm, which starts in a village (below). Waking up, or the sun coming up, puts him back in bed. Coins and pieces he wins are his to keep.
 - **Sticks in the woods (1.9.2):** one lies in every clearing, with a glint. Tap it (or "Pick up a stick") and Kreos carries it. Only with a stick in his hand can he go into the cave as a warrior or a magician; without one he can just explore. He keeps it in the woods and the cave and leaves it behind when he goes. The egg's dream needs no stick.
 - **Time in the fantasy realm (1.9.2):** it runs six times slower than outside, in the dream and in the cave as a warrior or a magician. Just exploring, it runs as usual.
 - **Hearts (1.9.2):** they're on the scene, in the upper right corner, not in the side panel.
@@ -529,3 +529,14 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - **1.9.3:** Kreos can put the stick down. It stays where he left it until he picks one up or leaves the woods. The cave map moved to the lower right corner, across from the hearts.
 - **Stacks (1.9.4):** the Companions tab has a spot for every kind of creature. Companions of the same kind stack, with a count; tap the stack (or the arrows) to flip through. The picked card is big below, with its buttons and building another. There's no limit of six any more. The Sparkle Trader's shop has its own tab while Kreos is at the stall.
 - The cave's way out has no words on it: light pours in there, daylight by day and cool moonlight in the dream. The bestiary has the same one-screen layout as the companions.
+
+## The fantasy village, experience and equipment (1.10)
+
+- **The village:** the egg's dream starts here. The Sparkle Trader and the Gear Maker have stalls, two villagers give advice, and the arch on the right leads into the cave. Hearts fill up in the village. Leaving the cave, or running out of hearts in it, brings Kreos back here; Wake up takes him home.
+- **Experience:** every beaten creature gives some (sprite 4, slime 5, gargoyle and golem 7, wyrm 20). Levels come at 10, 25, 45, 70, 100, 135 and 175. Even levels give a heart, odd ones a harder hit. Level 8 is the highest.
+- **Equipment:** one thing each for weapon, armor and charm, bought from the Gear Maker for fantasy coins. The better ones need a level. It works in the cave in the woods too.
+- **Tapping Kreos** in the village or the make-believe cave opens his menu: experience, hearts, hits, and what he wears.
+- **Tapping his companion** in a battle summons it.
+- **The dark:** deeper rooms are darker. A lantern's circle shrinks with every room, and swings and spells miss more often: 22% in the first dark room, 12% more each room deeper, and 12% more with only a flashlight. Companions never miss.
+- **In the woods,** Kreos is about twice as fast on the paths as in among the trees, and his own routes follow the paths when that's quicker.
+- **On the map,** the pond has the same wandering shoreline as the real one.
