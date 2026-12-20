@@ -280,3 +280,28 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .tile { border: 2px solid rgba(59,42,26,.25); border-radius: 12px; padding: 6px 8px; display: grid; gap: 4px; align-content: space-between; justify-items: start; } .tile p { margin: 0; font-size: 13px; } .tile .btn { min-height: 40px; padding: 4px 12px; font-size: 13px; }
 .guide-nav { padding: 2px 0; } .guide-nav .chip { min-height: 40px; } .links { padding: 2px 0; }
 .builder-pic .toy-why { font-size: 12px; text-align: center; } .builder-pic .toy-name { max-width: 100%; } .builder-pic .btn { width: 100%; }
+
+/* 1.8: the Sparkle Trader, creature companions and the bestiary: cards of bedazzled cardboard */
+.fantasy-line { font-size: 14px; color: #5a2a6e; }
+.btn.summon { background: linear-gradient(135deg, #ffd6f0, #d9ccff); border-color: #8a4fb0; font-weight: 800; }
+.pieces { display: grid; gap: 4px; margin-top: 8px; }
+.piece { display: grid; grid-template-columns: 56px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 3px 0; }
+.piece + .piece { border-top: 1.5px solid #e2d6c4; }
+.piece canvas { width: 56px; height: 42px; }
+.piece .btn { padding: 6px 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 8px; }
+.ccard { display: grid; gap: 3px; align-content: start; justify-items: center; text-align: center; padding: 8px; border-radius: 12px; border: 3px solid #a3733e; background: url(cardboard.jpg) center / 300px, #c9a06a; background-blend-mode: soft-light; box-shadow: 0 3px 0 #6e4a26, inset 0 0 0 2px rgba(255,240,210,.5); position: relative; }
+.ccard::before, .ccard::after { content: ''; position: absolute; top: 6px; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: #ff4fa3; box-shadow: 0 0 0 1.5px #fff; }
+.ccard::before { left: 6px; } .ccard::after { right: 6px; background: #4fd1ff; }
+.ccard canvas { width: 120px; height: 90px; background: rgba(40,20,60,.75); border-radius: 8px; border: 2px solid #6e4a26; }
+.ccard b { font-size: 14px; font-weight: 800; color: #2a1d10; }
+.ccard small { font-size: 12px; color: #3d2a16; line-height: 1.25; }
+.ccard dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 6px; margin: 2px 0 0; font-size: 12px; text-align: left; width: 100%; }
+.ccard dt { font-weight: 800; color: #5a2a6e; } .ccard dd { margin: 0; color: #2a1d10; }
+.ccard.boss { border-color: #8a4fb0; box-shadow: 0 3px 0 #4a2370, inset 0 0 0 2px rgba(220,200,255,.7); }
+.ccard.pal.on { border-color: #e0a800; box-shadow: 0 3px 0 #8a6400, 0 0 0 3px #ffe27a; }
+.ccard.unmet { opacity: .7; filter: grayscale(.6); }
+.ccard .btn { padding: 5px 10px; font-size: 13px; width: 100%; }
+.ccard .tag { font-size: 12px; font-weight: 800; color: #6b4a00; background: #ffe27a; border-radius: 10px; padding: 2px 8px; }
+.unknown { display: grid; place-items: center; width: 56px; height: 42px; border-radius: 8px; background: rgba(40,20,60,.75); color: #fff; font: 900 22px var(--font); }
+.ccard .unknown { width: 120px; height: 90px; font-size: 40px; }

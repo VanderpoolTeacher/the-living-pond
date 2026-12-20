@@ -938,7 +938,8 @@ test('in the cave: pick a role, fight made-up creatures, dark rooms need a light
   assert.ok(blockedByDark);
   assert.strictEqual(M.act(s, 'openChest').ok, false);   // the Crystal Wyrm guards it
   while (M.caveFoe(s)) { s.cave.hp = M.CAVE.hp; M.act(s, 'caveFight', 'attack', 0.9); }
-  var c = s.coins; assert.strictEqual(M.act(s, 'openChest').ok, true); assert.strictEqual(s.coins, c + M.CAVE.coins);
+  var c = s.coins, fc = s.fantasy.coins; assert.strictEqual(M.act(s, 'openChest').ok, true);
+  assert.strictEqual(s.coins, c); assert.strictEqual(s.fantasy.coins, fc + M.CAVE.coins);   // make-believe treasure: fantasy coins, not real ones
   assert.strictEqual(M.act(s, 'openChest').ok, false);
   Object.keys(M.CREATURES).forEach(function (k) { assert.ok(!/bat|spider|snake|rat|wolf|bear/i.test(M.CREATURES[k].name)); });   // all made up
 });
@@ -1050,6 +1051,63 @@ test('once the cave is found, Kreos can head straight to it, and the walk still 
   assert.strictEqual(r.ok, true); assert.strictEqual(s.place, 'forest'); assert.strictEqual(s.woods.at, M.woodsMap(777).cave);
   assert.ok(r.steps >= 2, 'the walk counts the clearings on the way');
   assert.strictEqual(M.act(s, 'travel', 'cave').ok, false);   // already there
+});
+
+// ---- 1.8: fantasy coins, creature pieces, creature companions and the bestiary (issue #70) ----
+function inCave(role) { var s = M.newState(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; s.gear.lantern = 1; M.act(s, 'enterCave', role || 'warrior'); return s; }
+function toFoe(s) {   // walk to the first room next to the entrance that has a creature
+  var m = M.caveMap(1), R = m.rooms[0], d = Object.keys(R.doors).filter(function (k) { return m.rooms[R.doors[k]].foe; })[0];
+  assert.ok(d); M.act(s, 'caveMove', d, 0.9); assert.ok(M.caveFoe(s)); return d;
+}
+test('beaten creatures drop fantasy coins and a piece, never real coins, and land in the bestiary', function () {
+  var s = inCave('warrior'), coins = s.coins; toFoe(s); var f = M.caveFoe(s);
+  assert.ok(s.fantasy.met[f]);
+  var r; while (M.caveFoe(s)) { s.cave.hp = M.CAVE.hp; r = M.act(s, 'caveFight', 'attack', 0.9); }
+  assert.strictEqual(r.won, f); assert.strictEqual(s.coins, coins);
+  assert.strictEqual(s.fantasy.coins, M.CREATURES[f].fc); assert.strictEqual(s.fantasy.pieces[f], 1); assert.strictEqual(s.fantasy.won[f], 1);
+});
+test('a beaten creature settles back into its room after a few days', function () {
+  var s = inCave('warrior'); toFoe(s); var R = M.caveRoom(s);
+  while (M.caveFoe(s)) { s.cave.hp = M.CAVE.hp; M.act(s, 'caveFight', 'attack', 0.9); }
+  assert.strictEqual(M.roomFoe(s, R), null); s.day += M.CAVE.back; assert.strictEqual(M.roomFoe(s, R), R.foe);
+});
+test('the Sparkle Trader sells parts and potions for fantasy coins, by the cave entrance only', function () {
+  var s = inCave('magician');
+  assert.strictEqual(M.act(s, 'buyFantasy', 'horn').ok, false);   // no fantasy coins yet
+  s.fantasy.coins = 30; var coins = s.coins;
+  assert.strictEqual(M.act(s, 'buyFantasy', 'horn').ok, true); assert.strictEqual(s.fantasy.parts.horn, 1); assert.strictEqual(s.fantasy.coins, 20); assert.strictEqual(s.coins, coins);
+  assert.strictEqual(M.act(s, 'buyFantasy', 'potion').ok, true); assert.strictEqual(s.fantasy.potions, 1);
+  toFoe(s); assert.strictEqual(M.act(s, 'buyFantasy', 'wings').ok, false);   // the stall is back at the entrance
+  var e = M.newState(); e.cave.seed = 1; e.place = 'forest'; e.woods.at = M.woodsMap(1).cave; M.act(e, 'enterCave', 'explorer'); e.fantasy.coins = 50;
+  assert.strictEqual(M.act(e, 'buyFantasy', 'horn').ok, false);   // just exploring: no make-believe trader
+});
+test('three pieces build a companion; parts stick on; summoning it hits once per battle', function () {
+  var s = inCave('warrior');
+  assert.strictEqual(M.act(s, 'buildPal', 'golem').ok, false);
+  s.fantasy.pieces.golem = 3; s.fantasy.parts.horn = 1; s.fantasy.parts.heart = 1;
+  assert.strictEqual(M.act(s, 'buildPal', 'golem', 'Mr <b>Moss</b>').ok, true);
+  var P = s.fantasy.pals[0]; assert.strictEqual(s.fantasy.pieces.golem, 0); assert.strictEqual(s.fantasy.buddy, 0); assert.ok(!/[<>]/.test(P.name));
+  assert.strictEqual(M.act(s, 'palPart', 0, 'horn').ok, true); assert.strictEqual(M.act(s, 'palPart', 0, 'horn').ok, false);
+  M.act(s, 'palPart', 0, 'heart'); assert.strictEqual(M.palPower(P), M.CREATURES.golem.pal.power + 1);
+  toFoe(s); s.cave.hp = 3; var hp = s.cave.foeHp, r = M.act(s, 'caveFight', 'summon', 0.1);
+  assert.ok(r.ok, r.msg);
+  if (M.caveFoe(s)) { assert.strictEqual(s.cave.foeHp, Math.max(0, hp - M.palPower(P))); assert.strictEqual(s.cave.hp, 4); assert.strictEqual(M.act(s, 'caveFight', 'summon', 0.1).ok, false); }
+});
+test('potions give back hearts, only in the make-believe cave', function () {
+  var s = inCave('warrior'); s.fantasy.potions = 1; assert.strictEqual(M.act(s, 'drinkPotion').ok, false);   // hearts already full
+  s.cave.hp = 2; assert.strictEqual(M.act(s, 'drinkPotion').ok, true); assert.strictEqual(s.cave.hp, 5); assert.strictEqual(s.fantasy.potions, 0);
+});
+test('debug box gives fantasy coins, pieces, parts, potions, companions and a full bestiary', function () {
+  var s = M.newState();
+  assert.ok(M.debugJump(s, 'fantasy coins 50').ok); assert.strictEqual(s.fantasy.coins, 50);
+  assert.ok(M.debugJump(s, 'pieces 4').ok); assert.strictEqual(s.fantasy.pieces.wyrm, 4);
+  assert.ok(M.debugJump(s, 'sprite pieces 2').ok); assert.strictEqual(s.fantasy.pieces.sprite, 6);
+  assert.ok(M.debugJump(s, 'foil wings').ok); assert.strictEqual(s.fantasy.parts.wings, 1);
+  assert.ok(M.debugJump(s, 'potion 2').ok); assert.strictEqual(s.fantasy.potions, 2);
+  assert.ok(M.debugJump(s, 'companion wyrm').ok); assert.strictEqual(s.fantasy.pals[0].kind, 'wyrm');
+  assert.ok(M.debugJump(s, 'bestiary').ok); assert.strictEqual(Object.keys(s.fantasy.met).length, 5);
+  var v = M.validate(JSON.parse(JSON.stringify(s))); assert.ok(v.ok); assert.strictEqual(v.state.fantasy.pals[0].name, 'Twinkle'); assert.strictEqual(v.state.fantasy.coins, 50);
+  var old = JSON.parse(JSON.stringify(M.newState())); delete old.fantasy; var v2 = M.validate(old); assert.ok(v2.ok); assert.strictEqual(v2.state.fantasy.buddy, -1);   // older saves
 });
 
 console.log(passed + ' tests passed');
