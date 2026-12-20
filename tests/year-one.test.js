@@ -1138,13 +1138,11 @@ test('the dragon egg: a dream that starts in the village, into the cave, and bac
   var s = M.demo(); s.place = 'home'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false);   // no egg yet
   M.debugJump(s, 'dragon egg'); assert.strictEqual(M.act(s, 'enterDream', 'explorer').ok, false);
   s.place = 'pond'; assert.strictEqual(M.act(s, 'enterDream', 'warrior').ok, false); s.place = 'home';
-  assert.ok(M.act(s, 'enterDream', 'warrior').ok); assert.strictEqual(s.place, 'village'); assert.ok(s.cave.dream && M.makeBelieve(s) && M.atTrader(s));
+  assert.ok(M.act(s, 'enterDream', 'warrior').ok); assert.strictEqual(s.place, 'village'); assert.ok(s.cave.dream && M.makeBelieve(s) && !M.atTrader(s));
   assert.strictEqual(M.act(s, 'travel', 'pond').ok, false);
   var load = function () { return M.validate(JSON.parse(JSON.stringify(s))).state; }; assert.strictEqual(load().place, 'village'); assert.strictEqual(load().cave.dream, true);   // a saved dream goes on
-  assert.ok(M.act(s, 'goDungeon').ok); assert.strictEqual(s.place, 'cave'); assert.strictEqual(load().place, 'cave'); assert.strictEqual(M.atTrader(s), false);   // in a dream the trader is in the village
-  s.cave.hp = 2; assert.ok(M.act(s, 'leaveCave').ok); assert.strictEqual(s.place, 'village'); assert.strictEqual(s.cave.hp, M.maxHp(s));
-  M.act(s, 'goDungeon'); s.cave.wild = { at: s.cave.at, kind: 'golem' }; s.cave.foeHp = 99; s.cave.hp = 1;   // losing: back in the village
-  var r = M.act(s, 'caveFight', 'attack', 0.5); assert.ok(r.lost); assert.strictEqual(s.place, 'village'); assert.ok(s.cave.dream);
+  assert.strictEqual(M.act(s, 'leaveCave').ok, false); s.cave.hp = 1; var f = M.realmHere(s).foes[0]; assert.ok(M.act(s, 'realmMeet', f.id).ok); s.cave.foeHp = 99; assert.strictEqual(load().realm.foe.id, f.id);   // losing: back in the village
+  var r = M.act(s, 'caveFight', 'attack', 0.5); assert.ok(r.lost); assert.strictEqual(s.place, 'village'); assert.ok(s.cave.dream && M.inVillage(s) && !s.realm.foe); assert.ok(M.act(s, 'realmRetry').ok); assert.strictEqual(s.cave.hp, M.maxHp(s));
   assert.ok(M.act(s, 'wakeUp').ok); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false); assert.strictEqual(M.act(s, 'wakeUp').ok, false);
   M.act(s, 'enterDream', 'warrior'); s.gear.sleepingbag = 1; nextDay0(s); assert.strictEqual(s.place, 'home'); assert.strictEqual(s.cave.dream, false); assert.strictEqual(s.cave.at, -1);   // morning ends a dream, sleeping bag or not
   var bad = JSON.parse(JSON.stringify(s)); bad.place = 'village'; assert.strictEqual(M.validate(bad).state.place, 'home');   // no dream, no village
@@ -1167,15 +1165,48 @@ test('in the dark it is harder to hit, more so deeper in', function () {
 });
 test('equipment: bought in the village, one thing in each slot, better gear needs a level', function () {
   var s = M.demo(); s.place = 'home'; s.fantasy.egg = 1; M.act(s, 'enterDream', 'warrior'); s.fantasy.coins = 200;
+  assert.strictEqual(M.act(s, 'buyKit', 'foil').ok, false); shopAt(s, 'kit');   // only at the Gear Maker's
   assert.ok(M.act(s, 'buyKit', 'foil').ok); assert.strictEqual(s.fantasy.wear.weapon, 'foil'); assert.strictEqual(M.heroHit(s), 1); assert.strictEqual(M.act(s, 'buyKit', 'foil').ok, false);
   assert.strictEqual(M.act(s, 'buyKit', 'rhinestone').ok, false); s.fantasy.xp = M.xpFor(4); var h = M.maxHp(s);
   assert.ok(M.act(s, 'buyKit', 'rhinestone').ok); assert.strictEqual(s.fantasy.wear.weapon, 'rhinestone'); assert.ok(M.act(s, 'buyKit', 'caps').ok); assert.strictEqual(M.maxHp(s), h + 2); assert.strictEqual(s.cave.hp, h + 2);
   assert.strictEqual(M.act(s, 'wearKit', 'armor', 'foil').ok, false); assert.strictEqual(M.act(s, 'wearKit', 'armor', 'vest').ok, false);
-  M.act(s, 'goDungeon'); s.cave.wild = { at: s.cave.at, kind: 'golem' }; s.cave.foeHp = 20; assert.strictEqual(M.act(s, 'wearKit', 'armor', null).ok, false);   // not in battle
+  s.realm.foe = { id: 'w0', kind: 'golem', boss: false }; s.cave.foeHp = 20; assert.strictEqual(M.act(s, 'wearKit', 'armor', null).ok, false);   // not in battle
   var hp = s.cave.hp; M.act(s, 'caveFight', 'attack', 0.5); assert.strictEqual(s.cave.hp, hp - 1); assert.strictEqual(s.cave.foeHp, 20 - (2 + 1 + M.heroHit(s)));   // a golem hits for 2; the armor takes 1 off
-  s.cave.wild = null; assert.ok(M.act(s, 'wearKit', 'armor', null).ok); assert.ok(s.cave.hp <= M.maxHp(s));
+  s.realm.foe = null; assert.ok(M.act(s, 'wearKit', 'armor', null).ok); assert.ok(s.cave.hp <= M.maxHp(s));
   var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.fantasy.wear, s.fantasy.wear); assert.deepStrictEqual(v.fantasy.kit, s.fantasy.kit);
   s.fantasy.coins = 0; assert.strictEqual(M.act(s, 'buyKit', 'button').ok, false);
+});
+function shopAt(s, who) { var h = M.realmHere(s).houses.filter(function (q) { return q.who === who; })[0]; assert.ok(M.act(s, 'realmStep', h.x + 2.5, h.y + 1.5).ok); }
+function dreamer(seed) { var s = M.demo(); s.place = 'home'; s.fantasy.egg = 1; s.cave.seed = seed || 1; assert.ok(M.act(s, 'enterDream', 'warrior').ok); return s; }
+test('the realm: the same seed makes the same world, with six lands, three villages, a castle and a two-level cave much bigger than the real one', function () {
+  var a = M.realmMap(77, 'world'); for (var i = 0; i < 12; i++) M.realmMap(900 + i, 'world'); var b = M.realmMap(77, 'world'); assert.notStrictEqual(a, b); assert.deepStrictEqual(a, b); assert.notDeepStrictEqual(a.t, M.realmMap(78, 'world').t);
+  assert.strictEqual(a.towns.length, 3); assert.strictEqual(a.things.filter(function (q) { return q.type === 'door'; }).length, 5); assert.ok(a.castle); assert.strictEqual(Object.keys(a.b.reduce(function (o, v) { o[v] = 1; return o; }, {})).length, 6);
+  assert.ok(M.realmMap(77, 'd1').rooms.length + M.realmMap(77, 'd2').rooms.length > M.caveMap(77).rooms.length * 1.5);
+});
+test('the realm: everything can be walked to, whatever the seed', function () {
+  for (var seed = 1; seed <= 30; seed++) ['world', 'd1', 'd2', 'castle'].forEach(function (k) {
+    var m = M.realmMap(seed * 7919, k), w = m.w, seen = {}, s0 = Math.floor(m.start.y) * w + Math.floor(m.start.x), q = [s0]; seen[s0] = 1; assert.ok(M.realmOpen(m, m.start.x, m.start.y));
+    while (q.length) { var i = q.pop(); [1, -1, w, -w].forEach(function (d) { var j = i + d; if (!seen[j] && M.realmOpen(m, j % w, Math.floor(j / w))) { seen[j] = 1; q.push(j); } }); }
+    m.things.forEach(function (T) { var c = T.y * w + T.x; assert.ok([1, -1, w, -w].some(function (d) { return seen[c + d]; }), seed + k + T.id); }); m.foes.forEach(function (f) { assert.ok(seen[Math.floor(f.y) * w + Math.floor(f.x)], seed + k + f.id); });
+  });
+});
+test('the realm: the ruler, the dragon, the Magic Key and what the sealed doors hold', function () {
+  var s = dreamer(5), go = function (map, T, dy) { s.realm.map = map; s.realm.x = T.x + 0.5; s.realm.y = T.y + (dy || 1.6); }, th = function (map, type) { return M.realmMap(s.realm.seed, map).things.filter(function (q) { return q.type === type; }); };
+  var door = th('world', 'door')[0]; go('world', door); assert.strictEqual(M.act(s, 'realmTouch', door.id).ok, false);   // locked
+  go('castle', th('castle', 'ruler')[0]); assert.ok(M.act(s, 'realmTouch', 'ruler').ok); assert.strictEqual(s.realm.royal, 1);
+  var cave = th('world', 'cave')[0]; go('world', cave); assert.ok(M.act(s, 'realmTouch', 'cave').ok); assert.strictEqual(s.realm.map, 'd1'); assert.ok(M.missChance(s) > 0);
+  var dn = th('d1', 'down')[0]; go('d1', dn); assert.ok(M.act(s, 'realmTouch', dn.id).ok); assert.strictEqual(s.realm.map, 'd2');
+  var key = th('d2', 'treasure')[0], boss = M.realmHere(s).foes.filter(function (f) { return f.boss; })[0]; go('d2', key); assert.strictEqual(M.act(s, 'realmTouch', key.id).ok, false);
+  assert.ok(M.act(s, 'realmMeet', boss.id).ok); assert.strictEqual(M.act(s, 'realmRun', 0).ok, false); s.cave.foeHp = 1; assert.ok(M.act(s, 'caveFight', 'attack', 0.9, [0.9, 0.9, 0.9, 0.9, 0.9]).ok); assert.ok(s.realm.boss);
+  assert.ok(M.act(s, 'realmTouch', key.id).key); assert.ok(s.realm.key);
+  th('world', 'door').forEach(function (d, i) { go('world', d); var r = M.act(s, 'realmTouch', d.id); assert.strictEqual(r.item, M.BEST_ORDER[i]); assert.ok(s.fantasy.kit[r.item]); });
+  shopAt(s, 'kit'); assert.strictEqual(M.act(s, 'buyKit', 'rainbow').ok, false);   // never for sale
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.realm, s.realm); assert.deepStrictEqual(v.fantasy.kit, s.fantasy.kit);
+  M.act(s, 'wakeUp'); M.act(s, 'enterDream', 'magician'); assert.ok(s.realm.key && s.realm.opened[door.id]); assert.strictEqual(s.realm.map, 'world');   // the realm is kept from dream to dream
+});
+test('the realm: creatures beaten stay away for this dream, and Kreos can run from all but the boss', function () {
+  var s = dreamer(9), f = M.realmHere(s).foes[0]; M.act(s, 'realmMeet', f.id); assert.ok(M.act(s, 'realmRun', 0.1).ran); assert.ok(M.realmLeft(s, f));
+  M.act(s, 'realmMeet', f.id); s.cave.foeHp = 1; M.act(s, 'caveFight', 'attack', 0.9, [0.9, 0.9, 0.9, 0.9, 0.9]); assert.ok(!M.realmLeft(s, f)); M.act(s, 'wakeUp'); M.act(s, 'enterDream', 'warrior'); assert.ok(M.realmLeft(s, f));
 });
 test('debug box gives fantasy coins, pieces, parts, potions, companions and a full bestiary', function () {
   var s = M.newState();
@@ -1185,7 +1216,7 @@ test('debug box gives fantasy coins, pieces, parts, potions, companions and a fu
   assert.ok(M.debugJump(s, 'foil wings').ok); assert.strictEqual(s.fantasy.parts.wings, 1);
   assert.ok(M.debugJump(s, 'potion 2').ok); assert.strictEqual(s.fantasy.potions, 2);
   assert.ok(M.debugJump(s, 'companion wyrm').ok); assert.strictEqual(s.fantasy.pals[0].kind, 'wyrm');
-  assert.ok(M.debugJump(s, 'bestiary').ok); assert.strictEqual(Object.keys(s.fantasy.met).length, 5);
+  assert.ok(M.debugJump(s, 'bestiary').ok); assert.strictEqual(Object.keys(s.fantasy.met).length, M.BEASTS.length);
   var eggs = s.inv.eggs; assert.strictEqual(s.fantasy.egg, 0); assert.ok(M.debugJump(s, 'dragon egg').ok); assert.strictEqual(s.fantasy.egg, s.day); assert.strictEqual(s.inv.eggs, eggs);   // not a duck egg
   assert.ok(M.debugJump(s, 'eggs 5').ok); assert.strictEqual(s.inv.eggs, eggs + 5);
   var back = M.validate(JSON.parse(JSON.stringify(s))); assert.strictEqual((back.state || back).fantasy.egg, s.day);

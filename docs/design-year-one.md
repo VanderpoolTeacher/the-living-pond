@@ -542,3 +542,18 @@ From a first-time playthrough of the live game (version 1.0) on 11 December 2026
 - **On the map,** the pond has the same wandering shoreline as the real one.
 - **Its own look:** the dream is drawn like a 16-bit role-playing game, so it feels like a different game from the farm. The scene is drawn as usual, shrunk to 320 by 224 with few colours, and blown up with hard edges; words and windows go on top, sharp. The town and the dungeon are pixel tiles, creatures lose their cardboard, and the side panel turns into blue windows with a pixel font (Jersey 15, Open Font License, in `fonts/`). The cave in the woods keeps its bedazzled cardboard.
 - **Battles in the dream:** the picture breaks up, then a command window opens: Attack (or Magic), Guard, Summon, Potion. Tap one, or use the arrow keys and Enter. Beside it: hearts as HP, level, experience and the companion.
+
+## The realm (1.11)
+
+The egg's dream is now a world of its own. It's made at random the first time Kreos dreams (from the farm's cave seed), and kept after that: the map, what he has explored, opened chests, doors and the key are all saved (`s.realm`).
+
+- **The land:** 128 by 96 tiles of plains, forest, hills, snowy mountains, desert and marsh, with roads, bridges and springs. Roads are quick, hills are slow. Three villages: Foldover (where every dream starts), Tapewell and Strawton. In a village it's safe and hearts fill up. Shops open when Kreos stands by them.
+- **Castle Inchworth,** in the mountains, is home to the ruler, who carries a ruler. The first talk marks the cave on the map; once Kreos has the Magic Key, the next one marks the five star doors.
+- **The cave** has two levels of about 15 rooms each. It's darker further down, and more swings miss. The Grand Cardboard Dragon guards the Magic Key at the bottom.
+- **The star doors** each hold one of the game's five best things: Rainbow Edge, Dragon-scale Armor, Winged Sneakers, Everglow Star and Golden Googly Eye. They are never for sale.
+- **Creatures** walk about where you can see them, and chase when Kreos gets close. Bumping into one starts a battle, and Run gets away from all but the dragon (3 times in 4). Beaten ones stay away until the next dream; the dragon stays away for good. The ten new kinds are cardboard with painted fronts and bare edges, decorated with what comes in the Super Cool Kit: colored paper, paper straws, pipe cleaners, googly eyes and tape. All made-up creatures, no real animals.
+- **People talk in a bubble right beside them.** Tap them, or press Enter next to them.
+- **Nothing from the farm shows here** except "Wake up": no farm coins, fish, day or season, and fantasy coins are called gold. The quest line says what to do next. Map (or M) opens the realm's own map; there's a small one in the lower right corner.
+- **Time** runs 40 times slower in the dream, so a whole adventure fits in one night. Out of hearts: Try again goes back to the way in of the level he was on.
+- The highest level is now 12.
+- Code: `realmMap(seed, key)` in model.js makes 'world', 'd1', 'd2' and 'castle'; a test walks 30 random worlds to check that everything can be reached. In game.js, `realmScene` draws it and `realmStep` moves everyone.

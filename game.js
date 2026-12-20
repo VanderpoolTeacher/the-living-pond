@@ -125,8 +125,9 @@
     return KW.mode === 'back' || (KW.mode === 'work' && KW.until - KW.last < 1 && !jobBusy());
   }
   function showObjective(force) {
-    var ready = nextReady(), key = ready ? 'next:' + M.objective(S) : 'busy:' + JQ[0].name;
+    var ready = nextReady(), key = RPG() ? 'realm:' + questText() : ready ? 'next:' + M.objective(S) : 'busy:' + JQ[0].name;
     if (!force && key === objShown) return; objShown = key;
+    if (RPG()) { $('objective').innerHTML = '<b>Quest:</b> ' + esc(questText()); return; }
     $('objective').innerHTML = ready ? '<b>Kreos suggests:</b> ' + esc(M.objective(S)) : '<b>Kreos is busy:</b> ' + esc(doing(JQ[0].name, JQ[0].args).toLowerCase()) + '…';
   }
   function pondPanel() {
@@ -177,7 +178,7 @@
     var F = S.fantasy, P = M.buddy(S), potion = F.potions && c.hp < M.maxHp(S) ? btn('Drink a fizzy potion (' + F.potions + ' left)', 'drinkPotion', []) : '';
     var h = '<div class="card" id="sec-cave"><h3>' + (real ? 'Kreos the explorer' : 'Kreos the ' + (c.role === 'magician' ? 'magician' : 'warrior') + '<span class="sr">, ' + c.hp + ' of ' + M.maxHp(S) + ' hearts</span> <small>level ' + M.level(S) + '</small>') + '</h3>' +
       (real ? '' : '<p class="fantasy-line"><span title="Fantasy coins: they only buy make-believe things">✨ <b>' + F.coins + '</b> fantasy coins</span>' + (P ? ' · <b>' + esc(P.name) + '</b> is with Kreos' : '') + '</p>') +
-      '<div class="row links">' + btn(c.dream ? 'Back to the village' : 'Leave the cave', 'leaveCave', [], 'go') + (real ? '' : HEROBTN) + '</div>';
+      '<div class="row links">' + btn('Leave the cave', 'leaveCave', [], 'go') + (real ? '' : HEROBTN) + '</div>';
     var miss = M.missChance(S);
     if (f) {
       h += (miss ? '<p>It’s ' + (miss < 0.3 ? 'dim' : miss < 0.45 ? 'dark' : 'very dark') + ' in here, even with ' + (S.gear.lantern ? 'the lantern' : 'the flashlight') + '. About ' + Math.round(miss * 10) + ' in 10 ' + (c.role === 'warrior' ? 'swings' : 'spells') + ' will miss.</p>' : '') + '<p><b>' + K.name + '</b> ' + hearts(c.foeHp, K.hp).replace(/❤️/g, '💎').replace(/🤍/g, '▫️') + '<br>' + esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.' + (K.weak ? ' <small>' + (K.weak === c.role ? 'Weak to ' + c.role + 's!' : 'Tough against ' + c.role + 's.') + '</small>' : '') + '</p>' +
@@ -187,7 +188,7 @@
       if (potion) h += '<div class="row">' + potion + '</div>';
       if (R.chest && !real) h += '<p>' + (c.chest ? 'The chest is empty now. The treasure is Kreos’s!' : 'A glittering treasure chest!') + '</p>' + (c.chest ? '' : '<div class="row">' + btn('Open the chest', 'openChest', [], 'go') + '</div>');
       var ds = ['n', 'w', 'e', 's'].filter(function (d) { return R.doors[d] !== undefined; });
-      h += '<p>' + (R.id === M.caveMap(c.seed).start ? (c.dream ? 'The light at the bottom leads back to the village. ' : 'Daylight comes in from the way out, at the bottom. ') : '') + (real ? 'Cold rock, drips, and echoes. ' : '') + 'Tunnels lead ' + ds.map(function (d) { return DIRNAME[d]; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Tap the floor or a tunnel to walk, or use the arrow keys.</p><div class="row">' +
+      h += '<p>' + (R.id === M.caveMap(c.seed).start ? 'Daylight comes in from the way out, at the bottom. ' : '') + (real ? 'Cold rock, drips, and echoes. ' : '') + 'Tunnels lead ' + ds.map(function (d) { return DIRNAME[d]; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Tap the floor or a tunnel to walk, or use the arrow keys.</p><div class="row">' +
         ds.map(function (d) { var N = M.caveMap(c.seed).rooms[R.doors[d]], seen = M.caveKnown(S, N.id); return btn('Go ' + DIRNAME[d] + (N.dark && !M.hasLight(S) ? ' (dark)' : !real && seen && M.roomFoe(S, N) ? ' (' + M.CREATURES[N.foe].name + ')' : ''), 'caveMove', [d]); }).join('') + '</div>';
     }
     return h + '</div>';
@@ -197,14 +198,18 @@
   function cardCanvas(kind, parts, w) { return '<canvas class="cc" data-creature="' + kind + '" data-parts="' + (parts || []).join(',') + '" width="' + (w || 120) + '" height="' + Math.round((w || 120) * 0.75) + '" aria-hidden="true"></canvas>'; }
   // a creature trading card: laid out like a character card (name, picture, what it does, numbers), in a border of
   // creature scales with gems in the corners, in the creature's own colour, so it's plain that it isn't a character
+  // the creatures this bestiary and these stacks show: the realm's own while he's there, the woods cave's otherwise,
+  // and any other kind he already has a companion or pieces of
+  function beasts() { var F = S.fantasy, own = RPG() ? M.REALM_BEASTS : M.BESTIARY; return M.BEASTS.filter(function (k) { return own.indexOf(k) >= 0 || F.pieces[k] > 0 || F.pals.some(function (P) { return P.kind === k; }); }); }
+  function gold(n) { return RPG() ? 'gold' : 'fantasy coin' + (n === 1 ? '' : 's'); }
   function creatureCard(k, o) {
-    var n = M.BESTIARY.indexOf(k) + 1;
-    return '<div class="tcard k-' + k + '"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i><div class="tc-in"><header><b>' + o.name + '</b></header><div class="tc-art">' + cardCanvas(k, o.parts, 240) + '<span>' + o.role + '</span></div><small>' + o.sub + '</small><p>' + o.text + '</p><dl>' + o.stats.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl><footer><span>Creature card</span><span>' + n + '/' + M.BESTIARY.length + '</span></footer></div></div>';
+    var n = M.BEASTS.indexOf(k) + 1;
+    return '<div class="tcard k-' + k + '"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i><div class="tc-in"><header><b>' + o.name + '</b></header><div class="tc-art">' + cardCanvas(k, o.parts, 240) + '<span>' + o.role + '</span></div><small>' + o.sub + '</small><p>' + o.text + '</p><dl>' + o.stats.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl><footer><span>Creature card</span><span>No. ' + n + '</span></footer></div></div>';
   }
   function traderPanel() {
     var F = S.fantasy, at = M.atTrader(S);
-    var h = '<div class="card" id="sec-trader"><h3>The Sparkle Trader <small>✨ ' + F.coins + ' fantasy coins</small></h3>' +
-      '<p>' + (at ? '“Welcome, brave ' + S.cave.role + '! Fantasy coins only, please.”' : 'The stall is by the cave entrance, where the daylight comes in. Head back there to shop and build.') + '</p><ul class="list">' +
+    var h = '<div class="card" id="sec-trader"><h3>The Sparkle Trader <small>✨ ' + F.coins + ' ' + gold(F.coins) + '</small></h3>' +
+      '<p>' + (at ? '“Welcome, brave ' + S.cave.role + '! ' + (RPG() ? 'What will it be today?' : 'Fantasy coins only, please.') + '”' : 'The stall is by the cave entrance, where the daylight comes in. Head back there to shop and build.') + '</p><ul class="list">' +
       M.PART_ORDER.map(function (k) { var T = M.PARTS[k]; return '<li><b>' + T.name + '</b> (✨ ' + T.cost + ')' + (F.parts[k] ? ' <small>you have ' + F.parts[k] + '</small>' : '') + ': ' + T.text + '</li>'; }).join('') +
       '<li><b>' + M.POTION.name + '</b> (✨ ' + M.POTION.cost + ')' + (F.potions ? ' <small>you have ' + F.potions + '</small>' : '') + ': ' + M.POTION.text + '</li></ul>' +
       '<div class="row">' + M.PART_ORDER.concat(['potion']).map(function (k) { var T = k === 'potion' ? M.POTION : M.PARTS[k]; return btn('Buy ' + T.name.toLowerCase() + ' (✨ ' + T.cost + ')', 'buyFantasy', [k]); }).join('') + '</div></div>';
@@ -215,34 +220,35 @@
   var PICK = { kind: null, at: 0 };
   function palsPanel() {
     var F = S.fantasy, at = M.atTrader(S), B = F.pals[F.buddy], of = function (k) { return F.pals.map(function (P, i) { return i; }).filter(function (i) { return F.pals[i].kind === k; }); };
-    if (!PICK.kind) { PICK.kind = B ? B.kind : F.pals.length ? F.pals[0].kind : M.BESTIARY.filter(function (k) { return F.met[k]; })[0] || M.BESTIARY[0]; PICK.at = B ? of(B.kind).indexOf(F.buddy) : 0; }
+    if (!PICK.kind) { PICK.kind = B ? B.kind : F.pals.length ? F.pals[0].kind : beasts().filter(function (k) { return F.met[k]; })[0] || beasts()[0]; PICK.at = B ? of(B.kind).indexOf(F.buddy) : 0; }
+    if (beasts().indexOf(PICK.kind) < 0) { PICK.kind = beasts()[0]; PICK.at = 0; }
     var k = PICK.kind, K = M.CREATURES[k], met = F.met[k] || of(k).length, list = of(k), n = list.length; PICK.at = n ? (PICK.at % n + n) % n : 0;
-    var h = '<div class="card" id="sec-pals"><h3>Kreos’s companions <small>' + (F.pals.length ? F.pals.length + (B ? ' · ' + esc(B.name) + ' is coming along' : '') : 'none yet') + '</small></h3><div class="stacks">' +
-      M.BESTIARY.map(function (q) { var m = of(q).length, known = F.met[q] || m, nm = known ? M.CREATURES[q].name.split(' ').pop() : '???';
+    var h = '<div class="card" id="sec-pals"><h3>Kreos’s companions <small>' + (F.pals.length ? F.pals.length + (B ? ' · ' + esc(B.name) + ' is coming along' : '') : 'none yet') + '</small></h3><div class="stacks' + (beasts().length > 5 ? ' many' : '') + '">' +
+      beasts().map(function (q) { var m = of(q).length, known = F.met[q] || m, nm = known ? M.CREATURES[q].name.split(' ').pop() : '???';
         return '<button class="stack k-' + q + (known ? '' : ' unmet') + (m ? ' n' + Math.min(3, m) : ' none') + '" id="st-' + q + '" data-stack="' + q + '" aria-pressed="' + (q === k) + '" aria-label="' + nm + ', ' + m + ' card' + (m === 1 ? '' : 's') + '">' + (known ? cardCanvas(q, m ? F.pals[of(q)[q === k ? PICK.at : 0]].parts : [], 96) : '<span class="unknown" aria-hidden="true">?</span>') + '<b>' + nm + '</b>' + (m ? '<em>×' + m + '</em>' : '') + '</button>'; }).join('') + '</div>';
     var i = list[PICK.at], P = F.pals[i], on = P && F.buddy === i, kit = P ? P.parts.map(function (p) { return M.PARTS[p].name; }).join(', ') : '';
     h += '<div class="picked"><div class="tslot' + (on ? ' on' : '') + '">' + (P ? creatureCard(k, { name: esc(P.name), parts: P.parts, role: 'Companion', sub: K.name, text: 'Summon once per battle: hits for ' + M.palPower(P) + ', and the creature can’t hit back.' + (kit ? ' Wears: ' + kit + '.' : ''), stats: [['Power', M.palPower(P)], ['Parts', P.parts.length + '/' + M.PART_ORDER.length]] }) :
-      '<div class="tcard empty k-' + k + (met ? '' : ' unmet') + '"><div class="tc-in"><header><b>' + (met ? K.pal.name + '?' : '???') + '</b></header><span class="unknown" aria-hidden="true">' + (met ? '+' : '?') + '</span><p>' + (met ? 'A spot for a ' + K.name.toLowerCase() + ' companion.' : 'Not met yet. Keep exploring as a warrior or a magician.') + '</p></div></div>') + '</div><div class="pick-do">';
+      '<div class="tcard empty k-' + k + (met ? '' : ' unmet') + '"><div class="tc-in"><header><b>' + (met ? K.pal.name + '?' : '???') + '</b></header><span class="unknown" aria-hidden="true">' + (met ? '+' : '?') + '</span><p>' + (met ? 'A spot for a ' + K.name.toLowerCase() + ' companion.' : (RPG() ? 'Not met yet. Keep exploring!' : 'Not met yet. Keep exploring as a warrior or a magician.')) + '</p></div></div>') + '</div><div class="pick-do">';
     if (n > 1) h += '<div class="flip"><button class="btn" id="st-prev" data-flip="-1" aria-label="Previous card">‹</button><b>' + (PICK.at + 1) + ' of ' + n + '</b><button class="btn" id="st-next" data-flip="1" aria-label="Next card">›</button></div>';
     if (P) h += (on ? '<span class="tag">Coming along</span>' : btn('Bring ' + esc(P.name) + ' along', 'pickBuddy', [i], 'go')) + M.PART_ORDER.filter(function (p) { return F.parts[p] && P.parts.indexOf(p) < 0; }).map(function (p) { return btn('Add ' + M.PARTS[p].name.toLowerCase(), 'palPart', [i, p]); }).join('');
-    if (met) h += '<div class="makeone"><p><b>' + F.pieces[k] + '</b> ' + (F.pieces[k] === 1 ? K.piece : K.pl) + '. ' + M.PALS.cost + ' make a companion' + (at ? '.' : ', at the Sparkle Trader’s table by the cave entrance.') + '</p>' + (at && F.pieces[k] >= M.PALS.cost ? '<input aria-label="Name your companion" id="pal-name" class="toy-name" maxlength="' + M.PALS.nameMax + '" autocomplete="off" placeholder="Name it (optional)" value="' + esc(PALNAME) + '">' + btn('Build ' + (n ? 'another' : 'one'), 'buildPal', [k], P ? '' : 'go') : '') + '</div>';
+    if (met) h += '<div class="makeone"><p><b>' + F.pieces[k] + '</b> ' + (F.pieces[k] === 1 ? K.piece : K.pl) + '. ' + M.PALS.cost + ' make a companion' + (at ? '.' : (RPG() ? ', with the Sparkle Trader’s help.' : ', at the Sparkle Trader’s table by the cave entrance.')) + '</p>' + (at && F.pieces[k] >= M.PALS.cost ? '<input aria-label="Name your companion" id="pal-name" class="toy-name" maxlength="' + M.PALS.nameMax + '" autocomplete="off" placeholder="Name it (optional)" value="' + esc(PALNAME) + '">' + btn('Build ' + (n ? 'another' : 'one'), 'buildPal', [k], P ? '' : 'go') : '') + '</div>';
     return h + '</div></div></div>';
   }
   // the bestiary: a card for every creature Kreos has met, and ??? for the ones still out there
   var BOOK = null;
   function bestiaryPanel() {
-    var F = S.fantasy, n = M.BESTIARY.filter(function (k) { return F.met[k]; }).length, k = BOOK || M.BESTIARY.filter(function (q) { return F.met[q]; })[0] || M.BESTIARY[0], K = M.CREATURES[k], met = F.met[k];
-    var h = '<div class="card" id="sec-bestiary"><h3>Bestiary <small>' + n + ' of ' + M.BESTIARY.length + ' creatures</small></h3><p>Every make-believe creature Kreos meets in the cave gets a card here.</p><div class="stacks">' +
-      M.BESTIARY.map(function (q) { var m = F.met[q], nm = m ? M.CREATURES[q].name.split(' ').pop() : '???'; return '<button class="stack k-' + q + (m ? '' : ' unmet') + '" id="bk-' + q + '" data-book="' + q + '" aria-pressed="' + (q === k) + '">' + (m ? cardCanvas(q, [], 96) : '<span class="unknown" aria-hidden="true">?</span>') + '<b>' + nm + '</b></button>'; }).join('') + '</div><div class="picked"><div class="tslot">';
-    if (!met) return h + '<div class="tcard unmet"><div class="tc-in"><header><b>???</b></header><span class="unknown" aria-hidden="true">?</span><p>Not met yet.</p></div></div></div><div class="pick-do"><p>' + (K.boss ? 'Something big waits in the deepest part of the cave.' : 'Keep exploring as a warrior or a magician to meet this one.') + '</p></div></div></div>';
+    var F = S.fantasy, all = beasts(), n = all.filter(function (k) { return F.met[k]; }).length, k = all.indexOf(BOOK) >= 0 ? BOOK : all.filter(function (q) { return F.met[q]; })[0] || all[0], K = M.CREATURES[k], met = F.met[k];
+    var h = '<div class="card" id="sec-bestiary"><h3>Bestiary <small>' + n + ' of ' + all.length + ' creatures</small></h3><p>' + (RPG() ? 'Every creature Kreos meets in the realm gets a card here.' : 'Every make-believe creature Kreos meets in the cave gets a card here.') + '</p><div class="stacks' + (all.length > 5 ? ' many' : '') + '">' +
+      all.map(function (q) { var m = F.met[q], nm = m ? M.CREATURES[q].name.split(' ').pop() : '???'; return '<button class="stack k-' + q + (m ? '' : ' unmet') + '" id="bk-' + q + '" data-book="' + q + '" aria-pressed="' + (q === k) + '">' + (m ? cardCanvas(q, [], 96) : '<span class="unknown" aria-hidden="true">?</span>') + '<b>' + nm + '</b></button>'; }).join('') + '</div><div class="picked"><div class="tslot">';
+    if (!met) return h + '<div class="tcard unmet"><div class="tc-in"><header><b>???</b></header><span class="unknown" aria-hidden="true">?</span><p>Not met yet.</p></div></div></div><div class="pick-do"><p>' + (K.boss ? 'Something big waits in the deepest part of the cave.' : (RPG() ? 'Keep exploring to meet this one.' : 'Keep exploring as a warrior or a magician to meet this one.')) + '</p></div></div></div>';
     return h + creatureCard(k, { name: K.name, role: K.boss ? 'Boss' : 'Creature', sub: K.weak ? 'Weak to ' + K.weak + 's' : 'No weakness', text: esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.', stats: [['Hearts', K.hp], ['Hits', K.hit], ['Beaten', F.won[k] || 0]] }) +
-      '</div><div class="pick-do"><p><b>What it drops:</b> some fantasy coins' + (K.boss ? ', and always a few ' + K.pl : ', and often a ' + K.piece) + '. Now and then there’s a potion, and once in a while something rare.</p><p><b>As a companion:</b> ' + M.PALS.cost + ' ' + K.pl + ' make one, with power ' + K.pal.power + '.</p></div></div></div>';
+      '</div><div class="pick-do"><p><b>What it drops:</b> some ' + gold(2) + (K.boss ? ', and always a few ' + K.pl : ', and often a ' + K.piece) + '. Now and then there’s a potion, and once in a while something rare.</p><p><b>As a companion:</b> ' + M.PALS.cost + ' ' + K.pl + ' make one, with power ' + K.pal.power + '.</p></div></div></div>';
   }
   function drawCards() {
     document.querySelectorAll('canvas[data-creature]').forEach(function (c) {
-      var x = c.getContext('2d'), k = c.dataset.creature, w = c.width, wy = k === 'wyrm';
+      var x = c.getContext('2d'), k = c.dataset.creature, w = c.width, wy = k === 'wyrm', BIG = { dragon: 0.5, knight: 0.56, stalker: 0.56 };
       x.clearRect(0, 0, w, c.height); x.save(); x.scale(w / 160, w / 160); x.lineJoin = 'round'; x.lineCap = 'round';
-      drawCreature(x, k, wy ? 66 : 80, 106, 0, wy ? 0.42 : 0.58, -1, 1, c.dataset.parts ? c.dataset.parts.split(',') : []); x.restore();
+      drawCreature(x, k, wy ? 66 : 80, 106, 0, wy ? 0.42 : BIG[k] || 0.58, -1, 1, c.dataset.parts ? c.dataset.parts.split(',') : []); x.restore();
     });
   }
   function hardwarePanel() {
@@ -393,11 +399,11 @@
   }
   // ---------- places and the map (Year One) ----------
   // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
-  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'guide'], village: ['village', 'pals', 'trader', 'kit', 'bestiary', 'guide'] };
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'guide'], village: ['village', 'trader', 'kit', 'pals', 'bestiary'] };
   function tabsAt() {
     if (MAP.open) return ['map', 'guide'];   // out on the map: nothing inside the place he left can be used
     var p = placeOf(), t = TABS[p === 'garage' && S.house.workshop ? 'workshop' : p];
-    return t.filter(function (id) { return id === 'pals' ? M.makeBelieve(S) : id === 'trader' ? M.atTrader(S) : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
+    return t.filter(function (id) { return id === 'pals' ? M.makeBelieve(S) : id === 'trader' ? M.atTrader(S) && !(S.realm && S.realm.foe) : id === 'kit' ? M.realmNear(S) === 'kit' && !S.realm.foe : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
   }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
@@ -438,9 +444,9 @@
   var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market', forest: 'Woods', cave: 'Cave', shops: 'Shops', village: 'Village' };
   function fitTitle() {
     var h = $('place-title'), p = placeOf();
-    h.textContent = p === 'cave' && S.cave.dream ? 'The Fantasy Realm' : M.PLACES[p].title; h.style.whiteSpace = '';
+    h.textContent = p === 'village' && S.realm ? placeName() : M.PLACES[p].title; h.style.whiteSpace = '';
     var one = parseFloat(getComputedStyle(h).lineHeight) || h.getBoundingClientRect().height;
-    if (h.getBoundingClientRect().height > one * 1.4) h.textContent = SHORT_TITLE[p];
+    if (p !== 'village' && h.getBoundingClientRect().height > one * 1.4) h.textContent = SHORT_TITLE[p];
   }
   function placeView() {
     var p = placeOf(), pv = $('place-view');
@@ -462,7 +468,7 @@
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div></div>';
   }
   function toggleMap(open) {
-    if (open && S.cave.dream) return toast('Kreos is dreaming. There’s no map for that! Wake up first.');
+    if (S.cave.dream) { if (!S.realm.foe && !OVER) { RW.map = open !== false && !RW.map; KEYS = {}; RW.path = []; } return; }   // the realm has its own map
     if (open !== MAP.open) { if (open) MAP.tab = tab; MAP.open = open; tab = open ? 'map' : MAP.tab || tab; render(); } else placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); if (g) g.focus(); } else $('map-btn').focus(); }
   function goTo(id) {
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
@@ -701,7 +707,7 @@
     showObjective(true);
     if (tabsAt().indexOf(tab) < 0) tab = tabsAt()[0];
     placeView(); syncMusic();
-    var rep = M.report(S); $('report').textContent = rep.text; $('report').className = 'report ' + rep.level;
+    var rep = M.report(S); if (RPG()) rep = { text: placeName() + '. ' + (M.inVillage(S) ? 'It’s safe here.' : S.realm.map === 'world' ? 'Creatures are about!' : S.realm.map === 'castle' ? 'The ruler is waiting on the throne.' : 'It’s dark. Some swings will miss.'), level: 'ok' }; $('report').textContent = rep.text; $('report').className = 'report ' + rep.level;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
@@ -716,6 +722,7 @@
 
   var toastTimer;
   function toast(msg) {
+    if (RPG()) msg = msg.replace(/fantasy coins?/g, 'gold').replace(/ \(New in the bestiary!\)/, ' New in the bestiary!');
     var t = $('toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3600);
   }
@@ -739,17 +746,17 @@
     if (r.ok && placeOf() !== was && name !== 'travel') {   // into or out of the cave
       tab = tabsAt()[0]; if (placeOf() === 'forest') woodsStartAt(woodsCavePt());
       if (placeOf() === 'home') hkReset();
-      if (placeOf() === 'village') { var vp = was === 'cave' ? [VGATE[0] - 30, 330] : [400, 462]; HK.x = vp[0]; HK.y = vp[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; HK.dir = was === 'cave' ? -1 : 1; }
+      if (placeOf() === 'village') { hkReset(); HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; HK.dir = 1; RW.key = null; RW.name = ''; RW.banner = -99; RW.fight = false; RW.map = false; RW.hot = null; CFX = { at: -99 }; LOOT = null; }
       if (placeOf() === 'cave') { CFX = { at: -99 }; HK.x = CIN.n[0]; HK.y = CIN.n[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.dir = 1; }
       save(); render('tab-' + tab); if (/^(cave|village|forest)$/.test(placeOf())) $('panel').focus({ preventScroll: true });   // so the arrow keys walk, and don't flip through the tabs
       toast(r.msg); return;
     }
-    if (r.ok && name === 'caveMove') advance(HOUR / 6 / (fantasyTime() ? SLOW : 1));
+    if (r.ok && name === 'caveMove') advance(HOUR / 6 / slowBy());
     if (r.ok && name === 'friendHelp' && !prefs.reducedMotion) { startHelper(args[0], r.msg); advance(HOUR); save(); render(); return; }
     if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
-      var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion|buyKit|wearKit|goDungeon|wakeUp)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
+      var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion|buyKit|wearKit|realm\w+|wakeUp)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
       if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
@@ -919,7 +926,7 @@
     if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
     if (b.dataset.ui === 'egg') return touchEgg();
     if (b.dataset.ui === 'hero') return heroMenu();
-    if (b.dataset.ui === 'enter') return villageEnter();
+    if (b.dataset.ui === 'realmmap') return toggleMap(true); if (b.dataset.ui === 'realmrun') return realmRunGo(); if (b.dataset.ui === 'realmtalk') return realmTalk(RW.people[+b.dataset.who]);
     if (b.dataset.stack) { if (PICK.kind === b.dataset.stack) PICK.at++; else { PICK.kind = b.dataset.stack; PICK.at = 0; } return render(b.id); }   // tapping the same stack again flips to the next card
     if (b.dataset.book) { BOOK = b.dataset.book; return render(b.id); }
     if (b.dataset.flip) { PICK.at += +b.dataset.flip; return render(b.id); }
@@ -1027,13 +1034,13 @@
   var VIS = { here: null, at: -99, out: -99, last: null };
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
   // time goes slower in the fantasy realm: in the egg's dream, and in the cave as a warrior or a magician
-  var SLOW = 6;
-  function fantasyTime() { return M.makeBelieve(S); }
+  var SLOW = 6, DREAMSLOW = 40;   // a whole night's adventure fits in what's left of the day
+  function slowBy() { return S.cave.dream ? DREAMSLOW : M.makeBelieve(S) ? SLOW : 1; }
   function tickClock(nowMs) {
     var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs;
     var night = (S.time || 0) >= kreosHome() - 0.02 && !SLEEP.start && !S.cave.dream && !DREAM; if ($('next-day').hidden === night) $('next-day').hidden = !night;
     if (!document.hidden && $('dialog').hidden && $('hero').hidden && !SLEEP.start && !DREAM) {
-      if (!(GJ && /^(cleanJunk|bringIn)$/.test(GJ.name))) advance(dt / DAY_SECONDS / (fantasyTime() ? SLOW : 1));   // each trip in or out of the garage has its own set time, so the whole clear-out fits in a day
+      if (!(GJ && /^(cleanJunk|bringIn)$/.test(GJ.name))) advance(dt / DAY_SECONDS / slowBy());   // each trip in or out of the garage has its own set time, so the whole clear-out fits in a day
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
     }
     maybeFishTalk(); maybeSeasonTalk();
@@ -1108,7 +1115,7 @@
   function whyQuiet() {
     var p = placeOf();
     if (p === 'forest') return 'There’s no music in the woods, just ' + (/Dusk|Night/.test(phaseName(S.time || 0)) ? 'the crickets, an owl' : 'the birds') + ' and the wind. The music comes back when Kreos heads out.';
-    if (p === 'village') return 'The village is quiet, except for the wind chimes.';
+    if (p === 'village') return 'A faraway flute plays. It’s hard to tell from where.';
     if (p === 'cave') return 'There’s no music in the cave. The music comes back when Kreos heads out.';
     if (p === 'home') return isNight(S.time || 0) ? 'Kreos is asleep, so the record player is off until morning.' : 'There’s nothing to play music on in the house yet. The home goods stall at the market sells a record player.';
     if (p === 'garage') return 'Nothing in the garage plays music yet. Keep clearing out the junk.';
@@ -1513,7 +1520,7 @@
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = onEgg(x, y) || (battleAt(x, y) >= 0 && battleAt(x, y) < 4) || onHero(x, y) || onPal(x, y) || onVillage(x, y) || onStick(x, y) || onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = onEgg(x, y) || (battleAt(x, y) >= 0 && battleAt(x, y) < 4) || onHero(x, y) || onPal(x, y) || onRealm(x, y) || onStick(x, y) || onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
@@ -1526,7 +1533,7 @@
     if (placeOf() === 'garage') return garageTap(x, y);
     if (placeOf() === 'forest') return woodsTap(x, y);
     if (placeOf() === 'cave') return caveTap(x, y);
-    if (placeOf() === 'village') return villageTap(x, y);
+    if (placeOf() === 'village') return realmTap(x, y);
     if (placeOf() === 'shops') { if (y > 120 && y < 420 && x > 60 && x < 330) { tab = 'hardware'; return render('tab-hardware'); } return; }
     if (onEgg(x, y)) return touchEgg();
     if (onMapBoard(x, y)) return toggleMap(true);
@@ -5176,8 +5183,13 @@
   document.addEventListener('keydown', function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable, k = { ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e', w: 'n', s: 's', a: 'w', d: 'e', W: 'n', S: 's', A: 'w', D: 'e' }[e.key];
     if (battleOn() && !typing && $('dialog').hidden && $('hero').hidden && !(e.target.closest && e.target.closest('.tabs'))) {   // pick from the command window
-      if (k) { e.preventDefault(); BCUR = k === 'w' || k === 'e' ? BCUR ^ 1 : BCUR ^ 2; return; }
+      if (k) { e.preventDefault(); var nb = BCUR + { w: -1, e: 1, n: -3, s: 3 }[k]; if (nb >= 0 && nb < battleMenu().length) BCUR = nb; return; }
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); battlePick(BCUR); return; }
+    }
+    if (RPG() && !typing && !OVER && !DREAM && $('dialog').hidden && $('hero').hidden && !S.realm.foe) {   // Enter or Space talks and opens; M is the map
+      if (e.key === 'm' || e.key === 'M' || (e.key === 'Escape' && RW.map)) { e.preventDefault(); return toggleMap(!RW.map); }
+      if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); return RW.map ? toggleMap(false) : realmUse(); }
+      if (RW.map) return;
     }
     if (!k || typing || (placeOf() !== 'forest' && placeOf() !== 'cave' && placeOf() !== 'village') || !$('dialog').hidden || !$('hero').hidden || MAP.open) return;
     if (e.target.closest && e.target.closest('.tabs')) return;   // arrows still move between tabs
@@ -5193,12 +5205,6 @@
     if (HK.phase === 'walk' && HK.free && !HK.then) { HK.phase = 'idle'; HK.path = []; } else if (HK.phase === 'walk') return;
     var sp = 190 * (placeOf() === 'forest' ? woodsPace(HK.x, HK.y) : 1) * dt, L = Math.hypot(dx, dy), nx = HK.x + dx / L * sp, ny = HK.y + dy / L * sp * 0.75;
     if (dx) HK.dir = dx;
-    if (placeOf() === 'village') {
-      if (Math.hypot(nx - VGATE[0], ny - 290) < 44 && dy < 0) { KEYS = {}; return doAct('goDungeon'); }   // into the cave
-      var vo = villageObst(), vf = function (x, y) { return x >= VBOX[0] && x <= VBOX[2] && y >= VBOX[1] && y <= VBOX[3] && !vo.some(function (o) { return hits(x, y, o); }); };
-      if (vf(nx, ny)) { HK.x = nx; HK.y = ny; } else if (vf(nx, HK.y)) HK.x = nx; else if (vf(HK.x, ny)) HK.y = ny;
-      HK.walkT = now; return;
-    }
     if (!cave) {
       var g = woodsLayout().gate; if (dy > 0 && ny > g[1] - 8 && Math.abs(nx - g[0]) < 44) { KEYS = {}; return goTo('pond'); }   // out through the gate
       if (wFree(nx, ny)) { HK.x = nx; HK.y = ny; } else if (wFree(nx, HK.y)) HK.x = nx; else if (wFree(HK.x, ny)) HK.y = ny;
@@ -5330,6 +5336,7 @@
   }
   // a fight move: Kreos first walks up to the creature if he's across the room
   function caveFightGo(move) {
+    if (RPG()) return S.realm.foe && !OVER && caveAct('caveFight', [move]);
     if (placeOf() !== 'cave' || caveBusy()) return;
     if (Math.hypot(HK.x - CKREOS[0], HK.y - CKREOS[1]) < 60 || prefs.reducedMotion) { HK.x = CKREOS[0]; HK.y = CKREOS[1]; return caveAct('caveFight', [move]); }
     HK.free = true; hkGo(findPath([HK.x, HK.y], CKREOS, caveObst(), CBOX), function () { HK.free = false; caveAct('caveFight', [move]); });
@@ -5337,34 +5344,37 @@
   function caveAct(name, args) {
     var f = M.caveFoe(S), hp = S.cave.foeHp, me = S.cave.hp, had = { coins: S.fantasy.coins, pieces: Object.assign({}, S.fantasy.pieces), parts: Object.assign({}, S.fantasy.parts), xp: S.fantasy.xp, level: M.level(S), potions: S.fantasy.potions }, spot = { room: S.cave.at, x: HK.x, y: HK.y, dream: !!S.cave.dream };
     doAct(name, args.concat([Math.random()], name === 'caveFight' ? [[Math.random(), Math.random(), Math.random(), Math.random(), Math.random()]] : []));
-    if (name === 'caveFight' && f && placeOf() !== 'cave') { LOOT = null; return gameOver(f, spot); }   // out of hearts
-    LOOT = null; if (name === 'caveFight' && placeOf() === 'cave') lootDrop(had);
-    if (name === 'caveFight' && placeOf() === 'cave') CFX = { missed: args[0] === 'attack' && hp === S.cave.foeHp && f === M.caveFoe(S), at: performance.now() / 1000, move: args[0], foe: f, dealt: hp - S.cave.foeHp, took: me - S.cave.hp, won: f && !M.caveFoe(S) ? f : null };
+    if (name === 'caveFight' && f && (spot.dream ? S.realm.retry : placeOf() !== 'cave')) { LOOT = null; CFX = { at: -99 }; return gameOver(f, spot); }   // out of hearts
+    LOOT = null; if (name === 'caveFight' && (spot.dream || placeOf() === 'cave')) lootDrop(had);
+    if (name === 'caveFight' && (spot.dream || placeOf() === 'cave')) CFX = { missed: args[0] === 'attack' && hp === S.cave.foeHp && f === M.caveFoe(S), at: performance.now() / 1000, move: args[0], foe: f, dealt: hp - S.cave.foeHp, took: me - S.cave.hp, won: f && !M.caveFoe(S) ? f : null };
     if (name === 'caveMove') CFX = { at: -99 };
+  }
+  function realmRunGo() {
+    if (!S.realm || !S.realm.foe) return; var f = M.caveFoe(S), me = S.cave.hp, r = realmDo('realmRun', [Math.random()]); if (!r.ok) return; LOOT = null; CFX = r.ran ? { at: -99 } : { at: performance.now() / 1000, move: 'run', foe: f, dealt: 0, took: me - S.cave.hp, won: null };
   }
   // out of hearts: the hearts drop off, Kreos tips over, the creature does a little victory dance, then "Game over"
   // with Try again. The model already put him back in the woods; time stands still while this is up.
   var OVER = null;
   function gameOver(f, spot) {
     OVER = { at: performance.now() / 1000, foe: f, room: spot.room, x: spot.x, y: spot.y, role: S.cave.role, place: placeOf(), dream: spot.dream };
-    $('go-woods').textContent = spot.dream ? 'Back to the village' : 'Back to the woods';
-    var el = $('game-over'); $('go-text').textContent = 'The ' + M.CREATURES[f].name + ' won this round. Kreos keeps all his coins and creature pieces.';
-    $('next-day').hidden = true; $('toast').classList.remove('show'); $('place-title').textContent = spot.dream ? 'The Fantasy Realm' : M.PLACES.cave.title; el.hidden = false;
+    $('go-woods').textContent = spot.dream ? 'Stay in the village' : 'Back to the woods';
+    var el = $('game-over'); $('go-text').textContent = 'The ' + M.CREATURES[f].name + ' won this round. Kreos keeps all his ' + (spot.dream ? 'gold' : 'coins') + ' and creature pieces.';
+    $('next-day').hidden = true; $('toast').classList.remove('show'); if (!spot.dream) $('place-title').textContent = M.PLACES.cave.title; el.hidden = false;
     var me = OVER; setTimeout(function () { if (OVER === me) $('go-again').focus(); }, prefs.reducedMotion ? 0 : 1900);
   }
   function overEnd() { OVER = null; $('game-over').hidden = true; fitTitle(); }
-  $('go-again').addEventListener('click', function () { if (!OVER) return; var role = OVER.role, dream = OVER.dream; overEnd(); doAct(dream ? 'goDungeon' : 'enterCave', dream ? [] : [role]); });
-  $('go-woods').addEventListener('click', function () { overEnd(); });
+  $('go-again').addEventListener('click', function () { if (!OVER) return; var role = OVER.role, dream = OVER.dream; overEnd(); if (dream) { realmDo('realmRetry'); $('panel').focus({ preventScroll: true }); } else doAct('enterCave', [role]); });
+  $('go-woods').addEventListener('click', function () { overEnd(); render(); if (RPG()) $('panel').focus({ preventScroll: true }); });
   $('game-over').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); overEnd(); } });
   function bigHeart(c, x, y, k) {
     c.beginPath(); c.moveTo(x, y + 13 * k); c.bezierCurveTo(x - 24 * k, y - 2 * k, x - 14 * k, y - 20 * k, x, y - 7 * k); c.bezierCurveTo(x + 14 * k, y - 20 * k, x + 24 * k, y - 2 * k, x, y + 13 * k); c.closePath();
     c.fillStyle = '#ff3b5c'; c.fill(); c.strokeStyle = '#3a0a18'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(x - 7 * k, y - 8 * k, 2.6 * k, 4 * k, 0.6, 0, 7); c.fill();
   }
   // Kreos's hearts, in the upper right corner of the cave: lost ones turn dark, and the one just lost pops
-  function heartAt(i) { var n = M.maxHp(S), gap = n > 8 ? 31 : 36; return [W - 32 - (n - 1 - i) * gap, 36]; }
+  function heartAt(i) { var n = M.maxHp(S), per = Math.min(n, 8), row = Math.floor(i / 8); return [W - 32 - (per - 1 - i % 8) * 36, 36 + row * 31]; }   // in rows of eight
   function heartsHud(c, nowS) {
     var n = M.maxHp(S), hp = S.cave.hp, e = nowS - CFX.at, low = hp <= 2 && !prefs.reducedMotion;
-    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - 24; if (c.roundRect) c.roundRect(x0, 12, W - 10 - x0, 46, 23); else c.rect(x0, 12, W - 10 - x0, 46); c.fill(); c.stroke();
+    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - 24, hh = 46 + Math.floor((n - 1) / 8) * 31; if (c.roundRect) c.roundRect(x0, 12, W - 10 - x0, hh, 23); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
     for (var i = 0; i < n; i++) {
       var p = heartAt(i), full = i < hp, gone = !full && CFX.took > 0 && i < hp + CFX.took && e < 0.6;
       c.save(); if (!full) { c.globalAlpha = 0.35; c.filter = 'grayscale(1) brightness(.55)'; } bigHeart(c, p[0], p[1], full && low ? 0.8 + Math.sin(nowS * 7) * 0.07 : 0.8); c.restore();
@@ -5375,8 +5385,8 @@
   function overScene(c, t, nowS) {
     var s = cv.width / W, e = prefs.reducedMotion ? 9 : nowS - OVER.at, keep = S.cave.at, f = OVER.foe; LIGHTS = []; GLOWS = [];
     S.cave.at = OVER.room;   // just for drawing the room he lost in
-    try {
-      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('cave-' + S.cave.seed + '-' + OVER.room + (FLAT ? '-rpg' : '-magic'), caveBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    if (OVER.dream) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('battle-' + RW.land, battleBack(RW.land)), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; S.cave.at = keep; } else try {
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('cave-' + S.cave.seed + '-' + OVER.room + '-magic', caveBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
       var R = M.caveRoom(S); caveExits(R).forEach(function (d) { caveDoor(c, d, R); });
     } finally { S.cave.at = keep; }
     var hop = prefs.reducedMotion || e < 0.7 ? 0 : Math.abs(Math.sin((e - 0.7) * 5)) * 26;
@@ -5393,14 +5403,14 @@
   var LOOT = null, LOOT_T = { pop: 0.35, up: 0.55, rest: 0.95, gap: 0.12, fly: 0.4, say: 1.5 };
   function lootDrop(had) {
     var F = S.fantasy, n = F.coins - had.coins, it = [];
-    M.BESTIARY.forEach(function (k) { for (var i = 0; i < F.pieces[k] - had.pieces[k]; i++) it.push(k); });
+    M.BEASTS.forEach(function (k) { for (var i = 0; i < F.pieces[k] - had.pieces[k]; i++) it.push(k); });
     if (n <= 0 && !it.length) return;
     var say = []; if (F.xp > had.xp) say.push('+' + (F.xp - had.xp) + ' experience'); if (M.level(S) > had.level) say.unshift('Level ' + M.level(S) + '!');
     if (it.length) say.push((it.length > 1 ? '+' + it.length + ' ' : '+1 ') + (it.length > 1 ? M.CREATURES[it[0]].pl : M.CREATURES[it[0]].piece));
     M.PART_ORDER.forEach(function (k) { if (F.parts[k] > had.parts[k]) { it.push(k); say.push('Rare! ' + M.PARTS[k].name); } });
     if (F.potions > had.potions) { it.push('potion'); say.push('+1 ' + M.POTION.name.toLowerCase()); }
     for (var c = 0; c < Math.min(n, 8); c++) it.push('coin');
-    if (n > 0) say.push('+' + n + ' fantasy coin' + (n > 1 ? 's' : ''));
+    if (n > 0) say.push('+' + n + ' ' + gold(n));
     var r = rng(Math.floor(Math.random() * 1e6));
     LOOT = { at: performance.now() / 1000, say: say, items: it.map(function (k, i) { var a = (i + 0.5) / it.length; return { k: k, x: CFOE[0] - 120 + a * 210 + (r() - 0.5) * 22, y: CFOE[1] + 8 + r() * 46, h: 90 + r() * 60, spin: (r() - 0.5) * 8 }; }) };
   }
@@ -5432,6 +5442,15 @@
     } else if (k === 'golem') {   // a chunk of moss
       c.beginPath(); c.moveTo(-14, 4); c.lineTo(-8, 13); c.lineTo(9, 13); c.lineTo(14, 3); c.lineTo(9, -8); c.lineTo(-8, -9); c.closePath(); c.fillStyle = '#a77b4c'; c.fill(); c.stroke();
       c.fillStyle = '#5fae45'; [[-9, -5, 6], [0, -9, 7], [8, -4, 6], [-2, -3, 6]].forEach(function (m) { c.beginPath(); c.arc(m[0], m[1], m[2], 0, 7); c.fill(); }); gem(c, 3, 5, 3.4, GEMS[4]);
+    } else if (k === 'puff') { pipeCleaner(c, [[-10, 11], [-6, -4], [3, 2], [10, -12]], '#ff8a3a');
+    } else if (k === 'stalker' || k === 'spider') { paperStraw(c, -11, 12, k === 'spider' ? 2 : 11, k === 'spider' ? -4 : -12, k === 'spider' ? '#ff9a2a' : '#e8334a'); if (k === 'spider') paperStraw(c, 1, -6, 13, 2, '#ff9a2a');
+    } else if (k === 'toad') { c.fillStyle = '#ff5a7a'; for (var tq = 0; tq < 5; tq++) { c.beginPath(); c.rect(-14 + tq * 5.5, -9 + tq * 3, 7, 10); c.fill(); c.stroke(); }
+    } else if (k === 'cactus') { pipeCleaner(c, [[-10, -8], [10, 8]], '#ffe9a0'); pipeCleaner(c, [[10, -8], [-10, 8]], '#ffe9a0');
+    } else if (k === 'yeti') { paperFringe(c, -12, -12, 12, -12, 5, 22, '#ffffff');
+    } else if (k === 'bat') { [-12, -4, 4].forEach(function (x, i) { c.beginPath(); c.moveTo(x, -10 + i * 2); c.lineTo(x + 8, -13 + i * 3); c.lineTo(x + 8, 10 - i * 2); c.lineTo(x, 13 - i * 2); c.closePath(); c.fillStyle = i % 2 ? '#7a3ab8' : '#a86ae0'; c.fill(); c.stroke(); });
+    } else if (k === 'ghost') { googly(c, 0, 0, 13, 0);
+    } else if (k === 'knight') { tapeStrip(c, 0, 0, 30, 11, -0.6);
+    } else if (k === 'dragon') { c.beginPath(); c.moveTo(0, -15); c.bezierCurveTo(14, -10, 13, 6, 0, 15); c.bezierCurveTo(-13, 6, -14, -10, 0, -15); c.closePath(); c.fillStyle = lin(c, -10, -12, 10, 12, '#ffb84a', '#c2282e'); c.fill(); c.stroke();
     } else {   // a jewelled wyrm scale
       c.beginPath(); c.moveTo(0, -15); c.bezierCurveTo(13, -10, 14, 4, 0, 16); c.bezierCurveTo(-14, 4, -13, -10, 0, -15); c.closePath(); c.fillStyle = lin(c, -10, -12, 10, 12, '#d8b8ff', '#5a2fb8'); c.fill(); c.stroke(); gem(c, 0, -1, 5.5, GEMS[1]);
     }
@@ -5461,7 +5480,7 @@
     post(function () {
     c.save(); c.globalAlpha = fade; c.font = '900 ' + (FLAT ? 22 : 19) + 'px ' + gameFont(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     var wide = Math.max.apply(null, SAY.map(function (l) { return c.measureText(l).width; })) / 2 + 10, lx = Math.max(wide, Math.min(W - wide, hx0)), ly = Math.max(86, hy0 - 178 - Math.max(0, SAY.length - 2) * 24) - (still ? 0 : Math.min(16, se * 14));
-    SAY.forEach(function (l, i) { c.strokeStyle = 'rgba(20,8,40,.9)'; c.lineWidth = 5; c.strokeText(l, lx, ly + i * 24); c.fillStyle = /^Level/.test(l) ? '#7dffb0' : i === SAY.length - 1 && /coin/.test(l) ? '#ffd95a' : '#fff'; c.fillText(l, lx, ly + i * 24); });
+    SAY.forEach(function (l, i) { c.strokeStyle = 'rgba(20,8,40,.9)'; c.lineWidth = 5; c.strokeText(l, lx, ly + i * 24); c.fillStyle = /^Level/.test(l) ? '#7dffb0' : i === SAY.length - 1 && /coin|gold/.test(l) ? '#ffd95a' : '#fff'; c.fillText(l, lx, ly + i * 24); });
     c.restore();
     });
   }
@@ -5488,10 +5507,12 @@
   }
   function sparkle(c, x, y, r, a) { if (a <= 0) return; c.save(); c.globalAlpha *= a; c.fillStyle = '#fffbe0'; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); c.restore(); }
   // a cut-out cardboard shape: corrugated texture, a darker cut edge and a little shadow
+  var PAINTED = false;
   function cutout(c, path, tint) {
     if (FLAT) {   // in the pixel world: three plain shades and a dark outline
       var m = tint && /(\d+),\s*(\d+),\s*(\d+)/.exec(tint), col = m ? '#' + [1, 2, 3].map(function (q) { return ('0' + (+m[q]).toString(16)).slice(-2); }).join('') : '#b0703c';
       c.save(); c.clip(path); c.fillStyle = mix(col, '#1a0a40', 0.45); c.fillRect(-2000, -2000, 4000, 4000); c.translate(-5, -6); c.fillStyle = col; c.fill(path); c.translate(-9, -10); c.fillStyle = mix(col, '#ffffff', 0.35); c.globalAlpha *= 0.8; c.fill(path); c.restore();
+      if (PAINTED) { c.strokeStyle = '#1a1030'; c.lineWidth = 9; c.stroke(path); c.strokeStyle = '#d8a468'; c.lineWidth = 5; c.stroke(path); return; }   // bare cardboard shows round the painted edge
       c.strokeStyle = '#1a1030'; c.lineWidth = 4; c.stroke(path); return;
     }
     c.save(); c.fillStyle = 'rgba(20,10,5,.35)'; c.translate(4, 5); c.fill(path); c.restore();
@@ -5501,6 +5522,40 @@
   // the creatures, all made up: bedazzled cardboard cut-outs. x, y: their feet. e: seconds since hit (-1: not hit)
   // parts: the bits Kreos stuck on a companion he built (horn, wings, heart, eyes)
   var PAL_AT = { sprite: { head: [0, -135], body: [0, -70] }, slime: { head: [0, -84], body: [0, -40] }, gargoyle: { head: [0, -126], body: [0, -50] }, golem: { head: [0, -112], body: [0, -34] }, wyrm: { head: [138, -88], body: [-10, -70] } };
+  // --- the realm's creatures: cardboard, painted, and decorated with what's in the Super Cool Kit: colored paper,
+  // paper straws, pipe cleaners, googly eyes and tape
+  function googly(c, x, y, r, t, rim) { var w = prefs.reducedMotion ? 0.6 : t * 3 + x; c.fillStyle = rim || '#fff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = '#1a1230'; c.lineWidth = 2; c.stroke(); if (rim) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r * 0.72, 0, 7); c.fill(); } c.fillStyle = '#111'; c.beginPath(); c.arc(x + Math.cos(w) * r * 0.3, y + r * 0.25 + Math.sin(w * 1.3) * r * 0.15, r * 0.52, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + Math.cos(w) * r * 0.3 - r * 0.15, y + r * 0.05, r * 0.15, 0, 7); c.fill(); }
+  function pipeCleaner(c, pts, col) {   // a fuzzy wire through these points
+    c.lineCap = 'round'; c.strokeStyle = '#1a1230'; c.lineWidth = 9; c.beginPath(); pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.stroke(); c.strokeStyle = col; c.lineWidth = 6; c.stroke(); c.strokeStyle = mix(col, '#ffffff', 0.45); c.lineWidth = 2;
+    for (var i = 1; i < pts.length; i++) { var a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 5)), ux = -(b[1] - a[1]) / L, uy = (b[0] - a[0]) / L; c.beginPath(); for (var k = 0; k <= n; k++) { var x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, h = 5.5; c.moveTo(x - ux * h, y - uy * h); c.lineTo(x + ux * h, y + uy * h); } c.stroke(); }
+  }
+  function paperStraw(c, x1, y1, x2, y2, col) { c.lineCap = 'butt'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = '#1a1230'; c.lineWidth = 12; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 8.5; c.stroke(); c.setLineDash([7, 7]); c.strokeStyle = col; c.stroke(); c.setLineDash([]); c.lineCap = 'round'; }
+  function tapeStrip(c, x, y, w, h, a, col) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col || 'rgba(225,232,245,.85)'; c.fillRect(-w / 2, -h / 2, w, h); c.strokeStyle = 'rgba(26,18,48,.5)'; c.lineWidth = 1.5; c.strokeRect(-w / 2, -h / 2, w, h); c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(-w / 2, -h / 2 + 1, w, h * 0.3); c.restore(); }
+  function paperFringe(c, x1, y1, x2, y2, n, len, col) { for (var i = 0; i < n; i++) { var u = i / (n - 1), x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u; c.beginPath(); c.moveTo(x - 7, y); c.lineTo(x + 7, y); c.lineTo(x + 2, y + len + i % 3 * 4); c.closePath(); c.fillStyle = i % 2 ? col : mix(col, '#1a2a50', 0.18); c.fill(); c.strokeStyle = 'rgba(26,18,48,.55)'; c.lineWidth = 1.2; c.stroke(); } }
+  var BEAST = {
+    puff: function (c, t, bob) { var i, a, P = new Path2D(); for (i = 0; i < 11; i++) { a = i / 11 * 6.283 + 0.2; pipeCleaner(c, [[Math.cos(a) * 34, -48 + bob + Math.sin(a) * 34], [Math.cos(a + 0.12) * 60, -48 + bob + Math.sin(a + 0.12) * 56]], ['#ff8a3a', '#ff5aa0', '#4ac0f0'][i % 3]); } P.arc(0, -48 + bob, 42, 0, 7); cutout(c, P, 'rgba(255,208,60,.82)'); c.fillStyle = 'rgba(255,120,60,.55)'; [[-24, -34, 7], [24, -34, 7]].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1] + bob, q[2], 0, 7); c.fill(); }); googly(c, -14, -58 + bob, 12, t); googly(c, 15, -56 + bob, 10, t + 1); c.strokeStyle = '#1a1230'; c.lineWidth = 3.5; c.beginPath(); c.arc(0, -42 + bob, 10, 0.2, 2.9); c.stroke(); },
+    stalker: function (c, t, bob) { var st = prefs.reducedMotion ? 0 : Math.sin(t * 4) * 5; paperStraw(c, -14, -62, -40, 0 + Math.min(0, st), '#e8334a'); paperStraw(c, 14, -62, 40, 0 + Math.min(0, -st), '#2f78d8'); paperStraw(c, -6, -58, -14, 0, '#2f78d8'); paperStraw(c, 8, -58, 16, 0, '#e8334a'); var B = new Path2D('M0 -118C20 -106 22 -70 0 -48C-22 -70 -20 -106 0 -118Z'); cutout(c, B, 'rgba(90,180,70,.82)'); [[-12, -100], [-10, -84], [-6, -68]].forEach(function (q) { tapeStrip(c, 0, q[1], 30 + q[0], 5, 0, 'rgba(255,224,102,.95)'); }); paperStraw(c, -16, -100, -52 + st, -82, '#ff9a2a'); paperStraw(c, 16, -100, 52 + st, -82, '#ff9a2a'); var Hd = new Path2D('M-22 -138L22 -138L0 -108Z'); cutout(c, Hd, 'rgba(120,205,90,.82)'); pipeCleaner(c, [[-10, -138], [-20, -156], [-30, -158]], '#ff5aa0'); pipeCleaner(c, [[10, -138], [20, -156], [30, -158]], '#ff5aa0'); googly(c, -14, -132, 9, t); googly(c, 14, -132, 9, t + 2); },
+    toad: function (c, t, bob) { var B = new Path2D('M-60 0C-76 -40 -44 -76 0 -76C44 -76 76 -40 60 0Z'), tg = prefs.reducedMotion ? 0.4 : Math.max(0, Math.sin(t * 1.4)); [-1, 1].forEach(function (d) { var F = new Path2D(); F.ellipse(d * 56, -10, 20, 13, 0, 0, 7); cutout(c, F, 'rgba(50,130,110,.82)'); }); cutout(c, B, 'rgba(70,165,135,.82)'); ['#ffe066', '#ff8ac0', '#ffe066', '#b48cff', '#ff8ac0'].forEach(function (q, i) { c.fillStyle = q; c.beginPath(); c.arc([-40, -22, 6, 30, 44][i], [-34, -62, -66, -54, -28][i], [7, 5, 6, 7, 5][i], 0, 7); c.fill(); c.strokeStyle = '#1a1230'; c.lineWidth = 1.5; c.stroke(); }); c.strokeStyle = '#1a1230'; c.lineWidth = 4; c.beginPath(); c.moveTo(-38, -28); c.quadraticCurveTo(0, -10, 38, -28); c.stroke(); c.fillStyle = '#ff5a7a'; c.strokeStyle = '#8a1a3a'; c.lineWidth = 2; for (var i = 0; i < 5; i++) { c.beginPath(); c.rect(-9 - i * 9 * tg, -20 + i * 4, 12, 9); c.fill(); c.stroke(); } googly(c, -28, -76, 14, t); googly(c, 28, -76, 14, t + 1.5); },
+    cactus: function (c, t, bob) { var B = new Path2D('M-24 0L-24 -100C-24 -132 24 -132 24 -100L24 0Z'), L = new Path2D('M-20 -44L-44 -44C-58 -44 -58 -60 -58 -84C-58 -96 -42 -96 -42 -84L-42 -62L-20 -62Z'), R = new Path2D('M20 -58L44 -58C58 -58 58 -74 58 -98C58 -110 42 -110 42 -98L42 -76L20 -76Z'); [L, R, B].forEach(function (q) { cutout(c, q, 'rgba(60,160,80,.82)'); }); [[-12, -110], [12, -100], [-14, -44], [12, -28], [-12, -18], [-50, -76], [50, -90], [14, -60]].forEach(function (q, i) { pipeCleaner(c, [[q[0] - 6, q[1] - 5], [q[0] + 6, q[1] + 5]], '#ffe9a0'); }); ['#ff5aa0', '#ff9a2a', '#ff5aa0', '#ff9a2a', '#ff5aa0'].forEach(function (q, i) { var a = i * 1.2566; c.fillStyle = q; c.beginPath(); c.ellipse(Math.cos(a) * 10, -132 + Math.sin(a) * 9, 9, 6, a, 0, 7); c.fill(); c.strokeStyle = '#1a1230'; c.lineWidth = 1.5; c.stroke(); }); googly(c, -9, -84, 9, t); googly(c, 10, -84, 9, t + 1); c.strokeStyle = '#1a1230'; c.lineWidth = 4; c.beginPath(); c.moveTo(-18, -99); c.lineTo(-3, -93); c.moveTo(18, -99); c.lineTo(3, -93); c.moveTo(-9, -62); c.quadraticCurveTo(0, -70, 9, -62); c.stroke(); },
+    yeti: function (c, t, bob) { var sw = prefs.reducedMotion ? 0 : Math.sin(t * 2) * 5, B = new Path2D('M-50 0C-64 -60 -46 -128 0 -132C46 -128 64 -60 50 0Z'), A = new Path2D('M-44 -92C-84 -84 -88 -40 -74 -22L-54 -28C-58 -50 -50 -66 -38 -70Z'), A2 = new Path2D('M44 -92C84 -84 88 -40 74 -22L54 -28C58 -50 50 -66 38 -70Z'); cutout(c, A, 'rgba(150,200,240,.85)'); cutout(c, A2, 'rgba(150,200,240,.85)'); cutout(c, B, 'rgba(170,215,248,.85)'); for (var y = 0; y < 5; y++) paperFringe(c, -46 + Math.abs(y - 2) * 2, -38 - y * 13 + 10, 46 - Math.abs(y - 2) * 2, -38 - y * 13 + 10, 9, 15, '#ffffff'); var F = new Path2D(); F.ellipse(0, -102, 30, 21, 0, 0, 7); cutout(c, F, 'rgba(90,120,200,.82)'); googly(c, -12, -106, 9, t); googly(c, 12, -106, 9, t + 1); c.fillStyle = '#fff'; [-9, 5].forEach(function (x) { c.beginPath(); c.moveTo(x, -94); c.lineTo(x + 5, -94); c.lineTo(x + 2.5, -84); c.fill(); }); paperStraw(c, -22, -126, -34, -150, '#4ac0f0'); paperStraw(c, 22, -126, 34, -150, '#4ac0f0'); },
+    bat: function (c, t, bob) { var y = -84 + bob * 2.5, f = prefs.reducedMotion ? 0 : Math.sin(t * 9) * 16; [-1, 1].forEach(function (d) { for (var i = 0; i < 5; i++) { var x1 = d * (14 + i * 15), x2 = d * (29 + i * 15); c.beginPath(); c.moveTo(x1, y - 18 - f * i / 5 - i * 5); c.lineTo(x2, y - 22 - f * (i + 1) / 5 - i * 5); c.lineTo(x2, y + 20 - f * (i + 1) / 5 - i * 8 + (i % 2 ? 8 : 0)); c.lineTo(x1, y + 20 - f * i / 5 - i * 8 + (i % 2 ? 0 : 8)); c.closePath(); c.fillStyle = i % 2 ? '#7a3ab8' : '#a86ae0'; c.fill(); c.strokeStyle = '#1a1230'; c.lineWidth = 2.5; c.stroke(); } }); var B = new Path2D(); B.ellipse(0, y, 25, 28, 0, 0, 7); cutout(c, B, 'rgba(90,60,150,.85)'); var E = new Path2D('M-20 ' + (y - 18) + 'L-24 ' + (y - 48) + 'L-5 ' + (y - 27) + 'Z M20 ' + (y - 18) + 'L24 ' + (y - 48) + 'L5 ' + (y - 27) + 'Z'); cutout(c, E, 'rgba(120,80,190,.85)'); googly(c, -10, y - 6, 9, t); googly(c, 10, y - 6, 9, t + 1); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-8, y + 9); c.lineTo(-3, y + 9); c.lineTo(-5.5, y + 18); c.moveTo(8, y + 9); c.lineTo(3, y + 9); c.lineTo(5.5, y + 18); c.fill(); pipeCleaner(c, [[-8, y + 26], [-10, y + 38]], '#ff9a2a'); pipeCleaner(c, [[8, y + 26], [10, y + 38]], '#ff9a2a'); },
+    spider: function (c, t, bob) { var i; [-1, 1].forEach(function (d) { for (i = 0; i < 4; i++) { var st = prefs.reducedMotion ? 0 : Math.sin(t * 6 + i * 1.6 + d) * 5, kx = d * (50 + i * 7), ky = -86 + i * 15 + st; paperStraw(c, d * 22, -50, kx, ky, ['#e8334a', '#ff9a2a', '#2f78d8', '#4ab06a'][i]); paperStraw(c, kx, ky, d * (62 + i * 9 - 10 * (3 - i)), 0 - (3 - i) * 5, ['#e8334a', '#ff9a2a', '#2f78d8', '#4ab06a'][i]); } }); var B = new Path2D(); B.ellipse(0, -58 + bob, 38, 33, 0, 0, 7); cutout(c, B, 'rgba(70,50,90,.88)'); tapeStrip(c, 0, -80 + bob, 34, 7, 0.1, 'rgba(255,90,160,.95)'); tapeStrip(c, 2, -38 + bob, 40, 7, -0.08, 'rgba(255,224,102,.95)'); [[-16, -62, 9], [16, -62, 9], [0, -70, 7], [-5, -52, 5], [8, -50, 5], [-26, -52, 4], [27, -50, 4]].forEach(function (q, i) { googly(c, q[0], q[1] + bob, q[2], t + i); }); },
+    ghost: function (c, t, bob) { var y = bob * 2.4 - 12, w = prefs.reducedMotion ? 0 : Math.sin(t * 2.4) * 5, B = new Path2D('M-48 ' + (y - 2) + 'L-50 ' + (y - 74) + 'C-48 ' + (y - 142) + ' 48 ' + (y - 142) + ' 50 ' + (y - 74) + 'L48 ' + (y - 2) + 'L' + (32 + w) + ' ' + (y - 18) + 'L' + (16 + w) + ' ' + y + 'L' + w + ' ' + (y - 18) + 'L' + (-16 + w) + ' ' + y + 'L' + (-32 + w) + ' ' + (y - 18) + 'Z'); cutout(c, B, 'rgba(225,235,255,.85)'); [[-18, -88, 15], [18, -90, 12], [0, -112, 8], [-34, -58, 7], [32, -62, 9], [-8, -52, 6], [12, -40, 8], [-26, -30, 5], [-30, -110, 6], [34, -34, 5], [26, -116, 5]].forEach(function (q, i) { googly(c, q[0], q[1] + y + 4, q[2], t + i * 0.7); }); var M2 = new Path2D(); M2.ellipse(2, y - 64, 7, 9, 0, 0, 7); c.fillStyle = '#1a1230'; c.fill(M2); },
+    knight: function (c, t, bob) { paperStraw(c, 66, 4, 66, -146, '#e8334a'); var tip = new Path2D('M56 -144L66 -172L76 -144Z'); cutout(c, tip, 'rgba(200,210,225,.88)'); [-24, 24].forEach(function (x) { var L = new Path2D(); L.rect(x - 12, -32, 24, 32); cutout(c, L, 'rgba(70,90,140,.85)'); }); var B = new Path2D(); B.rect(-42, -96, 84, 68); cutout(c, B, 'rgba(90,120,190,.85)'); var A = new Path2D(); A.rect(40, -90, 30, 22); cutout(c, A, 'rgba(70,90,140,.85)'); tapeStrip(c, 0, -88, 88, 9, 0); tapeStrip(c, 0, -38, 88, 9, 0); tapeStrip(c, 0, -63, 9, 58, 0); var H2 = new Path2D(); H2.rect(-30, -140, 60, 46); cutout(c, H2, 'rgba(120,150,215,.85)'); c.fillStyle = '#1a1230'; c.fillRect(-24, -126, 48, 18); googly(c, -11, -117, 8, t); googly(c, 11, -117, 8, t + 1); tapeStrip(c, 0, -137, 64, 8, 0); pipeCleaner(c, [[0, -140], [-6, -158], [-20, -166], [-34, -160]], '#e8334a'); var S2 = new Path2D('M-74 -92L-34 -92L-34 -58Q-36 -34 -54 -26Q-72 -34 -74 -58Z'); cutout(c, S2, 'rgba(230,180,50,.88)'); tapeStrip(c, -54, -62, 34, 7, 0.7, 'rgba(232,51,74,.95)'); tapeStrip(c, -54, -62, 34, 7, -0.7, 'rgba(232,51,74,.95)'); },
+    dragon: function (c, t, bob) {
+      var rm = prefs.reducedMotion, fl = rm ? 0 : Math.sin(t * 3) * 9, red = 'rgba(205,45,50,.86)', gold = 'rgba(245,180,50,.88)', i;
+      [-1, 1].forEach(function (d) { var Wg = new Path2D('M' + d * 34 + ' -96L' + d * 104 + ' ' + (-176 - fl) + 'L' + d * 136 + ' ' + (-112 - fl) + 'L' + d * 106 + ' ' + (-116 - fl * 0.6) + 'L' + d * 100 + ' ' + (-82 - fl * 0.4) + 'L' + d * 72 + ' -92L' + d * 40 + ' -56Z'); cutout(c, Wg, gold); paperStraw(c, d * 38, -92, d * 102, -172 - fl, '#e8334a'); });
+      for (i = 5; i >= 0; i--) { var T2 = new Path2D(); T2.arc(52 + i * 15, -18 - Math.sin(i * 0.7) * 14, 19 - i * 2.3, 0, 7); cutout(c, T2, i % 2 ? gold : red); } var Tt = new Path2D('M128 -24L152 -40L148 -10Z'); cutout(c, Tt, gold);
+      [-30, 30].forEach(function (x) { var F = new Path2D(); F.ellipse(x, -9, 22, 13, 0, 0, 7); cutout(c, F, red); [-12, 0, 12].forEach(function (q) { c.fillStyle = '#fff2c0'; c.beginPath(); c.moveTo(x + q - 4, -3); c.lineTo(x + q + 4, -3); c.lineTo(x + q, 6); c.fill(); }); });
+      var B = new Path2D('M-52 -8C-66 -70 -40 -112 0 -114C40 -112 66 -70 52 -8Z'); cutout(c, B, red); for (i = 0; i < 4; i++) { var Bl = new Path2D(); Bl.rect(-26 + i * 2, -34 - i * 19, 52 - i * 4, 15); cutout(c, Bl, gold); }
+      for (i = 0; i < 9; i++) { var a = -2.75 + i * 0.295; paperStraw(c, Math.cos(a) * 30, -142 + Math.sin(a) * 26, Math.cos(a) * 60, -142 + Math.sin(a) * 54, ['#ff9a2a', '#ffe066', '#e8334a'][i % 3]); }
+      var Hd = new Path2D('M-40 -158C-40 -184 40 -184 40 -158L32 -122C18 -106 -18 -106 -32 -122Z'); cutout(c, Hd, red); var Sn = new Path2D('M-26 -140L26 -140L20 -112L-20 -112Z'); cutout(c, Sn, gold); c.fillStyle = '#1a1230'; [-9, 9].forEach(function (x) { c.beginPath(); c.arc(x, -130, 3.5, 0, 7); c.fill(); }); pipeCleaner(c, [[-28, -128], [-52, -120], [-64, -132]], '#ffe066'); pipeCleaner(c, [[28, -128], [52, -120], [64, -132]], '#ffe066');
+      googly(c, -18, -156, 13, t); googly(c, 18, -156, 13, t + 1); c.strokeStyle = '#1a1230'; c.lineWidth = 5; c.beginPath(); c.moveTo(-34, -176); c.lineTo(-8, -166); c.moveTo(34, -176); c.lineTo(8, -166); c.stroke();
+      for (i = 0; i < 5; i++) { var ph = rm ? 0.5 : (t * 1.3 + i * 0.2) % 1; c.save(); c.globalAlpha *= 1 - ph; c.translate(-20 - ph * 66, -114 + ph * 26 + Math.sin(i * 2) * 8); c.rotate(i + ph * 2); c.fillStyle = ['#ff7a2a', '#ffe066', '#ff4a3a'][i % 3]; c.beginPath(); c.moveTo(-9, 7); c.lineTo(0, -12); c.lineTo(9, 7); c.closePath(); c.fill(); c.restore(); }   // paper flames
+    }
+  };
+  var REALM_AT = { puff: { head: [0, -92], body: [0, -44] }, stalker: { head: [0, -140], body: [0, -84] }, toad: { head: [0, -86], body: [0, -44] }, cactus: { head: [0, -130], body: [0, -50] }, yeti: { head: [0, -132], body: [0, -60] }, bat: { head: [0, -112], body: [0, -78] }, spider: { head: [0, -92], body: [0, -54] }, ghost: { head: [0, -142], body: [0, -70] }, knight: { head: [0, -142], body: [0, -62] }, dragon: { head: [0, -180], body: [0, -66] } };
+  Object.keys(REALM_AT).forEach(function (k) { PAL_AT[k] = REALM_AT[k]; });
   function drawCreature(c, kind, x, y, t, k, e, fade, parts) {
     var bob = prefs.reducedMotion ? 0 : Math.sin(t * 2.2) * 4, shake = e >= 0 && e < 0.4 && !prefs.reducedMotion ? Math.sin(e * 60) * 5 : 0, r = rng(kind.length * 31);
     c.save(); c.globalAlpha = fade; c.translate(x + shake, y); c.scale(k, k);
@@ -5513,7 +5568,8 @@
     }
     c.save();
     var P = new Path2D(), gems = [];
-    if (kind === 'sprite') {
+    if (BEAST[kind]) { PAINTED = true; try { BEAST[kind](c, t, bob); } finally { PAINTED = false; } }
+    else if (kind === 'sprite') {
       c.translate(0, -70 + bob * 2); c.scale(1.5, 1.5);
       var wing = new Path2D('M-8 -20C-60 -70 -70 -10 -10 0Z M8 -20C60 -70 70 -10 10 0Z'); c.fillStyle = 'rgba(210,230,255,.75)'; c.fill(wing); c.strokeStyle = '#c0c8d8'; c.lineWidth = 2; c.stroke(wing);
       P.arc(0, 0, 26, 0, 7); cutout(c, P, 'rgba(255,170,220,.25)'); gems = [[-9, -6, 5, 0], [9, -6, 5, 1], [0, 12, 4, 4]];
@@ -5560,7 +5616,6 @@
     c.restore();
   }
   function caveBack(c, g) {
-    if (FLAT) return dungeonBack(c);
     var R = M.caveRoom(S), rr = rng(500 + (R ? R.id * 17 + S.cave.seed % 997 : 0)), real = S.cave.role === 'explorer', i, x, h;
     var wall = new Path2D('M0 0H800V420C760 360 720 300 700 250C640 160 540 120 400 116C260 120 160 160 100 250C80 300 40 360 0 420Z');
     var floor = new Path2D(); floor.ellipse(400, 430, 390, 170, 0, 0, 7);
@@ -5610,7 +5665,6 @@
   }
   function caveDoor(c, d, R) {
     var p = CDOOR[d], out = caveOut(R, d), N = out ? null : M.caveMap(S.cave.seed).rooms[R.doors[d]], r = rng(300 + R.id * 7 + d.charCodeAt(0)), dark = N && N.dark && !M.hasLight(S);
-    if (FLAT) return dungeonDoor(c, d, R, dark, out);
     var REAL = S.cave.role === 'explorer', boulder = function (P, tint) { cutout(c, P, REAL ? 'rgba(148,138,128,.8)' : tint); };
     c.save(); c.translate(p[0], p[1]);
     if (d === 's') {   // toward the viewer: the floor runs off the bottom between two piles of rock
@@ -5798,7 +5852,7 @@
       }
     }
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('cave-' + S.cave.seed + '-' + R.id + (real ? '-real' : FLAT ? '-rpg' : '-magic'), caveBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    caveExits(R).forEach(function (d) { caveDoor(c, d, R); }); if (FLAT) torches(c, t);
+    caveExits(R).forEach(function (d) { caveDoor(c, d, R); }); 
     var f = M.caveFoe(S), e = nowS - CFX.at;
     if (R.chest && !real) { c.save(); c.translate(f ? 650 : CFOE[0], f ? 300 : CFOE[1] + 30); c.scale(f ? 1.1 : 1.6, f ? 1.1 : 1.6); tinChest(c, 0, 0); if (S.cave.chest) { c.fillStyle = 'rgba(30,20,10,.85)'; c.fillRect(-32, -36, 64, 8); } c.restore(); }
     if (battleOn() && HK.phase === 'idle' && Math.hypot(HK.x - CKREOS[0], HK.y - CKREOS[1]) > 50) { HK.x = CKREOS[0]; HK.y = CKREOS[1]; HK.dir = 1; }   // in a battle everyone has a place
@@ -5820,7 +5874,11 @@
     caveMotes(c, t);
     if (!battleOn()) caveMini(c); else post(function () { battleUI(c, t, nowS); });
     if (!real) heartsHud(c, nowS);
-    if (e < 1.1 && e >= 0 && (CFX.missed || CFX.dealt > 0 || CFX.won) && CFX.move !== 'guard') post(function () {   // how it went, over the creature
+    hitWords(c, nowS);
+  }
+  function hitWords(c, nowS) {
+    var e = nowS - CFX.at;
+    if (e < 1.1 && e >= 0 && (CFX.missed || CFX.dealt > 0 || CFX.won) && CFX.move !== 'guard' && CFX.move !== 'run') post(function () {   // how it went, over the creature
       c.save(); c.globalAlpha = Math.min(1, (1.1 - e) / 0.4); c.font = '900 ' + (FLAT ? 36 : 26) + 'px ' + gameFont(); c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = 'rgba(20,8,40,.9)';
       var said = CFX.missed ? 'Miss!' : '−' + CFX.dealt, sy = CFOE[1] - 150 - (prefs.reducedMotion ? 0 : e * 34); c.strokeText(said, CFOE[0], sy); c.fillStyle = CFX.missed ? '#b9c6e8' : '#ffd95a'; c.fillText(said, CFOE[0], sy); c.restore();
     });
@@ -5832,10 +5890,10 @@
   // cut-outs are painted in plain shades instead of cardboard. The town and the dungeon have their own pixel tiles.
   var FLAT = false, POST = [], LORES = document.createElement('canvas'), PX = 2.5, PIX = '"Jersey 15", "Avenir Next", system-ui, sans-serif';
   LORES.width = 320; LORES.height = 224;
-  function RPG() { return !!S && !!S.cave && S.cave.dream === true && (placeOf() === 'village' || placeOf() === 'cave'); }
+  function RPG() { return !!S && !!S.cave && S.cave.dream === true && placeOf() === 'village' && !!S.realm; }
   function post(fn) { if (FLAT) POST.push(fn); else fn(); }
   function gameFont() { return FLAT ? PIX : '"Avenir Next", Montserrat, system-ui, sans-serif'; }
-  function heroK(y) { return !HEROPIC && placeOf() === 'village' ? 0.6 : 0.8 + 0.3 * Math.max(0, Math.min(1, (y - 300) / 240)); }   // small in the town, big in the dungeon
+  function heroK(y) { return !HEROPIC && placeOf() === 'village' && !RW.fight ? 0.55 : 0.8 + 0.3 * Math.max(0, Math.min(1, (y - 300) / 240)); }   // small in the town, big in the dungeon
   function pixelate(c, coarse) {
     var w = Math.max(20, Math.round(320 / coarse)), h = Math.round(w * 0.7), l = LORES.getContext('2d', { willReadFrequently: true });
     l.imageSmoothingEnabled = true; l.imageSmoothingQuality = 'medium'; l.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, w, h);
@@ -5864,55 +5922,278 @@
       if (icon === 'potion') { pr(c, '#7a4a34', sx + 8, sy + 2, 4, 2); pr(c, '#d83a8a', sx + 8, sy + 4, 4, 3); pr(c, '#d83a8a', sx + 6, sy + 7, 8, 6); pr(c, '#ffb0d8', sx + 7, sy + 8, 2, 3); }
       else { pr(c, '#5a6a8a', sx + 9, sy + 1, 3, 9); pr(c, '#dce6f4', sx + 9, sy + 1, 2, 8); pr(c, '#d8a020', sx + 6, sy + 9, 9, 2); pr(c, '#7a4a34', sx + 9, sy + 11, 3, 3); } }
   }
-  var VBOX = [40, 292, 764, 540], VGATE = [672, 262], VTRADER = [150, 282], VKIT = [400, 282], FOUNT = [400, 378];
-  var FOLK = [{ x: 292, y: 344, hair: '#e0a020', coat: '#2f6fd8', name: 'Button', says: ['Slimes and gargoyles hate magic. Sprites and golems hate swords!', 'The deeper rooms are so dark that even a lantern only lights a little circle.', 'Every creature you beat makes you stronger. Tap yourself to see!'] },
-    { x: 528, y: 372, hair: '#7a3ab8', coat: '#d84a6a', name: 'Ribbon', says: ['The Crystal Wyrm sleeps in the deepest room. It guards a treasure!', 'Short on hearts? A fizzy potion fixes that.', 'Three pieces of one creature make a companion. The Sparkle Trader has the glue.'] }];
-  function villageObst() { return [{ r: [40, 180, 246, 284] }, { r: [304, 180, 496, 284] }, { r: [52, 340, 244, 470] }, { r: [566, 352, 758, 482] }, { e: [FOUNT[0], FOUNT[1], 46, 20] }].concat(FOLK.map(function (f) { return { e: [f.x, f.y, 16, 7] }; })); }
-  function villageSpot(x, y) {
-    if (Math.abs(x - VTRADER[0]) < 96 && y > 108 && y < 296) return 'trader';
-    if (Math.abs(x - VKIT[0]) < 96 && y > 108 && y < 296) return 'kit';
-    if (Math.abs(x - VGATE[0]) < 64 && y > VGATE[1] - 130 && y < VGATE[1] + 18) return 'gate';
-    for (var i = 0; i < FOLK.length; i++) if (Math.abs(x - FOLK[i].x) < 26 && y > FOLK[i].y - 66 && y < FOLK[i].y + 8) return FOLK[i]; return null;
+  // ---------- the fantasy realm: a big scrolling world (design section "The realm") ----------
+  // M.realmMap makes the maps; here Kreos walks them, a camera follows, creatures wander and chase, and the pixel art
+  // is drawn. A tile is 16 big pixels, TL units on the 800 by 560 scene. The ground is painted once in chunks of
+  // 20 by 14 tiles; trees, houses and people are sprites, sorted by how far down the screen they stand.
+  var TL = 40, RW = { key: null, x: 0, y: 0, foes: [], people: [], path: [], then: null, say: null, grace: 0, hot: null, chunks: {}, mapImg: null, map: false, got: null, fade: -99, last: 0, moved: false, near: null, name: '', banner: -99, fight: false, saved: 0 };
+  var FOLKS = {
+    0: [['Button', 6.2, 9.7, '#e0a020', '#2f6fd8', ['Welcome to Foldover! The roads lead to two more villages, a castle and a cave.', 'Roads are quick, hills are slow. Keep to the road if something’s chasing you!', 'Every creature you beat makes you stronger. Tap yourself to see how you’re doing.']],
+      ['Ribbon', 18, 9.8, '#7a3ab8', '#d84a6a', ['The ruler of this land lives in a great castle in the mountains.', 'If the ruler likes you, you’ll get places marked on your map.', 'Three pieces of one creature make a companion. The Sparkle Trader has the glue.']],
+      ['Snip', 9.2, 14.5, '#c2502a', '#3a9a5a', ['I saw a door in the rocks with a star on it! It wouldn’t budge.', 'My friend says there are FIVE of those doors.', 'I bet there’s treasure behind them. I bet it’s the best treasure ever!']]],
+    1: [['Dusty', 8, 8.6, '#8a5a2a', '#c87a2a', ['Tapewell, the driest village there is. Good thing about the well!', 'Prickly Cutouts hate magic. Swords just bounce between the prickles.', 'Out in the dunes there’s a sealed door. The wind hums through the keyhole.']], ['Sandy', 14.2, 7.2, '#f0d070', '#3aa0a0', ['The Sparkle Trader’s cousin runs the shop here. Same prices, same sparkle.', 'The cave has two levels. The lower one is so dark that swings go wide.']]],
+    2: [['Clover', 8, 8.6, '#3a7a3a', '#e0c040', ['Strawton! Best straws in the land.', 'A spring in the wild fills up your hearts. Look for the sparkle.', 'The dragon at the bottom of the cave hits hard. Guard when you’re low!']], ['Bale', 14.2, 7.2, '#d8a848', '#7a4ab8', ['Our Gear Maker makes the same fine gear as in Foldover.', 'Chests in the wild only open once. Happy hunting!']]],
+    castle: [['Guard Inch', 11.4, 6.6, '#b8c0d0', '#8a2a3a', ['Stand up straight! You’re in the presence of the ruler.']], ['Guard Foot', 16.6, 6.6, '#b8c0d0', '#8a2a3a', ['I’m twelve times as tall as Inch. On a good day.']]]
+  };
+  function rmap() { return M.realmHere(S); }
+  function realmSay(p, lines) { RW.say = { p: p, lines: lines, i: 0, at: performance.now() / 1000 }; $('say').textContent = p.name + ': ' + lines.join(' '); }
+  function rulerLines() {
+    var R = S.realm, all = [0, 1, 2, 3, 4].every(function (i) { return R.opened['door' + i]; });
+    if (all) return ['All five doors, open at last! This realm has a true hero.']; if (R.key && R.royal > 1) return ['Go on! Five star doors are waiting for you. They’re all on your map.'];
+    if (R.key) return ['The Magic Key! You did it!', 'Let me measure this out on your map… one, two, three, four, five. There! Every star door in the land.'];
+    if (R.royal) return ['The key is at the bottom of the cave, under a very large dragon.', 'Visit the Gear Maker first. You’ll be glad you did.'];
+    return ['Welcome, brave ' + S.cave.role + '! I am Inchworth, the ruler. I know every inch of this land.', 'Long ago, five treasures were sealed behind star doors, and the one key was lost at the bottom of the cave.', 'A dragon sleeps on it. I’ve marked the cave on your map. Good luck!'];
   }
-  function villageBack(c) {
-    var r = rng(311), i, j, x, y; c.save(); c.scale(PX, PX);
-    for (y = 0; y < 14; y++) for (x = 0; x < 20; x++) { pr(c, (x + y) % 2 ? '#2c8f7c' : '#2a8a78', x * 16, y * 16, 16, 16); if (r() < 0.55) { var gx = x * 16 + 2 + Math.floor(r() * 10), gy = y * 16 + 3 + Math.floor(r() * 10); pr(c, '#5cc49a', gx, gy, 1, 3); pr(c, '#5cc49a', gx + 2, gy - 1, 1, 4); pr(c, '#5cc49a', gx + 4, gy, 1, 3); } }
-    // the roads
-    var road = function (x, y, w, h) { pr(c, '#8a6a7a', x - 1, y - 1, w + 2, h + 2); pr(c, '#e2c498', x, y, w, h); }, rs = [[20, 114, 262, 18], [150, 114, 20, 110], [128, 134, 64, 34], [258, 102, 20, 24], [74, 188, 170, 14]]; rs.forEach(function (q) { road.apply(null, q); }); rs.forEach(function (q) { pr(c, '#e2c498', q[0], q[1], q[2], q[3]); });
-    for (i = 0; i < 90; i++) { var q = rs[Math.floor(r() * rs.length)]; pr(c, r() < 0.5 ? '#cba97c' : '#f4dcb4', Math.floor(q[0] + 2 + r() * (q[2] - 6)), Math.floor(q[1] + 2 + r() * (q[3] - 4)), 3, 1); }
-    // the cliff with the dungeon's mouth
-    pr(c, '#1a1230', 214, 0, 106, 101); for (j = 0; j < 12; j++) for (i = 0; i < 8; i++) { var bx = 216 + i * 14 - (j % 2 ? 7 : 0), w = Math.min(13, 320 - bx); if (w > 2) { pr(c, ['#5a4a80', '#66558e', '#52437a'][Math.floor(r() * 3)], Math.max(216, bx), j * 8 + 1, w, 7); pr(c, '#8a78b4', Math.max(216, bx) + 1, j * 8 + 1, Math.max(1, w - 4), 1); } }
-    pr(c, '#1f7a68', 214, 0, 106, 14); for (i = 0; i < 14; i++) pr(c, '#1f7a68', 215 + i * 8, 14, 5, 3 + (i % 3) * 3);
-    var gx2 = VGATE[0] / PX; for (i = 0; i < 5; i++) { var sw = 23 - Math.max(0, 3 - i) * 4; pr(c, '#1a1230', gx2 - sw, 54 + i * 10, sw * 2, 11); pr(c, i % 2 ? '#b0a4d0' : '#c8bce4', gx2 - sw + 1, 55 + i * 10, sw * 2 - 2, 9); } pr(c, '#c8bce4', gx2 - 9, 48, 18, 7); pr(c, '#4fd1ff', gx2 - 2, 50, 5, 4);
-    pr(c, '#120a24', gx2 - 11, 66, 22, 36); pr(c, '#120a24', gx2 - 8, 62, 16, 5); pr(c, '#2c1c50', gx2 - 8, 92, 16, 3); pr(c, '#45307a', gx2 - 9, 97, 18, 4);
-    for (i = 0; i < 12; i++) pTree(c, 8 + i * 18, 30 + (i % 2) * 7, i % 4 === 2); for (i = 0; i < 3; i++) pTree(c, 10 + i * 18, 46, i === 1);
-    pHouse(c, 24, 112, 72, 'red', '#f2dcb8', 'potion'); pHouse(c, 124, 112, 72, 'blue', '#e8e0cc', 'sword'); pHouse(c, 24, 187, 72, 'green', '#f2dcb8'); pHouse(c, 230, 192, 72, 'purple', '#f0d8c8');
-    // fences and flowers along the bottom, trees at the sides
-    for (i = 0; i < 20; i++) if (i !== 9 && i !== 10) { pr(c, '#3a2030', i * 16 + 2, 211, 4, 10); pr(c, '#c89058', i * 16 + 3, 212, 2, 8); pr(c, '#3a2030', i * 16, 213, 16, 4); pr(c, '#c89058', i * 16, 214, 16, 2); }
-    for (i = 0; i < 34; i++) { x = Math.floor(6 + r() * 300); y = Math.floor(136 + r() * 72); if (rs.some(function (q) { return x > q[0] - 5 && x < q[0] + q[2] + 3 && y > q[1] - 5 && y < q[1] + q[3] + 3; }) || (x < 100 && y < 190) || (x > 224 && y < 196)) continue; var fc = ['#ff7ab0', '#ffe066', '#ffffff', '#b48cff'][i % 4]; pr(c, fc, x, y, 3, 3); pr(c, '#e0a020', x + 1, y + 1, 1, 1); pr(c, '#16685f', x + 1, y + 3, 1, 2); }
-    [[12, 152], [210, 152], [312, 150], [112, 206], [206, 208], [12, 206], [312, 206]].forEach(function (q, k) { pTree(c, q[0], q[1], k % 3 === 1); });
-    c.restore();
+  function peopleHere() {
+    var m = rmap(), out = [], add = function (q, x, y, more) { var p = { name: q[0], x: x, y: y, hair: q[3], coat: q[4], says: q[5], n: 0 }; Object.keys(more || {}).forEach(function (k) { p[k] = more[k]; }); out.push(p); };
+    if (S.realm.map === 'castle') { FOLKS.castle.forEach(function (q) { add(q, q[1], q[2], { guard: true }); }); out.push({ name: 'Inchworth', x: 14, y: 5.1, ruler: true, hair: '#f4f0ff', coat: '#6a2ab0', n: 0 }); return out; }
+    if (S.realm.map !== 'world') return out;
+    m.towns.forEach(function (T, i) { FOLKS[i].forEach(function (q) { add(q, T.x + q[1], T.y + q[2]); }); });
+    m.houses.forEach(function (q) { if (q.who === 'trader') add(['Sparkle Trader', 0, 0, '#ffd23f', '#d83a8a', ['Welcome, welcome! Parts and potions!', 'Got three pieces of one creature? I’ll help you build a companion.']], q.x + 4.3, q.y + 1.6, { who: 'trader' }); if (q.who === 'kit') add(['Gear Maker', 0, 0, '#5a6a8a', '#c87a2a', ['Swords sharpened, wands polished, armor folded!', 'The better the gear, the more you need to have learned first.']], q.x + 4.3, q.y + 1.6, { who: 'kit' }); });
+    return out;
   }
-  function villager(c, f, t, i) {   // a townsperson, 16 pixels wide, marching on the spot
-    var st = prefs.reducedMotion ? 0 : Math.floor(t * 2.5 + i) % 2, x = Math.round(f.x / PX) - 8, y = Math.round(f.y / PX) - 24; c.save(); c.scale(PX, PX); c.fillStyle = 'rgba(14,20,60,.4)'; c.fillRect(x + 1, y + 22, 14, 3);
-    pr(c, '#1a1230', x + 3 + st, y + 19, 4, 5 - st); pr(c, '#1a1230', x + 9 - st, y + 19, 4, 4 + st); pr(c, '#1a1230', x + 1, y + 11, 14, 10); pr(c, f.coat, x + 2, y + 12, 12, 8); pr(c, 'rgba(255,255,255,.35)', x + 3, y + 12, 3, 6); pr(c, '#f4c49a', x + 1, y + 15, 2, 3); pr(c, '#f4c49a', x + 13, y + 15, 2, 3); pr(c, '#ffe066', x + 7, y + 14, 2, 2);
-    pr(c, '#1a1230', x + 1, y, 14, 12); pr(c, f.hair, x + 2, y + 1, 12, 10); pr(c, 'rgba(255,255,255,.4)', x + 4, y + 2, 5, 1); pr(c, '#f4c49a', x + 4, y + 5, 8, 6); pr(c, '#1a1230', x + 5, y + 7, 2, 2); pr(c, '#1a1230', x + 9, y + 7, 2, 2); c.restore();
+  function placeName() { var R = S.realm, T = M.townAt(S); if (R.map === 'castle') return 'Castle Inchworth'; if (R.map !== 'world') return 'The Cave, level ' + (R.map === 'd1' ? 1 : 2); if (T) return T.name; var m = rmap(); return { plains: 'The Plains', forest: 'The Forest', desert: 'The Desert', mountains: 'The Mountains', marsh: 'The Marsh', hills: 'The Hills' }[M.LANDS[m.b[Math.floor(R.y) * m.w + Math.floor(R.x)]]]; }
+  function realmLoad(nowS) {
+    var R = S.realm, key = R.seed + R.map + '/' + R.trip; if (RW.key === key && Math.hypot(R.x - RW.x, R.y - RW.y) < 2) return; var m = rmap(), sub = RW.key && RW.key.split('/')[0] !== key.split('/')[0];
+    RW.key = key; RW.x = R.x; RW.y = R.y; RW.path = []; RW.then = null; RW.say = null; RW.mapImg = null; RW.grace = nowS + 1.5; RW.people = peopleHere(); RW.fade = nowS; if (sub) RW.chunks = {}; PALF.room = -1; RW.hot = null;
+    m.things.forEach(function (q) { if (/cave|castle|gate|up|down/.test(q.type) && Math.hypot(q.x + 0.5 - R.x, q.y + 0.5 - R.y) < 1.9) RW.hot = q.id; });   // just came through it: don't go straight back
+    RW.foes = m.foes.filter(function (f) { return M.realmLeft(S, f); }).map(function (f) { return { f: f, x: f.x, y: f.y, vx: 0, vy: 0, next: 0 }; });
   }
-  function fountain(c, t) {
-    var x = FOUNT[0] / PX, y = FOUNT[1] / PX, f = prefs.reducedMotion ? 0 : Math.floor(t * 6) % 3; c.save(); c.scale(PX, PX); c.fillStyle = 'rgba(14,20,60,.4)'; c.fillRect(x - 18, y + 5, 38, 5);
-    plump(c, '#1a1230', x - 19, y - 9, 38, 18); plump(c, '#b8b0d0', x - 18, y - 8, 36, 15); plump(c, '#2f78d8', x - 14, y - 6, 28, 9); pr(c, '#8cd0ff', x - 9 + f * 3, y - 3, 6, 1); pr(c, '#8cd0ff', x + 3 - f * 2, y + 1, 6, 1);
-    pr(c, '#1a1230', x - 4, y - 20, 8, 17); pr(c, '#d8d0ec', x - 3, y - 19, 6, 15); [[-6, -18], [5, -18], [-8, -13 + f], [7, -14 + f], [-9, -7], [8, -8]].forEach(function (q) { pr(c, '#bfe8ff', x + q[0], y + q[1], 2, 3); }); pr(c, '#e8f8ff', x - 2, y - 23 - f % 2, 4, 4); c.restore();
+  function realmDo(name, args, quiet) {
+    if (name === 'realmTouch' || name === 'realmMeet') M.act(S, 'realmStep', RW.x, RW.y);
+    var r = M.act.apply(null, [S, name].concat(args || [])); if (r.msg && !quiet) toast(r.msg); if (r.ok) { if (r.news || name === 'realmTouch') RW.mapImg = null; save(); } render(); return r;
   }
-  function villageScene(c, t, nowS) {
-    var s = cv.width / W; LIGHTS = []; GLOWS = []; hkStep(); keyWalk();
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('village', villageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    c.save(); c.scale(PX, PX); var gl = prefs.reducedMotion ? 1 : Math.floor(t * 4) % 2, gx = VGATE[0] / PX; [-19, 15].forEach(function (d) { pr(c, '#3a2030', gx + d, 78, 4, 10); pr(c, '#ff8a2a', gx + d - 1, 71 + gl, 6, 7 - gl); pr(c, '#ffe066', gx + d + 1, 73 + gl, 2, 4); }); c.restore();   // torches by the dungeon
-    var pal = M.buddy(S); if (pal) { if (PALF.room !== 'village') { PALF.x = HK.x - 50; PALF.y = HK.y; PALF.room = 'village'; } PALF.x += (HK.x - 50 * (HK.dir || 1) - PALF.x) * 0.08; PALF.y += (HK.y - 4 - PALF.y) * 0.08; }
-    var items = FOLK.map(function (f, i) { return [f.y, function () { villager(c, f, t, i); }]; }); items.push([FOUNT[1], function () { fountain(c, t); }]); items.push([HK.y, function () { caveKreos(c, t, nowS); }]);
-    if (pal) items.push([PALF.y, function () { drawCreature(c, pal.kind, PALF.x, PALF.y, t + 1.3, (pal.kind === 'wyrm' ? 0.26 : 0.4) * heroK(PALF.y), -1, 1, pal.parts); }]);
-    items.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (o) { o[1](); });
-    heartsHud(c, nowS);
-    [['Sparkle Trader', VTRADER[0], 96], ['Gear Maker', VKIT[0], 96], ['The cave', VGATE[0], 104]].forEach(function (q) { post(function () { pixWords(c, q[0], q[1], q[2], 17, '#fff', 'center'); }); });
+  function feetFree(x, y) { var m = rmap(); return M.realmOpen(m, x - 0.28, y - 0.12) && M.realmOpen(m, x + 0.28, y - 0.12) && M.realmOpen(m, x - 0.28, y + 0.14) && M.realmOpen(m, x + 0.28, y + 0.14); }
+  function inBattle(nowS) { return RPG() && !!(S.realm.foe || (RW.fight && (LOOT || nowS - CFX.at < 1.5))); }
+  function realmStill() { return !$('dialog').hidden || !$('hero').hidden || RW.map || OVER || DREAM || S.realm.foe; }
+  // the way to a tile: round everything in between, quicker by road
+  function realmRoute(tx, ty) {
+    var m = rmap(), w = m.w, sx = Math.floor(RW.x), sy = Math.floor(RW.y), gx = Math.floor(tx), gy = Math.floor(ty), open = function (j) { return M.realmOpen(m, j % w, Math.floor(j / w)); };
+    if (!M.realmOpen(m, gx, gy)) { var b = null; for (var yy = -2; yy <= 2; yy++) for (var xx = -2; xx <= 2; xx++) if (M.realmOpen(m, gx + xx, gy + yy)) { var dd = Math.hypot(xx, yy) * 3 + Math.hypot(gx + xx - sx, gy + yy - sy) * 0.1; if (!b || dd < b[2]) b = [gx + xx, gy + yy, dd]; } if (!b) return null; gx = b[0]; gy = b[1]; tx = gx + 0.5; ty = gy + 0.5; }
+    var s0 = sy * w + sx, goal = gy * w + gx, D = {}, P = {}, bk = [[s0]], c0 = 0, n = 0; D[s0] = 0;
+    while (c0 < bk.length && n < 9000) { var B = bk[c0]; if (!B || !B.length) { c0++; continue; } var i = B.pop(); if (Math.floor(D[i]) < c0) continue; if (i === goal) break; n++;
+      for (var q = 0; q < 8; q++) { var dx = [1, -1, 0, 0, 1, 1, -1, -1][q], dy = [0, 0, 1, -1, 1, -1, 1, -1][q], j = i + dy * w + dx; if (!open(j) || (q > 3 && (!open(i + dx) || !open(i + dy * w)))) continue; var t = m.t[j], nd = D[i] + (q > 3 ? 1.41 : 1) * (t === 5 ? 6 : t === 1 || t === 6 ? 2.4 : 3); if (D[j] === undefined || nd < D[j]) { D[j] = nd; P[j] = i; var f = Math.floor(nd); (bk[f] = bk[f] || []).push(j); } } }
+    if (D[goal] === undefined) return null; var cells = []; for (var z = goal; z !== s0 && z !== undefined; z = P[z]) cells.push([z % w + 0.5, Math.floor(z / w) + 0.5]); cells.reverse(); if (cells.length) cells[cells.length - 1] = feetFree(tx, ty) ? [tx, ty] : cells[cells.length - 1]; return cells;
+  }
+  function realmWalk(x, y, then) { var r = realmRoute(x, y); RW.then = null; RW.path = r || []; if (!r) return toast('Kreos can’t find a way there.'); RW.then = then || null; if (!r.length && then) { RW.then = null; then(); } }
+  function realmTalk(p) {
+    RW.path = []; HK.dir = p.x < RW.x ? -1 : 1; if (RW.say && RW.say.p === p) return sayNext();
+    if (p.ruler) { var L = rulerLines(); realmDo('realmTouch', ['ruler'], true); return realmSay(p, L); }
+    if (p.who && tabsAt().indexOf(p.who) >= 0) { tab = p.who; render('tab-' + p.who); $('panel').focus({ preventScroll: true }); }
+    realmSay(p, [p.says[p.n++ % p.says.length]]);
+  }
+  function sayNext() { var y = RW.say; if (!y) return; var now = performance.now() / 1000, full = y.lines[y.i].length / 45; if (now - y.at < full) { y.at = now - full; return; } if (++y.i >= y.lines.length) RW.say = null; else y.at = now; }
+  function realmTouch(id) {
+    var T = rmap().things.filter(function (q) { return q.id === id; })[0], r; if (!T) return; RW.path = []; RW.hot = id; if (id === 'ruler') return realmTalk(RW.people.filter(function (p) { return p.ruler; })[0]);
+    r = realmDo('realmTouch', [id]); if (r.ok && r.loot) RW.got = { at: performance.now() / 1000, what: r.key ? 'key' : r.item || 'gold', name: r.key ? 'The Magic Key!' : r.item ? M.KIT[r.item].name + '!' : 'Treasure!' };
+  }
+  function realmUse() {   // Enter or Space: talk to whoever is closest, or use what's there
+    if (RW.say) return sayNext(); var best = null; RW.people.forEach(function (p) { var d = Math.hypot(p.x - RW.x, p.y - RW.y); if (d < 2 && (!best || d < best[0])) best = [d, function () { realmTalk(p); }]; });
+    rmap().things.forEach(function (q) { var d = Math.hypot(q.x + 0.5 - RW.x, q.y + 0.5 - RW.y); if (d < 2 && q.id !== 'ruler' && (!best || d < best[0])) best = [d, function () { realmTouch(q.id); }]; }); if (best) best[1]();
+  }
+  function realmTap(x, y) {
+    var nowS = performance.now() / 1000; if (RW.map) { RW.map = false; return; }
+    if (inBattle(nowS)) { var bi = battleAt(x, y); if (bi >= 0) return battlePick(bi); if (onPal(x, y)) return palTap(); if (onHero(x, y) && !S.realm.foe) return; if (!S.realm.foe) { LOOT = null; CFX.at = -99; } else if (Math.hypot(x - CFOE[0], y - CFOE[1] + 60) < 110) caveFightGo('attack'); return; }
+    if (RW.say && RW.say.box && x > RW.say.box[0] && x < RW.say.box[0] + RW.say.box[2] && y > RW.say.box[1] && y < RW.say.box[1] + RW.say.box[3]) return sayNext();
+    if (onHero(x, y)) return heroMenu(); if (onPal(x, y)) return palTap();
+    var X = (x + RW.cam[0]) / TL, Y = (y + RW.cam[1]) / TL, w = realmAt(X, Y); RW.say = null;
+    if (w && w.person) return realmWalk(w.person.x + (RW.x < w.person.x ? -1.1 : 1.1), w.person.y + 0.35, function () { realmTalk(w.person); });
+    if (w && w.thing) return realmWalk(w.thing.x + 0.5, w.thing.y + (w.thing.type === 'gate' ? -0.5 : 1.45), function () { realmTouch(w.thing.id); });
+    realmWalk(X, Y);
+  }
+  function realmAt(X, Y) {   // what's under the pointer, in tiles
+    for (var i = 0; i < RW.people.length; i++) { var p = RW.people[i]; if (Math.abs(X - p.x) < 0.7 && Y > p.y - 1.7 && Y < p.y + 0.3) return { person: p }; }
+    var T = rmap().things.filter(function (q) { var big = q.type === 'castle' ? [2, 4] : /cave|door|up|down|treasure|gate/.test(q.type) ? [1.1, 2] : [0.8, 1.3]; return q.type !== 'ruler' && Math.abs(X - q.x - 0.5) < big[0] && Y > q.y + 1 - big[1] && Y < q.y + 1.2; })[0]; return T ? { thing: T } : null;
+  }
+  function onRealm(x, y) { return RPG() && !S.realm.foe && !RW.map && RW.cam && !!realmAt((x + RW.cam[0]) / TL, (y + RW.cam[1]) / TL); }
+  // one step: Kreos (arrow keys or the way he was sent), then the creatures
+  function realmStep(dt, nowS) {
+    var m = rmap(), dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0), t = m.t[Math.floor(RW.y) * m.w + Math.floor(RW.x)], sp = 4.6 * (t === 5 ? 0.55 : t === 1 || t === 6 ? 1.3 : 1) * (M.kit(S, 'speed') ? 1.35 : 1) * dt, ox = RW.x, oy = RW.y, keyed = dx || dy; RW.moving = false;
+    if (keyed) { RW.path = []; RW.then = null; var L = Math.hypot(dx, dy); realmMove(dx / L * sp, dy / L * sp); }
+    else if (RW.path.length) { var left = sp; while (left > 0 && RW.path.length) { var p = RW.path[0], d = Math.hypot(p[0] - RW.x, p[1] - RW.y); if (d <= left) { RW.x = p[0]; RW.y = p[1]; left -= d; RW.path.shift(); } else { dx = p[0] - RW.x; RW.x += (p[0] - RW.x) / d * left; RW.y += (p[1] - RW.y) / d * left; left = 0; } } if (!RW.path.length && RW.then) { var go = RW.then; RW.then = null; go(); if (realmStill()) return; } }
+    if (Math.hypot(RW.x - ox, RW.y - oy) > 0.001) { RW.moving = true; if (Math.abs(RW.x - ox) > 0.01 * Math.abs(RW.y - oy) + 0.002) HK.dir = RW.x > ox ? 1 : -1; }
+    // walking into things
+    if (RW.hot) { var h = m.things.filter(function (q) { return q.id === RW.hot; })[0]; if (!h || Math.hypot(h.x + 0.5 - RW.x, h.y + 0.5 - RW.y) > 2.1) RW.hot = null; }
+    if (RW.moving || keyed) for (var i = 0; i < m.things.length; i++) { var q = m.things[i], qd = Math.hypot(q.x + 0.5 - RW.x, q.y + 0.5 - RW.y); if (qd < 1.12 && q.id !== RW.hot && q.type !== 'ruler' && !(S.realm.opened[q.id])) { var tw = keyed ? (q.x + 0.5 - RW.x) * ((KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0)) + (q.y + 0.5 - RW.y) * ((KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0)) : 0; if (tw > 0.35) { if (/cave|castle|gate|up|down/.test(q.type)) KEYS = {}; realmTouch(q.id); return; } } }
+    if (RW.moving) { var cell = Math.floor(RW.x) + ',' + Math.floor(RW.y); if (cell !== RW.cell) { RW.cell = cell; var r = M.act(S, 'realmStep', RW.x, RW.y); if (r.news) RW.mapImg = null; if (r.healed) toast('Safe in the village. Kreos’s hearts are full again.'); var near = M.realmNear(S), nm = placeName(); if (near !== RW.near || nm !== RW.name) { if (nm !== RW.name) { RW.name = nm; RW.banner = nowS; fitTitle(); } if (near && !RW.near) { var kp = RW.people.filter(function (p) { return p.who === near && Math.abs(p.x - RW.x) < 6 && Math.abs(p.y - RW.y) < 5; })[0]; if (kp && !RW.say) realmSay(kp, [kp.says[0]]); } RW.near = near; render(); } if (nowS - RW.saved > 2) { RW.saved = nowS; save(); } } }
+    if (RW.say && Math.hypot(RW.say.p.x - RW.x, RW.say.p.y - RW.y) > 5) RW.say = null;
+    // creatures: they potter about, and come after Kreos when he's close
+    var pw = M.buddy(S), wary = pw && pw.parts.indexOf('wings') >= 0 ? 3 : 4.6;   // a companion with wings spots them first
+    RW.foes.forEach(function (o) {
+      var d = Math.hypot(o.x - RW.x, o.y - RW.y); if (d > 15) return; var chase = d < wary && nowS > RW.grace && !M.inVillage(S), v = chase ? (o.f.kind === 'bat' || o.f.kind === 'spider' ? 3.5 : 3) : 1.1;
+      if (o.f.boss) { o.vx = o.vy = 0; } else if (chase) { o.vx = (RW.x - o.x) / d; o.vy = (RW.y - o.y) / d; } else if (nowS > o.next) { o.next = nowS + 1 + Math.random() * 2.5; var a = Math.random() * 6.28, rest = Math.random() < 0.4, far = Math.hypot(o.f.x - o.x, o.f.y - o.y) > 4; if (far) a = Math.atan2(o.f.y - o.y, o.f.x - o.x); o.vx = rest ? 0 : Math.cos(a); o.vy = rest ? 0 : Math.sin(a); }
+      var nx = o.x + o.vx * v * dt, ny = o.y + o.vy * v * dt, ok = function (x, y) { return M.realmOpen(m, x - 0.3, y) && M.realmOpen(m, x + 0.3, y) && !(S.realm.map === 'world' && m.towns.some(function (T) { return x > T.x - 1 && y > T.y - 1 && x < T.x + T.w + 1 && y < T.y + T.h + 1; })); }; if (ok(nx, o.y)) o.x = nx; else o.next = 0; if (ok(o.x, ny)) o.y = ny; else o.next = 0;
+      if (d < (o.f.boss ? 1.9 : 0.85) && nowS > RW.grace && !RW.met) RW.met = o;
+    });
+    if (RW.met) { var me = RW.met; RW.met = null; RW.path = []; RW.then = null; KEYS = {}; RW.say = null; CFX = { at: -99 }; LOOT = null; var g = realmDo('realmMeet', [me.f.id]); if (g.ok) { RW.fight = true; PALF.room = -1; tab = tabsAt()[0]; render('tab-' + tab); $('panel').focus({ preventScroll: true }); } }
+  }
+  function realmMove(dx, dy) {
+    var bump = function (x, y) { return !feetFree(x, y) || RW.people.some(function (p) { var d = Math.hypot(p.x - x, (p.y - y) * 1.3); return d < 0.55 && d < Math.hypot(p.x - RW.x, (p.y - RW.y) * 1.3); }); };
+    if (!bump(RW.x + dx, RW.y)) RW.x += dx; if (!bump(RW.x, RW.y + dy)) RW.y += dy;
+  }
+  // --- pixel art -----------------------------------------------------------------------------------------------
+  var SPR = {}; function spr(key, w, h, fn) { if (!SPR[key]) { var k = SPR[key] = document.createElement('canvas'); k.width = w; k.height = h; fn(k.getContext('2d')); } return SPR[key]; }
+  function stampAt(c, s, x, y) { c.drawImage(s, x, y, s.width * PX, s.height * PX); }   // x, y: top left, in scene units
+  var GROUND = [['#3f9f6a', '#3b9964', '#78cc8a'], ['#236b59', '#206553', '#46a078'], ['#e4bd78', '#dfb66e', '#c4954a'], ['#d6e2f0', '#cdd9ea', '#ffffff'], ['#5f7f55', '#59784f', '#93b068'], ['#82ae50', '#7ba749', '#b0d672']];
+  function chunk(cx, cy) {
+    var id = cx + ',' + cy; if (RW.chunks[id]) return RW.chunks[id]; var m = rmap(), k = document.createElement('canvas'), c = k.getContext('2d'), map = S.realm.map; k.width = 320; k.height = 224;
+    var at = function (x, y) { return x < 0 || y < 0 || x >= m.w || y >= m.h ? -1 : m.t[y * m.w + x]; }, land = function (x, y) { return m.b[Math.max(0, Math.min(m.h - 1, y)) * m.w + Math.max(0, Math.min(m.w - 1, x))]; };
+    for (var j = 0; j < 14; j++) for (var i = 0; i < 20; i++) { var x = cx * 20 + i, y = cy * 14 + j, t = at(x, y), X = i * 16, Y = j * 16, r = rng(x * 7919 + y * 104729 + 5), v = r(); if (t < 0) { pr(c, '#0c0820', X, Y, 16, 16); continue; }
+      if (map === 'd1' || map === 'd2') dungeonTile(c, m, at, x, y, t, X, Y, r, map === 'd2'); else if (map === 'castle') castleTile(c, at, x, y, t, X, Y); else worldTile(c, at, land, x, y, t, X, Y, r, v); }
+    return (RW.chunks[id] = k);
+  }
+  function worldTile(c, at, land, x, y, t, X, Y, r, v) {
+    var b = land(x, y), G = GROUND[b]; pr(c, G[(x + y) % 2], X, Y, 16, 16);
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var o = land(x + d[0], y + d[1]); if (o === b) return; for (var q = 0; q < 9; q++) { var e = Math.floor(r() * 5), f = Math.floor(r() * 15); pr(c, GROUND[o][0], d[0] > 0 ? X + 14 - e : d[0] < 0 ? X + e : X + f, d[1] > 0 ? Y + 14 - e : d[1] < 0 ? Y + e : Y + f, 2, 2); } });   // one land runs into the next
+    if (t !== 2 && t !== 1 && t !== 6 && v < 0.5) { var gx = X + 2 + Math.floor(r() * 10), gy = Y + 3 + Math.floor(r() * 9); if (b === 2) { pr(c, G[2], gx, gy, 6, 1); pr(c, G[2], gx + 2, gy + 2, 5, 1); } else if (b === 3) { pr(c, G[2], gx, gy, 4, 1); pr(c, '#b4c4dc', gx + 3, gy + 3, 3, 1); } else { pr(c, G[2], gx, gy, 1, 3); pr(c, G[2], gx + 2, gy - 1, 1, 4); pr(c, G[2], gx + 4, gy, 1, 3); if (b === 0 && v < 0.07) pr(c, ['#ffe066', '#ff8ac0', '#ffffff'][Math.floor(r() * 3)], gx + 1, gy - 3, 3, 3); } }
+    if (t === 5) { var hi = ['#8ad69a', '#46a078', '#f2d296', '#ffffff', '#a8c078', '#b8de7c'][b], lo = ['#2a7a4c', '#16493c', '#b98a48', '#a4b6d2', '#425c3a', '#5c8434'][b]; pr(c, lo, X, Y + 13, 16, 3); pr(c, lo, X + 1, Y + 8, 14, 6); pr(c, G[0], X + 1, Y + 6, 14, 7); pr(c, G[0], X + 3, Y + 3, 10, 5); pr(c, hi, X + 4, Y + 3, 7, 1); pr(c, hi, X + 2, Y + 6, 4, 1); pr(c, lo, X + 12, Y + 7, 2, 5); }
+    if (t === 2) { pr(c, b === 4 ? '#3a7a8a' : '#2f78d8', X, Y, 16, 16); if (v < 0.45) pr(c, b === 4 ? '#68a8a8' : '#6ab0f4', X + 2 + Math.floor(r() * 7), Y + 3 + Math.floor(r() * 9), 6, 1); var sh = b === 4 ? '#8aa868' : '#f0dca8'; [[0, -1, 0, 0, 16, 3], [0, 1, 0, 14, 16, 2], [-1, 0, 0, 0, 2, 16], [1, 0, 14, 0, 2, 16]].forEach(function (d) { var o = at(x + d[0], y + d[1]); if (o !== 2 && o !== 6 && o !== -1) { pr(c, sh, X + d[2], Y + d[3], d[4], d[5]); if (d[1] < 0) pr(c, '#1c4a9a', X, Y + 3, 16, 2); } }); }
+    if (t === 1) { var rd = b === 3 ? ['#b0a090', '#8c7e78', '#ccc0b0'] : b === 2 ? ['#c89a5a', '#a87c42', '#e0b878'] : ['#e2c498', '#a88a68', '#f4dcb4']; pr(c, rd[0], X, Y, 16, 16); [[0, -1, 0, 0, 16, 1], [0, 1, 0, 15, 16, 1], [-1, 0, 0, 0, 1, 16], [1, 0, 15, 0, 1, 16]].forEach(function (d) { var o = at(x + d[0], y + d[1]); if (o !== 1 && o !== 6 && o !== 7) pr(c, rd[1], X + d[2], Y + d[3], d[4], d[5]); }); pr(c, v < 0.5 ? rd[1] : rd[2], X + 3 + Math.floor(r() * 8), Y + 3 + Math.floor(r() * 9), 3, 1); }
+    if (t === 6) { pr(c, '#2f78d8', X, Y, 16, 16); for (var q2 = 0; q2 < 4; q2++) { pr(c, '#5a3a20', X, Y + q2 * 4, 16, 4); pr(c, q2 % 2 ? '#b8804a' : '#a8703c', X, Y + q2 * 4, 16, 3); } }
+    if (t === 8) { var up = at(x, y - 1) === 8 || at(x, y + 1) === 8, sd = at(x - 1, y) === 8 || at(x + 1, y) === 8; if (sd) { pr(c, '#3a2030', X, Y + 5, 16, 8); pr(c, '#d09a62', X, Y + 6, 16, 2); pr(c, '#d09a62', X, Y + 10, 16, 2); } else if (up) { pr(c, '#3a2030', X + 6, Y, 4, 16); } pr(c, '#3a2030', X + 5, Y + 2, 6, 13); pr(c, '#e8b880', X + 6, Y + 3, 4, 11); }
+    if (t === 4) pr(c, ['#2e7a50', '#174a3e', '#b88c4e', '#a8b8d4', '#425c3a', '#5c8238'][b], X, Y + 10, 16, 6);
+  }
+  function dungeonTile(c, m, at, x, y, t, X, Y, r, deep) {
+    var hue = deep ? ['#5a2f6a', '#6a3a7c', '#4c2659', '#a070b4'] : ['#3a4a86', '#465a9c', '#32407a', '#6a80c4']; if (t === 12) return pr(c, '#0c0820', X, Y, 16, 16);
+    if (t === 11) { if (at(x, y + 1) === 10) { pr(c, '#0c0820', X, Y, 16, 16); for (var j = 0; j < 2; j++) for (var i = 0; i < 3; i++) { var bx = i * 8 - (j ? 4 : 0), a = Math.max(0, bx), w = Math.min(16, bx + 7) - a; if (w > 0) { pr(c, hue[Math.floor(r() * 3)], X + a, Y + j * 7 + 1, w, 6); pr(c, hue[3], X + a, Y + j * 7 + 1, Math.max(1, w - 2), 1); } } } else { pr(c, '#1a1430', X, Y, 16, 16); pr(c, '#241c40', X + 1, Y + 1, 14, 14); if (r() < 0.3) pr(c, '#30264e', X + 4, Y + 5, 6, 3); } return; }
+    var tn = r(), f = deep ? ['#4a3a5c', '#524068', '#433452', '#6a5884'] : ['#4a4670', '#524e7c', '#444066', '#6c689c']; pr(c, '#1c1638', X, Y, 16, 16); pr(c, f[Math.floor(tn * 3)], X + 1, Y + 1, 14, 14); pr(c, f[3], X + 1, Y + 1, 13, 1); if (r() < 0.1) { pr(c, '#2c2650', X + 5, Y + 5, 5, 1); pr(c, '#2c2650', X + 8, Y + 6, 1, 4); } if (r() < 0.05) pr(c, deep ? '#b06a9a' : '#3a9a6a', X + 3, Y + 9, 5, 3); if (at(x, y - 1) === 11) pr(c, 'rgba(8,4,24,.45)', X, Y, 16, 5);
+  }
+  function castleTile(c, at, x, y, t, X, Y) {
+    if (t === 11) { pr(c, '#2a1a4a', X, Y, 16, 16); if (at(x, y + 1) !== 11 && at(x, y + 1) !== -1) { pr(c, '#8f86b8', X, Y, 16, 16); for (var j = 0; j < 2; j++) { pr(c, '#b8b0dc', X + (j ? 8 : 0), Y + j * 8, 7, 7); pr(c, '#a49ccc', X + (j ? 0 : 8), Y + j * 8, 7, 7); } if (x % 4 === 1) { pr(c, '#1a1230', X + 2, Y, 12, 15); pr(c, '#b8304a', X + 3, Y, 10, 13); pr(c, '#ffd23f', X + 6, Y + 3, 4, 5); } } return; }
+    pr(c, (x + y) % 2 ? '#d8d0ec' : '#b4a8d4', X, Y, 16, 16); pr(c, 'rgba(255,255,255,.4)', X, Y, 15, 1); if (t === 1) { pr(c, '#b8304a', X, Y, 16, 16); pr(c, '#d84a62', X + 3, Y + (y % 2) * 8, 10, 4); pr(c, '#ffd23f', x % 2 ? X : X + 13, Y, 3, 16); }
+  }
+  function treeSpr(b, v) {
+    return spr('tree' + b + v, 24, 30, function (c) {
+      if (b === 2) { if (v) { pr(c, '#1c4a30', 9, 6, 8, 22); pr(c, '#3f9a5a', 10, 7, 5, 20); pr(c, '#1c4a30', 3, 12, 7, 5); pr(c, '#1c4a30', 3, 8, 5, 8); pr(c, '#3f9a5a', 4, 9, 3, 6); pr(c, '#1c4a30', 16, 14, 6, 5); pr(c, '#1c4a30', 18, 9, 5, 9); pr(c, '#3f9a5a', 19, 10, 3, 6); pr(c, '#ff8ac0', 10, 4, 5, 3); } else { pr(c, '#5a3a20', 10, 10, 5, 19); pr(c, '#b8804a', 11, 10, 3, 18); [[1, 6, 10, 4], [13, 6, 10, 4], [4, 2, 8, 4], [12, 2, 8, 4], [2, 10, 5, 3], [18, 10, 5, 3]].forEach(function (q) { pr(c, '#1c5a38', q[0], q[1], q[2], q[3]); pr(c, '#4ab06a', q[0] + 1, q[1], q[2] - 2, 2); }); } return; }
+      if (b === 3) { pr(c, '#3a2030', 10, 24, 5, 5); [[2, 18, 20, 8], [4, 11, 16, 8], [7, 4, 10, 8], [10, 1, 4, 4]].forEach(function (q) { pr(c, '#0e3a4a', q[0], q[1], q[2], q[3]); pr(c, '#1c6a6a', q[0] + 1, q[1] + 1, q[2] - 2, q[3] - 2); pr(c, '#f4faff', q[0] + 1, q[1], q[2] - 6, 3); }); return; }
+      if (b === 4) { pr(c, '#2a2420', 10, 8, 5, 21); pr(c, '#6a5a48', 11, 9, 2, 19); [[4, 8, 7, 2], [14, 5, 7, 2], [3, 5, 2, 4], [20, 2, 2, 4], [14, 14, 5, 2]].forEach(function (q) { pr(c, '#2a2420', q[0], q[1], q[2], q[3]); }); pr(c, '#7a9a50', 3, 10, 2, 8); pr(c, '#7a9a50', 18, 7, 2, 9); return; }
+      pTree(c, 12, 28, b === 1 && v === 1);
+    });
+  }
+  function rockSpr(b, v) {
+    return spr('rock' + b + v, 20, 28, function (c) { var A = [['#4a4a5c', '#7a7a90', '#a8a8bc'], ['#3a4a50', '#62767a', '#90a6a6'], ['#8a5a34', '#c08a50', '#e8b878'], ['#4a5478', '#7a88b0', '#a8b6d8'], ['#3c4438', '#64705a', '#8c987c'], ['#5c5a44', '#8c8a68', '#b8b690']][b], tall = b === 3; c.fillStyle = 'rgba(14,20,60,.35)'; c.fillRect(1, 25, 19, 3);
+      if (tall) { for (var y = 0; y < 26; y++) { var w = 2 + Math.floor(y * 0.72), x = 10 - (w >> 1); pr(c, '#1a1a34', x - 1, y + 1, w + 2, 1); pr(c, A[1], x, y + 1, w, 1); pr(c, A[2], x, y + 1, Math.ceil(w * 0.4), 1); if (y < 9 - (v ? 2 : 0)) pr(c, '#ffffff', x, y + 1, w, 1); } } else { plump(c, '#1a1a34', 1, 9 + v * 2, 18, 18 - v * 2); plump(c, A[1], 2, 10 + v * 2, 16, 16 - v * 2); pr(c, A[2], 5, 12 + v * 2, 7, 4); pr(c, A[0], 12, 18, 4, 5); pr(c, A[0], 5, 21, 5, 2); } });
+  }
+  function houseSpr(q) { return spr('house' + q.roof + (q.who || ''), 90, 84, function (c) { pHouse(c, 5, 82, 80, q.roof, '#f2dcb8', q.who === 'trader' ? 'potion' : q.who === 'kit' ? 'sword' : null); }); }
+  function castleSpr() {
+    return spr('castle', 216, 190, function (c) { var i, j, wall = function (x, y, w, h) { pr(c, '#1a1230', x - 1, y - 1, w + 2, h + 1); pr(c, '#a49ccc', x, y, w, h); for (j = 0; j < h / 6; j++) for (i = -1; i < w / 11; i++) { var bx = x + i * 11 + (j % 2 ? 5 : 0), a = Math.max(x, bx), e = Math.min(x + w, bx + 10); if (e > a) pr(c, (i * 7 + j * 5) % 3 ? '#b8b0dc' : '#a8a0cc', a, y + j * 6, e - a, Math.min(5, h - j * 6)); } }, teeth = function (x, y, w) { for (i = 0; i < w; i += 8) { pr(c, '#1a1230', x + i - 1, y - 6, 7, 7); pr(c, '#c8c0e8', x + i, y - 5, 5, 6); } }, tower = function (x, y, w, h, col) { wall(x, y, w, h); for (var q = 0; q < 26; q++) { var ww = Math.round(w / 2 * q / 26) + 2; pr(c, '#1a1230', x + w / 2 - ww - 2, y - 27 + q, ww * 2 + 4, 1); pr(c, col[q % 4 < 2 ? 0 : 1], x + w / 2 - ww - 1, y - 27 + q, ww * 2 + 2, 1); } pr(c, '#1a1230', x + w / 2 - 1, y - 38, 2, 12); pr(c, '#ffd23f', x + w / 2 + 1, y - 38, 9, 6); pr(c, '#1a1230', x + w / 2 - 4, y + 12, 8, 13); pr(c, '#ffe38a', x + w / 2 - 3, y + 13, 6, 11); }, B = ['#3a5ad8', '#2c46b0'], V = ['#b8304a', '#8c2038'];
+      tower(66, 46, 26, 70, B); tower(124, 46, 26, 70, B); wall(52, 84, 112, 60); teeth(52, 84, 112); tower(92, 60, 32, 60, V); wall(14, 120, 188, 68); teeth(14, 120, 188); tower(4, 86, 30, 102, V); tower(182, 86, 30, 102, V);
+      [52, 152].forEach(function (x) { pr(c, '#1a1230', x - 1, 130, 14, 32); pr(c, '#b8304a', x, 130, 12, 28); pr(c, '#ffd23f', x + 4, 136, 4, 14); pr(c, '#ffd23f', x + 2, 138, 8, 1); pr(c, '#ffd23f', x + 2, 143, 8, 1); });   // banners with a ruler on them
+      pr(c, '#1a1230', 88, 142, 40, 48); pr(c, '#d8d0ec', 90, 144, 36, 46); pr(c, '#1a1230', 94, 150, 28, 40); pr(c, '#3a2418', 95, 152, 26, 38); for (i = 0; i < 5; i++) pr(c, '#5a5a70', 97 + i * 5, 152, 2, 38); for (i = 0; i < 5; i++) pr(c, '#5a5a70', 95, 156 + i * 7, 26, 2); });
+  }
+  var DOORCOL = [['#1f8a68', '#62cc94'], ['#c87a2a', '#ffc070'], ['#3a6ad8', '#9ac0ff'], ['#7038b8', '#c090f8'], ['#c23a6a', '#ff9ac0']];
+  function thingSpr(q) {
+    var op = S.realm.opened[q.id]; if (q.type === 'door') return spr('door' + q.n + (op ? 'o' : ''), 30, 40, function (c) { var D = DOORCOL[q.n]; plump(c, '#1a1230', 1, 2, 28, 42); plump(c, '#c8bce4', 2, 3, 26, 40); pr(c, '#1a1230', 5, 8, 20, 32); if (op) { pr(c, '#07040f', 6, 9, 18, 31); pr(c, '#ffe066', 13, 4, 4, 3); return; } pr(c, D[0], 6, 9, 18, 31); pr(c, D[1], 7, 10, 3, 28); pr(c, '#1a1230', 14, 9, 2, 31); pr(c, '#1a1230', 9, 17, 12, 12); pr(c, '#ffe066', 14, 18, 2, 10); pr(c, '#ffe066', 10, 22, 10, 2); pr(c, '#ffe066', 12, 20, 6, 6); pr(c, '#1a1230', 14, 22, 2, 3); pr(c, '#ffe066', 13, 4, 4, 3); });
+    if (q.type === 'cave') return spr('cave', 44, 46, function (c) { for (var i = 0; i < 5; i++) { var w = 21 - Math.max(0, 3 - i) * 4; pr(c, '#1a1230', 22 - w, 4 + i * 9, w * 2, 10); pr(c, i % 2 ? '#b0a4d0' : '#c8bce4', 23 - w, 5 + i * 9, w * 2 - 2, 8); } pr(c, '#4fd1ff', 20, 1, 5, 5); pr(c, '#120a24', 11, 14, 22, 32); pr(c, '#120a24', 14, 10, 16, 5); pr(c, '#2c1c50', 13, 38, 18, 3); pr(c, '#45307a', 12, 43, 20, 3); });
+    if (q.type === 'chest') return spr('chest' + (op ? 'o' : ''), 18, 17, function (c) { pr(c, '#1a1230', 0, 2, 18, 15); pr(c, '#8a4a2a', 1, 3, 16, 13); pr(c, '#b8703a', 1, 3, 16, 4); pr(c, '#ffd23f', 3, 3, 2, 13); pr(c, '#ffd23f', 13, 3, 2, 13); if (op) { pr(c, '#07040f', 1, 5, 16, 5); } else { pr(c, '#1a1230', 1, 8, 16, 1); pr(c, '#ffd23f', 7, 6, 4, 5); pr(c, '#1a1230', 8, 8, 2, 2); } });
+    if (q.type === 'up' || q.type === 'down') return spr(q.type, 30, 30, function (c) { pr(c, '#1a1230', 0, 0, 30, 30); pr(c, '#a49ccc', 1, 1, 4, 28); pr(c, '#a49ccc', 25, 1, 4, 28); for (var i = 0; i < 5; i++) pr(c, q.type === 'up' ? ['#fff2c0', '#e0cc90', '#b8a470', '#8a7a68', '#6a5e60'][i] : ['#0c0820', '#1a1430', '#2c2450', '#443a70', '#5c5290'][i], 6, 1 + i * 6, 18, 5); });
+    if (q.type === 'treasure') return spr('treasure' + (op ? 'o' : ''), 30, 34, function (c) { pr(c, '#1a1230', 2, 16, 26, 18); pr(c, '#b8b0dc', 3, 17, 24, 16); pr(c, '#d8d0ec', 3, 17, 24, 4); pr(c, '#ffd23f', 12, 24, 6, 6); if (!op) keyArt(c, 6, 3); });
+    return null;
+  }
+  function keyArt(c, x, y) { pr(c, '#1a1230', x, y, 9, 11); pr(c, '#ffe066', x + 1, y + 1, 7, 9); pr(c, '#1a1230', x + 3, y + 3, 3, 4); pr(c, '#1a1230', x + 8, y + 3, 11, 5); pr(c, '#ffe066', x + 8, y + 4, 10, 3); pr(c, '#1a1230', x + 12, y + 7, 7, 5); pr(c, '#ffe066', x + 13, y + 7, 2, 4); pr(c, '#ffe066', x + 16, y + 7, 2, 3); pr(c, '#fff8d8', x + 2, y + 1, 4, 1); }
+  function person(c, p, sx, sy, t, i) {   // a townsperson, 16 pixels wide, marching on the spot
+    var st = prefs.reducedMotion ? 0 : Math.floor(t * 2.5 + i) % 2, x = Math.round(sx / PX) - 8, y = Math.round(sy / PX) - 24; c.save(); c.scale(PX, PX); c.fillStyle = 'rgba(14,20,60,.35)'; c.fillRect(x + 1, y + 22, 14, 3);
+    pr(c, '#1a1230', x + 3 + st, y + 19, 4, 5 - st); pr(c, '#1a1230', x + 9 - st, y + 19, 4, 4 + st); pr(c, '#1a1230', x + 1, y + 11, 14, 10); pr(c, p.coat, x + 2, y + 12, 12, 8); pr(c, 'rgba(255,255,255,.35)', x + 3, y + 12, 3, 6); pr(c, '#f4c49a', x + 1, y + 15, 2, 3); pr(c, '#f4c49a', x + 13, y + 15, 2, 3); pr(c, '#ffe066', x + 7, y + 14, 2, 2);
+    pr(c, '#1a1230', x + 1, y, 14, 12); pr(c, p.hair, x + 2, y + 1, 12, 10); pr(c, 'rgba(255,255,255,.4)', x + 4, y + 2, 5, 1); pr(c, '#f4c49a', x + 4, y + 5, 8, 6); pr(c, '#1a1230', x + 5, y + 7, 2, 2); pr(c, '#1a1230', x + 9, y + 7, 2, 2);
+    if (p.ruler) { pr(c, '#1a1230', x + 1, y - 6, 14, 7); pr(c, '#ffd23f', x + 2, y - 2, 12, 3); [2, 7, 12].forEach(function (q) { pr(c, '#ffd23f', x + q, y - 5, 2, 4); }); pr(c, '#ff4fa3', x + 7, y - 2, 2, 2); pr(c, '#1a1230', x + 15, y - 4, 6, 28); pr(c, '#f4d060', x + 16, y - 3, 4, 26); for (var q = 0; q < 8; q++) pr(c, '#1a1230', x + 16, y - 1 + q * 3, q % 2 ? 1 : 2, 1); }   // a crown, and a ruler for a scepter
+    if (p.guard) { pr(c, '#8a90a8', x + 2, y + 1, 12, 4); pr(c, '#1a1230', x - 3, y - 6, 3, 30); pr(c, '#c8ccd8', x - 3, y - 8, 3, 6); } c.restore();
+  }
+  function waterJet(c, x, y, t) {   // a well or a spring. x, y: its middle, in big pixels
+    var f = prefs.reducedMotion ? 0 : Math.floor(t * 6) % 3; c.save(); c.scale(PX, PX); c.fillStyle = 'rgba(14,20,60,.35)'; c.fillRect(x - 15, y + 5, 31, 4); plump(c, '#1a1230', x - 16, y - 8, 32, 16); plump(c, '#b8b0d0', x - 15, y - 7, 30, 13); plump(c, '#2f78d8', x - 11, y - 5, 22, 8); pr(c, '#8cd0ff', x - 7 + f * 3, y - 3, 5, 1); pr(c, '#1a1230', x - 3, y - 16, 6, 14); pr(c, '#d8d0ec', x - 2, y - 15, 4, 12); [[-5, -14], [4, -14], [-7, -10 + f], [6, -11 + f]].forEach(function (q) { pr(c, '#bfe8ff', x + q[0], y + q[1], 2, 3); }); c.restore();
+  }
+  function realmView(c, t, nowS) {
+    var m = rmap(), s = cv.width / W, map = S.realm.map, cw = m.w * TL, ch = m.h * TL, snap = function (v) { return Math.round(v / PX) * PX; }, cx = snap(cw < W ? (cw - W) / 2 : Math.max(0, Math.min(cw - W, RW.x * TL - W / 2))), cy = snap(ch < H ? (ch - H) / 2 : Math.max(0, Math.min(ch - H, RW.y * TL - H * 0.54))); RW.cam = [cx, cy];
+    c.setTransform(s, 0, 0, s, 0, 0); c.fillStyle = '#0c0820'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = false; c.lineJoin = 'round'; c.lineCap = 'round';
+    for (var gy = Math.floor(cy / 560); gy <= Math.floor((cy + H - 1) / 560); gy++) for (var gx = Math.floor(cx / 800); gx <= Math.floor((cx + W - 1) / 800); gx++) if (gx >= 0 && gy >= 0 && gx * 20 < m.w && gy * 14 < m.h) c.drawImage(chunk(gx, gy), gx * 800 - cx, gy * 560 - cy, 800, 560);
+    var ks = Object.keys(RW.chunks); if (ks.length > 24) delete RW.chunks[ks[0]];
+    HK.x = snap(RW.x * TL - cx); HK.y = snap(RW.y * TL - cy); HK.phase = RW.moving ? 'walk' : 'idle'; HK.free = false; HK.path = [];
+    var items = [], x0 = Math.floor(cx / TL) - 1, x1 = x0 + 23, y0 = Math.floor(cy / TL) - 1, y1 = y0 + 18, put = function (y, fn) { items.push([y, fn]); };
+    if (map === 'world') for (var y = Math.max(0, y0); y <= Math.min(m.h - 1, y1); y++) for (var x = Math.max(0, x0); x <= Math.min(m.w - 1, x1); x++) { var k = m.t[y * m.w + x], b = m.b[y * m.w + x]; if (k !== 3 && k !== 4) continue; (function (x, y, k, b) { var v = (x * 7 + y * 13) % 3 === 0 ? 1 : 0, sp = k === 3 ? treeSpr(b, v) : rockSpr(b, v), jx = ((x * 31 + y * 17) % 5 - 2) * PX; put(y + 0.92, function () { stampAt(c, sp, (x + 0.5) * TL - cx - sp.width * PX / 2 + jx, (y + 1) * TL - cy - sp.height * PX); }); })(x, y, k, b); }
+    else if (map !== 'castle') for (y = Math.max(0, y0); y <= Math.min(m.h - 2, y1); y++) for (x = Math.max(0, x0); x <= Math.min(m.w - 1, x1); x++) if (m.t[y * m.w + x] === 11 && m.t[(y + 1) * m.w + x] === 10 && (x * 5 + y * 3) % 11 === 0) torchAt(c, (x + 0.5) * TL - cx, y * TL - cy + 8, t, x);
+    if (map === 'castle') { [[7, 7], [20, 7], [7, 11], [20, 11], [7, 15], [20, 15]].forEach(function (q) { put(q[1] + 0.95, function () { c.save(); c.scale(PX, PX); var X = Math.round(((q[0] + 0.5) * TL - cx) / PX), Y = Math.round(((q[1] + 1) * TL - cy) / PX); pr(c, '#1a1230', X - 8, Y - 48, 16, 48); pr(c, '#7a6eb0', X - 6, Y - 46, 12, 44); pr(c, '#a49ccc', X - 5, Y - 46, 4, 44); pr(c, '#1a1230', X - 10, Y - 8, 20, 8); pr(c, '#ffd23f', X - 9, Y - 7, 18, 5); pr(c, '#1a1230', X - 10, Y - 51, 20, 8); pr(c, '#ffd23f', X - 9, Y - 50, 18, 5); c.restore(); }); }); put(4.9, function () { c.save(); c.scale(PX, PX); var X = Math.round((14 * TL - cx) / PX), Y = Math.round((5 * TL - cy) / PX); pr(c, '#1a1230', X - 14, Y - 40, 28, 42); pr(c, '#ffd23f', X - 13, Y - 39, 26, 40); pr(c, '#8a2a9a', X - 9, Y - 34, 18, 32); pr(c, '#b050c8', X - 8, Y - 33, 6, 30); pr(c, '#ff4fa3', X - 2, Y - 38, 4, 3); c.restore(); }); }
+    m.houses.forEach(function (q) { if (q.x > x1 || q.x + 5 < x0 || q.y < y0 || q.y - 5 > y1) return; var hs = houseSpr(q); put(q.y + 0.95, function () { stampAt(c, hs, q.x * TL - cx - 5 * PX, (q.y + 1) * TL - cy - hs.height * PX + 2 * PX); }); if (q.who) { var X = (q.x + 2.5) * TL - cx, Y = (q.y - 3.85) * TL - cy; post(function () { pixWords(c, q.who === 'kit' ? 'Gear Maker' : 'Sparkle Trader', X, Y, 16, '#fff', 'center'); }); } });
+    m.towns.forEach(function (T) { var X = T.well[0] * TL - cx, Y = (T.well[1] - 0.3) * TL - cy; if (X > -60 && X < W + 60 && Y > -60 && Y < H + 60) put(T.well[1], function () { waterJet(c, Math.round(X / PX), Math.round(Y / PX), t); }); });
+    if (m.castle) { var cs = castleSpr(), CX = (m.castle.x + 0.5) * TL - cx, CY = (m.castle.y + 1) * TL - cy; if (CX > -300 && CX < W + 300 && CY > -20 && CY < H + 500) put(m.castle.y + 0.95, function () { stampAt(c, cs, CX - 108 * PX, CY - 189 * PX); }); }
+    m.things.forEach(function (q) { if (q.x < x0 - 1 || q.x > x1 || q.y < y0 - 1 || q.y > y1 + 1) return; var X = (q.x + 0.5) * TL - cx, Y = (q.y + 1) * TL - cy; if (q.type === 'spring') return put(q.y + 0.9, function () { waterJet(c, Math.round(X / PX), Math.round((Y - 16) / PX), t); sparkle(c, X + 24, Y - 46, 8, prefs.reducedMotion ? 0.8 : 0.5 + 0.5 * Math.sin(t * 3)); }); var sp = thingSpr(q); if (!sp) return; put(q.y + 0.94, function () { stampAt(c, sp, X - sp.width * PX / 2, Y - sp.height * PX + (q.type === 'cave' || q.type === 'door' ? PX : 0)); if ((q.type === 'door' && S.realm.key && !S.realm.opened[q.id]) || (q.type === 'treasure' && !S.realm.opened[q.id]) || (q.type === 'chest' && !S.realm.opened[q.id])) sparkle(c, X + 18, Y - sp.height * PX + 10, 9, prefs.reducedMotion ? 0.8 : Math.max(0, Math.sin(t * 2.4 + q.x))); }); });
+    RW.people.forEach(function (p, i) { var X = p.x * TL - cx, Y = p.y * TL - cy; if (X < -40 || X > W + 40 || Y < -20 || Y > H + 80) return; put(p.y, function () { person(c, p, X, Y, t, i); if (!RW.say && Math.hypot(p.x - RW.x, p.y - RW.y) < 2) { c.save(); c.scale(PX, PX); var bx = Math.round(X / PX), by = Math.round(Y / PX) - 36 - (prefs.reducedMotion ? 0 : Math.floor(t * 3) % 2); pr(c, '#1a1230', bx - 7, by - 1, 14, 9); pr(c, '#fff', bx - 6, by, 12, 7); [-4, -1, 2].forEach(function (d) { pr(c, '#1a1230', bx + d, by + 3, 2, 2); }); pr(c, '#fff', bx - 1, by + 7, 2, 3); c.restore(); } }); });
+    RW.foes.forEach(function (o) { var X = o.x * TL - cx, Y = o.y * TL - cy; if (X < -80 || X > W + 80 || Y < -20 || Y > H + 120) return; put(o.y, function () { if (o.f.boss) return drawCreature(c, o.f.kind, X, Y, t + o.f.x, 0.72, -1, 1); c.drawImage(walkSpr(o.f.kind, prefs.reducedMotion ? 0 : Math.floor((t + o.f.x) * 7) % 12), X - 60, Y - 84, 120, 96); }); });
+    var pal = M.buddy(S); if (pal) { var px = RW.x - 1.2 * (HK.dir || 1), py = RW.y + 0.05; if (PALF.room !== 'realm') { PALF.wx = px; PALF.wy = py; PALF.room = 'realm'; } PALF.wx += (px - PALF.wx) * 0.09; PALF.wy += (py - PALF.wy) * 0.09; PALF.x = PALF.wx * TL - cx; PALF.y = PALF.wy * TL - cy; put(PALF.wy, function () { drawCreature(c, pal.kind, PALF.x, PALF.y, t + 1.3, palK(pal.kind) * 0.6, -1, 1, pal.parts); }); }
+    put(RW.y + 0.02, function () { caveKreos(c, t, nowS); });
+    items.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (o) { o[1](); }); c.imageSmoothingEnabled = true;
+    if (map === 'd1' || map === 'd2') {   // the dark: only so much light round Kreos
+      var ra = (M.kit(S, 'light') ? 420 : map === 'd1' ? 250 : 185) * (prefs.reducedMotion ? 1 : 1 + 0.02 * Math.sin(t * 9)), g = c.createRadialGradient(HK.x, HK.y - 30, ra * 0.35, HK.x, HK.y - 30, ra); g.addColorStop(0, 'rgba(255,170,70,.06)'); g.addColorStop(0.6, 'rgba(6,3,20,.5)'); g.addColorStop(1, 'rgba(6,3,20,.95)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
+    var fa = nowS - RW.fade; if (fa < 0.6 && !prefs.reducedMotion) { c.fillStyle = 'rgba(5,4,26,' + (1 - fa / 0.6).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
+    heartsHud(c, nowS); realmMini(c); post(function () { realmWords(c, t, nowS); });
+  }
+  // a creature out in the world: twelve drawings, made once, so a screen full of them stays quick
+  function walkSpr(kind, f) { return spr('walk' + kind + f, 240, 192, function (c) { c.scale(2, 2); c.lineJoin = 'round'; c.lineCap = 'round'; drawCreature(c, kind, 60, 84, f / 12 * 2.856 + 0.01, 0.42, -1, 1); }); }
+  function torchAt(c, x, y, t, i) { var k = prefs.reducedMotion ? 0 : (Math.floor(t * 5) + i) % 2; c.save(); c.scale(PX, PX); x = Math.round(x / PX); y = Math.round(y / PX); pr(c, '#3a2030', x - 1, y + 4, 3, 7); pr(c, '#ff7a2a', x - 2, y - 2 + k, 5, 7 - k); pr(c, '#ffe066', x - 1, y + k, 3, 4 - k); c.restore(); }
+  function palK(k) { return k === 'wyrm' ? 0.26 : k === 'dragon' ? 0.28 : 0.4; }
+  function wrapText(c, s, w) { var out = [], line = ''; s.split(' ').forEach(function (q) { var n = line ? line + ' ' + q : q; if (c.measureText(n).width > w && line) { out.push(line); line = q; } else line = n; }); out.push(line); return out; }
+  function realmWords(c, t, nowS) {
+    var y = RW.say, cx = RW.cam[0], cy = RW.cam[1];
+    if (y) {   // what someone says, in a bubble right next to them
+      var txt = y.lines[y.i], e = nowS - y.at, full = txt.length / 45; if (e > full + 2 + txt.length * 0.05) { if (y.i + 1 < y.lines.length) { y.i++; y.at = nowS; } else RW.say = null; return; }
+      c.save(); c.font = '400 20px ' + PIX; var L = wrapText(c, txt, 300), w = Math.max(c.measureText(y.p.name).width, Math.max.apply(null, L.map(function (q) { return c.measureText(q).width; }))) + 36, h = L.length * 23 + 46, px = y.p.x * TL - cx, py = y.p.y * TL - cy, right = px < W / 2, X = right ? px + 32 : px - 32 - w, Y = Math.max(72, Math.min(H - h - 10, py - h - 4)); X = Math.max(8, Math.min(W - w - 8, X));
+      if (Math.abs(HK.x - X - w / 2) < w / 2 + 20 && HK.y - 70 < Y + h && HK.y > Y) Y = Math.max(8, Math.min(Y, HK.y - 78 - h)); pixWindow(c, X, Y, w, h); c.fillStyle = '#fff'; var tx = Math.max(X + 14, Math.min(X + w - 14, px)), ty = Y + h - 3; c.beginPath(); c.moveTo(tx - 9, ty); c.lineTo(tx + 9, ty); c.lineTo(px + (right ? 8 : -8), Math.max(ty + 8, Math.min(ty + 26, py - 62))); c.closePath(); if (py - 50 > ty) c.fill();
+      RW.say && (RW.say.box = [X, Y, w, h]); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#ffe066'; c.fillText(y.p.name, X + 18, Y + 28); c.fillStyle = '#fff'; var n = prefs.reducedMotion ? 999 : Math.floor(e * 45); L.forEach(function (q, i) { if (n > 0) c.fillText(q.slice(0, n), X + 18, Y + 51 + i * 23); n -= q.length; });
+      if (e > full && y.i + 1 < y.lines.length) { c.fillStyle = '#ffe066'; var b = Math.floor(t * 3) % 2 * 2; c.beginPath(); c.moveTo(X + w - 28, Y + h - 18 + b); c.lineTo(X + w - 14, Y + h - 18 + b); c.lineTo(X + w - 21, Y + h - 10 + b); c.fill(); } c.restore();
+    }
+    var be = nowS - RW.banner; if (be < 2.6 && !RW.map) { c.save(); c.globalAlpha = Math.min(1, be / 0.3, (2.6 - be) / 0.5); c.font = '700 26px ' + PIX; var bw = c.measureText(RW.name).width + 48; pixWindow(c, 14, 14, bw, 46); c.fillStyle = '#ffe066'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(RW.name, 38, 38); c.restore(); }
+    var g = RW.got; if (g) { var ge = nowS - g.at; if (ge > 2.6) RW.got = null; else { var gy = HK.y - 98 - Math.min(14, ge * 60); c.save(); c.globalAlpha = Math.min(1, (2.6 - ge) / 0.4); for (var i = 0; i < 8; i++) sparkle(c, HK.x + Math.cos(i * 0.785 + t * 2) * 34, gy + Math.sin(i * 0.785 + t * 2) * 24, 9, 1); c.translate(HK.x, gy); if (g.what === 'key') { c.scale(PX * 1.2, PX * 1.2); keyArt(c, -9, -6); } else if (g.what === 'gold') lootArt(c, 'coin', 18); else itemArt(c, g.what); c.restore(); pixWords(c, g.name, HK.x, gy - 34, 22, '#ffe066', 'center'); } }
+    if (RW.map) realmBig(c, t);
+  }
+  function itemArt(c, k) {   // the five great treasures
+    var T = M.KIT[k]; c.save(); if (T.slot === 'weapon') { ['#ff4fa3', '#ff9a2a', '#ffe066', '#5cf28a', '#4fd1ff', '#b56bff'].forEach(function (q, i) { pr(c, q, -5, 16 - i * 8, 10, 8); }); pr(c, '#ffd23f', -13, 18, 26, 5); } else if (T.slot === 'armor') { plump(c, '#1a1230', -18, -18, 36, 38); plump(c, '#c23a44', -16, -16, 32, 34); for (var i = 0; i < 9; i++) pr(c, '#ffb040', -12 + i % 3 * 9, -11 + Math.floor(i / 3) * 10, 6, 5); } else if (k === 'sneakers') { pr(c, '#1a1230', -18, -4, 34, 18); pr(c, '#fff', -16, -2, 14, 12); pr(c, '#e8334a', -16, 2, 30, 8); pr(c, '#bfe8ff', -22, -12, 12, 6); pr(c, '#bfe8ff', -24, -6, 10, 4); } else if (k === 'glow') { c.scale(1.6, 1.6); lootArt(c, 'coin', 14); sparkle(c, 0, 0, 22, 1); } else googly(c, 0, 0, 17, 0, '#ffd23f'); c.restore();
+  }
+  // --- the map of the realm: only where Kreos has been, and what the ruler marked
+  var MAPCOL = [['#4fae78', '#2a7a5a', '#e8c484', '#dfe8f4', '#6a8a5c', '#8cb85a'], ['#2f7a50', '#164a3c', '#a8803c', '#8aa0b8', '#4a6040', '#5c8a40'], ['#76708a', '#54686a', '#b0743c', '#8490b4', '#5c6452', '#8a8664'], ['#6cc08a', '#3a8a68', '#cfa45c', '#b4c4de', '#7c9a68', '#a4cc6c']];
+  function mapPic() {
+    if (RW.mapImg) return RW.mapImg; var m = rmap(), k = document.createElement('canvas'), c = k.getContext('2d'), sn = S.realm.seen[S.realm.map], B = M.REALM.block, cols = m.w / B; k.width = m.w; k.height = m.h;
+    for (var y = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) { if (sn[Math.floor(y / B) * cols + Math.floor(x / B)] !== '1') { c.fillStyle = (x + y) % 2 ? '#14104a' : '#18145a'; } else { var t = m.t[y * m.w + x], b = m.b[y * m.w + x]; c.fillStyle = t === 2 ? '#2f78d8' : t === 1 && S.realm.map === 'world' ? '#f4dcb4' : t === 6 ? '#b8804a' : t === 7 ? '#c23a44' : t === 8 ? '#7a5230' : t === 10 || t === 1 ? '#9a90cc' : t === 11 ? '#3c3266' : t === 12 ? '#120c30' : MAPCOL[t === 3 ? 1 : t === 4 ? 2 : t === 5 ? 3 : 0][b]; } c.fillRect(x, y, 1, 1); }
+    return (RW.mapImg = k);
+  }
+  function mapSeen(q) { var R = S.realm, m = rmap(), B = M.REALM.block; return R.seen[R.map][Math.floor(q.y / B) * (m.w / B) + Math.floor(q.x / B)] === '1' || (q.type === 'cave' && R.royal > 0) || (q.type === 'door' && R.royal > 1); }
+  function mapMarks(c, x0, y0, k, small) {
+    rmap().things.forEach(function (q) { if (q.type === 'ruler' || q.type === 'gate' || !mapSeen(q) || (q.type === 'chest' && S.realm.opened[q.id])) return; var X = x0 + (q.x + 0.5) * k, Y = y0 + (q.y + 0.5) * k, z = small ? 2.5 : 5; if (X < x0 || Y < y0) return; c.fillStyle = '#05041a'; c.fillRect(X - z - 1, Y - z - 1, z * 2 + 2, z * 2 + 2); c.fillStyle = q.type === 'door' ? S.realm.opened[q.id] ? '#8a80a8' : DOORCOL[q.n][1] : { cave: '#120a24', castle: '#b8b0dc', spring: '#7cd0ff', chest: '#ffd23f', up: '#fff2c0', down: '#443a70', treasure: '#ffe066' }[q.type]; c.fillRect(X - z, Y - z, z * 2, z * 2); if (q.type === 'door' && !S.realm.opened[q.id]) { c.fillStyle = '#fff'; c.fillRect(X - 1, Y - z + 1, 2, z * 2 - 2); c.fillRect(X - z + 1, Y - 1, z * 2 - 2, 2); } });
+  }
+  function realmMini(c) {   // a small map in the lower right corner
+    if (RW.map || S.realm.map === 'castle') return; var w = 116, h = 84, x = W - w - 12, y = H - h - 12, k = 2.5, m = rmap(), sx = Math.max(0, Math.min(m.w - w / k, RW.x - w / k / 2)), sy = Math.max(0, Math.min(m.h - h / k, RW.y - h / k / 2)); c.fillStyle = '#05041a'; c.fillRect(x - 5, y - 5, w + 10, h + 10); c.fillStyle = '#fff'; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), sx, sy, w / k, h / k, x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x - sx * k, y - sy * k, k, true); c.fillStyle = '#ff3131'; c.fillRect(x + (RW.x - sx) * k - 3, y + (RW.y - sy) * k - 3, 6, 6); c.restore();
+  }
+  function realmBig(c, t) {
+    var m = rmap(), k = Math.min(720 / m.w, 440 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 62 + (440 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The realm' : RW.name, 36, 38); c.fillStyle = '#c4ccff'; c.font = '400 17px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 36, 38); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
+    if (S.realm.map === 'world') m.towns.forEach(function (T) { if (mapSeen({ x: T.x + 8, y: T.y + 8 })) pixWords(c, T.name, x + (T.x + T.w / 2) * k, y + T.y * k - 4, 16, '#fff', 'center'); }); if (m.castle && mapSeen(m.castle)) pixWords(c, 'Castle', x + m.castle.x * k, y + (m.castle.y - 7) * k, 16, '#ffe066', 'center');
+    if (Math.floor(t * 3) % 2 || prefs.reducedMotion) { c.fillStyle = '#fff'; c.fillRect(x + RW.x * k - 6, y + RW.y * k - 6, 12, 12); } c.fillStyle = '#ff3131'; c.fillRect(x + RW.x * k - 4, y + RW.y * k - 4, 8, 8);
+    c.textAlign = 'left'; c.font = '400 16px ' + PIX; var lx = 36; [['#ff3131', 'Kreos'], ['#ffd23f', 'chest'], ['#7cd0ff', 'spring'], ['#120a24', 'cave'], ['#ff9ac0', 'star door']].forEach(function (q) { c.fillStyle = '#fff'; c.fillRect(lx - 1, H - 43, 14, 14); c.fillStyle = q[0]; c.fillRect(lx, H - 42, 12, 12); c.fillStyle = '#fff'; c.fillText(q[1], lx + 19, H - 35); lx += 34 + c.measureText(q[1]).width; }); c.restore();
+  }
+  // --- a battle out in the world
+  function battleLand() { var R = S.realm, m = rmap(); return R.map === 'd1' || R.map === 'd2' ? R.map : M.LANDS[m.b[Math.floor(R.y) * m.w + Math.floor(R.x)]] || 'plains'; }
+  function battleBack(land) {
+    return function (c) {
+      if (land === 'd1' || land === 'd2') return dungeonBack(c, land === 'd1' ? 3 : 4, 17); var b = M.LANDS.indexOf(land), G = GROUND[b], r = rng(90 + b), i, x, y, sky = [['#7cc8f4', '#bfe8ff'], ['#2a5a6a', '#5a9a90'], ['#f4b860', '#ffe6a8'], ['#8ab4e8', '#dcecff'], ['#6a7a6a', '#a8b890'], ['#7cc8f4', '#d4f0d8']][b]; c.save(); c.scale(PX, PX);
+      for (y = 0; y < 14; y++) pr(c, mix(sky[0], sky[1], y / 13), 0, y * 8, 320, 8); if (b !== 1) for (i = 0; i < 5; i++) { x = r() * 290; y = 12 + r() * 34; plump(c, b === 2 ? '#fff2c8' : '#ffffff', x, y, 40, 10); plump(c, b === 2 ? '#fff2c8' : '#ffffff', x + 9, y - 6, 20, 12); }
+      if (b === 3 || b === 5 || b === 0) for (i = 0; i < 7; i++) { var px = i * 52 - 10 + r() * 14, ph = b === 3 ? 56 + r() * 24 : 22 + r() * 16, wd = b === 3 ? 0.8 : 2; for (y = 0; y < ph; y++) { var w2 = Math.round(b === 3 ? y * wd + 2 : Math.sqrt(y) * 11); pr(c, b === 3 ? (y < 18 ? '#ffffff' : '#7a88b0') : mix(G[0], sky[1], 0.35), px + 26 - w2 / 2, 106 - ph + y, w2, 1); if (b === 3 && y >= 18) pr(c, '#a8b6d8', px + 26 - w2 / 2, 106 - ph + y, w2 * 0.35, 1); } }
+      if (b === 2) for (x = 0; x < 320; x++) { y = 92 + Math.sin(x / 26) * 7 + Math.sin(x / 61) * 5; pr(c, '#d8a458', x, y, 1, 30); } if (b === 1 || b === 4) for (i = 0; i < 22; i++) { var T = treeSpr(b, i % 3 === 1 ? 1 : 0); c.drawImage(T, i * 15 - 8, 80 + (i % 2) * 5); }
+      pr(c, G[0], 0, 106, 320, 118); for (i = 0; i < 260; i++) { x = Math.floor(r() * 320); y = 108 + Math.floor(r() * r() * 112 + r() * 4); pr(c, r() < 0.5 ? G[1] : G[2], x, y, 2 + Math.floor((y - 100) / 24), 1); } for (i = 0; i < 26; i++) { x = Math.floor(r() * 316); y = 112 + Math.floor(r() * 100); if (b === 2 || b === 3) pr(c, b === 2 ? '#b98a48' : '#a4b6d2', x, y, 5, 2); else { pr(c, G[2], x, y, 1, 4); pr(c, G[2], x + 2, y - 1, 1, 5); pr(c, G[2], x + 4, y, 1, 4); } }
+      c.fillStyle = 'rgba(20,10,60,.16)'; c.beginPath(); c.ellipse(132, 182, 44, 8, 0, 0, 7); c.ellipse(226, 162, 48, 9, 0, 0, 7); c.fill(); c.restore();
+    };
+  }
+  function realmBattle(c, t, nowS) {
+    var s = cv.width / W, f = M.caveFoe(S), e = nowS - CFX.at, land = battleLand(); LIGHTS = []; GLOWS = []; RW.fight = true; RW.land = land;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('battle-' + land, battleBack(land)), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; if (land === 'd1' || land === 'd2') torches(c, t);
+    HK.x = CKREOS[0]; HK.y = CKREOS[1]; HK.dir = 1; HK.phase = 'idle'; HK.free = false; var big = function (k) { return k === 'dragon' ? 1.18 : 1; }, pal = M.buddy(S); if (pal) palFollow(c, pal, t, e, f || CFX.won, true);
+    if (f) drawCreature(c, f, CFOE[0] + (f === 'dragon' ? 20 : 0), CFOE[1] + 6, t, big(f), CFX.foe === f && CFX.dealt > 0 ? e : -1, 1);
+    var tip = caveKreos(c, t, nowS); if (pal) palFollow(c, pal, t, e, f || CFX.won, false);
+    if (!f && CFX.won && e < 1.4) { drawCreature(c, CFX.won, CFOE[0], CFOE[1] - e * 30, t, (1 + e * 0.2) * big(CFX.won), -1, Math.max(0, 1 - e / 1.2)); for (var i = 0; i < 24; i++) { var a = i / 24 * 6.28, d2 = e * 160; sparkle(c, CFOE[0] + Math.cos(a) * d2, CFOE[1] - 60 + Math.sin(a) * d2 * 0.7, 10, Math.max(0, 1 - e / 1.4)); } }
+    if (CFX.move === 'attack' && e < 0.8 && S.cave.role === 'magician' && !prefs.reducedMotion) { var u = Math.min(1, e / 0.35); for (var j = 0; j < 6; j++) sparkle(c, tip[0] + (CFOE[0] - tip[0]) * u + Math.sin(j * 2 + e * 20) * 10, tip[1] + (CFOE[1] - 70 - tip[1]) * u + Math.cos(j * 3) * 10, 12 - j, 1 - e / 0.8); }
+    if (CFX.took > 0 && e < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - e / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); } lootDraw(c, t, nowS); heartsHud(c, nowS); if (battleOn()) post(function () { battleUI(c, t, nowS); }); hitWords(c, nowS);
+  }
+  var RT = 0;
+  function realmScene(c, t, nowS) {
+    var dt = Math.min(0.05, nowS - RT); RT = nowS; LIGHTS = []; GLOWS = []; realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS);
+    if (RW.fight) { RW.fight = false; RW.grace = nowS + 2; LOOT = null; PALF.room = -1; var left = {}; rmap().foes.forEach(function (f) { left[f.id] = M.realmLeft(S, f); }); RW.foes = RW.foes.filter(function (o) { return left[o.f.id]; }); RW.foes.forEach(function (o) { if (Math.hypot(o.x - RW.x, o.y - RW.y) < 2.5) { o.x = o.f.x; o.y = o.f.y; } }); render(); }
+    if (!RW.name || RW.banner < 0) { RW.name = placeName(); RW.banner = nowS; } if (!realmStill()) realmStep(dt, nowS); else RW.moving = false; if (!RPG() || S.realm.foe) { realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS); } realmLoad(nowS); realmView(c, t, nowS);
   }
   function pixWords(c, s, x, y, size, col, al) { c.save(); c.font = '700 ' + size + 'px ' + PIX; c.textAlign = al || 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'miter'; c.strokeStyle = '#120a24'; c.lineWidth = 5; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); c.restore(); }
   // the blue window every one of these games has
@@ -5922,27 +6203,27 @@
   }
   // the battle: a command window to pick from (tap, or the arrow keys and Enter), and how everyone is doing
   var BCUR = 0, BSTART = { key: null, at: -99 }, BW = { x: 12, y: 462, w: 336, h: 90 }, SW = { x: 354, y: 462, w: 434, h: 90 };
-  function battleOn() { return RPG() && placeOf() === 'cave' && !!M.caveFoe(S) && !OVER; }
+  function battleOn() { return RPG() && !!M.caveFoe(S) && !OVER; }
   function battleMenu() {
     var P = M.buddy(S), F = S.fantasy; return [{ n: S.cave.role === 'magician' ? 'Magic' : 'Attack', go: function () { caveFightGo('attack'); }, on: true }, { n: 'Guard', go: function () { caveFightGo('guard'); }, on: true },
       { n: 'Summon', go: palTap, on: P && !S.cave.summoned, no: P ? P.name + ' already helped in this battle. Once per battle!' : 'Kreos has no companion with him yet.' },
-      { n: 'Potion ×' + F.potions, go: function () { doAct('drinkPotion', []); }, on: F.potions > 0 && S.cave.hp < M.maxHp(S), no: F.potions ? 'Kreos’s hearts are already full.' : 'Kreos has no potions. The Sparkle Trader sells them.' }];
+      { n: 'Potion ' + F.potions, go: function () { doAct('drinkPotion', []); }, on: F.potions > 0 && S.cave.hp < M.maxHp(S), no: F.potions ? 'Kreos’s hearts are already full.' : 'Kreos has no potions. The Sparkle Trader sells them.' }, { n: 'Run', go: realmRunGo, on: !S.realm.foe.boss, no: 'There’s no running from this one!' }];
   }
-  function battleCell(i) { return [BW.x + 14 + (i % 2) * 156, BW.y + 12 + Math.floor(i / 2) * 34, 152, 32]; }
-  function battleAt(x, y) { if (!battleOn()) return -1; for (var i = 0; i < 4; i++) { var q = battleCell(i); if (x >= q[0] && x < q[0] + q[2] && y >= q[1] && y < q[1] + q[3]) return i; } return x > BW.x && x < SW.x + SW.w && y > BW.y && y < BW.y + BW.h ? 9 : -1; }
-  function battlePick(i) { if (i > 3 || caveBusy()) return; BCUR = i; var o = battleMenu()[i]; if (o.on) o.go(); else toast(o.no); }
+  function battleCell(i) { return [BW.x + 10 + (i % 3) * 106, BW.y + 12 + Math.floor(i / 3) * 34, 104, 32]; }
+  function battleAt(x, y) { if (!battleOn()) return -1; for (var i = 0; i < 5; i++) { var q = battleCell(i); if (x >= q[0] && x < q[0] + q[2] && y >= q[1] && y < q[1] + q[3]) return i; } return x > BW.x && x < SW.x + SW.w && y > BW.y && y < BW.y + BW.h ? 9 : -1; }
+  function battlePick(i) { if (i > 4) return; BCUR = i; var o = battleMenu()[i]; if (o.on) o.go(); else toast(o.no); }
   function battleUI(c, t, nowS) {
     var f = M.caveFoe(S), K = M.CREATURES[f], P = M.buddy(S), hp = S.cave.hp, mx = M.maxHp(S), lv = M.level(S), F = S.fantasy, i;
-    pixWindow(c, BW.x, BW.y, BW.w, BW.h); battleMenu().forEach(function (o, i) { var q = battleCell(i); c.font = '700 21px ' + PIX; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = o.on ? '#fff' : '#8f9bd8'; c.fillText(o.n, q[0] + 24, q[1] + 17);
+    pixWindow(c, BW.x, BW.y, BW.w, BW.h); battleMenu().forEach(function (o, i) { var q = battleCell(i); c.font = '700 21px ' + PIX; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = o.on ? '#fff' : '#8f9bd8'; c.fillText(o.n, q[0] + 21, q[1] + 17);
       if (i === BCUR) { var bob = prefs.reducedMotion ? 0 : Math.floor(t * 3) % 2 * 2; c.fillStyle = '#ffe066'; c.beginPath(); c.moveTo(q[0] + 4 + bob, q[1] + 8); c.lineTo(q[0] + 17 + bob, q[1] + 16); c.lineTo(q[0] + 4 + bob, q[1] + 24); c.closePath(); c.fill(); } });
     pixWindow(c, SW.x, SW.y, SW.w, SW.h); var bar = function (x, y, w, u, col) { pr(c, '#0a0a24', x, y, w, 12); pr(c, '#fff', x + 1, y + 1, w - 2, 10); pr(c, '#2a1a3a', x + 2, y + 2, w - 4, 8); pr(c, col, x + 2, y + 2, Math.max(0, Math.round((w - 4) * u)), 8); };
     c.font = '700 20px ' + PIX; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('KREOS', SW.x + 18, SW.y + 29); c.fillStyle = '#ffe066'; c.fillText('LV ' + lv, SW.x + 96, SW.y + 29); c.fillStyle = hp <= 2 ? '#ff8a8a' : '#fff'; c.fillText('HP ' + hp + '/' + mx, SW.x + 160, SW.y + 29); bar(SW.x + 252, SW.y + 23, 162, hp / mx, hp <= 2 ? '#ff4a5a' : '#4ae07a');
     var top = lv >= M.LEVELS.max, a = M.xpFor(lv); if (P) { c.fillStyle = '#fff'; c.fillText(P.name.toUpperCase(), SW.x + 18, SW.y + 62); } c.fillStyle = S.cave.summoned ? '#8f9bd8' : '#8affb0'; if (P) c.fillText(S.cave.summoned ? 'RESTING' : 'READY', SW.x + 160, SW.y + 62); c.fillStyle = '#c8d0ff'; c.fillText('EXP', SW.x + 252, SW.y + 62); bar(SW.x + 296, SW.y + 56, 118, top ? 1 : (F.xp - a) / (M.xpFor(lv + 1) - a), '#b48cff');
     pixWindow(c, 12, 12, 300, 62); c.fillStyle = '#fff'; c.fillText(K.name, 30, 33); bar(30, 48, 264, Math.min(1, Math.max(0, S.cave.foeHp) / K.hp), '#ff6a4a');
   }
-  // the dungeon: brick walls, flagstones and torches
-  function dungeonBack(c) {
-    var R = M.caveRoom(S), r = rng(700 + R.id * 13 + S.cave.seed % 991), i, j, hue = [['#3a4a86', '#465a9c', '#32407a', '#6a80c4'], ['#5a3f86', '#6a4c9a', '#4e3678', '#9276c4'], ['#2f6a70', '#3a7d80', '#295c64', '#62aaa8']][R.depth % 3];
+  // a battle down in the cave: brick walls, flagstones and torches
+  function dungeonBack(c, level, seed) {
+    var r = rng(700 + seed * 13), i, j, x, y, hue = level === 3 ? ['#3a4a86', '#465a9c', '#32407a', '#6a80c4'] : ['#5a2f6a', '#6a3a7c', '#4c2659', '#a070b4'];
     c.save(); c.scale(PX, PX); pr(c, '#0c0820', 0, 0, 320, 224);
     for (j = 0; j < 12; j++) for (i = -1; i < 20; i++) { var bx = i * 17 + (j % 2 ? 8 : 0); pr(c, hue[Math.floor(r() * 3)], bx, 14 + j * 8, 16, 7); pr(c, hue[3], bx + 1, 14 + j * 8, 11, 1); } pr(c, '#0c0820', 0, 0, 320, 14); for (i = 0; i < 20; i++) pr(c, '#0c0820', i * 16 + 3, 14, 10, 2 + (i % 3) * 2);
     pr(c, 'rgba(10,6,30,.45)', 0, 96, 320, 10);
@@ -5952,12 +6233,6 @@
     for (i = 0; i < 5; i++) { x = 34 + r() * 250; y = 122 + r() * 84; pr(c, ['#4fd1ff', '#ff7ad0', '#8affb0'][i % 3], x, y, 3, 5); pr(c, '#fff', x, y, 1, 2); }
     c.restore();
   }
-  function dungeonDoor(c, d, R, dark, out) {
-    var p = CDOOR[d]; c.save(); c.scale(PX, PX); var x = Math.round(p[0] / PX), y = Math.round(p[1] / PX), i;
-    if (d === 's') { pr(c, '#1c1638', x - 30, 208, 60, 16); for (i = 0; i < 4; i++) pr(c, out ? ['#8a7a58', '#b8a470', '#e0cc90', '#fff2c0'][i] : ['#3a335c', '#2c2648', '#1e1936', '#120e24'][i], x - 27, 210 + i * 4, 54, 4); pr(c, '#a49ccc', x - 36, 200, 7, 24); pr(c, '#a49ccc', x + 29, 200, 7, 24); pr(c, '#6c629c', x - 31, 200, 2, 24); pr(c, '#6c629c', x + 34, 200, 2, 24); }
-    else { var w = d === 'n' ? 17 : 12, h = d === 'n' ? 40 : 48, b = d === 'n' ? 106 : y + 22; pr(c, '#1c1638', x - w - 6, b - h - 7, w * 2 + 12, h + 8); for (i = 0; i < Math.ceil(h / 8) + 1; i++) { [x - w - 5, x + w].forEach(function (q) { pr(c, i % 2 ? '#a49ccc' : '#8f86b8', q, b - h - 6 + i * 8, 5, 7); }); } pr(c, '#b8b0dc', x - w - 5, b - h - 6, w * 2 + 10, 6); pr(c, '#ffe066', x - 2, b - h - 5, 5, 4); pr(c, '#07040f', x - w, b - h, w * 2, h); pr(c, '#1e1936', x - w + 2, b - 10, w * 2 - 4, 4); pr(c, '#332c54', x - w, b - 5, w * 2, 5); }
-    c.restore(); if (dark) post(function () { pixWords(c, 'DARK', p[0], d === 's' ? p[1] - 46 : p[1] - 70, 18, '#ff9a9a', 'center'); });
-  }
   function torches(c, t) { var g = prefs.reducedMotion ? 0 : Math.floor(t * 5) % 2; c.save(); c.scale(PX, PX); [96, 220].forEach(function (x, i) { var k = (g + i) % 2; pr(c, '#3a2030', x - 2, 70, 4, 12); pr(c, '#ff7a2a', x - 4, 60 + k, 8, 10 - k); pr(c, '#ffe066', x - 2, 64 + k, 4, 6 - k); c.fillStyle = 'rgba(255,170,70,.13)'; c.beginPath(); c.arc(x, 66, 26 + k * 2, 0, 7); c.fill(); }); c.restore(); }
   function onHero(x, y) { var p = placeOf(); if (p !== 'village' && !(p === 'cave' && M.makeBelieve(S))) return false; if (OVER) return false; var k = heroK(HK.y); return Math.abs(x - HK.x) < 36 * k && y > HK.y - 128 * k && y < HK.y + 8; }
   // tapping his companion summons it, in a battle
@@ -5966,38 +6241,33 @@
     var k = heroK(PALF.y); return Math.abs(x - PALF.x) < 42 * k && y > PALF.y - 66 * k && y < PALF.y + 10;
   }
   function palTap() {
-    var P = M.buddy(S); if (placeOf() === 'cave' && M.caveFoe(S)) return S.cave.summoned ? toast(P.name + ' already helped in this battle. Once per battle!') : caveFightGo('summon');
+    var P = M.buddy(S); if (M.caveFoe(S)) return S.cave.summoned ? toast(P.name + ' already helped in this battle. Once per battle!') : caveFightGo('summon');
     toast(P.name + ' wiggles happily. In a battle, tap ' + P.name + ' to summon your companion!');
-  }
-  function onVillage(x, y) { return placeOf() === 'village' && !!villageSpot(x, y); }
-  function villageWalk(x, y, then) { HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], villageObst(), VBOX), function () { HK.free = false; if (then && placeOf() === 'village') then(); }); }
-  function villageEnter() { if (placeOf() !== 'village' || (HK.phase !== 'idle' && !HK.free)) return; villageWalk(VGATE[0], 296, function () { doAct('goDungeon'); }); }
-  function villageTap(x, y) {
-    if (onHero(x, y)) return heroMenu();
-    if (onPal(x, y)) return palTap();
-    if (HK.phase !== 'idle' && !HK.free) return;
-    var v = villageSpot(x, y);
-    if (v === 'trader' || v === 'kit') { tab = v; render('tab-' + v); toast(v === 'kit' ? '“Swords sharpened, wands polished, buttons sewn on!” said the Gear Maker.' : '“Welcome, welcome! Pieces, parts and potions!” said the Sparkle Trader.'); return villageWalk((v === 'kit' ? VKIT : VTRADER)[0], 300); }
-    if (v === 'gate') return villageEnter();
-    if (v) { var f = v; f.n = (f.n || 0) + 1; return villageWalk(f.x + (HK.x < f.x ? -44 : 44), f.y + 6, function () { HK.dir = HK.x < f.x ? 1 : -1; toast(f.name + ' says: “' + f.says[(f.n - 1) % f.says.length] + '”'); }); }
-    villageWalk(x, y);
   }
   function wornArmor(c, x, y, k) {   // bubble wrap or bottle caps over his costume
     var a = S.fantasy.wear.armor; if (!a) return; c.save(); c.translate(x, y - 44 * k); c.scale(k, k);
     for (var r = 0; r < 3; r++) for (var q = -1; q <= 1; q++) { var px = q * 8.5, py = r * 8.5 - 8; c.beginPath(); c.arc(px, py, 3.9, 0, 7);
-      if (a === 'vest') { c.fillStyle = 'rgba(215,240,255,.62)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 0.9; c.stroke(); } else { c.fillStyle = ['#e0463c', '#f0b429', '#3f8ae0'][(r + q + 3) % 3]; c.fill(); c.setLineDash([1.4, 1]); c.strokeStyle = '#e9edf2'; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]); } }
+      if (a === 'dragonmail') { c.fillStyle = (r + q) % 2 ? '#e8503a' : '#ffb040'; c.fill(); c.strokeStyle = '#7a1c34'; c.lineWidth = 1.2; c.stroke(); } else if (a === 'vest') { c.fillStyle = 'rgba(215,240,255,.62)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 0.9; c.stroke(); } else { c.fillStyle = ['#e0463c', '#f0b429', '#3f8ae0'][(r + q + 3) % 3]; c.fill(); c.setLineDash([1.4, 1]); c.strokeStyle = '#e9edf2'; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]); } }
     c.restore();
   }
   var HEROBTN = '<button class="btn" data-ui="hero">Experience and gear</button>';
+  // what to do next in the realm
+  function questText() {
+    var R = S.realm, n = [0, 1, 2, 3, 4].filter(function (i) { return R.opened['door' + i]; }).length;
+    if (R.foe) return 'Beat the ' + M.CREATURES[R.foe.kind].name + '!'; if (n === 5) return 'Every star door is open. The realm is Kreos’s to explore!';
+    if (R.key) return 'Find the star doors and open them with the Magic Key (' + n + ' of 5).' + (R.royal < 2 ? ' The ruler may know where they are.' : ''); if (R.map === 'd2') return 'Find the Magic Key. Something big is guarding it.'; if (R.map === 'd1') return 'Find the stairs down to the second level.';
+    return R.royal ? 'Find the Magic Key at the bottom of the cave. The cave is on the map.' : 'Find the ruler’s castle, up in the mountains.';
+  }
   function villagePanel() {
-    var F = S.fantasy, P = M.buddy(S);
-    return '<div class="card" id="sec-village"><h3>Kreos the ' + S.cave.role + ' <small>level ' + M.level(S) + '</small></h3><p class="fantasy-line">✨ <b>' + F.coins + '</b> fantasy coins' + (P ? ' · <b>' + esc(P.name) + '</b> is with Kreos' : '') + '</p><p>A quiet town at the edge of the fantasy realm. It’s safe here, and Kreos’s hearts fill up again.</p>' +
-      '<div class="row"><button class="btn go" data-ui="enter">Into the cave</button>' + HEROBTN + '</div><div class="row"><button class="btn" data-tabto="trader">Visit the Sparkle Trader</button><button class="btn" data-tabto="kit">Visit the Gear Maker</button></div><div class="row links">' + btn('Wake up', 'wakeUp', []) + '</div></div>';
+    var F = S.fantasy, P = M.buddy(S), R = S.realm, top = '<div class="card" id="sec-village"><h3>Kreos the ' + S.cave.role + ' <small>level ' + M.level(S) + '</small></h3><p class="fantasy-line">✨ <b>' + F.coins + '</b> gold' + (P ? ' · <b>' + esc(P.name) + '</b> is with Kreos' : '') + (R.key ? ' · 🗝️ <b>Magic Key</b>' : '') + '</p>', f = M.caveFoe(S), hurt = F.potions && S.cave.hp < M.maxHp(S) ? btn('Drink a potion (' + F.potions + ' left)', 'drinkPotion', []) : '';
+    if (f) { var K = M.CREATURES[f], mv = M.MOVES[S.cave.role], miss = M.missChance(S); return top + '<p><b>' + K.name + '</b><span class="sr">, ' + S.cave.foeHp + ' of ' + K.hp + ' hearts left. Kreos has ' + S.cave.hp + ' of ' + M.maxHp(S) + '.</span><br>' + esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.' + (K.weak ? ' <small>' + (K.weak === S.cave.role ? 'Weak to ' + S.cave.role + 's!' : 'Tough against ' + S.cave.role + 's.') + '</small>' : '') + '</p>' + (miss ? '<p>It’s dark. About ' + Math.round(miss * 10) + ' in 10 ' + (S.cave.role === 'warrior' ? 'swings' : 'spells') + ' will miss.</p>' : '') + '<div class="row">' + btn(mv.attack.name, 'caveFight', ['attack'], 'go') + btn(mv.guard.name, 'caveFight', ['guard']) + (P && !S.cave.summoned ? btn('Summon ' + P.name + ' (' + M.palPower(P) + ')', 'caveFight', ['summon'], 'summon') : '') + hurt + (R.foe.boss ? '' : '<button class="btn" data-ui="realmrun">Run</button>') + '</div></div>'; }
+    return top + '<p>Tap where Kreos should go, or use the arrow keys. Tap people to talk to them. Roads are quick, and hills are slow.</p>' +
+      '<div class="row"><button class="btn go" data-ui="realmmap">Map</button>' + HEROBTN + hurt + '</div><div class="row links">' + btn('Wake up', 'wakeUp', []) + '</div></div>';
   }
   function kitPanel() {
     var F = S.fantasy, lv = M.level(S);
-    return '<div class="card" id="sec-kit"><h3>The Gear Maker <small>✨ ' + F.coins + ' fantasy coins</small></h3><p>“Made to measure, glued by hand!” Kreos can wear one thing in each slot.</p><div class="kitlist">' + M.KIT_ORDER.map(function (k) { var T = M.KIT[k], on = F.wear[T.slot] === k;
-      return '<div class="kititem"><p><b>' + T.name + '</b> <small>' + T.slot + '</small><br>' + T.text + '</p>' + (F.kit[k] ? (on ? '<b>Wearing</b>' : btn('Wear', 'wearKit', [T.slot, k])) : lv < T.level ? '<button class="btn off" aria-disabled="true" data-why="The Gear Maker sells this one from level ' + T.level + '.">Level ' + T.level + '</button>' : btn('Buy ✨ ' + T.cost, 'buyKit', [k])) + '</div>'; }).join('') + '</div></div>';
+    return '<div class="card" id="sec-kit"><h3>The Gear Maker <small>✨ ' + F.coins + ' gold</small></h3><p>“Made to measure, glued by hand!” Kreos can wear one thing in each slot.</p><div class="kitlist">' + M.KIT_ORDER.map(function (k) { var T = M.KIT[k], on = F.wear[T.slot] === k;
+      return '<div class="kititem"><p><b>' + T.name + '</b> <small>' + T.slot + '</small><br>' + T.text.replace('fantasy coins', 'gold') + '</p>' + (F.kit[k] ? (on ? '<b>Wearing</b>' : btn('Wear', 'wearKit', [T.slot, k])) : lv < T.level ? '<button class="btn off" aria-disabled="true" data-why="The Gear Maker sells this one from level ' + T.level + '.">Level ' + T.level + '</button>' : btn('Buy ✨ ' + T.cost, 'buyKit', [k])) + '</div>'; }).join('') + '</div></div>';
   }
   // Kreos's own menu: how far along he is, and what he wears
   var HEROBACK = null, HEROPIC = false;
@@ -6006,9 +6276,9 @@
   function heroDraw() {
     var F = S.fantasy, lv = M.level(S), top = lv >= M.LEVELS.max, a = M.xpFor(lv), b = M.xpFor(lv + 1), pc = top ? 100 : Math.round((F.xp - a) / (b - a) * 100), hit = M.heroHit(S), mage = S.cave.role === 'magician';
     $('hero-box').innerHTML = '<div class="hero-top"><canvas id="hero-pic" width="' + (RPG() ? 65 : 260) + '" height="' + (RPG() ? 75 : 300) + '" aria-hidden="true"></canvas><div><h2 id="hero-title">Kreos the ' + S.cave.role + '</h2><p><b>Level ' + lv + '</b>' + (top ? ', the highest there is!' : '') + '</p><div class="xpbar" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><p>' + F.xp + ' experience' + (top ? '.' : '. ' + (b - F.xp) + ' more for level ' + (lv + 1) + ': ' + (lv % 2 ? '1 more heart.' : 'hits 1 harder.')) + '</p>' +
-      '<dl class="hero-stats"><div><dt>Hearts</dt><dd>' + S.cave.hp + '/' + M.maxHp(S) + '</dd></div><div><dt>Hits</dt><dd>' + (mage ? (1 + hit) + '–' + (3 + hit) : 2 + hit) + '</dd></div><div><dt>Coins</dt><dd>' + F.coins + '</dd></div><div><dt>Potions</dt><dd>' + F.potions + '</dd></div></dl></div></div>' +
-      M.SLOTS.map(function (sl) { var own = M.KIT_ORDER.filter(function (k) { return M.KIT[k].slot === sl && F.kit[k]; }), w = F.wear[sl];
-        return '<div class="slot"><b>' + sl + '</b><div class="chips" role="group" aria-label="' + sl + '">' + (own.length ? '<button class="chip" id="w-' + sl + '-0" data-wear="' + sl + '" aria-pressed="' + !w + '">Nothing</button>' + own.map(function (k) { return '<button class="chip" id="w-' + sl + '-' + k + '" data-wear="' + sl + '" data-kit="' + k + '" aria-pressed="' + (w === k) + '">' + M.KIT[k].name + '</button>'; }).join('') : '<span class="note">Nothing yet. The Gear Maker in the village has some.</span>') + '</div>' + (w ? '<p>' + M.KIT[w].text + '</p>' : '') + '</div>'; }).join('') +
+      '<dl class="hero-stats"><div><dt>Hearts</dt><dd>' + S.cave.hp + '/' + M.maxHp(S) + '</dd></div><div><dt>Hits</dt><dd>' + (mage ? (1 + hit) + '–' + (3 + hit) : 2 + hit) + '</dd></div><div><dt>' + (RPG() ? 'Gold' : 'Coins') + '</dt><dd>' + F.coins + '</dd></div><div><dt>Potions</dt><dd>' + F.potions + '</dd></div></dl></div></div>' +
+      M.SLOTS.map(function (sl) { var own = M.KIT_ORDER.concat(M.BEST_ORDER).filter(function (k) { return M.KIT[k].slot === sl && F.kit[k]; }), w = F.wear[sl];
+        return '<div class="slot"><b>' + sl + '</b><div class="chips" role="group" aria-label="' + sl + '">' + (own.length ? '<button class="chip" id="w-' + sl + '-0" data-wear="' + sl + '" aria-pressed="' + !w + '">Nothing</button>' + own.map(function (k) { return '<button class="chip" id="w-' + sl + '-' + k + '" data-wear="' + sl + '" data-kit="' + k + '" aria-pressed="' + (w === k) + '">' + M.KIT[k].name + '</button>'; }).join('') : '<span class="note">Nothing yet. The Gear Maker in the village has some.</span>') + '</div>' + (w ? '<p>' + M.KIT[w].text.replace('fantasy coins', RPG() ? 'gold' : 'fantasy coins') + '</p>' : '') + '</div>'; }).join('') +
       '<div class="dialog-actions">' + (F.potions && S.cave.hp < M.maxHp(S) ? '<button class="btn" id="hero-drink">Drink a potion</button>' : '') + '<button class="btn go" id="hero-close">Done</button></div>';
     var c = $('hero-pic').getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; c.save(); var hs = $('hero-pic').width / 130; c.scale(hs, hs);
     var keep = [HK.x, HK.y, HK.dir, HK.phase, CFX, LIGHT_AT]; HK.x = 0; HK.y = 420; HK.dir = 1; HK.phase = 'idle'; CFX = { at: -99 }; c.translate(58, 142); c.scale(1.12, 1.12); c.translate(0, -420); var at = S.cave.at, g = S.cave.guard; S.cave.at = -1; S.cave.guard = false; HEROPIC = true;
@@ -6064,7 +6334,7 @@
     INDOORS_DRAW = p === 'home' || p === 'garage'; FLAT = RPG(); POST.length = 0;
     if (OVER && (p !== OVER.place || MAP.open)) overEnd();   // he went somewhere else from the map
     if (OVER) { overScene(c, t, nowS); if (FLAT) pixelate(c, 1); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
-    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') villageScene(c, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else homeScene(c, t, nowS);
+    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(c, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
@@ -6072,7 +6342,7 @@
     INDOORS = p !== 'market' && p !== 'forest' && p !== 'shops'; if (p !== 'cave' && p !== 'village') tint(c, lightTime(), t); INDOORS = false;   // the cave has its own dark
     if (p !== 'village') placeGlow(c);
     if (FLAT && RPG()) {
-      var bk = battleOn() ? M.caveFoe(S) + S.cave.at : null; if (bk !== BSTART.key) { BSTART = { key: bk, at: bk ? nowS : -99 }; BCUR = 0; } var be = nowS - BSTART.at, burst = be < 0.55 && !prefs.reducedMotion;   // a battle starts: the picture breaks up into big blocks for a moment
+      var bk = battleOn() ? S.realm.foe.id : null; if (bk !== BSTART.key) { BSTART = { key: bk, at: bk ? nowS : -99 }; BCUR = 0; } var be = nowS - BSTART.at, burst = be < 0.55 && !prefs.reducedMotion;   // a battle starts: the picture breaks up into big blocks for a moment
       pixelate(c, burst ? 1 + Math.sin(be / 0.55 * Math.PI) * 9 : 1); if (burst) { c.fillStyle = 'rgba(255,255,255,' + (0.35 * Math.abs(Math.sin(be * 17))).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
     }
     sceneFade(c);
