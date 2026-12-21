@@ -6235,7 +6235,7 @@ var BSET = null;
     if (q.kind === 'lot') return spr('lot', 90, 84, function (c) {   // bare ground marked out with stakes and string, and a sign
       pr(c, 'rgba(120,80,40,.25)', 6, 22, 78, 60); [[6, 22], [80, 22], [6, 76], [80, 76]].forEach(function (p) { pr(c, '#1a1230', p[0] - 1, p[1] - 9, 5, 12); pr(c, '#c8964a', p[0], p[1] - 8, 3, 10); });
       pr(c, '#f4f0ff', 8, 16, 74, 1); pr(c, '#f4f0ff', 8, 70, 74, 1); pr(c, '#f4f0ff', 7, 16, 1, 55); pr(c, '#f4f0ff', 81, 16, 1, 55);
-      pr(c, '#1a1230', 39, 40, 4, 22); pr(c, '#8a5a2a', 40, 41, 2, 20); pr(c, '#1a1230', 26, 28, 30, 16); pr(c, '#f2dcb8', 27, 29, 28, 14); pr(c, '#7a4a34', 30, 32, 22, 2); pr(c, '#7a4a34', 30, 36, 16, 2); pr(c, '#7a4a34', 30, 40, 19, 2);
+      pr(c, '#1a1230', 43, 44, 3, 14); pr(c, '#8a5a2a', 44, 45, 1, 12); pr(c, '#1a1230', 37, 36, 15, 10); pr(c, '#f2dcb8', 38, 37, 13, 8); pr(c, 'rgba(120,80,40,.35)', 38, 44, 13, 1);   // a small blank sign
       [[20, 54], [60, 34], [64, 60], [16, 34]].forEach(function (p) { pr(c, '#7a5a34', p[0], p[1], 3, 2); pr(c, '#4a8a34', p[0] + 8, p[1] + 6, 2, 3); }); });
     if (q.kind === 'stable') return spr('stable' + q.roof, 90, 84, function (c) {   // a wide barn door, hay, and a horse looking out
       var R0 = { blue: ['#1c2f86', '#2f55c8', '#6a94f2'], red: ['#7a1c34', '#c23a44', '#f27a6a'], green: ['#14564a', '#1f8a68', '#62cc94'], purple: ['#43207c', '#7038b8', '#a878ea'] }[q.roof || 'red'], x = 5, y = 82, w = 80, h = 30, i;
