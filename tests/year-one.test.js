@@ -1326,4 +1326,12 @@ test('every star dungeon has its knights’ path, its own knight to free and its
   assert.strictEqual(['charm', 'charm2', 'charm3'].filter(function (q) { return F.wear[q]; }).length, 3, 'the holder fills up');
   assert.ok(M.debugJump(s, 'reset knight 3').ok); assert.ok(!R.beaten.k2knight && R.beaten.k1knight); assert.ok(M.debugJump(s, 'reset knights').ok); assert.ok(!R.beaten.k1knight && !F.kit.crest);
 });
+test('potions by the handful: 1, 5, 10 or as many as the coins buy, up to 999', function () {
+  var s = dreamer(4), F = s.fantasy; shopAt(s, 'trader'); F.coins = 100; F.potions = 2; var c = M.POTION.cost;
+  assert.ok(M.act(s, 'buyFantasy', 'potion', 5).ok); assert.strictEqual(F.potions, 7); assert.strictEqual(F.coins, 100 - 5 * c);
+  assert.strictEqual(M.act(s, 'buyFantasy', 'potion', 1000).ok, false, 'not without the coins');
+  var left = F.coins; assert.ok(M.act(s, 'buyFantasy', 'potion', 'max').ok); assert.strictEqual(F.potions, 7 + Math.floor(left / c)); assert.strictEqual(F.coins, left % c);
+  F.coins = 1e5; F.potions = 995; assert.ok(M.act(s, 'buyFantasy', 'potion', 'max').ok); assert.strictEqual(F.potions, 999); assert.strictEqual(M.act(s, 'buyFantasy', 'potion', 1).ok, false);
+  F.potions = 0; assert.ok(M.act(s, 'buyFantasy', 'potion').ok); assert.strictEqual(F.potions, 1, 'one when no number is given');
+});
 console.log(passed + ' tests passed');

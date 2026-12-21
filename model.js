@@ -1420,12 +1420,16 @@
   };
   function eggHome(s) { var F = s.fantasy; if (!F.carry || s.place !== 'home') return ''; F.carry = 0; if (F.egg) return ''; F.egg = s.day; log(s, 'Put the mysterious egg on the bedroom dresser.'); return 'The mysterious egg is on the bedroom dresser now, safe and sound. It’s starting to glow… Touch it tonight!'; }
   // the Sparkle Trader: a cardboard stall just inside the cave, open whenever Kreos is playing pretend
-  A.buyFantasy = function (s, id) {
+  // n: how many (potions only): a number, or 'max' for as many as the coins buy. Kreos can carry up to 999
+  A.buyFantasy = function (s, id, n) {
     var F = s.fantasy, it = id === 'potion' ? POTION : PARTS[id]; if (!it) return no('The Sparkle Trader doesn’t have that.');
     if (!atTrader(s)) return no(s.cave.dream ? 'The Sparkle Trader’s shop is in the village.' : makeBelieve(s) ? 'The Sparkle Trader’s stall is by the cave entrance, where the daylight comes in.' : 'The Sparkle Trader only opens for warriors and magicians.');
     if (caveFoe(s)) return no('Not in the middle of a battle!');
     if (F.coins < it.cost) return no('The ' + it.name.toLowerCase() + ' costs ' + it.cost + ' fantasy coins. Kreos has ' + F.coins + '. Beat creatures' + (s.cave.dream ? '' : ' in the cave') + ' for more.');
-    F.coins -= it.cost; if (id === 'potion') F.potions++; else F.parts[id]++;
+    if (id === 'potion') { var room = 999 - F.potions, want = n === 'max' ? Math.min(room, Math.floor(F.coins / it.cost)) : Math.min(room, Math.max(1, Math.floor(+n) || 1));
+      if (room <= 0) return no('Kreos can’t carry any more potions! (999)'); if (want * it.cost > F.coins) return no(want + ' potions cost ' + want * it.cost + ' fantasy coins. Kreos has ' + F.coins + '.');
+      F.coins -= want * it.cost; F.potions += want; return ok('“A fine choice!” said the Sparkle Trader. Kreos got ' + (want === 1 ? 'a ' + it.name.toLowerCase() : want + ' fizzy potions') + ' for ' + want * it.cost + ' fantasy coins, and has ' + F.potions + ' now.'); }
+    F.coins -= it.cost; F.parts[id]++;
     return ok('“A fine choice!” said the Sparkle Trader. Kreos got a ' + it.name.toLowerCase() + ' for ' + it.cost + ' fantasy coins.');
   };
   // build a companion from 3 pieces of one kind of creature
