@@ -1352,4 +1352,11 @@ test('charms from one list: tap to put on or take off, three at most with the ho
   var worn = ['charm', 'charm2', 'charm3'].map(function (q) { return F.wear[q]; }).sort(); assert.deepStrictEqual(worn, ['button', 'frostfeather', 'glow']);
   assert.strictEqual(M.act(s, 'toggleCharm', 'rainbow').ok, false, 'only charms Kreos has');
 });
+test('a knight’s charm is strongest in its own land: +2 hits each, in the world’s land or its star dungeon', function () {
+  var s = dreamer(4), F = s.fantasy, R = s.realm, m = M.realmHere(s); F.kit.crest = 1; F.kit.frostfeather = 1; F.kit.holder = 1; F.wear.charm = 'crest'; F.wear.charm2 = 'frostfeather';
+  var spot = function (land) { for (var i = 0; i < m.w * m.h; i++) if (M.LANDS[m.b[i]] === land && M.realmOpen(m, i % m.w + 0.5, Math.floor(i / m.w) + 0.5)) return [i % m.w + 0.5, Math.floor(i / m.w) + 0.5]; };
+  var f = spot('forest'); R.x = f[0]; R.y = f[1]; assert.strictEqual(M.landHere(s), 'forest'); var hit = M.heroHit(s); assert.deepStrictEqual(M.homeCharms(s), ['crest']);
+  var d = spot('desert'); R.x = d[0]; R.y = d[1]; assert.strictEqual(M.heroHit(s), hit - 2); assert.deepStrictEqual(M.homeCharms(s), []);
+  R.map = 'v2'; assert.deepStrictEqual(M.homeCharms(s), ['frostfeather'], 'the Frostfold Halls are mountain land'); R.map = 'k0'; assert.deepStrictEqual(M.homeCharms(s), ['crest']); R.map = 'castle'; assert.deepStrictEqual(M.homeCharms(s), []);
+});
 console.log(passed + ' tests passed');
