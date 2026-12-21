@@ -1258,4 +1258,26 @@ test('gear blocks damage instead of adding hearts, and the blocked share adds up
   s.fantasy.wear.armor = 'caps'; assert.strictEqual(M.maxHp(s), M.CAVE.hp); assert.strictEqual(M.resist(s), 0.4);
   s.fantasy.wear.armor = 'dragonmail'; s.fantasy.wear.charm = 'glow'; assert.strictEqual(M.maxHp(s), M.CAVE.hp); assert.ok(Math.abs(M.resist(s) - 0.7) < 1e-9);
 });
+test('the knights’ path: a secret stair in the Rootwork, a map made at random once and then kept, and a masked knight to free', function () {
+  var s = dreamer(5), R = s.realm, v0 = M.realmMap(R.seed, 'v0'), st = v0.things.filter(function (q) { return q.type === 'stair'; })[0];
+  assert.ok(st, 'the Rootwork has a secret stair'); assert.ok(!M.realmMap(R.seed, 'v1').things.some(function (q) { return q.type === 'stair'; }), 'only the Rootwork, for now');
+  R.map = 'v0'; R.x = st.x - 0.5; R.y = st.y + 1.6; assert.ok(M.realmOpen(v0, R.x, R.y), 'Kreos can stand by the stair');
+  var r = M.act(s, 'realmTouch', st.id); assert.ok(r.ok, r.msg); assert.strictEqual(R.map, 'k0'); var seed = R.kseed.k0; assert.ok(seed >= 1);
+  var k = M.realmHere(s); assert.ok(k.path >= 5); assert.ok(M.realmOpen(k, R.x, R.y));
+  var boss = k.foes.filter(function (f) { return f.boss; })[0]; assert.strictEqual(boss.kind, 'thrall');
+  // the map stays put: same seed after a save and load, and the same rooms
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(v.realm.kseed.k0, seed); assert.strictEqual(v.realm.map, 'k0'); assert.deepStrictEqual(M.realmHere(v).rooms, k.rooms);
+  // going down again keeps the seed
+  var up = k.things.filter(function (q) { return q.type === 'up'; })[0]; R.x = up.x + 0.5; R.y = up.y + 1.6; assert.ok(M.act(s, 'realmTouch', 'up').ok); assert.strictEqual(R.map, 'v0');
+  assert.ok(M.act(s, 'realmTouch', st.id).ok); assert.strictEqual(R.kseed.k0, seed);
+  // the treasure waits for the knight to be freed
+  var tr = k.things.filter(function (q) { return q.type === 'treasure'; })[0]; R.x = tr.x + 0.5; R.y = tr.y + 1.6; assert.strictEqual(M.act(s, 'realmTouch', tr.id).ok, false);
+  R.beaten.k0knight = 1; var h = M.maxHp(s); r = M.act(s, 'realmTouch', tr.id); assert.ok(r.ok, r.msg); assert.strictEqual(s.fantasy.wear.charm, 'crest'); assert.strictEqual(M.maxHp(s), h); assert.ok(M.resist(s) > 0);
+  v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.ok(v.fantasy.kit.crest); assert.strictEqual(v.fantasy.wear.charm, 'crest');
+});
+test('every knights’ path can be walked from the stair to the knight, whatever the seed', function () {
+  for (var sd = 1; sd < 40; sd++) { var m = M.knightsMap(sd * 7919, 'k0'), seen = {}, Q = [[Math.floor(m.start.x), Math.floor(m.start.y)]], boss = m.foes.filter(function (f) { return f.boss; })[0];
+    seen[Q[0]] = 1; while (Q.length) { var p = Q.shift(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var x = p[0] + d[0], y = p[1] + d[1]; if (!seen[[x, y]] && M.realmOpen(m, x + 0.5, y + 0.5)) { seen[[x, y]] = 1; Q.push([x, y]); } }); }
+    assert.ok(seen[[Math.floor(boss.x), Math.floor(boss.y)]], 'seed ' + sd + ': the knight can be reached'); assert.ok(m.path >= 5, 'seed ' + sd); }
+});
 console.log(passed + ' tests passed');
