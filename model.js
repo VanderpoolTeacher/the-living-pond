@@ -480,7 +480,7 @@
     cragjaw: { name: 'Cragjaw', hp: 24, xp: 32, hit: 3, weak: 'warrior', fc: 22, tough: true, pieces: 1, piece: 'stone tooth', pl: 'stone teeth', text: 'a boulder that is mostly jaw, with a very bad temper', pal: { name: 'Chomps', power: 7 } },
     shade: { name: 'Midnight Fold', hp: 20, xp: 30, hit: 3, weak: 'magician', fc: 20, tough: true, pieces: 1, piece: 'midnight fold', pl: 'midnight folds', text: 'a shape folded out of jet-black paper, with far too many eyes', pal: { name: 'Shady', power: 6 } },
     gilded: { name: 'Gilded Guard', hp: 25, xp: 34, hit: 3, weak: 'warrior', fc: 24, tough: true, pieces: 1, piece: 'gold star', pl: 'gold stars', text: 'a knight in box armor painted gold, who has never let anyone past', pal: { name: 'Goldie', power: 7 } },
-    thrall: { name: 'Masked Knight', hp: 44, xp: 90, hit: 3, boss: true, weak: 'magician', pieces: 3, fc: 45, piece: 'piece of the cracked mask', pl: 'pieces of the cracked mask', text: 'a knight in dark box armor with a glowing mask, moved by strings that lead somewhere far away', pal: { name: 'Sir Steady', power: 8 } }
+    thrall: { name: 'Masked Knight', hp: 64, xp: 120, hit: 4, boss: true, weak: 'magician', pieces: 3, fc: 45, piece: 'piece of the cracked mask', pl: 'pieces of the cracked mask', text: 'a knight in dark box armor with a glowing mask, moved by strings that lead somewhere far away', pal: { name: 'Sir Steady', power: 8 } }
   };
   Object.keys(TOUGH).forEach(function (k) { RC[k] = TOUGH[k]; });
   Object.keys(RC).forEach(function (k) { CREATURES[k] = RC[k]; });
@@ -499,7 +499,7 @@
   };
   var PART_ORDER = ['horn', 'wings', 'heart', 'eyes'];
   var POTION = { name: 'Fizzy potion', cost: 4, hearts: 3, text: 'Bubbly and pink. Drinking one gives Kreos back 3 hearts.' };
-  function freshFantasy() { var p = {}; BEASTS.forEach(function (k) { p[k] = 0; }); return { egg: 0, carry: 0, lore: {}, knows: 0, coins: 0, pieces: p, parts: { horn: 0, wings: 0, heart: 0, eyes: 0 }, potions: 0, pals: [], buddy: -1, met: {}, won: {}, xp: 0, kit: {}, wear: { weapon: null, armor: null, charm: null } }; }
+  function freshFantasy() { var p = {}; BEASTS.forEach(function (k) { p[k] = 0; }); return { egg: 0, carry: 0, lore: {}, knows: 0, coins: 0, pieces: p, parts: { horn: 0, wings: 0, heart: 0, eyes: 0 }, potions: 0, pals: [], buddy: -1, met: {}, won: {}, xp: 0, kit: {}, wear: { weapon: null, armor: null, charm: null, charm2: null, charm3: null } }; }
   // companions grow: experience from battles they help win, and from training at a village stable. Each level hits 1 harder
   var PAL_LV = { max: 5, need: [0, 20, 50, 100, 170], train: 15 };
   function palLevel(P) { var l = 1, x = P.xp || 0; while (l < PAL_LV.max && x >= PAL_LV.need[l]) l++; return l; }
@@ -519,6 +519,7 @@
   function level(s) { var l = 1; while (l < LEVELS.max && s.fantasy.xp >= xpFor(l + 1)) l++; return l; }
   var KIT = {
     foil: { slot: 'weapon', name: 'Foil wrapping', cost: 12, level: 1, atk: 1, text: 'Wrapped round the sword or wand: hits 1 harder.' },
+    holder: { slot: 'holder', name: 'Charm holder', cost: 60, level: 3, text: 'A little cardboard case with three pockets: Kreos can wear up to three charms at once.' },
     rhinestone: { slot: 'weapon', name: 'Rhinestone edge', cost: 35, level: 3, atk: 2, text: 'Every gem glued on by hand: hits 2 harder.' },
     vest: { slot: 'armor', name: 'Bubble-wrap vest', cost: 10, level: 1, resist: 0.2, text: 'Pop, pop, pop! Blocks 20% of the damage from every hit.' },
     caps: { slot: 'armor', name: 'Bottle-cap armor', cost: 35, level: 4, resist: 0.4, text: 'Clink, clink! Blocks 40% of the damage from every hit.' },
@@ -533,8 +534,9 @@
   KIT.glow = { slot: 'charm', best: true, name: 'Everglow Star', light: 1, resist: 0.1, text: 'Lights up the dark, so nothing is hard to hit, and blocks 10% of the damage from every hit.' };
   KIT.golden = { slot: 'charm', best: true, name: 'Golden Googly Eye', coins: 6, pal: 3, text: '6 more fantasy coins from every creature, and companions hit 3 harder.' };
   KIT.crest = { slot: 'charm', best: true, name: 'Knight’s Crest', atk: 1, resist: 0.15, text: 'A freed knight’s thank-you: hits 1 harder, and blocks 15% of the damage from every hit.' };
-  var KIT_ORDER = ['foil', 'rhinestone', 'vest', 'caps', 'button', 'bracelet'], SLOTS = ['weapon', 'armor', 'charm'];
-  function kit(s, what) { return SLOTS.reduce(function (a, sl) { var K = KIT[s.fantasy.wear[sl]]; return a + (K && K[what] || 0); }, 0); }
+  var KIT_ORDER = ['foil', 'rhinestone', 'vest', 'caps', 'button', 'bracelet', 'holder'], SLOTS = ['weapon', 'armor', 'charm', 'charm2', 'charm3'];   // charm2 and charm3 need the charm holder
+  function slotKind(sl) { return /^charm/.test(sl) ? 'charm' : sl; }
+  function kit(s, what) { return SLOTS.reduce(function (a, sl) { if (sl !== 'charm' && /^charm/.test(sl) && !s.fantasy.kit.holder) return a; var K = KIT[s.fantasy.wear[sl]]; return a + (K && K[what] || 0); }, 0); }
   function maxHp(s) { return CAVE.hp + Math.floor(level(s) / 2); }   // only levels give hearts; gear blocks damage instead
   // gear's damage resistance: the share of every hit it blocks (at most 70%). What's left over adds up across hits, so 40% really is 40%
   function resist(s) { return Math.min(0.7, kit(s, 'resist')); }
@@ -1224,13 +1226,15 @@
     if (F.kit[id]) return no('Kreos already has the ' + T.name.toLowerCase() + '.');
     if (level(s) < T.level) return no('“Come back at level ' + T.level + ',” said the Gear Maker. Kreos is at level ' + level(s) + '.');
     if (F.coins < T.cost) return no('The ' + T.name.toLowerCase() + ' costs ' + T.cost + ' fantasy coins. Kreos has ' + F.coins + '.');
-    F.coins -= T.cost; F.kit[id] = s.day; F.wear[T.slot] = id; s.cave.hp = maxHp(s);   // (in the village his hearts are always full)
+    F.coins -= T.cost; F.kit[id] = s.day; if (T.slot === 'holder') return ok('“Three pockets, three charms!” said the Gear Maker. Kreos can wear up to three charms now.'); if (T.slot === 'charm' && F.wear.charm && F.kit.holder) { var free = ['charm2', 'charm3'].filter(function (q) { return !F.wear[q]; })[0]; if (free) { F.wear[free] = id; s.cave.hp = maxHp(s); return ok('“Made to measure!” said the Gear Maker. Kreos tucked the ' + T.name.toLowerCase() + ' into the charm holder.'); } } F.wear[T.slot] = id; s.cave.hp = maxHp(s);   // (in the village his hearts are always full)
     return ok('“Made to measure!” said the Gear Maker. Kreos put on the ' + T.name.toLowerCase() + '.');
   };
   // put something on, or take it off (id null)
   A.wearKit = function (s, slot, id) {
     var F = s.fantasy; if (!makeBelieve(s)) return no('That’s make-believe gear. Kreos wears it as a warrior or a magician.');
-    if (SLOTS.indexOf(slot) < 0 || (id && (!KIT[id] || KIT[id].slot !== slot || !F.kit[id]))) return no('Kreos doesn’t have that.');
+    if (SLOTS.indexOf(slot) < 0 || (id && (!KIT[id] || KIT[id].slot !== slotKind(slot) || !F.kit[id]))) return no('Kreos doesn’t have that.');
+    if (slot !== 'charm' && slotKind(slot) === 'charm' && !F.kit.holder) return no('Kreos needs a charm holder for more than one charm. The Gear Maker sells them.');
+    if (id) SLOTS.forEach(function (q) { if (q !== slot && F.wear[q] === id) F.wear[q] = null; });   // one charm can't be in two pockets
     if (caveFoe(s)) return no('Not in the middle of a battle!');
     var full = s.cave.hp >= maxHp(s); F.wear[slot] = id || null; s.cave.hp = full && s.place === 'village' ? maxHp(s) : Math.min(s.cave.hp, maxHp(s));
     return ok(id ? 'Kreos put on the ' + KIT[id].name.toLowerCase() + '.' : 'Kreos took it off.');
@@ -1285,7 +1289,7 @@
   function missChance(s) { var d = darkness(s); if (s.place === 'village') return d * 0.1; return d ? Math.min(0.55, 0.1 + 0.12 * d + (s.gear && s.gear.lantern ? 0 : 0.12)) : 0; }
   function calm(c) { delete c.wind; delete c.dizzy; }
   A.caveFight = function (s, move, roll, luck) {
-    var c = s.cave, f = caveFoe(s); if (!f) return no('Nothing to fight here.');
+    var c = s.cave, f = caveFoe(s); if (!f) return no('Nothing to fight here.'); c.struck = 0;   // struck: how the creature hit back this turn, for the picture (1 a hit, 2 a big move)
     var M2 = MOVES[c.role], K = CREATURES[f], rr = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : 0.5, msg;
     var P = buddy(s), missed = false;
     if (move === 'summon') {
@@ -1324,12 +1328,12 @@
     if (c.guard && move === 'summon') { msg += ' The ' + K.name + ' was too busy with ' + P.name + ' to hit back!'; c.guard = false; }
     else if (c.wind) {   // the big move it was winding up for: a guard stops it cold, anything else doesn't
       delete c.wind; if (c.guard) { c.guard = false; c.dizzy = true; msg += ' The ' + K.name + '’s big move bounced right off, and now it’s dizzy! The next hit will be a strong one.'; }
-      else { var big0 = foeHit(s, f) * 2, big = hurt(s, c, big0); c.hp = Math.max(0, c.hp - big); msg += big ? ' WHAM! The ' + K.name + '’s big move: −' + big + (big > 1 ? ' hearts' : ' heart') + hurtMsg(big, big0) + '.' : ' WHAM! The ' + K.name + '’s big move, but the armor took all of it!'; }
+      else { c.struck = 2; var big0 = foeHit(s, f) * 2, big = hurt(s, c, big0); c.hp = Math.max(0, c.hp - big); msg += big ? ' WHAM! The ' + K.name + '’s big move: −' + big + (big > 1 ? ' hearts' : ' heart') + hurtMsg(big, big0) + '.' : ' WHAM! The ' + K.name + '’s big move, but the armor took all of it!'; }
     }
     else if (c.guard) { msg += ' The ' + K.name + ' bounced off!'; c.guard = false; }
     else if (luck && luck[5] < (K.boss ? 0.32 : K.tough ? 0.25 : 0)) { c.wind = true; msg += ' The ' + K.name + ' is winding up for a big move. Guard!'; }
     else if (rr > 0.75) msg += ' The ' + K.name + ' missed!';
-    else { var hit0 = foeHit(s, f), hit = hurt(s, c, hit0); c.hp = Math.max(0, c.hp - hit); msg += hit ? ' The ' + K.name + ' hit back: −' + hit + (hit > 1 ? ' hearts' : ' heart') + hurtMsg(hit, hit0) + '.' : ' The ' + K.name + ' hit back, but the armor took all of it!'; }
+    else { c.struck = 1; var hit0 = foeHit(s, f), hit = hurt(s, c, hit0); c.hp = Math.max(0, c.hp - hit); msg += hit ? ' The ' + K.name + ' hit back: −' + hit + (hit > 1 ? ' hearts' : ' heart') + hurtMsg(hit, hit0) + '.' : ' The ' + K.name + ' hit back, but the armor took all of it!'; }
     if (c.hp <= 0) {   // out of hearts: Kreos laughs, runs back out of the cave, and the creature settles down again
       if (c.dream) { var back = s.realm.map; toVillage(s); s.realm.retry = back; s.realm.trip++; msg += ' Out of hearts!'; }
       else { c.at = -1; c.foeHp = 0; c.hp = maxHp(s); c.wild = null; c.summoned = false; s.place = 'forest'; msg += ' Out of hearts! Kreos ran all the way back out of the cave, giggling. Try again!'; }
@@ -1559,8 +1563,9 @@
     // its own floor here and there, and things standing about, kept out of the way as in the star dungeons
     var pn = noise2(Math.floor(r() * 1e9), 3); for (y = 2; y < h - 2; y++) for (x = 2; x < w - 2; x++) if (m.t[y * w + x] === 10 && pn(x, y) > 0.66 && Math.hypot(x - A.cx, y - A.y) > 3) m.t[y * w + x] = 5;
     chain.concat(sides).forEach(function (q) { for (var n = 0; n < 10; n++) { var px = q.x + 1 + Math.floor(r() * (q.w - 2)), py = q.y + 1 + Math.floor(r() * (q.h - 2)), pk = py * w + px; if (Math.abs(px - q.cx) < 2 || Math.abs(py - q.cy) < 2 || q === Z || [0, 1, -1, w, -w, w + 1, w - 1, 1 - w, -1 - w].some(function (d) { var t = m.t[pk + d]; return (t !== 10 && t !== 5) || m.solid[pk + d]; })) continue; m.t[pk] = 4; } });
-    // creatures of the land along the path, two to a room, and the land's tough one in the room before the hall
-    chain.slice(1, -1).forEach(function (q, i, L) { var c = i === L.length - 1 ? 1 : 2; for (var j = 0; j < c; j++) { var fx = q.x + 1 + r() * (q.w - 2), fy = q.y + 1.5 + r() * (q.h - 2.5), kd = i === L.length - 1 ? TOUGH_AT[V.land] : V.foes[Math.floor(r() * V.foes.length)]; if (!realmOpen(m, fx, fy)) { fx = q.cx + 0.5; fy = q.cy + 0.5; } m.foes.push({ id: key + 'f' + m.foes.length, kind: kd, x: fx, y: fy }); } });
+    // a mini boss in every room along the path, each a different one, and the land's own tough one in the room before the hall
+    var minis = Object.keys(TOUGH).filter(function (q) { return TOUGH[q].tough && q !== TOUGH_AT[V.land]; });
+    chain.slice(1, -1).forEach(function (q, i, L) { var c = 1; for (var j = 0; j < c; j++) { var fx = q.x + 1 + r() * (q.w - 2), fy = q.y + 1.5 + r() * (q.h - 2.5), kd = i === L.length - 1 ? TOUGH_AT[V.land] : minis.splice(Math.floor(r() * minis.length), 1)[0]; if (!realmOpen(m, fx, fy)) { fx = q.cx + 0.5; fy = q.cy + 0.5; } m.foes.push({ id: key + 'f' + m.foes.length, kind: kd, x: fx, y: fy }); } });
     m.rooms = chain.concat(sides); m.path = chain.length; return m;
   }
   function realmMap(seed, key) { var id = seed + key; if (pathOf(key) && !REALM_CACHE[id]) REALM_CACHE[id] = knightsMap(seed, key); if (!REALM_CACHE[id]) { var ks = Object.keys(REALM_CACHE); if (ks.length > 10) delete REALM_CACHE[ks[0]]; REALM_CACHE[id] = key === 'world' ? worldMap(seed) : key === 'castle' ? castleMap() : dungeonMap(seed, key); } return REALM_CACHE[id]; }
@@ -2231,7 +2236,7 @@
         return { kind: P.kind, xp: clamp(Math.floor(P.xp) || 0, 0, PAL_LV.need[PAL_LV.max - 1]), name: String(P.name || CREATURES[P.kind].pal.name).slice(0, PALS.nameMax), parts: (Array.isArray(P.parts) ? P.parts : []).filter(function (x, i, a) { return PARTS[x] && a.indexOf(x) === i; }), day: clamp(Math.floor(P.day) || 1, 1, 1e6) }; });
       F.buddy = fo.buddy >= 0 && fo.buddy < F.pals.length && Math.floor(fo.buddy) === fo.buddy ? fo.buddy : F.pals.length ? 0 : -1;
       F.xp = num(fo.xp, 1e6); KIT_ORDER.concat(BEST_ORDER, PATH_KIT).forEach(function (k) { if (fo.kit && fo.kit[k]) F.kit[k] = clamp(Math.floor(fo.kit[k]) || 1, 1, 1e6); });
-      SLOTS.forEach(function (sl) { var w = fo.wear && fo.wear[sl]; if (F.kit[w] && KIT[w].slot === sl) F.wear[sl] = w; });
+      SLOTS.forEach(function (sl) { var w = fo.wear && fo.wear[sl]; if (F.kit[w] && KIT[w].slot === slotKind(sl) && (sl === 'charm' || slotKind(sl) !== 'charm' || F.kit.holder) && SLOTS.every(function (q) { return F.wear[q] !== w; })) F.wear[sl] = w; });
       var ro = obj.realm; if (ro && typeof ro.seed === 'number') {
         var RR = s.realm = freshRealm(0), okp = function (k) { var n0 = Math.floor(k); return n0 >= 1 ? Math.min(n0, 1e6) : 0; }; RR.seed = Math.floor(Math.abs(ro.seed)) % 4294967296; RR.trip = okp(ro.trip); RR.key = okp(ro.key); RR.boss = okp(ro.boss); RR.lv = clamp(okp(ro.lv) || level(s), 1, LEVELS.max); RR.royal = Math.min(3, okp(ro.royal));
         MAPS.forEach(function (k) { var ks = ro.kseed && Math.floor(ro.kseed[k]); if (pathOf(k) && ks >= 1 && ks <= 4294967295) RR.kseed[k] = ks; });
@@ -2311,7 +2316,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
-    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmFoes: realmFoes, foeHp: foeHp, foeHit: foeHit, eggHere: eggHere, eggName: eggName, LORE: LORE, loreCount: loreCount, realmOpen: realmOpen, VAULTS: VAULTS, vaultOf: vaultOf, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, resist: resist, knightsMap: knightsMap, pathOf: pathOf, PATH_NAME: PATH_NAME, PATH_KIT: PATH_KIT, mapOf: mapOf, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, palLevel: palLevel, trainCost: trainCost, PAL_LV: PAL_LV, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
+    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, SLOTS: SLOTS, slotKind: slotKind, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmFoes: realmFoes, foeHp: foeHp, foeHit: foeHit, eggHere: eggHere, eggName: eggName, LORE: LORE, loreCount: loreCount, realmOpen: realmOpen, VAULTS: VAULTS, vaultOf: vaultOf, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, resist: resist, knightsMap: knightsMap, pathOf: pathOf, PATH_NAME: PATH_NAME, PATH_KIT: PATH_KIT, mapOf: mapOf, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, palLevel: palLevel, trainCost: trainCost, PAL_LV: PAL_LV, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

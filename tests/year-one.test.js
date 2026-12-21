@@ -1297,4 +1297,16 @@ test('companions grow: experience from battles they help win, training at a vill
   var s2 = dreamer(4); s2.fantasy.pieces.puff = 3; shopAt(s2, 'trader'); M.act(s2, 'buildPal', 'puff'); var f = M.realmFoes(s2)[0]; s2.realm.x = f.x; s2.realm.y = f.y; s2.place = 'village';
   assert.ok(M.act(s2, 'realmMeet', f.id).ok); s2.cave.foeHp = 1; s2.cave.summoned = true; var r = M.act(s2, 'caveFight', 'attack', 0.5); assert.ok(s2.fantasy.pals[0].xp > 0, r.msg);
 });
+test('a charm holder: up to three charms at once, each counted once', function () {
+  var s = dreamer(4), F = s.fantasy; s.fantasy.xp = M.xpFor(6); shopAt(s, 'kit'); F.coins = 1000;
+  assert.ok(M.act(s, 'buyKit', 'button').ok); assert.strictEqual(F.wear.charm, 'button'); F.kit.glow = 1; F.kit.crest = 1;
+  assert.strictEqual(M.act(s, 'wearKit', 'charm2', 'glow').ok, false, 'needs the holder');
+  assert.ok(M.act(s, 'buyKit', 'holder').ok); assert.ok(F.kit.holder);
+  assert.ok(M.act(s, 'wearKit', 'charm2', 'glow').ok); assert.ok(M.act(s, 'wearKit', 'charm3', 'crest').ok);
+  assert.ok(Math.abs(M.resist(s) - 0.25) < 1e-9, 'glow and crest both count'); assert.ok(M.act(s, 'wearKit', 'charm3', 'glow').ok); assert.strictEqual(F.wear.charm2, null, 'one charm, one pocket');
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(v.fantasy.wear.charm3, 'glow'); assert.strictEqual(v.fantasy.wear.charm, 'button');
+});
+test('the knights’ path is all mini bosses, a different one in each room', function () {
+  for (var sd = 1; sd < 20; sd++) { var m = M.knightsMap(sd * 104729, 'k0'), f = m.foes.filter(function (q) { return !q.boss; }); assert.ok(f.every(function (q) { return M.CREATURES[q.kind].tough; }), 'seed ' + sd); assert.strictEqual(new Set(f.map(function (q) { return q.kind; })).size, f.length); }
+});
 console.log(passed + ' tests passed');

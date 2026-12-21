@@ -5370,7 +5370,7 @@ var BSET = null;
     doAct(name, args.concat([Math.random()], name === 'caveFight' ? [[0, 1, 2, 3, 4, 5].map(function () { return Math.random(); })] : []));
     if (name === 'caveFight' && f && (spot.dream ? S.realm.retry : placeOf() !== 'cave')) { LOOT = null; CFX = { at: -99 }; return gameOver(f, spot); }   // out of hearts
     LOOT = null; if (name === 'caveFight' && (spot.dream || placeOf() === 'cave')) lootDrop(had);
-    if (name === 'caveFight' && (spot.dream || placeOf() === 'cave')) CFX = { missed: args[0] === 'attack' && hp === S.cave.foeHp && f === M.caveFoe(S), at: performance.now() / 1000, move: args[0], foe: f, dealt: hp - S.cave.foeHp, took: me - S.cave.hp, won: f && !M.caveFoe(S) ? f : null };
+    if (name === 'caveFight' && (spot.dream || placeOf() === 'cave')) CFX = { missed: args[0] === 'attack' && hp === S.cave.foeHp && f === M.caveFoe(S), at: performance.now() / 1000, move: args[0], foe: f, dealt: hp - S.cave.foeHp, took: me - S.cave.hp, struck: S.cave.struck || 0, won: f && !M.caveFoe(S) ? f : null };
     if (name === 'caveMove') CFX = { at: -99 };
   }
   function realmRunGo() {
@@ -5652,9 +5652,20 @@ var BSET = null;
   Object.keys(TBEAST).forEach(function (k) { BEAST[k] = TBEAST[k]; });
   var TOUGH_HEAD = { stormkite: { head: [0, -150], body: [0, -80] }, brute: { head: [0, -140], body: [0, -60] }, whirl: { head: [0, -140], body: [0, -60] }, ogre: { head: [0, -172], body: [0, -70] }, lurker: { head: [0, -158], body: [0, -60] }, cragjaw: { head: [0, -150], body: [0, -60] }, shade: { head: [0, -160], body: [0, -80] }, gilded: { head: [0, -154], body: [0, -62] } };
   Object.keys(TOUGH_HEAD).forEach(function (k) { PAL_AT[k] = TOUGH_HEAD[k]; });
+  // a creature's attack, after Kreos's own move: it rears back, lunges at Kreos, and springs back. A big move goes further
+  var STRIKE = { at: 0.45, len: 0.55 };
+  function strikeOf(e) { if (!(CFX.struck > 0) || e < STRIKE.at || e > STRIKE.at + STRIKE.len || prefs.reducedMotion) return null; var u = (e - STRIKE.at) / STRIKE.len, big = CFX.struck > 1;
+    var dx = u < 0.3 ? u / 0.3 * 18 : u < 0.55 ? 18 - (u - 0.3) / 0.25 * (big ? 170 : 120) : -(big ? 152 : 102) * (1 - (u - 0.55) / 0.45), rot = u < 0.3 ? u / 0.3 * 0.08 : u < 0.55 ? -0.12 : -0.12 * (1 - (u - 0.55) / 0.45), sq = u > 0.45 && u < 0.6 ? 1.06 : 1;
+    return { dx: dx, rot: rot, sq: sq, u: u, big: big }; }
+  function strikeFx(c, e) {   // where the blow lands on Kreos: slash lines, and a star for a big move
+    var S0 = strikeOf(e); if (!S0 || S0.u < 0.48 || S0.u > 0.85) return; var a = 1 - (S0.u - 0.48) / 0.37, x = CKREOS[0] + 30, y = CKREOS[1] - 70;
+    c.save(); c.globalAlpha = a; c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; [[-18, -24, 22, 14], [-8, -30, 30, 4], [-22, -10, 16, 22]].forEach(function (q) { c.beginPath(); c.moveTo(x + q[0], y + q[1]); c.lineTo(x + q[2], y + q[3]); c.stroke(); });
+    c.strokeStyle = '#ff5a6e'; c.lineWidth = 2.5; [[-18, -24, 22, 14], [-8, -30, 30, 4], [-22, -10, 16, 22]].forEach(function (q) { c.beginPath(); c.moveTo(x + q[0], y + q[1]); c.lineTo(x + q[2], y + q[3]); c.stroke(); });
+    if (S0.big) { c.fillStyle = '#ffd23f'; c.beginPath(); for (var i = 0; i < 16; i++) { var r0 = i % 2 ? 14 : 34, an = i / 16 * 6.283; c.lineTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); } c.closePath(); c.fill(); }
+    c.restore(); }
   function drawCreature(c, kind, x, y, t, k, e, fade, parts) {
-    var bob = prefs.reducedMotion ? 0 : Math.sin(t * 2.2) * 4, shake = e >= 0 && e < 0.4 && !prefs.reducedMotion ? Math.sin(e * 60) * 5 : 0, r = rng(kind.length * 31);
-    c.save(); c.globalAlpha = fade; c.translate(x + shake, y); c.scale(k, k);
+    var bob = prefs.reducedMotion ? 0 : Math.sin(t * 2.2) * 4, shake = e >= 0 && e < 0.4 && !prefs.reducedMotion ? Math.sin(e * 60) * 5 : 0, r = rng(kind.length * 31), ST = fade === 1 && x >= CFOE[0] - 10 ? strikeOf(performance.now() / 1000 - CFX.at) : null;
+    c.save(); c.globalAlpha = fade; c.translate(x + shake + (ST ? ST.dx : 0), y); if (ST) { c.rotate(ST.rot); c.scale(1 / ST.sq, ST.sq); } c.scale(k, k);
     c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(0, 4, kind === 'wyrm' ? 120 : 60, 12, 0, 0, 7); c.fill();
     parts = parts || []; var At = PAL_AT[kind], hb = kind === 'sprite' ? bob * 2 : 0, has = function (p) { return parts.indexOf(p) >= 0; };
     if (has('wings')) {   // shiny foil wings, behind the body
@@ -5963,7 +5974,7 @@ var BSET = null;
     if (pal) palFollow(c, pal, t, e, f, false);
     if (!f && CFX.won && e < 1.4) { drawCreature(c, CFX.won, CFOE[0], CFOE[1] - e * 30, t, 1 + e * 0.2, -1, Math.max(0, 1 - e / 1.2)); for (var i = 0; i < 24; i++) { var a = i / 24 * 6.28, d2 = e * 160; sparkle(c, CFOE[0] + Math.cos(a) * d2, CFOE[1] - 60 + Math.sin(a) * d2 * 0.7, 8, Math.max(0, 1 - e / 1.4)); gem(c, CFOE[0] + Math.cos(a + 0.2) * d2 * 0.8, CFOE[1] - 60 + Math.sin(a + 0.2) * d2 * 0.5, 3, GEMS[i % 6]); } }
     if (CFX.move === 'attack' && e < 0.8 && S.cave.role === 'magician' && !prefs.reducedMotion) { var u = Math.min(1, e / 0.35); for (var j = 0; j < 6; j++) sparkle(c, tip[0] + (CFOE[0] - tip[0]) * u + Math.sin(j * 2 + e * 20) * 10, tip[1] + (CFOE[1] - 70 - tip[1]) * u + Math.cos(j * 3) * 10, 10 - j, 1 - e / 0.8); }
-    if (CFX.took > 0 && e < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - e / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
+    strikeFx(c, e); var fl = CFX.struck > 0 ? e - STRIKE.at - STRIKE.len * 0.5 : e; if (CFX.took > 0 && fl > 0 && fl < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - fl / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
     caveDark(c, R, t);
     if (f && R.dark) { drawCreature(c, f, fx, CFOE[1], t, f === 'wyrm' ? 0.9 : 1, CFX.foe === f && CFX.dealt > 0 ? e : -1, 0.2); }   // just a shape in the gloom, with its gems catching the light
     if (M.eggHere(S)) { var ex = EGGCAVE, gw = prefs.reducedMotion ? 0.8 : 0.7 + 0.3 * Math.sin(t * 1.6), gl = c.createRadialGradient(ex[0], ex[1] - 26, 4, ex[0], ex[1] - 26, 95); gl.addColorStop(0, 'rgba(140,255,215,' + (0.5 * gw).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(140,255,215,0)'); c.fillStyle = gl; c.fillRect(ex[0] - 95, ex[1] - 121, 190, 190); }   // it glows, even in the dark and under the Wyrm
@@ -6370,7 +6381,7 @@ var BSET = null;
     var tip = caveKreos(c, t, nowS); if (pal) palFollow(c, pal, t, e, f || CFX.won, false);
     if (!f && CFX.won && e < 1.4) { drawCreature(c, CFX.won, CFOE[0], CFOE[1] - e * 30, t, (1 + e * 0.2) * big(CFX.won), -1, Math.max(0, 1 - e / 1.2)); for (var i = 0; i < 24; i++) { var a = i / 24 * 6.28, d2 = e * 160; sparkle(c, CFOE[0] + Math.cos(a) * d2, CFOE[1] - 60 + Math.sin(a) * d2 * 0.7, 10, Math.max(0, 1 - e / 1.4)); } }
     if (CFX.move === 'attack' && e < 0.8 && S.cave.role === 'magician' && !prefs.reducedMotion) { var u = Math.min(1, e / 0.35); for (var j = 0; j < 6; j++) sparkle(c, tip[0] + (CFOE[0] - tip[0]) * u + Math.sin(j * 2 + e * 20) * 10, tip[1] + (CFOE[1] - 70 - tip[1]) * u + Math.cos(j * 3) * 10, 12 - j, 1 - e / 0.8); }
-    if (CFX.took > 0 && e < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - e / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); } lootDraw(c, t, nowS); heartsHud(c, nowS); if (battleOn()) post(c, function (c) { battleUI(c, t, nowS); }); hitWords(c, nowS);
+    strikeFx(c, e); var fl = CFX.struck > 0 ? e - STRIKE.at - STRIKE.len * 0.5 : e; if (CFX.took > 0 && fl > 0 && fl < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - fl / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); } lootDraw(c, t, nowS); heartsHud(c, nowS); if (battleOn()) post(c, function (c) { battleUI(c, t, nowS); }); hitWords(c, nowS);
   }
   var RT = 0;
   function realmScene(c, t, nowS) {
@@ -6460,8 +6471,9 @@ var BSET = null;
   }
   function kitPanel() {
     var F = S.fantasy, lv = M.level(S);
-    return '<div class="card" id="sec-kit"><h3>The Gear Maker <small>✨ ' + F.coins + ' gold</small></h3><p>“Made to measure, glued by hand!” Kreos can wear one thing in each slot.</p><div class="kitlist">' + M.KIT_ORDER.map(function (k) { var T = M.KIT[k], on = F.wear[T.slot] === k;
-      return '<div class="kititem"><p><b>' + T.name + '</b> <small>' + T.slot + '</small><br>' + T.text.replace('fantasy coins', 'gold') + '</p>' + (F.kit[k] ? (on ? '<b>Wearing</b>' : btn('Wear', 'wearKit', [T.slot, k])) : lv < T.level ? '<button class="btn off" aria-disabled="true" data-why="The Gear Maker sells this one from level ' + T.level + '.">Level ' + T.level + '</button>' : btn('Buy ✨ ' + T.cost, 'buyKit', [k])) + '</div>'; }).join('') + '</div></div>';
+    return '<div class="card" id="sec-kit"><h3>The Gear Maker <small>✨ ' + F.coins + ' gold</small></h3><p>“Made to measure, glued by hand!” Kreos can wear one thing in each slot' + (F.kit.holder ? ', and up to three charms.' : '. A charm holder fits three charms.') + '</p><div class="kitlist">' + M.KIT_ORDER.map(function (k) { var T = M.KIT[k], on = F.wear[T.slot] === k;
+      on = on || (T.slot === 'charm' && (F.wear.charm2 === k || F.wear.charm3 === k));
+      return '<div class="kititem"><p><b>' + T.name + '</b> <small>' + (T.slot === 'holder' ? 'upgrade' : T.slot) + '</small><br>' + T.text.replace('fantasy coins', 'gold') + '</p>' + (F.kit[k] ? (T.slot === 'holder' ? '<b>Have it</b>' : on ? '<b>Wearing</b>' : btn('Wear', 'wearKit', [T.slot, k])) : lv < T.level ? '<button class="btn off" aria-disabled="true" data-why="The Gear Maker sells this one from level ' + T.level + '.">Level ' + T.level + '</button>' : btn('Buy ✨ ' + T.cost, 'buyKit', [k])) + '</div>'; }).join('') + '</div></div>';
   }
   // Kreos's own menu: how far along he is, and what he wears
   var HEROBACK = null, HEROPIC = false;
@@ -6471,8 +6483,8 @@ var BSET = null;
     var F = S.fantasy, lv = M.level(S), top = lv >= M.LEVELS.max, a = M.xpFor(lv), b = M.xpFor(lv + 1), pc = top ? 100 : Math.round((F.xp - a) / (b - a) * 100), hit = M.heroHit(S), mage = S.cave.role === 'magician';
     $('hero-box').innerHTML = '<div class="hero-top"><canvas id="hero-pic" width="' + (RPG() ? 65 : 260) + '" height="' + (RPG() ? 75 : 300) + '" aria-hidden="true"></canvas><div><h2 id="hero-title">Kreos the ' + S.cave.role + '</h2><p><b>Level ' + lv + '</b>' + (top ? ', the highest there is!' : '') + '</p><div class="xpbar" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><p>' + F.xp + ' experience' + (top ? '.' : '. ' + (b - F.xp) + ' more for level ' + (lv + 1) + ': ' + (lv % 2 ? '1 more heart.' : 'hits 1 harder.')) + '</p>' +
       '<dl class="hero-stats"><div><dt>Hearts</dt><dd>' + S.cave.hp + '/' + M.maxHp(S) + '</dd></div><div><dt>Blocks</dt><dd>' + Math.round(M.resist(S) * 100) + '%</dd></div><div><dt>Hits</dt><dd>' + (mage ? (1 + hit) + '–' + (3 + hit) : 2 + hit) + '</dd></div><div><dt>' + (RPG() ? 'Gold' : 'Coins') + '</dt><dd>' + F.coins + '</dd></div><div><dt>Potions</dt><dd>' + F.potions + '</dd></div></dl></div></div>' +
-      M.SLOTS.map(function (sl) { var own = M.KIT_ORDER.concat(M.BEST_ORDER, M.PATH_KIT).filter(function (k) { return M.KIT[k].slot === sl && F.kit[k]; }), w = F.wear[sl];
-        return '<div class="slot"><b>' + sl + '</b><div class="chips" role="group" aria-label="' + sl + '">' + (own.length ? '<button class="chip" id="w-' + sl + '-0" data-wear="' + sl + '" aria-pressed="' + !w + '">Nothing</button>' + own.map(function (k) { return '<button class="chip" id="w-' + sl + '-' + k + '" data-wear="' + sl + '" data-kit="' + k + '" aria-pressed="' + (w === k) + '">' + M.KIT[k].name + '</button>'; }).join('') : '<span class="note">Nothing yet. The Gear Maker in the village has some.</span>') + '</div>' + (w ? '<p>' + M.KIT[w].text.replace('fantasy coins', RPG() ? 'gold' : 'fantasy coins') + '</p>' : '') + '</div>'; }).join('') +
+      M.SLOTS.filter(function (sl) { return M.slotKind(sl) === sl || sl === 'charm' || F.kit.holder; }).map(function (sl) { var own = M.KIT_ORDER.concat(M.BEST_ORDER, M.PATH_KIT).filter(function (k) { return M.KIT[k].slot === M.slotKind(sl) && F.kit[k]; }), w = F.wear[sl], lbl = sl === 'charm' && F.kit.holder ? 'charm 1' : sl.replace(/(\d)$/, ' $1');
+        return '<div class="slot"><b>' + lbl + '</b><div class="chips" role="group" aria-label="' + sl + '">' + (own.length ? '<button class="chip" id="w-' + sl + '-0" data-wear="' + sl + '" aria-pressed="' + !w + '">Nothing</button>' + own.map(function (k) { return '<button class="chip" id="w-' + sl + '-' + k + '" data-wear="' + sl + '" data-kit="' + k + '" aria-pressed="' + (w === k) + '">' + M.KIT[k].name + '</button>'; }).join('') : '<span class="note">Nothing yet. The Gear Maker in the village has some.</span>') + '</div>' + (w ? '<p>' + M.KIT[w].text.replace('fantasy coins', RPG() ? 'gold' : 'fantasy coins') + '</p>' : '') + '</div>'; }).join('') +
       '<div class="dialog-actions">' + (F.potions && S.cave.hp < M.maxHp(S) ? '<button class="btn" id="hero-drink">Drink a potion</button>' : '') + '<button class="btn go" id="hero-close">Done</button></div>';
     var c = $('hero-pic').getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; c.save(); var hs = $('hero-pic').width / 130; c.scale(hs, hs);
     var keep = [HK.x, HK.y, HK.dir, HK.phase, CFX, LIGHT_AT]; HK.x = 0; HK.y = 420; HK.dir = 1; HK.phase = 'idle'; CFX = { at: -99 }; c.translate(58, 142); c.scale(1.12, 1.12); c.translate(0, -420); var at = S.cave.at, g = S.cave.guard; S.cave.at = -1; S.cave.guard = false; HEROPIC = true;
