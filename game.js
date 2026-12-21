@@ -5401,7 +5401,7 @@ var BSET = null;
     return [W - 10 - (two ? 20 : 16 * HS) - (per - 1 - col) * gap, two ? 12 + 18.5 + row * 25 : 12 + 31]; }
   function heartsHud(c, nowS) {
     var n = M.maxHp(S), hp = S.cave.hp, e = nowS - CFX.at, low = hp <= 2 && !prefs.reducedMotion;
-    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - (heartRows() > 1 ? 21 : 17 * HS), hh = 62; if (c.roundRect) c.roundRect(x0, 12, W - 10 - x0, hh, 17 * HS); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
+    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - (heartRows() > 1 ? 21 : 17 * HS), hh = 62; if (c.roundRect) c.roundRect(x0, 12, W - 10 - x0, hh, 8); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
     for (var i = 0; i < n; i++) {
       var p = heartAt(i), full = i < hp, gone = !full && CFX.took > 0 && i < hp + CFX.took && e < 0.6;
       c.save(); if (!full) { c.globalAlpha = 0.35; c.filter = 'grayscale(1) brightness(.55)'; } bigHeart(c, p[0], p[1], heartK() * (full && low ? 1 + Math.sin(nowS * 7) * 0.1 : 1)); c.restore();
@@ -6341,7 +6341,7 @@ var BSET = null;
   }
   function realmBig(c, t) {
     var m = rmap(), k = Math.min(756 / m.w, 452 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 56 + (452 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The Imagination Realm' : RW.name, 36, 38); c.fillStyle = '#c4ccff'; c.font = '400 17px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 36, 38); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
-    if (S.realm.map === 'world') m.towns.forEach(function (T) { if (mapSeen({ x: T.x + 8, y: T.y + 8 })) pixWords(c, T.name, x + (T.x + T.w / 2) * k, y + T.y * k - 4, 16, '#fff', 'center'); }); if (m.castle && mapSeen(m.castle)) pixWords(c, 'Castle', x + m.castle.x * k, y + (m.castle.y - 7) * k, 16, '#ffe066', 'center');
+    if (S.realm.map === 'world') m.towns.forEach(function (T) { if (mapSeen({ x: T.x + 8, y: T.y + 8 })) pixWords(c, T.name, x + (T.x + T.w / 2) * k, y + T.y * k - 4, 16, '#fff', 'center'); }); if (m.castle && mapSeen(m.castle)) pixWords(c, 'Castle', x + m.castle.x * k, y + (m.castle.y - 7) * k, 16, '#ffe066', 'center'); if (S.realm.map === 'world') m.things.forEach(function (q) { if (q.type === 'door' && mapSeen(q)) pixWords(c, M.VAULTS[q.n].name.replace('The ', ''), x + (q.x + 0.5) * k, y + (q.y - 1.2) * k, 14, '#ff9ac0', 'center'); });   // each star door with its dungeon's name
     if (Math.floor(t * 3) % 2 || prefs.reducedMotion) { c.fillStyle = '#fff'; c.fillRect(x + RW.x * k - 6, y + RW.y * k - 6, 12, 12); } c.fillStyle = '#ff3131'; c.fillRect(x + RW.x * k - 4, y + RW.y * k - 4, 8, 8);
     c.textAlign = 'left'; c.font = '400 16px ' + PIX; var lx = 36; [['#ff3131', 'Kreos'], ['#ffd23f', 'chest'], ['#7cd0ff', 'spring'], ['#120a24', 'cave'], ['#ff9ac0', 'star door']].forEach(function (q) { c.fillStyle = '#fff'; c.fillRect(lx - 1, H - 43, 14, 14); c.fillStyle = q[0]; c.fillRect(lx, H - 42, 12, 12); c.fillStyle = '#fff'; c.fillText(q[1], lx + 19, H - 35); lx += 34 + c.measureText(q[1]).width; }); c.restore();
   }
