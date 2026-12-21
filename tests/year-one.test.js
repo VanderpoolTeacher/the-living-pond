@@ -1334,4 +1334,14 @@ test('potions by the handful: 1, 5, 10 or as many as the coins buy, up to 999', 
   F.coins = 1e5; F.potions = 995; assert.ok(M.act(s, 'buyFantasy', 'potion', 'max').ok); assert.strictEqual(F.potions, 999); assert.strictEqual(M.act(s, 'buyFantasy', 'potion', 1).ok, false);
   F.potions = 0; assert.ok(M.act(s, 'buyFantasy', 'potion').ok); assert.strictEqual(F.potions, 1, 'one when no number is given');
 });
+test('freed Star Knights go back to the castle one at a time: when the next is freed, and the last when Kreos leaves its path', function () {
+  var s = dreamer(5), R = s.realm, free = function (n) { var vm = M.realmMap(R.seed, 'v' + n), st = vm.things.filter(function (q) { return q.type === 'stair'; })[0]; R.map = 'v' + n; R.x = st.x - 0.5; R.y = st.y + 1.6; M.act(s, 'realmTouch', st.id);
+    var b = M.realmHere(s).foes.filter(function (f) { return f.boss; })[0]; R.x = b.x; R.y = b.y; assert.ok(M.act(s, 'realmMeet', b.id).ok); s.cave.foeHp = 1; s.cave.hp = 99; M.act(s, 'caveFight', 'attack', 0.5); assert.ok(R.beaten['k' + n + 'knight']); };
+  free(0); assert.ok(!M.knightHome(R, 0), 'stays in the hall for now');
+  var up = M.realmHere(s).things.filter(function (q) { return q.type === 'up'; })[0]; R.x = up.x + 0.5; R.y = up.y + 1.6; M.act(s, 'realmTouch', 'up'); assert.ok(!M.knightHome(R, 0), 'still there after Kreos leaves');
+  free(1); assert.ok(M.knightHome(R, 0), 'the first goes home once the second is free'); assert.ok(!M.knightHome(R, 1));
+  free(3); free(2); assert.deepStrictEqual(M.knightOrder(R), [0, 1, 3, 2]); assert.ok(M.knightHome(R, 3) && !M.knightHome(R, 2));
+  free(4); assert.ok(M.knightHome(R, 2) && !M.knightHome(R, 4)); up = M.realmHere(s).things.filter(function (q) { return q.type === 'up'; })[0]; R.x = up.x + 0.5; R.y = up.y + 1.6; M.act(s, 'realmTouch', 'up'); assert.ok(M.knightHome(R, 4), 'the last goes home once Kreos leaves');
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(M.knightOrder(v.realm), [0, 1, 3, 2, 4]); assert.ok(M.knightHome(v.realm, 4));
+});
 console.log(passed + ' tests passed');
