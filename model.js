@@ -1428,9 +1428,14 @@
   var PATH_NAME = 'The Knights’ Path';
   var CAVE_FOES = { d1: ['bat', 'bat', 'spider', 'ghost'], d2: ['spider', 'ghost', 'knight', 'knight'] }, MAPS = ['world', 'd1', 'd2', 'castle', 'v0', 'v1', 'v2', 'v3', 'v4', 'k0'];
   var OPEN = { 0: 1, 1: 1, 5: 1, 6: 1, 10: 1 };
-  // the villages: the first is home. houses: left and bottom tile (a house is 5 wide and 4 deep), who keeps shop there
-  var TOWN = [{ name: 'Foldover', w: 23, h: 17, well: [11, 11], houses: [{ x: 2, y: 6, roof: 'red', who: 'trader' }, { x: 9, y: 6, roof: 'blue', who: 'kit' }, { x: 16, y: 6, roof: 'purple' }, { x: 2, y: 14, roof: 'green' }, { x: 16, y: 14, roof: 'red' }] },
-    { name: 'Tapewell', w: 18, h: 13, well: [12, 10], houses: [{ x: 2, y: 5, roof: 'green', who: 'trader' }, { x: 11, y: 5, roof: 'purple' }] }, { name: 'Strawton', w: 18, h: 13, well: [12, 10], houses: [{ x: 2, y: 5, roof: 'blue', who: 'kit' }, { x: 11, y: 5, roof: 'green' }] }];
+  // the villages: the first is home. houses: left and bottom tile (each is 5 wide and 4 deep), who keeps shop there;
+  // kind: a stable, or an empty lot (bare ground to build on, which Kreos can walk across). mid: the column of the road
+  // that runs top to bottom; road: the row of the one that runs across; plaza: the open square round the well.
+  // keep: how much room the village took up before the villages grew, so the rest of the realm stays where it was
+  var TOWN = [{ name: 'Foldover', w: 29, h: 21, mid: 13, road: 9, well: [16, 12], plaza: [10, 11, 19, 13], keep: 13.5, houses: [{ x: 2, y: 8, roof: 'red', who: 'trader' }, { x: 8, y: 8, roof: 'blue', who: 'kit' }, { x: 16, y: 8, roof: 'purple' }, { x: 22, y: 8, roof: 'red', kind: 'stable' },
+      { x: 2, y: 18, roof: 'green' }, { x: 8, y: 18, kind: 'lot' }, { x: 16, y: 18, kind: 'lot' }, { x: 22, y: 18, roof: 'red' }] },
+    { name: 'Tapewell', w: 24, h: 17, mid: 10, road: 7, well: [5, 9], keep: 11, houses: [{ x: 2, y: 6, roof: 'green', who: 'trader' }, { x: 12, y: 6, roof: 'purple' }, { x: 18, y: 6, roof: 'blue', kind: 'stable' }, { x: 2, y: 14, roof: 'red' }, { x: 12, y: 14, kind: 'lot' }, { x: 18, y: 14, kind: 'lot' }] },
+    { name: 'Strawton', w: 24, h: 17, mid: 10, road: 7, well: [5, 9], keep: 11, houses: [{ x: 2, y: 6, roof: 'blue', who: 'kit' }, { x: 12, y: 6, roof: 'green' }, { x: 18, y: 6, roof: 'red', kind: 'stable' }, { x: 2, y: 14, roof: 'purple' }, { x: 12, y: 14, kind: 'lot' }, { x: 18, y: 14, kind: 'lot' }] }];
   var REALM_CACHE = {};
   function noise2(seed, scale) {   // smooth random hills, 0 to 1
     var h = function (x, y) { var n = Math.imul(x * 374761393 + y * 668265263 ^ seed, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }, s = function (u) { return u * u * (3 - 2 * u); };
@@ -1452,13 +1457,15 @@
     var set = function (x, y, t) { if (x >= 0 && y >= 0 && x < w && y < h) m.t[y * w + x] = t; }, taken = [];
     // a village: a fenced green with houses, a well and crossing roads
     var town = function (n, X, Y, b) {
-      var T = TOWN[n], mid = n ? 8 : 7; for (var y = -2; y < T.h + 2; y++) for (var x = -2; x < T.w + 2; x++) { m.b[(Y + y) * w + X + x] = b; var inn = x >= 0 && y >= 0 && x < T.w && y < T.h; set(X + x, Y + y, inn && (x === 0 || y === 0 || x === T.w - 1 || y === T.h - 1) ? 8 : 0); }
-      var ry = T.houses[0].y + 1; for (x = 0; x < T.w; x++) { set(X + x, Y + ry, 1); set(X + x, Y + ry + 1, 1); } for (y = 0; y < T.h; y++) { set(X + mid, Y + y, 1); set(X + mid + 1, Y + y, 1); }
-      if (!n) for (y = 9; y < 14; y++) for (x = 7; x < 16; x++) set(X + x, Y + y, 1);
-      T.houses.forEach(function (q) { m.houses.push({ x: X + q.x, y: Y + q.y, roof: q.roof, who: q.who || null, town: n }); for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 5; xx++) set(X + q.x + xx, Y + q.y - yy, 7); });
-      m.solid[(Y + T.well[1]) * w + X + T.well[0]] = m.solid[(Y + T.well[1]) * w + X + T.well[0] + 1] = 1; m.towns.push({ name: T.name, x: X, y: Y, w: T.w, h: T.h, well: [X + T.well[0] + 1, Y + T.well[1] + 1], gate: [X + mid, Y + ry] }); taken.push([X + T.w / 2, Y + T.h / 2, T.w / 2 + 2]);
+      var T = TOWN[n], mid = T.mid; for (var y = -2; y < T.h + 2; y++) for (var x = -2; x < T.w + 2; x++) { m.b[(Y + y) * w + X + x] = b; var inn = x >= 0 && y >= 0 && x < T.w && y < T.h; set(X + x, Y + y, inn && (x === 0 || y === 0 || x === T.w - 1 || y === T.h - 1) ? 8 : 0); }
+      var ry = T.road; for (x = 0; x < T.w; x++) { set(X + x, Y + ry, 1); set(X + x, Y + ry + 1, 1); } for (y = 0; y < T.h; y++) { set(X + mid, Y + y, 1); set(X + mid + 1, Y + y, 1); }
+      if (T.plaza) for (y = T.plaza[1]; y <= T.plaza[3]; y++) for (x = T.plaza[0]; x <= T.plaza[2]; x++) set(X + x, Y + y, 1);
+      // the road along the bottom row, so every front door can be reached
+      for (x = 1; x < T.w - 1; x++) set(X + x, Y + T.h - 2, 1);
+      T.houses.forEach(function (q) { m.houses.push({ x: X + q.x, y: Y + q.y, roof: q.roof || null, who: q.who || null, kind: q.kind || 'home', town: n }); for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 5; xx++) set(X + q.x + xx, Y + q.y - yy, q.kind === 'lot' ? 1 : 7); });
+      m.solid[(Y + T.well[1]) * w + X + T.well[0]] = m.solid[(Y + T.well[1]) * w + X + T.well[0] + 1] = 1; m.towns.push({ name: T.name, x: X, y: Y, w: T.w, h: T.h, well: [X + T.well[0] + 1, Y + T.well[1] + 1], gate: [X + mid, Y + ry] }); taken.push([X + T.w / 2, Y + T.h / 2, T.keep]);
     };
-    town(0, hx, hy, 0); m.start = { x: hx + 8.5, y: hy + 10.5 }; var s0 = (hy + 8) * w + hx + 8;
+    town(0, hx, hy, 0); m.start = { x: hx + T0.mid + 0.5, y: hy + T0.road + 3.7 }; var s0 = (hy + T0.road) * w + hx + T0.mid;
     // a way through: the cheapest route, then made walkable. Roads are easy to follow; the sealed doors only get a gap in the trees
     var carve = function (tx, ty, road) {
       var D = new Float64Array(w * h).fill(1e9), P = new Int32Array(w * h).fill(-1), goal = ty * w + tx, bk = [[s0]], c0 = 0, jit = noise2(s1 + 5 + tx * 7 + ty, 3), dd = [1, -1, w, -w], cost = [2, 1, 7, 5, 11, 3, 1]; D[s0] = 0;
@@ -1471,7 +1478,7 @@
     // stamp something into a wall of rock, open to the south. x, y: the tile it stands on
     var nook = function (x, y) { var b = m.b[y * w + x]; for (var xx = -2; xx <= 2; xx++) { for (var yy = -3; yy <= 0; yy++) { set(x + xx, y + yy, 4); m.b[(y + yy) * w + x + xx] = b; } for (yy = 1; yy <= 2; yy++) set(x + xx, y + yy, 0); } m.solid[y * w + x] = 1; };
     var spot = function (minV, size, land) { for (var n = 0; n < 1500; n++) { var mx = 5 + size, x = Math.floor(mx + r() * (w - 2 * mx)), y = Math.floor(mx + 2 + r() * (h - 2 * mx - 4)), g = n < 900 ? 1 : 1 - (n - 900) / 1000; if (land !== undefined && n < 800 && m.b[y * w + x] !== land) continue; if (Math.hypot(x - cx, (y - cy) * 1.15) < minV * g || taken.some(function (p) { return Math.hypot(p[0] - x, p[1] - y) < (size + p[2] + 6) * g; })) continue; taken.push([x, y, size]); return [x, y]; } return null; };
-    var big = []; [1, 2].forEach(function (n) { var T = TOWN[n], q = spot(30, 10, n === 1 ? 2 : 5) || [20 * n, 14]; taken.pop(); town(n, q[0] - 9, q[1] - 6, m.b[q[1] * w + q[0]]); big.push(m.towns[n].gate); });
+    var big = []; [1, 2].forEach(function (n) { var T = TOWN[n], q = spot(30, 10, n === 1 ? 2 : 5) || [20 * n, 14]; taken.pop(); town(n, q[0] - (T.w >> 1), q[1] - (T.h >> 1), m.b[q[1] * w + q[0]]); big.push(m.towns[n].gate); });
     var cs = spot(32, 9, 3) || [w - 20, 16]; for (y = -8; y <= 4; y++) for (x = -9; x <= 9; x++) set(cs[0] + x, cs[1] + y, 0); for (y = -6; y <= 0; y++) for (x = -6; x <= 6; x++) set(cs[0] + x, cs[1] + y, 7); for (y = 1; y <= 4; y++) { set(cs[0], cs[1] + y, 1); set(cs[0] + 1, cs[1] + y, 1); set(cs[0] - 1, cs[1] + y, 1); }
     m.castle = { x: cs[0], y: cs[1] }; m.solid[cs[1] * w + cs[0]] = 1;
     var cv = spot(34, 3) || [12, h - 14]; nook(cv[0], cv[1]); m.things.push({ id: 'cave', type: 'cave', x: cv[0], y: cv[1] }, { id: 'castle', type: 'castle', x: cs[0], y: cs[1] });
