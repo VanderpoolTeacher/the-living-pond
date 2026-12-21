@@ -6325,7 +6325,7 @@ var BSET = null;
       if (b === 3 || b === 5 || b === 0) for (i = 0; i < 7; i++) { var px = i * 52 - 10 + r() * 14, ph = b === 3 ? 56 + r() * 24 : 22 + r() * 16, wd = b === 3 ? 0.8 : 2; for (y = 0; y < ph; y++) { var w2 = Math.round(b === 3 ? y * wd + 2 : Math.sqrt(y) * 11); pr(c, b === 3 ? (y < 18 ? '#ffffff' : '#7a88b0') : mix(G[0], sky[1], 0.35), px + 26 - w2 / 2, 106 - ph + y, w2, 1); if (b === 3 && y >= 18) pr(c, '#a8b6d8', px + 26 - w2 / 2, 106 - ph + y, w2 * 0.35, 1); } }
       if (b === 2) for (x = 0; x < 320; x++) { y = 92 + Math.sin(x / 26) * 7 + Math.sin(x / 61) * 5; pr(c, '#d8a458', x, y, 1, 30); } if (b === 1 || b === 4) for (i = 0; i < 22; i++) { var T = treeSpr(b, i % 3 === 1 ? 1 : 0); c.drawImage(T, i * 15 - 8, 80 + (i % 2) * 5); }
       pr(c, G[0], 0, 106, 320, 118); for (i = 0; i < 260; i++) { x = Math.floor(r() * 320); y = 108 + Math.floor(r() * r() * 112 + r() * 4); pr(c, r() < 0.5 ? G[1] : G[2], x, y, 2 + Math.floor((y - 100) / 24), 1); } for (i = 0; i < 26; i++) { x = Math.floor(r() * 316); y = 112 + Math.floor(r() * 100); if (b === 2 || b === 3) pr(c, b === 2 ? '#b98a48' : '#a4b6d2', x, y, 5, 2); else { pr(c, G[2], x, y, 1, 4); pr(c, G[2], x + 2, y - 1, 1, 5); pr(c, G[2], x + 4, y, 1, 4); } }
-      c.fillStyle = 'rgba(20,10,60,.16)'; c.beginPath(); c.ellipse(132, 182, 44, 8, 0, 0, 7); c.ellipse(226, 162, 48, 9, 0, 0, 7); c.fill(); c.restore();
+      c.fillStyle = 'rgba(20,10,60,.16)'; c.beginPath(); c.ellipse(132, 182, 44, 8, 0, 0, 7); c.fill(); c.restore();   // a soft spot where Kreos stands. The creature brings its own shadow, so none is left once it's gone
     };
   }
   function realmBattle(c, t, nowS) {
