@@ -403,10 +403,12 @@
   function debugJump(s, text) {
     if (/^snow$/i.test(String(text || '').trim())) return debugSnow(s);
     // "reset knight" (or "reset rootwork"): the knights' path under the Rootwork, as if Kreos had never been down. Same map
-    if (/^reset\s+(knights?|rootwork|path)$/i.test(String(text || '').trim())) { var R = s.realm, F = s.fantasy; if (!R) return no('Kreos hasn’t been to the Imagination Realm yet.');
-      Object.keys(R.beaten).forEach(function (k) { if (/^k0/.test(k)) delete R.beaten[k]; }); delete R.opened.k0prize; delete F.kit.crest; SLOTS.forEach(function (q) { if (F.wear[q] === 'crest') F.wear[q] = null; });
-      if (R.foe && /^k0/.test(R.foe.id || '')) { R.foe = null; s.cave.foeHp = 0; } if (R.map === 'k0') { var st = mapOf(R, 'k0').start; R.x = st.x; R.y = st.y; }
-      return ok('The knights’ path under the Rootwork is reset: the mini bosses and the Masked Knight are back, and the chest is shut again.'); }
+    // "reset knights": every knights' path as if Kreos had never been down ("reset knight 3": just the one under that star door, 1 to 5). Same maps
+    var rk = String(text || '').trim().match(/^reset\s+(?:knights?|paths?|rootwork)(?:\s+([1-5]))?$/i);
+    if (rk) { var R = s.realm, F = s.fantasy; if (!R) return no('Kreos hasn’t been to the Imagination Realm yet.'); var which = rk[1] ? [+rk[1] - 1] : /rootwork/i.test(text) ? [0] : [0, 1, 2, 3, 4];
+      which.forEach(function (n) { var pk = 'k' + n, kid = PATH_KIT[n]; Object.keys(R.beaten).forEach(function (k) { if (k.indexOf(pk) === 0) delete R.beaten[k]; }); delete R.opened[pk + 'prize']; delete F.kit[kid]; SLOTS.forEach(function (q) { if (F.wear[q] === kid) F.wear[q] = null; });
+        if (R.foe && (R.foe.id || '').indexOf(pk) === 0) { R.foe = null; s.cave.foeHp = 0; } if (R.map === pk) { var st = mapOf(R, pk).start; R.x = st.x; R.y = st.y; } });
+      return ok(which.length > 1 ? 'Every knights’ path is reset: the mini bosses and the masked knights are back, and the chests are shut again.' : 'The knights’ path under ' + VAULTS[which[0]].name + ' is reset: the mini bosses and the masked knight are back, and the chest is shut again.'); }
     var g = debugGive(s, text); if (g) return g;
     var m = String(text || '').trim().toLowerCase().match(/^(?:day\s*)?(\d+)$/);
     return m ? jumpToDay(s, m[1]) : jumpToSeason(s, text);
@@ -491,7 +493,31 @@
     lanternmoth: { name: 'Lantern Moth', hp: 22, xp: 34, hit: 3, weak: 'magician', fc: 22, tough: true, path: 'k0', pieces: 1, piece: 'glowing wing scale', pl: 'glowing wing scales', text: 'a moth as big as a door, with a paper-lantern body that glows in the dark', pal: { name: 'Flicker', power: 6 } },
     squire: { name: 'Masked Squire', hp: 28, xp: 36, hit: 3, weak: 'magician', fc: 24, tough: true, path: 'k0', pieces: 1, piece: 'little mask', pl: 'little masks', text: 'a squire in a cardboard tabard and a small glowing mask, jerked about by strings', pal: { name: 'Pip', power: 6 } },
     mossback: { name: 'Mossback Snapper', hp: 32, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k0', pieces: 1, piece: 'mossy shell cup', pl: 'mossy shell cups', text: 'a snapping turtle with an egg-carton shell, all grown over with felt moss', pal: { name: 'Shelly', power: 6 } },
-    hollowstag: { name: 'Hollow Stag', hp: 34, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, path: 'k0', pieces: 1, piece: 'twig antler', pl: 'twig antlers', text: 'a great stag of rolled card and twigs, hollow inside, with two lights for eyes. It guards the way to the knight', pal: { name: 'Antlers', power: 7 } }
+    hollowstag: { name: 'Hollow Stag', hp: 34, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, path: 'k0', pieces: 1, piece: 'twig antler', pl: 'twig antlers', text: 'a great stag of rolled card and twigs, hollow inside, with two lights for eyes. It guards the way to the knight', pal: { name: 'Antlers', power: 7 } },
+    // under the Crinkled Tomb
+    scarab: { name: 'Brass Scarab', hp: 30, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k1', pieces: 1, piece: 'brass wing case', pl: 'brass wing cases', text: 'a beetle the size of a cart, with a shell of gold-painted card that shines in the dark', pal: { name: 'Bolt', power: 6 } },
+    jackal: { name: 'Dune Jackal', hp: 24, xp: 34, hit: 3, weak: 'warrior', fc: 22, tough: true, path: 'k1', pieces: 1, piece: 'pointy paper ear', pl: 'pointy paper ears', text: 'a lean jackal folded from sand-colored card, with tall ears and a long snout', pal: { name: 'Dash', power: 6 } },
+    cobra: { name: 'Paper Cobra', hp: 24, xp: 36, hit: 3, weak: 'magician', fc: 24, tough: true, path: 'k1', pieces: 1, piece: 'striped hood scrap', pl: 'striped hood scraps', text: 'a tall cobra of rolled paper with a wide striped hood', pal: { name: 'Hiss', power: 6 } },
+    sphinxcat: { name: 'Sphinx Cat', hp: 28, xp: 36, hit: 3, weak: 'magician', fc: 24, tough: true, path: 'k1', pieces: 1, piece: 'gold whisker', pl: 'gold whiskers', text: 'a great cardboard cat in a striped headdress, who asks no riddles and just pounces', pal: { name: 'Riddle', power: 6 } },
+    obelisk: { name: 'Walking Obelisk', hp: 38, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, path: 'k1', pieces: 1, piece: 'carved stone chip', pl: 'carved stone chips', text: 'a tall stone pillar on stumpy legs, with one painted eye. It guards the way to the knight', pal: { name: 'Pillar', power: 7 } },
+    // under the Frostfold Halls
+    frostwolf: { name: 'Frost Howler', hp: 28, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k2', pieces: 1, piece: 'frosty tail tuft', pl: 'frosty tail tufts', text: 'a howling hound of white card and cotton fluff, with icicle teeth', pal: { name: 'Frosty', power: 6 } },
+    iciclebat: { name: 'Icicle Flapper', hp: 22, xp: 34, hit: 3, weak: 'magician', fc: 22, tough: true, path: 'k2', pieces: 1, piece: 'crystal wing tip', pl: 'crystal wing tips', text: 'a big blue flapper with leathery paper wings, icicles hanging from them', pal: { name: 'Chill', power: 6 } },
+    snowowl: { name: 'Snow Owl', hp: 26, xp: 36, hit: 3, weak: 'magician', fc: 24, tough: true, path: 'k2', pieces: 1, piece: 'snowy feather', pl: 'snowy feathers', text: 'a round owl of paper feathers, with huge yellow eyes that never blink', pal: { name: 'Hoot', power: 6 } },
+    mammoth: { name: 'Snowdrift Mammoth', hp: 34, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k2', pieces: 1, piece: 'curly tusk', pl: 'curly tusks', text: 'a woolly mammoth of shaggy blue-white paper, with curling cardboard tusks', pal: { name: 'Tusker', power: 6 } },
+    glacierram: { name: 'Glacier Ram', hp: 38, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, path: 'k2', pieces: 1, piece: 'ice horn curl', pl: 'ice horn curls', text: 'a great ram with curled horns of clear ice. It guards the way to the knight', pal: { name: 'Curly', power: 7 } },
+    // under the Sunken Sogworks
+    bogfrog: { name: 'Bog Frog', hp: 28, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k3', pieces: 1, piece: 'sticky toe pad', pl: 'sticky toe pads', text: 'a frog as wide as a table, green felt with yellow spots and a very long tongue', pal: { name: 'Ribbit', power: 6 } },
+    mireeel: { name: 'Mire Eel', hp: 24, xp: 34, hit: 3, weak: 'magician', fc: 22, tough: true, path: 'k3', pieces: 1, piece: 'shiny eel fin', pl: 'shiny eel fins', text: 'a long eel of shiny ribbon that rises out of the muck in loops', pal: { name: 'Wriggle', power: 6 } },
+    heron: { name: 'Reed Heron', hp: 24, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k3', pieces: 1, piece: 'reed feather', pl: 'reed feathers', text: 'a tall grey heron on drinking-straw legs, with a beak like a spear', pal: { name: 'Stilts', power: 6 } },
+    lilycroc: { name: 'Lily Croc', hp: 32, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k3', pieces: 1, piece: 'lily pad scale', pl: 'lily pad scales', text: 'a crocodile with lily pads growing all down its back', pal: { name: 'Snappy', power: 6 } },
+    bogwisp: { name: 'Great Bog Wisp', hp: 34, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, path: 'k3', pieces: 1, piece: 'wisp glow', pl: 'wisp glows', text: 'a huge floating light of green tissue paper, with a smile that flickers. It guards the way to the knight', pal: { name: 'Glimmer', power: 7 } },
+    // under the Hollow Hill
+    mole: { name: 'Digger Mole', hp: 30, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k4', pieces: 1, piece: 'digging claw', pl: 'digging claws', text: 'a big mole with shovel paws and little round glasses', pal: { name: 'Digby', power: 6 } },
+    badger: { name: 'Badger Bruiser', hp: 32, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k4', pieces: 1, piece: 'striped fur patch', pl: 'striped fur patches', text: 'a stocky badger with a white stripe and boxing-glove paws', pal: { name: 'Stripe', power: 6 } },
+    goldbeetle: { name: 'Gold Bug', hp: 24, xp: 36, hit: 3, weak: 'magician', fc: 26, tough: true, path: 'k4', pieces: 1, piece: 'gold shell flake', pl: 'gold shell flakes', text: 'a round beetle that is all gold, with gem spots on its back', pal: { name: 'Nugget', power: 6 } },
+    rockhare: { name: 'Boulder Hare', hp: 26, xp: 34, hit: 3, weak: 'magician', fc: 22, tough: true, path: 'k4', pieces: 1, piece: 'pebble tail', pl: 'pebble tails', text: 'a hare with a body like a round grey rock and very strong back legs', pal: { name: 'Hop', power: 6 } },
+    cairn: { name: 'Cairn Golem', hp: 40, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, path: 'k4', pieces: 1, piece: 'stacking stone', pl: 'stacking stones', text: 'a golem of piled-up stones with moss for eyebrows. It guards the way to the knight', pal: { name: 'Stacks', power: 7 } }
   };
   Object.keys(TOUGH).forEach(function (k) { RC[k] = TOUGH[k]; });
   Object.keys(RC).forEach(function (k) { CREATURES[k] = RC[k]; });
@@ -538,13 +564,17 @@
     bracelet: { slot: 'charm', name: 'Friendship bracelet', cost: 18, level: 2, pal: 1, text: 'A summoned companion hits 1 harder.' }
   };
   // the best there is: one behind each of the realm's five sealed doors
-  var BEST_ORDER = ['rainbow', 'dragonmail', 'sneakers', 'glow', 'golden'], PATH_KIT = ['crest'];   // PATH_KIT: from the knights' paths below the star doors
+  var BEST_ORDER = ['rainbow', 'dragonmail', 'sneakers', 'glow', 'golden'], PATH_KIT = ['crest', 'sunscarab', 'frostfeather', 'lilypad', 'starbadge'];   // PATH_KIT: one from each knights' path, in star door order
   KIT.rainbow = { slot: 'weapon', best: true, name: 'Rainbow Edge', atk: 4, text: 'Every color at once: hits 4 harder.' };
   KIT.dragonmail = { slot: 'armor', best: true, name: 'Dragon-scale Armor', resist: 0.6, text: 'Tough as a dragon: blocks 60% of the damage from every hit.' };
   KIT.sneakers = { slot: 'charm', best: true, name: 'Winged Sneakers', speed: 1, atk: 1, text: 'Runs much faster, and hits 1 harder.' };
   KIT.glow = { slot: 'charm', best: true, name: 'Everglow Star', light: 1, resist: 0.1, text: 'Lights up the dark, so nothing is hard to hit, and blocks 10% of the damage from every hit.' };
   KIT.golden = { slot: 'charm', best: true, name: 'Golden Googly Eye', coins: 6, pal: 3, text: '6 more fantasy coins from every creature, and companions hit 3 harder.' };
   KIT.crest = { slot: 'charm', best: true, name: 'Knight’s Crest', atk: 1, resist: 0.15, text: 'A freed knight’s thank-you: hits 1 harder, and blocks 15% of the damage from every hit.' };
+  KIT.sunscarab = { slot: 'charm', best: true, name: 'Sun Scarab', atk: 1, coins: 4, text: 'A freed knight’s thank-you: hits 1 harder, and 4 more fantasy coins from every creature.' };
+  KIT.frostfeather = { slot: 'charm', best: true, name: 'Frost Feather', resist: 0.2, text: 'A freed knight’s thank-you: blocks 20% of the damage from every hit.' };
+  KIT.lilypad = { slot: 'charm', best: true, name: 'Lily Pad Charm', pal: 2, resist: 0.1, text: 'A freed knight’s thank-you: companions hit 2 harder, and it blocks 10% of the damage from every hit.' };
+  KIT.starbadge = { slot: 'charm', best: true, name: 'Star Knight’s Badge', atk: 2, pal: 1, text: 'A freed knight’s thank-you: hits 2 harder, and companions hit 1 harder.' };
   var KIT_ORDER = ['foil', 'rhinestone', 'vest', 'caps', 'button', 'bracelet', 'holder'], SLOTS = ['weapon', 'armor', 'charm', 'charm2', 'charm3'];   // charm2 and charm3 need the charm holder
   function slotKind(sl) { return /^charm/.test(sl) ? 'charm' : sl; }
   function kit(s, what) { return SLOTS.reduce(function (a, sl) { if (sl !== 'charm' && /^charm/.test(sl) && !s.fantasy.kit.holder) return a; var K = KIT[s.fantasy.wear[sl]]; return a + (K && K[what] || 0); }, 0); }
@@ -1457,7 +1487,7 @@
   function vaultOf(key) { return /^v[0-4]$/.test(key) ? VAULTS[+key[1]] : null; }
   function pathOf(key) { return /^k[0-4]$/.test(key) ? VAULTS[+key[1]] : null; }   // a knights' path: the star dungeon above it
   var PATH_NAME = 'The Knights’ Path';
-  var CAVE_FOES = { d1: ['bat', 'bat', 'spider', 'ghost'], d2: ['spider', 'ghost', 'knight', 'knight'] }, MAPS = ['world', 'd1', 'd2', 'castle', 'v0', 'v1', 'v2', 'v3', 'v4', 'k0'];
+  var CAVE_FOES = { d1: ['bat', 'bat', 'spider', 'ghost'], d2: ['spider', 'ghost', 'knight', 'knight'] }, MAPS = ['world', 'd1', 'd2', 'castle', 'v0', 'v1', 'v2', 'v3', 'v4', 'k0', 'k1', 'k2', 'k3', 'k4'];
   var OPEN = { 0: 1, 1: 1, 5: 1, 6: 1, 10: 1 };
   // the villages: the first is home. houses: left and bottom tile (each is 5 wide and 4 deep), who keeps shop there;
   // kind: a stable, or an empty lot (bare ground to build on, roped off). mid: the column of the road
@@ -1541,7 +1571,7 @@
     var fi = si; rooms.forEach(function (q, i) { if (q.d > rooms[fi].d || (q.d === rooms[fi].d && q.w * q.h > rooms[fi].w * rooms[fi].h)) fi = i; });
     for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { k = y * w + x; if (m.t[k] === 12 && [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1].some(function (d) { return m.t[k + d] === 10; })) m.t[k] = 11; }
     var A = rooms[si], Z = rooms[fi], add = function (id, type, x, y, more) { var T = { id: id, type: type, x: x, y: y }; Object.keys(more || {}).forEach(function (q) { T[q] = more[q]; }); m.things.push(T); m.solid[y * w + x] = 1; };
-    add('up', 'up', A.cx, A.y); m.start = { x: A.cx + 0.5, y: A.y + 1.6 }; if (key === 'v0') add('stair0', 'stair', A.x + A.w - 1, A.y, { n: 0 });   // the secret stair down to the knights' path
+    add('up', 'up', A.cx, A.y); m.start = { x: A.cx + 0.5, y: A.y + 1.6 }; add('stair' + key[1], 'stair', A.x + A.w - 1, A.y, { n: +key[1] });   // the secret stair down to the knights' path
     if (!two) { add('down', 'down', Z.cx, Z.y); m.end = { x: Z.cx + 0.5, y: Z.y + 1.6 }; } else { add(V ? 'prize' + key[1] : 'treasure', 'treasure', Z.cx, Z.y); m.foes.push({ id: V ? key + 'boss' : 'boss', kind: V ? V.boss : 'dragon', x: Z.cx + 0.5, y: Z.y + 2.2, boss: true }); add(V ? key + 'spring' : 'spring9', 'spring', A.x, A.y); }
     var left = rooms.map(function (q, i) { return i; }).filter(function (i) { return i !== si && i !== fi; }).sort(function (a, b) { return rooms[a].to.length - rooms[b].to.length || rooms[b].d - rooms[a].d; });
     left.slice(0, V ? 4 : 7).forEach(function (a, i) { var q = rooms[a]; add(key + 'chest' + i, 'chest', q.x + (r() < 0.5 ? 0 : q.w - 1), q.y, { gold: 12 + Math.floor(r() * 18) + (two ? 8 : 0), extra: r() }); });
@@ -1555,7 +1585,8 @@
   // the knights' path under a star door ('k0' under 'v0'): the same land, darker. A winding chain of rooms from the
   // secret stair to the hall where a knight stands guard, under the control of something from outside. A few side
   // rooms hold chests. Its seed is picked at random the first time Kreos goes down, then kept, so the map stays put
-  var PATH_MINIS = { k0: ['thornhound', 'lanternmoth', 'squire', 'mossback'] }, PATH_GATE = { k0: 'hollowstag' };
+  var PATH_MINIS = { k0: ['thornhound', 'lanternmoth', 'squire', 'mossback'], k1: ['scarab', 'jackal', 'cobra', 'sphinxcat'], k2: ['frostwolf', 'iciclebat', 'snowowl', 'mammoth'], k3: ['bogfrog', 'mireeel', 'heron', 'lilycroc'], k4: ['mole', 'badger', 'goldbeetle', 'rockhare'] },
+    PATH_GATE = { k0: 'hollowstag', k1: 'obelisk', k2: 'glacierram', k3: 'bogwisp', k4: 'cairn' };
   function knightsMap(seed, key) {
     var w = REALM.dw, h = REALM.dh, V = VAULTS[+key[1]], r = seeded(seed), m = newMap(key, w, h, 12), rooms = [], cols = 4, rows = 3, cw = Math.floor((w - 4) / cols), ch = Math.floor((h - 6) / rows), x, y, k;
     var dig = function (x, y) { if (x > 1 && y > 2 && x < w - 2 && y < h - 2) m.t[y * w + x] = 10; };
@@ -1582,7 +1613,7 @@
     chain.slice(1, -1).forEach(function (q, i, L) { var c = 1; for (var j = 0; j < c; j++) { var fx = q.x + 1 + r() * (q.w - 2), fy = q.y + 1.5 + r() * (q.h - 2.5), kd = i === L.length - 1 ? PATH_GATE[key] : minis.splice(Math.floor(r() * minis.length), 1)[0]; if (!realmOpen(m, fx, fy)) { fx = q.cx + 0.5; fy = q.cy + 0.5; } m.foes.push({ id: key + 'f' + m.foes.length, kind: kd, x: fx, y: fy }); } });
     m.rooms = chain.concat(sides); m.path = chain.length; return m;
   }
-  function realmMap(seed, key) { var id = seed + key; if (pathOf(key) && !REALM_CACHE[id]) REALM_CACHE[id] = knightsMap(seed, key); if (!REALM_CACHE[id]) { var ks = Object.keys(REALM_CACHE); if (ks.length > 10) delete REALM_CACHE[ks[0]]; REALM_CACHE[id] = key === 'world' ? worldMap(seed) : key === 'castle' ? castleMap() : dungeonMap(seed, key); } return REALM_CACHE[id]; }
+  function realmMap(seed, key) { var id = seed + key; if (!REALM_CACHE[id]) { var ks = Object.keys(REALM_CACHE); if (ks.length > 16) delete REALM_CACHE[ks[0]]; REALM_CACHE[id] = key === 'world' ? worldMap(seed) : key === 'castle' ? castleMap() : pathOf(key) ? knightsMap(seed, key) : dungeonMap(seed, key); } return REALM_CACHE[id]; }
   // a knights' path has a seed of its own, picked at random the first time Kreos goes down (until then, one made from the realm's)
   function mapOf(R, key) { return realmMap(pathOf(key) ? R.kseed && R.kseed[key] || Math.imul(R.seed ^ 0x6a09e667, 2246822519) >>> 0 : R.seed, key); }
   function realmHere(s) { return mapOf(s.realm, s.realm.map); }
@@ -1659,8 +1690,9 @@
     }
     if (T.type === 'treasure' && pathOf(R.map)) {   // what the freed knight leaves for Kreos
       if (!R.beaten[R.map + 'knight']) return no('The ' + CREATURES.thrall.name + ' is guarding it!');
-      var Kc = KIT.crest; R.opened[id] = s.day; F.kit.crest = F.kit.crest || s.day; F.wear[Kc.slot] = 'crest'; F.coins += 50; c.hp = maxHp(s);
-      r = ok('A gift from the freed knight: the ' + Kc.name + '! ' + Kc.text + ' (+50 fantasy coins)'); r.loot = true; r.item = 'crest'; return r;
+      var kid = PATH_KIT[+R.map[1]], Kc = KIT[kid]; R.opened[id] = s.day; F.kit[kid] = F.kit[kid] || s.day; F.coins += 50; c.hp = maxHp(s);
+      if (SLOTS.every(function (q) { return F.wear[q] !== kid; })) { var pocket = ['charm', 'charm2', 'charm3'].filter(function (q) { return (q === 'charm' || F.kit.holder) && !F.wear[q]; })[0] || 'charm'; F.wear[pocket] = kid; }
+      r = ok('A gift from the freed knight: the ' + Kc.name + '! ' + Kc.text + ' (+50 fantasy coins)'); r.loot = true; r.item = kid; return r;
     }
     if (T.type === 'treasure' && vaultOf(R.map)) {   // one of the five best things
       var Vt = vaultOf(R.map); if (!R.beaten[R.map + 'boss']) return no(CREATURES[Vt.boss].name + ' is guarding it!');
