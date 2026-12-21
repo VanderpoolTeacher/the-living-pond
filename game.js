@@ -720,7 +720,7 @@ var BSET = null;
     showObjective(true);
     if (tabsAt().indexOf(tab) < 0) tab = tabsAt()[0];
     placeView(); syncMusic();
-    var rep = M.report(S); if (RPG()) rep = { text: placeName() + '. ' + (M.inVillage(S) ? 'It’s safe here.' : S.realm.map === 'world' ? 'Creatures are about!' : S.realm.map === 'castle' ? 'The ruler is waiting on the throne.' : M.missChance(S) ? 'It’s dark. Some swings will miss.' : 'Creatures are about!'), level: 'ok' }; $('report').textContent = rep.text; $('report').className = 'report ' + rep.level;
+    var rep = M.report(S); if (RPG()) rep = { text: placeName() + '. ' + (M.inVillage(S) ? 'It’s safe here.' : S.realm.map === 'world' ? 'Creatures are about!' : S.realm.map === 'castle' ? S.realm.royal > 2 ? 'All is peaceful here.' : 'The ruler is waiting on the throne.' : M.missChance(S) ? 'It’s dark. Some swings will miss.' : 'Creatures are about!'), level: 'ok' }; $('report').textContent = rep.text; $('report').className = 'report ' + rep.level;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
@@ -6028,7 +6028,7 @@ var BSET = null;
   function realmSay(p, lines) { RW.say = { p: p, lines: lines, i: 0, at: performance.now() / 1000 }; $('say').textContent = p.name + ': ' + lines.join(' '); }
   function rulerLines() {
     var R = S.realm, all = [0, 1, 2, 3, 4].every(function (i) { return R.opened['prize' + i]; });
-    if (all) return ['All five treasures, found at last! This realm has a true hero.']; if (R.key && R.royal > 1) return ['Go on! Behind every star door is a whole dungeon, and something big in charge of it. They’re all on your map.', 'Each one is full of creatures from the land around it. Pack potions!'];
+    if (all) return ['Thank you, Kreos. All five treasures are safe, and peace will reign.', 'Come back later, when the knights visit.']; if (R.key && R.royal > 1) return ['Go on! Behind every star door is a whole dungeon, and something big in charge of it. They’re all on your map.', 'Each one is full of creatures from the land around it. Pack potions!'];
     if (R.key) return ['The Magic Key! You did it!', 'Let me measure this out on your map… one, two, three, four, five. There! Every star door in the land.'];
     if (R.royal) return ['The key is at the bottom of the cave, under a very large dragon.', 'Visit the Gear Maker first. You’ll be glad you did.'];
     return ['Welcome, brave ' + S.cave.role + '! I am Inchworth, the ruler. I know every inch of this land.', 'Long ago, five treasures were sealed behind star doors, and the one key was lost at the bottom of the cave.', 'A dragon sleeps on it. I’ve marked the cave on your map. Good luck!'];
@@ -6068,7 +6068,7 @@ var BSET = null;
   function loreOf(p) { return M.LORE.filter(function (L) { return L.who === p.name && !S.fantasy.lore[L.id]; })[0]; }
   function realmTalk(p) {
     RW.path = []; HK.dir = p.x < RW.x ? -1 : 1; if (RW.say && RW.say.p === p) return sayNext();
-    if (p.ruler) { var L = rulerLines(); realmDo('realmTouch', ['ruler'], true); var Lr = loreOf(p); if (Lr) { realmDo('realmLore', [Lr.id]); L.push('And since you’re curious, some dragon lore: ' + Lr.text.charAt(0).toLowerCase() + Lr.text.slice(1)); } return realmSay(p, L); }
+    if (p.ruler) { var L = rulerLines(); realmDo('realmTouch', ['ruler'], true); var Lr = S.realm.royal === 3 && L[0].indexOf('Thank you') === 0 && !p.n++ ? null : loreOf(p); if (Lr) { realmDo('realmLore', [Lr.id]); L.push('And since you’re curious, some dragon lore: ' + Lr.text.charAt(0).toLowerCase() + Lr.text.slice(1)); } return realmSay(p, L); }
     var Lo = loreOf(p); if (Lo && realmDo('realmLore', [Lo.id]).ok) return realmSay(p, ['Do you like dragon lore? Here’s some my grandparents told me.', Lo.text]);
     if (p.who && tabsAt().indexOf(p.who) >= 0) { tab = p.who; render('tab-' + p.who); $('panel').focus({ preventScroll: true }); }
     realmSay(p, [p.says[p.n++ % p.says.length]]);
@@ -6396,7 +6396,7 @@ var BSET = null;
   // what to do next in the realm
   function questText() {
     var R = S.realm, n = [0, 1, 2, 3, 4].filter(function (i) { return R.opened['prize' + i]; }).length, V = M.vaultOf(R.map);
-    if (R.foe) return 'Beat the ' + M.CREATURES[R.foe.kind].name + '!'; if (V && !R.opened['prize' + R.map[1]]) return R.beaten[R.map + 'boss'] ? 'Claim the treasure of ' + V.name.replace('The ', 'the ') + '!' : 'Find ' + M.CREATURES[V.boss].name + ', who guards the treasure of ' + V.name.replace('The ', 'the ') + '.'; if (n === 5) return 'All five treasures are found. The realm is Kreos’s to explore!';
+    if (R.foe) return 'Beat the ' + M.CREATURES[R.foe.kind].name + '!'; if (V && !R.opened['prize' + R.map[1]]) return R.beaten[R.map + 'boss'] ? 'Claim the treasure of ' + V.name.replace('The ', 'the ') + '!' : 'Find ' + M.CREATURES[V.boss].name + ', who guards the treasure of ' + V.name.replace('The ', 'the ') + '.'; if (n === 5) return R.royal < 3 ? 'All five treasures are found! Go back to the castle and tell the ruler.' : 'Peace reigns in the Imagination Realm. Come back later, when the knights visit.';
     if (R.key) return 'Use the Magic Key on the star doors, and win the treasure in each dungeon (' + n + ' of 5).' + (R.royal < 2 ? ' The ruler may know where they are.' : ''); if (R.map === 'd2') return 'Find the Magic Key. Something big is guarding it.'; if (R.map === 'd1') return 'Find the stairs down to the second level.';
     return R.royal ? 'Find the Magic Key at the bottom of the cave. The cave is on the map.' : 'Find the ruler’s castle, up in the mountains.';
   }
@@ -6424,7 +6424,7 @@ var BSET = null;
   function heroDraw() {
     var F = S.fantasy, lv = M.level(S), top = lv >= M.LEVELS.max, a = M.xpFor(lv), b = M.xpFor(lv + 1), pc = top ? 100 : Math.round((F.xp - a) / (b - a) * 100), hit = M.heroHit(S), mage = S.cave.role === 'magician';
     $('hero-box').innerHTML = '<div class="hero-top"><canvas id="hero-pic" width="' + (RPG() ? 65 : 260) + '" height="' + (RPG() ? 75 : 300) + '" aria-hidden="true"></canvas><div><h2 id="hero-title">Kreos the ' + S.cave.role + '</h2><p><b>Level ' + lv + '</b>' + (top ? ', the highest there is!' : '') + '</p><div class="xpbar" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><p>' + F.xp + ' experience' + (top ? '.' : '. ' + (b - F.xp) + ' more for level ' + (lv + 1) + ': ' + (lv % 2 ? '1 more heart.' : 'hits 1 harder.')) + '</p>' +
-      '<dl class="hero-stats"><div><dt>Hearts</dt><dd>' + S.cave.hp + '/' + M.maxHp(S) + '</dd></div><div><dt>Hits</dt><dd>' + (mage ? (1 + hit) + '–' + (3 + hit) : 2 + hit) + '</dd></div><div><dt>' + (RPG() ? 'Gold' : 'Coins') + '</dt><dd>' + F.coins + '</dd></div><div><dt>Potions</dt><dd>' + F.potions + '</dd></div></dl></div></div>' +
+      '<dl class="hero-stats"><div><dt>Hearts</dt><dd>' + S.cave.hp + '/' + M.maxHp(S) + '</dd></div><div><dt>Blocks</dt><dd>' + Math.round(M.resist(S) * 100) + '%</dd></div><div><dt>Hits</dt><dd>' + (mage ? (1 + hit) + '–' + (3 + hit) : 2 + hit) + '</dd></div><div><dt>' + (RPG() ? 'Gold' : 'Coins') + '</dt><dd>' + F.coins + '</dd></div><div><dt>Potions</dt><dd>' + F.potions + '</dd></div></dl></div></div>' +
       M.SLOTS.map(function (sl) { var own = M.KIT_ORDER.concat(M.BEST_ORDER).filter(function (k) { return M.KIT[k].slot === sl && F.kit[k]; }), w = F.wear[sl];
         return '<div class="slot"><b>' + sl + '</b><div class="chips" role="group" aria-label="' + sl + '">' + (own.length ? '<button class="chip" id="w-' + sl + '-0" data-wear="' + sl + '" aria-pressed="' + !w + '">Nothing</button>' + own.map(function (k) { return '<button class="chip" id="w-' + sl + '-' + k + '" data-wear="' + sl + '" data-kit="' + k + '" aria-pressed="' + (w === k) + '">' + M.KIT[k].name + '</button>'; }).join('') : '<span class="note">Nothing yet. The Gear Maker in the village has some.</span>') + '</div>' + (w ? '<p>' + M.KIT[w].text.replace('fantasy coins', RPG() ? 'gold' : 'fantasy coins') + '</p>' : '') + '</div>'; }).join('') +
       '<div class="dialog-actions">' + (F.potions && S.cave.hp < M.maxHp(S) ? '<button class="btn" id="hero-drink">Drink a potion</button>' : '') + '<button class="btn go" id="hero-close">Done</button></div>';

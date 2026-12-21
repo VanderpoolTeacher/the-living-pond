@@ -1168,10 +1168,10 @@ test('equipment: bought in the village, one thing in each slot, better gear need
   assert.strictEqual(M.act(s, 'buyKit', 'foil').ok, false); shopAt(s, 'kit');   // only at the Gear Maker's
   assert.ok(M.act(s, 'buyKit', 'foil').ok); assert.strictEqual(s.fantasy.wear.weapon, 'foil'); assert.strictEqual(M.heroHit(s), 1); assert.strictEqual(M.act(s, 'buyKit', 'foil').ok, false);
   assert.strictEqual(M.act(s, 'buyKit', 'rhinestone').ok, false); s.fantasy.xp = M.xpFor(4); var h = M.maxHp(s);
-  assert.ok(M.act(s, 'buyKit', 'rhinestone').ok); assert.strictEqual(s.fantasy.wear.weapon, 'rhinestone'); assert.ok(M.act(s, 'buyKit', 'caps').ok); assert.strictEqual(M.maxHp(s), h + 2); assert.strictEqual(s.cave.hp, h + 2);
+  assert.ok(M.act(s, 'buyKit', 'rhinestone').ok); assert.strictEqual(s.fantasy.wear.weapon, 'rhinestone'); assert.ok(M.act(s, 'buyKit', 'caps').ok); assert.strictEqual(M.maxHp(s), h); assert.strictEqual(s.cave.hp, h); assert.strictEqual(M.resist(s), 0.4);   // gear blocks damage, never adds hearts
   assert.strictEqual(M.act(s, 'wearKit', 'armor', 'foil').ok, false); assert.strictEqual(M.act(s, 'wearKit', 'armor', 'vest').ok, false);
   s.realm.foe = { id: 'w0', kind: 'golem', boss: false }; s.cave.foeHp = 20; assert.strictEqual(M.act(s, 'wearKit', 'armor', null).ok, false);   // not in battle
-  var hp = s.cave.hp; M.act(s, 'caveFight', 'attack', 0.5); assert.strictEqual(s.cave.hp, hp - 1); assert.strictEqual(s.cave.foeHp, 20 - (2 + 1 + M.heroHit(s)));   // a golem hits for 2; the armor takes 1 off
+  var hp = s.cave.hp; M.act(s, 'caveFight', 'attack', 0.5); assert.strictEqual(s.cave.hp, hp - 1); assert.strictEqual(s.cave.foeHp, 20 - (2 + 1 + M.heroHit(s)));   // a golem hits for 2; the armor blocks 40%, so 1 now and 0.4 carried over
   s.realm.foe = null; assert.ok(M.act(s, 'wearKit', 'armor', null).ok); assert.ok(s.cave.hp <= M.maxHp(s));
   var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.fantasy.wear, s.fantasy.wear); assert.deepStrictEqual(v.fantasy.kit, s.fantasy.kit);
   s.fantasy.coins = 0; assert.strictEqual(M.act(s, 'buyKit', 'button').ok, false);
@@ -1252,4 +1252,10 @@ test('debug box gives fantasy coins, pieces, parts, potions, companions and a fu
   var old = JSON.parse(JSON.stringify(M.newState())); delete old.fantasy; var v2 = M.validate(old); assert.ok(v2.ok); assert.strictEqual(v2.state.fantasy.buddy, -1);   // older saves
 });
 
+test('gear blocks damage instead of adding hearts, and the blocked share adds up over many hits', function () {
+  var s = M.newState(), c = { hp: 50 }; assert.strictEqual(M.maxHp(s), M.CAVE.hp);
+  M.KIT_ORDER.concat(M.BEST_ORDER).forEach(function (k) { assert.ok(!M.KIT[k].hp, k + ' should not add hearts'); });
+  s.fantasy.wear.armor = 'caps'; assert.strictEqual(M.maxHp(s), M.CAVE.hp); assert.strictEqual(M.resist(s), 0.4);
+  s.fantasy.wear.armor = 'dragonmail'; s.fantasy.wear.charm = 'glow'; assert.strictEqual(M.maxHp(s), M.CAVE.hp); assert.ok(Math.abs(M.resist(s) - 0.7) < 1e-9);
+});
 console.log(passed + ' tests passed');
