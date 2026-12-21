@@ -500,7 +500,12 @@
   var PART_ORDER = ['horn', 'wings', 'heart', 'eyes'];
   var POTION = { name: 'Fizzy potion', cost: 4, hearts: 3, text: 'Bubbly and pink. Drinking one gives Kreos back 3 hearts.' };
   function freshFantasy() { var p = {}; BEASTS.forEach(function (k) { p[k] = 0; }); return { egg: 0, carry: 0, lore: {}, knows: 0, coins: 0, pieces: p, parts: { horn: 0, wings: 0, heart: 0, eyes: 0 }, potions: 0, pals: [], buddy: -1, met: {}, won: {}, xp: 0, kit: {}, wear: { weapon: null, armor: null, charm: null } }; }
-  function palPower(P) { return CREATURES[P.kind].pal.power + (P.parts.indexOf('horn') >= 0 ? 1 : 0); }
+  // companions grow: experience from battles they help win, and from training at a village stable. Each level hits 1 harder
+  var PAL_LV = { max: 5, need: [0, 20, 50, 100, 170], train: 15 };
+  function palLevel(P) { var l = 1, x = P.xp || 0; while (l < PAL_LV.max && x >= PAL_LV.need[l]) l++; return l; }
+  function trainCost(P) { return 6 + 6 * palLevel(P); }
+  function palGrow(s, P, xp) { var l0 = palLevel(P), top = PAL_LV.need[PAL_LV.max - 1]; P.xp = Math.min(top, (P.xp || 0) + xp); var l = palLevel(P); return l > l0 ? ' ' + P.name + ' reached level ' + l + ' and hits harder now!' : ''; }
+  function palPower(P) { return CREATURES[P.kind].pal.power + (P.parts.indexOf('horn') >= 0 ? 1 : 0) + palLevel(P) - 1; }
   function buddy(s) { var F = s.fantasy; return F && F.buddy >= 0 && F.pals[F.buddy] ? F.pals[F.buddy] : null; }
   function makeBelieve(s) { return s.place === 'village' || (s.place === 'cave' && s.cave.at >= 0 && s.cave.role !== 'explorer'); }
   // the Sparkle Trader: in the village in a dream, otherwise just inside the cave
@@ -619,7 +624,7 @@
   // the treasure the hand-drawn map leads to: buried by the pond's back gate, where the woods begin
   var TREASURE = { coins: 25, name: 'An old tin chest', text: 'Under the X by the back gate, Kreos dug up an old tin chest. Inside: 25 old coins and a brass compass. The compass needle doesn’t point north. It points at the back gate, into the woods.' };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', putStick: 'forest', enterCave: 'forest', enterDream: 'home', realmLore: 'village', realmStep: 'village', realmMeet: 'village', realmRun: 'village', realmTouch: 'village', realmRetry: 'village', buyKit: 'village', wakeUp: ['village', 'cave'], wearKit: ['village', 'cave'], leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: ['cave', 'village'], openChest: 'cave', takeEgg: 'cave', buyFantasy: ['cave', 'village'], buildPal: ['cave', 'village'], palPart: ['cave', 'village'], pickBuddy: ['cave', 'village'], drinkPotion: ['cave', 'village'], buyGear: 'shops' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', putStick: 'forest', enterCave: 'forest', enterDream: 'home', realmLore: 'village', realmStep: 'village', realmMeet: 'village', realmRun: 'village', realmTouch: 'village', realmRetry: 'village', buyKit: 'village', wakeUp: ['village', 'cave'], wearKit: ['village', 'cave'], leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: ['cave', 'village'], openChest: 'cave', takeEgg: 'cave', buyFantasy: ['cave', 'village'], trainPal: ['village'], buildPal: ['cave', 'village'], palPart: ['cave', 'village'], pickBuddy: ['cave', 'village'], drinkPotion: ['cave', 'village'], buyGear: 'shops' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -1301,7 +1306,7 @@
     } else if (move === 'guard') { c.guard = true; msg = c.role === 'warrior' ? 'Kreos held up the stick to block.' : 'Kreos drew a shimmering shield in the air.'; }
     var R = caveRoom(s), res;
     if (c.foeHp <= 0) {
-      var rf = s.place === 'village' ? s.realm.foe : null; if (rf) { s.realm.beaten[rf.id] = s.realm.trip; if (rf.id === 'boss') { s.realm.boss = s.day; if (!s.fantasy.lore.friend) { learnLore(s, 'friend'); var page = true; } } s.realm.foe = null; } else if (c.wild && c.wild.at === R.id) c.wild = null; else c.beaten[R.id] = s.day; c.guard = false; c.summoned = false;
+      var helped = c.summoned && s.fantasy.pals[s.fantasy.buddy], rf = s.place === 'village' ? s.realm.foe : null; if (rf) { s.realm.beaten[rf.id] = s.realm.trip; if (rf.id === 'boss') { s.realm.boss = s.day; if (!s.fantasy.lore.friend) { learnLore(s, 'friend'); var page = true; } } s.realm.foe = null; } else if (c.wild && c.wild.at === R.id) c.wild = null; else c.beaten[R.id] = s.day; c.guard = false; c.summoned = false;
       if (f === 'thrall') msg += ' The glowing mask cracked in two and fell away. The strings went slack. The knight is free!'; else msg += ' The ' + K.name + ' ' + (K.boss ? 'curls up, sparkles and puffs away. The way to the ' + (rf ? 'treasure' : 'chest') + ' is open!' : 'pops into a cloud of glitter and is gone!');
       var F = s.fantasy, D = caveDrop(f, luck), got = []; D.coins += kit(s, 'coins'); var lv0 = level(s); F.xp = Math.min(1e6, F.xp + K.xp); F.coins += D.coins; F.pieces[f] += D.pieces; F.potions += D.potion; if (D.part) F.parts[D.part] += 1;
       F.won[f] = (F.won[f] || 0) + 1; if (!F.met[f]) F.met[f] = s.day;
@@ -1311,7 +1316,7 @@
       got.push(D.coins + ' fantasy coin' + (D.coins > 1 ? 's' : '')); var loot = got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got[got.length - 1] : got[0];
       msg += ' It left behind ' + loot + '.'; if (page) msg += ' Under its claw was an old page of dragon lore!';
       log(s, (rf ? 'In a dream' : 'In the cave') + ', Kreos the ' + c.role + ' beat a ' + K.name + ' and got ' + loot + '.');
-      msg += ' +' + K.xp + ' experience.';
+      msg += ' +' + K.xp + ' experience.'; if (helped) { var px = Math.ceil(K.xp / 2); msg += ' ' + helped.name + ' got +' + px + ' too.' + palGrow(s, helped, px); }
       if (level(s) > lv0) { c.hp = maxHp(s); msg += ' Level ' + level(s) + '! ' + (level(s) % 2 ? 'Kreos hits harder now.' : 'Kreos has one more heart.'); log(s, (rf ? 'In a dream' : 'In make-believe') + ', Kreos reached level ' + level(s) + '.'); }
       res = ok(msg); res.won = f; res.xp = K.xp; res.level = level(s) > lv0 ? level(s) : 0; res.piece = D.pieces ? f : null; return res;
     }
@@ -1396,6 +1401,15 @@
     F.parts[part]--; P.parts.push(part);
     return ok('Kreos stuck the ' + T.name.toLowerCase() + ' onto ' + P.name + '. ' + T.text);
   };
+  // training at a village stable: a session costs fantasy coins and gives experience
+  A.trainPal = function (s, i) {
+    var F = s.fantasy, P = F.pals[i]; if (!P) return no('Pick a companion to train.');
+    if (realmNear(s) !== 'stable') return no('Companions train at the stable, in any village.');
+    if (palLevel(P) >= PAL_LV.max) return no(P.name + ' is as strong as a companion can get!');
+    var cost = trainCost(P); if (F.coins < cost) return no('A training session for ' + P.name + ' costs ' + cost + ' fantasy coins. Kreos has ' + F.coins + '.');
+    F.coins -= cost; var up = palGrow(s, P, PAL_LV.train);
+    return ok(P.name + ' ran laps round the stable yard and practiced with the horse. +' + PAL_LV.train + ' experience.' + up);
+  };
   // which companion comes along into the cave (-1: none)
   A.pickBuddy = function (s, i) {
     var F = s.fantasy; i = Number(i);
@@ -1432,10 +1446,10 @@
   // kind: a stable, or an empty lot (bare ground to build on, roped off). mid: the column of the road
   // that runs top to bottom; road: the row of the one that runs across; plaza: the open square round the well.
   // keep: how much room the village took up before the villages grew, so the rest of the realm stays where it was
-  var TOWN = [{ name: 'Foldover', w: 29, h: 21, mid: 13, road: 9, well: [16, 12], plaza: [10, 11, 19, 13], keep: 13.5, houses: [{ x: 2, y: 8, roof: 'red', who: 'trader' }, { x: 8, y: 8, roof: 'blue', who: 'kit' }, { x: 16, y: 8, roof: 'purple' }, { x: 22, y: 8, roof: 'red', kind: 'stable' },
+  var TOWN = [{ name: 'Foldover', w: 29, h: 21, mid: 13, road: 9, well: [16, 12], plaza: [10, 11, 19, 13], keep: 13.5, houses: [{ x: 2, y: 8, roof: 'red', who: 'trader' }, { x: 8, y: 8, roof: 'blue', who: 'kit' }, { x: 16, y: 8, roof: 'purple' }, { x: 22, y: 8, roof: 'red', kind: 'stable', who: 'stable' },
       { x: 2, y: 18, roof: 'green' }, { x: 8, y: 18, kind: 'lot' }, { x: 16, y: 18, kind: 'lot' }, { x: 22, y: 18, roof: 'red' }] },
-    { name: 'Tapewell', w: 24, h: 17, mid: 10, road: 7, well: [5, 9], keep: 11, houses: [{ x: 2, y: 6, roof: 'green', who: 'trader' }, { x: 12, y: 6, roof: 'purple' }, { x: 18, y: 6, roof: 'blue', kind: 'stable' }, { x: 2, y: 14, roof: 'red' }, { x: 12, y: 14, kind: 'lot' }, { x: 18, y: 14, kind: 'lot' }] },
-    { name: 'Strawton', w: 24, h: 17, mid: 10, road: 7, well: [5, 9], keep: 11, houses: [{ x: 2, y: 6, roof: 'blue', who: 'kit' }, { x: 12, y: 6, roof: 'green' }, { x: 18, y: 6, roof: 'red', kind: 'stable' }, { x: 2, y: 14, roof: 'purple' }, { x: 12, y: 14, kind: 'lot' }, { x: 18, y: 14, kind: 'lot' }] }];
+    { name: 'Tapewell', w: 24, h: 17, mid: 10, road: 7, well: [5, 9], keep: 11, houses: [{ x: 2, y: 6, roof: 'green', who: 'trader' }, { x: 12, y: 6, roof: 'purple' }, { x: 18, y: 6, roof: 'blue', kind: 'stable', who: 'stable' }, { x: 2, y: 14, roof: 'red' }, { x: 12, y: 14, kind: 'lot' }, { x: 18, y: 14, kind: 'lot' }] },
+    { name: 'Strawton', w: 24, h: 17, mid: 10, road: 7, well: [5, 9], keep: 11, houses: [{ x: 2, y: 6, roof: 'blue', who: 'kit' }, { x: 12, y: 6, roof: 'green' }, { x: 18, y: 6, roof: 'red', kind: 'stable', who: 'stable' }, { x: 2, y: 14, roof: 'purple' }, { x: 12, y: 14, kind: 'lot' }, { x: 18, y: 14, kind: 'lot' }] }];
   var REALM_CACHE = {};
   function noise2(seed, scale) {   // smooth random hills, 0 to 1
     var h = function (x, y) { var n = Math.imul(x * 374761393 + y * 668265263 ^ seed, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }, s = function (u) { return u * u * (3 - 2 * u); };
@@ -2214,7 +2228,7 @@
       BEASTS.forEach(function (k) { if (fo.pieces) F.pieces[k] = num(fo.pieces[k], 9999); if (fo.met && fo.met[k]) F.met[k] = clamp(Math.floor(fo.met[k]) || 1, 1, 1e6); if (fo.won && fo.won[k]) F.won[k] = num(fo.won[k], 1e6); });
       PART_ORDER.forEach(function (k) { if (fo.parts) F.parts[k] = num(fo.parts[k], 999); });
       F.pals = (Array.isArray(fo.pals) ? fo.pals : []).filter(function (P) { return P && CREATURES[P.kind]; }).slice(0, PALS.max).map(function (P) {
-        return { kind: P.kind, name: String(P.name || CREATURES[P.kind].pal.name).slice(0, PALS.nameMax), parts: (Array.isArray(P.parts) ? P.parts : []).filter(function (x, i, a) { return PARTS[x] && a.indexOf(x) === i; }), day: clamp(Math.floor(P.day) || 1, 1, 1e6) }; });
+        return { kind: P.kind, xp: clamp(Math.floor(P.xp) || 0, 0, PAL_LV.need[PAL_LV.max - 1]), name: String(P.name || CREATURES[P.kind].pal.name).slice(0, PALS.nameMax), parts: (Array.isArray(P.parts) ? P.parts : []).filter(function (x, i, a) { return PARTS[x] && a.indexOf(x) === i; }), day: clamp(Math.floor(P.day) || 1, 1, 1e6) }; });
       F.buddy = fo.buddy >= 0 && fo.buddy < F.pals.length && Math.floor(fo.buddy) === fo.buddy ? fo.buddy : F.pals.length ? 0 : -1;
       F.xp = num(fo.xp, 1e6); KIT_ORDER.concat(BEST_ORDER, PATH_KIT).forEach(function (k) { if (fo.kit && fo.kit[k]) F.kit[k] = clamp(Math.floor(fo.kit[k]) || 1, 1, 1e6); });
       SLOTS.forEach(function (sl) { var w = fo.wear && fo.wear[sl]; if (F.kit[w] && KIT[w].slot === sl) F.wear[sl] = w; });
@@ -2297,7 +2311,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
-    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmFoes: realmFoes, foeHp: foeHp, foeHit: foeHit, eggHere: eggHere, eggName: eggName, LORE: LORE, loreCount: loreCount, realmOpen: realmOpen, VAULTS: VAULTS, vaultOf: vaultOf, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, resist: resist, knightsMap: knightsMap, pathOf: pathOf, PATH_NAME: PATH_NAME, PATH_KIT: PATH_KIT, mapOf: mapOf, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
+    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmFoes: realmFoes, foeHp: foeHp, foeHit: foeHit, eggHere: eggHere, eggName: eggName, LORE: LORE, loreCount: loreCount, realmOpen: realmOpen, VAULTS: VAULTS, vaultOf: vaultOf, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, resist: resist, knightsMap: knightsMap, pathOf: pathOf, PATH_NAME: PATH_NAME, PATH_KIT: PATH_KIT, mapOf: mapOf, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, palLevel: palLevel, trainCost: trainCost, PAL_LV: PAL_LV, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;

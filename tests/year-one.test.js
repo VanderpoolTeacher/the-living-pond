@@ -1285,4 +1285,16 @@ test('bigger villages: homes, a stable and two empty lots each, and no walking i
   m.towns.forEach(function (T, n) { var H = m.houses.filter(function (q) { return q.town === n; }); assert.strictEqual(H.filter(function (q) { return q.kind === 'lot'; }).length, 2); assert.strictEqual(H.filter(function (q) { return q.kind === 'stable'; }).length, 1); assert.ok(H.filter(function (q) { return q.kind === 'home' && !q.who; }).length >= 2); });
   m.houses.filter(function (q) { return q.kind === 'lot'; }).forEach(function (q) { for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 5; xx++) assert.ok(!M.realmOpen(m, q.x + xx + 0.5, q.y - yy + 0.5)); });
 });
+test('companions grow: experience from battles they help win, training at a village stable, and up to level 5', function () {
+  var s = dreamer(4), F = s.fantasy; F.pieces.puff = 3; shopAt(s, 'trader'); assert.ok(M.act(s, 'buildPal', 'puff', 'Fluff').ok); var P = F.pals[0], p0 = M.palPower(P);
+  assert.strictEqual(M.palLevel(P), 1); assert.strictEqual(M.act(s, 'trainPal', 0).ok, false, 'only at a stable');
+  var st = M.realmHere(s).houses.filter(function (q) { return q.who === 'stable' && q.town === 0; })[0]; assert.ok(st); assert.ok(M.act(s, 'realmStep', st.x + 2.5, st.y + 1.5).ok); assert.strictEqual(M.realmNear(s), 'stable');
+  F.coins = 0; assert.strictEqual(M.act(s, 'trainPal', 0).ok, false, 'training costs coins'); F.coins = 500;
+  assert.ok(M.act(s, 'trainPal', 0).ok); assert.strictEqual(P.xp, 15); assert.ok(M.act(s, 'trainPal', 0).ok); assert.strictEqual(M.palLevel(P), 2); assert.strictEqual(M.palPower(P), p0 + 1);
+  for (var n = 0; n < 40; n++) M.act(s, 'trainPal', 0); assert.strictEqual(M.palLevel(P), 5); assert.strictEqual(M.palPower(P), p0 + 4); assert.strictEqual(M.act(s, 'trainPal', 0).ok, false);
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(M.palLevel(v.fantasy.pals[0]), 5);
+  // a battle won with the companion's help
+  var s2 = dreamer(4); s2.fantasy.pieces.puff = 3; shopAt(s2, 'trader'); M.act(s2, 'buildPal', 'puff'); var f = M.realmFoes(s2)[0]; s2.realm.x = f.x; s2.realm.y = f.y; s2.place = 'village';
+  assert.ok(M.act(s2, 'realmMeet', f.id).ok); s2.cave.foeHp = 1; s2.cave.summoned = true; var r = M.act(s2, 'caveFight', 'attack', 0.5); assert.ok(s2.fantasy.pals[0].xp > 0, r.msg);
+});
 console.log(passed + ' tests passed');
