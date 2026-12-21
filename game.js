@@ -5402,11 +5402,14 @@ var BSET = null;
   function heartK() { return heartRows() > 1 ? 0.68 : 0.52 * HS; }   // how big each heart is drawn
   function heartAt(i) { var n = M.maxHp(S), two = heartRows() > 1, per = two ? Math.ceil(n / 2) : n, gap = two ? 31 : 24 * HS, row = two ? Math.floor(i / per) : 0, col = i - row * per;
     return [W - 10 - (two ? 20 : 16 * HS) - (per - 1 - col) * gap, two ? 12 + 18.5 + row * 25 : 12 + 31]; }
+  // Kreos's hearts as shown: they only go when the creature's blow lands, not the moment Kreos acts
+  function landAt() { return CFX.struck > 0 && !prefs.reducedMotion ? STRIKE.at + STRIKE.len * 0.5 : 0; }
+  function shownHp(nowS) { var e = nowS - CFX.at; return CFX.took > 0 && e >= 0 && e < landAt() ? Math.min(M.maxHp(S), S.cave.hp + CFX.took) : S.cave.hp; }
   function heartsHud(c, nowS) {
-    var n = M.maxHp(S), hp = S.cave.hp, e = nowS - CFX.at, low = hp <= 2 && !prefs.reducedMotion;
+    var n = M.maxHp(S), hp = shownHp(nowS), e = nowS - CFX.at - landAt(), low = hp <= 2 && !prefs.reducedMotion;
     c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - (heartRows() > 1 ? 21 : 17 * HS), hh = 62; if (c.roundRect) c.roundRect(x0, 12, W - 10 - x0, hh, 8); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
     for (var i = 0; i < n; i++) {
-      var p = heartAt(i), full = i < hp, gone = !full && CFX.took > 0 && i < hp + CFX.took && e < 0.6;
+      var p = heartAt(i), full = i < hp, gone = !full && CFX.took > 0 && e >= 0 && i < hp + CFX.took && e < 0.6;
       c.save(); if (!full) { c.globalAlpha = 0.35; c.filter = 'grayscale(1) brightness(.55)'; } bigHeart(c, p[0], p[1], heartK() * (full && low ? 1 + Math.sin(nowS * 7) * 0.1 : 1)); c.restore();
       if (gone && !prefs.reducedMotion) { c.save(); c.globalAlpha = 1 - e / 0.6; bigHeart(c, p[0], p[1] + e * 30, heartK() * (1 + e * 2)); c.restore(); }
     }
@@ -6454,7 +6457,7 @@ var BSET = null;
   function battleAt(x, y) { if (!battleOn()) return -1; for (var i = 0; i < 5; i++) { var q = battleCell(i); if (x >= q[0] && x < q[0] + q[2] && y >= q[1] && y < q[1] + q[3]) return i; } return x > BW.x && x < SW.x + SW.w && y > BW.y && y < BW.y + BW.h ? 9 : -1; }
   function battlePick(i) { if (i > 4) return; BCUR = i; var o = battleMenu()[i]; if (o.on) o.go(); else toast(o.no); }
   function battleUI(c, t, nowS) {
-    var f = M.caveFoe(S), K = M.CREATURES[f], P = M.buddy(S), hp = S.cave.hp, mx = M.maxHp(S), lv = M.level(S), F = S.fantasy, i;
+    var f = M.caveFoe(S), K = M.CREATURES[f], P = M.buddy(S), hp = shownHp(performance.now() / 1000), mx = M.maxHp(S), lv = M.level(S), F = S.fantasy, i;
     pixWindow(c, BW.x, BW.y, BW.w, BW.h); battleMenu().forEach(function (o, i) { var q = battleCell(i); c.font = '700 21px ' + PIX; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = o.on ? '#fff' : '#8f9bd8'; c.fillText(o.n, q[0] + 21, q[1] + 17);
       if (i === BCUR) { var bob = prefs.reducedMotion ? 0 : Math.floor(t * 3) % 2 * 2; c.fillStyle = '#ffe066'; c.beginPath(); c.moveTo(q[0] + 4 + bob, q[1] + 8); c.lineTo(q[0] + 17 + bob, q[1] + 16); c.lineTo(q[0] + 4 + bob, q[1] + 24); c.closePath(); c.fill(); } });
     pixWindow(c, SW.x, SW.y, SW.w, SW.h); var bar = function (x, y, w, u, col) { pr(c, '#0a0a24', x, y, w, 12); pr(c, '#fff', x + 1, y + 1, w - 2, 10); pr(c, '#2a1a3a', x + 2, y + 2, w - 4, 8); pr(c, col, x + 2, y + 2, Math.max(0, Math.round((w - 4) * u)), 8); };
