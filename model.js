@@ -549,8 +549,10 @@
   function hurtMsg(n, dmg) { return n === dmg ? '' : n ? ' (the armor blocked ' + (dmg - n) + ')' : ''; }
   function heroHit(s) { return Math.floor((level(s) - 1) / 2) + kit(s, 'atk'); }   // how much harder than at level 1 with nothing on
   // creatures keep up with Kreos, though not quite: he still gets stronger than they do. Bosses and tough ones keep up best
-  function foeHp(s, k) { var K = CREATURES[k], up = Math.floor((level(s) - 1) / 2); return Math.round(K.hp * (1 + up * (K.boss ? 0.36 : K.tough ? 0.35 : 0.3))); }
-  function foeHit(s, k) { var K = CREATURES[k], l = level(s); return K.hit + (l >= 6 ? 1 : 0) + (l >= 10 ? 1 : 0); }
+  // on a knights' path the mini bosses are stronger than anywhere else: more life, harder hits (the knight is set on its own)
+  function pathElite(s, k) { return s.place === 'village' && s.realm && /^k[0-4]$/.test(s.realm.map) && !CREATURES[k].boss; }
+  function foeHp(s, k) { var K = CREATURES[k], up = Math.floor((level(s) - 1) / 2); return Math.round(K.hp * (1 + up * (K.boss ? 0.36 : K.tough ? 0.35 : 0.3)) * (pathElite(s, k) ? 1.6 : 1)); }
+  function foeHit(s, k) { var K = CREATURES[k], l = level(s); return K.hit + (l >= 6 ? 1 : 0) + (l >= 10 ? 1 : 0) + (pathElite(s, k) ? 1 : 0); }
   // a creature Kreos beat in a room stays away for a few days, then settles back in
   function roomFoe(s, R) { var b = s.cave.beaten[R.id]; return R.foe && !(b && s.day - b < CAVE.back) ? R.foe : null; }
   var MOVES = {
@@ -1317,7 +1319,7 @@
     if (c.foeHp <= 0) {
       var helped = c.summoned && s.fantasy.pals[s.fantasy.buddy], rf = s.place === 'village' ? s.realm.foe : null; if (rf) { s.realm.beaten[rf.id] = s.realm.trip; if (rf.id === 'boss') { s.realm.boss = s.day; if (!s.fantasy.lore.friend) { learnLore(s, 'friend'); var page = true; } } s.realm.foe = null; } else if (c.wild && c.wild.at === R.id) c.wild = null; else c.beaten[R.id] = s.day; c.guard = false; c.summoned = false;
       if (f === 'thrall') msg += ' The glowing mask cracked in two and fell away. The strings went slack. The knight is free!'; else msg += ' The ' + K.name + ' ' + (K.boss ? 'curls up, sparkles and puffs away. The way to the ' + (rf ? 'treasure' : 'chest') + ' is open!' : 'pops into a cloud of glitter and is gone!');
-      var F = s.fantasy, D = caveDrop(f, luck), got = []; D.coins += kit(s, 'coins'); var lv0 = level(s); F.xp = Math.min(1e6, F.xp + K.xp); F.coins += D.coins; F.pieces[f] += D.pieces; F.potions += D.potion; if (D.part) F.parts[D.part] += 1;
+      var F = s.fantasy, D = caveDrop(f, luck), got = []; D.coins += kit(s, 'coins'); var el = pathElite(s, f), gx = el ? Math.round(K.xp * 1.5) : K.xp; if (el) D.coins = Math.round(D.coins * 1.5); var lv0 = level(s); F.xp = Math.min(1e6, F.xp + gx); F.coins += D.coins; F.pieces[f] += D.pieces; F.potions += D.potion; if (D.part) F.parts[D.part] += 1;
       F.won[f] = (F.won[f] || 0) + 1; if (!F.met[f]) F.met[f] = s.day;
       if (D.pieces) got.push(D.pieces > 1 ? D.pieces + ' ' + K.pl : 'a ' + K.piece);
       if (D.part) got.push(D.part === 'horn' || D.part === 'heart' ? 'a ' + PARTS[D.part].name.toLowerCase() : 'a pair of ' + PARTS[D.part].name.toLowerCase());
@@ -1325,7 +1327,7 @@
       got.push(D.coins + ' fantasy coin' + (D.coins > 1 ? 's' : '')); var loot = got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got[got.length - 1] : got[0];
       msg += ' It left behind ' + loot + '.'; if (page) msg += ' Under its claw was an old page of dragon lore!';
       log(s, (rf ? 'In a dream' : 'In the cave') + ', Kreos the ' + c.role + ' beat a ' + K.name + ' and got ' + loot + '.');
-      msg += ' +' + K.xp + ' experience.'; if (helped) { var px = Math.ceil(K.xp / 2); msg += ' ' + helped.name + ' got +' + px + ' too.' + palGrow(s, helped, px); }
+      msg += ' +' + gx + ' experience.'; if (helped) { var px = Math.ceil(gx / 2); msg += ' ' + helped.name + ' got +' + px + ' too.' + palGrow(s, helped, px); }
       if (level(s) > lv0) { c.hp = maxHp(s); msg += ' Level ' + level(s) + '! ' + (level(s) % 2 ? 'Kreos hits harder now.' : 'Kreos has one more heart.'); log(s, (rf ? 'In a dream' : 'In make-believe') + ', Kreos reached level ' + level(s) + '.'); }
       res = ok(msg); res.won = f; res.xp = K.xp; res.level = level(s) > lv0 ? level(s) : 0; res.piece = D.pieces ? f : null; return res;
     }

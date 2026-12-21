@@ -1309,4 +1309,9 @@ test('a charm holder: up to three charms at once, each counted once', function (
 test('the knights’ path is all mini bosses, a different one in each room', function () {
   for (var sd = 1; sd < 20; sd++) { var m = M.knightsMap(sd * 104729, 'k0'), f = m.foes.filter(function (q) { return !q.boss; }); assert.ok(f.every(function (q) { return M.CREATURES[q.kind].tough; }), 'seed ' + sd); assert.strictEqual(new Set(f.map(function (q) { return q.kind; })).size, f.length); }
 });
+test('mini bosses on a knights’ path are stronger than the same ones out in the realm, and worth more', function () {
+  var s = dreamer(4), hp = M.foeHp(s, 'ogre'), hit = M.foeHit(s, 'ogre'); s.realm.map = 'k0'; s.place = 'village';
+  assert.strictEqual(M.foeHp(s, 'ogre'), Math.round(hp * 1.6)); assert.strictEqual(M.foeHit(s, 'ogre'), hit + 1); s.realm.map = 'world'; assert.strictEqual(M.foeHp(s, 'ogre'), hp);
+  s.realm.map = 'k0'; var kh = M.foeHp(s, 'thrall'); s.realm.map = 'world'; assert.strictEqual(M.foeHp(s, 'thrall'), kh, 'the knight is set on its own');
+});
 console.log(passed + ' tests passed');

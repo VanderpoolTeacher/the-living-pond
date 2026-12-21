@@ -6078,7 +6078,7 @@ var BSET = null;
   function placeName() { var R = S.realm, T = M.townAt(S); if (R.map === 'castle') return 'Castle Inchworth'; var V = M.vaultOf(R.map); if (V) return V.name; if (M.pathOf(R.map)) return M.PATH_NAME; if (R.map !== 'world') return 'The Cave, level ' + (R.map === 'd1' ? 1 : 2); if (T) return T.name; var m = rmap(); return { plains: 'The Plains', forest: 'The Forest', desert: 'The Desert', mountains: 'The Mountains', marsh: 'The Marsh', hills: 'The Hills' }[M.LANDS[m.b[Math.floor(R.y) * m.w + Math.floor(R.x)]]]; }
   function realmLoad(nowS) {
     var R = S.realm, key = R.seed + R.map + '/' + R.trip; if (RW.key === key && Math.hypot(R.x - RW.x, R.y - RW.y) < 2) return; var m = rmap(), sub = RW.key && RW.key.split('/')[0] !== key.split('/')[0];
-    RW.key = key; RW.x = R.x; RW.y = R.y; RW.path = []; RW.then = null; RW.say = null; RW.mapImg = null; RW.grace = nowS + 1.5; RW.people = peopleHere(); RW.fade = nowS; if (sub) RW.chunks = {}; PALF.room = -1; RW.hot = null;
+    RW.key = key; RW.x = R.x; RW.y = R.y; RW.path = []; RW.then = null; RW.say = null; RW.mapImg = null; RW.grace = nowS + 1.5; RW.people = peopleHere(); RW.pk = peopleKey(); RW.fade = nowS; if (sub) RW.chunks = {}; PALF.room = -1; RW.hot = null;
     m.things.forEach(function (q) { if (/cave|castle|gate|up|down|door/.test(q.type) && Math.hypot(q.x + 0.5 - R.x, q.y + 0.5 - R.y) < 1.4) RW.hot = q.id; });   // just came through it: don't go straight back
     RW.foes = M.realmFoes(S).filter(function (f) { return M.realmLeft(S, f); }).map(function (f) { return { f: f, x: f.x, y: f.y, vx: 0, vy: 0, next: 0 }; });
   }
@@ -6100,6 +6100,7 @@ var BSET = null;
   }
   function realmWalk(x, y, then) { var r = realmRoute(x, y); RW.then = null; RW.path = r || []; if (!r) return toast('Kreos can’t find a way there.'); RW.then = then || null; if (!r.length && then) { RW.then = null; then(); } }
   function loreOf(p) { return M.LORE.filter(function (L) { return L.who === p.name && !S.fantasy.lore[L.id]; })[0]; }
+  function peopleKey() { var R = S.realm; return R.map + ':' + Object.keys(R.beaten).filter(function (k) { return /knight$/.test(k); }).join(',') + ':' + allFive(); }
   function realmTalk(p) {
     RW.chatted = p; RW.path = []; HK.dir = p.x < RW.x ? -1 : 1; if (RW.say && RW.say.p === p) return sayNext();
     if (p.ruler) { var L = rulerLines(); realmDo('realmTouch', ['ruler'], true); var Lr = S.realm.royal === 3 && L[0].indexOf('Thank you') === 0 && !p.n++ ? null : loreOf(p); if (Lr) { realmDo('realmLore', [Lr.id]); L.push('And since you’re curious, some dragon lore: ' + Lr.text.charAt(0).toLowerCase() + Lr.text.slice(1)); } return realmSay(p, L); }
@@ -6145,6 +6146,7 @@ var BSET = null;
     if (RW.moving) { var cell = Math.floor(RW.x) + ',' + Math.floor(RW.y); if (cell !== RW.cell) { RW.cell = cell; var r = M.act(S, 'realmStep', RW.x, RW.y); if (r.news) RW.mapImg = null; if (r.healed) toast('Safe in the village. Kreos’s hearts are full again.'); var near = M.realmNear(S), nm = placeName(); if (near !== RW.near || nm !== RW.name) { if (nm !== RW.name) { RW.name = nm; RW.banner = nowS; fitTitle(); } if (near && !RW.near) { var kp = RW.people.filter(function (p) { return p.who === near && Math.abs(p.x - RW.x) < 6 && Math.abs(p.y - RW.y) < 5; })[0]; if (kp && !RW.say) realmSay(kp, [kp.says[0]]); } RW.near = near; render(); } if (nowS - RW.saved > 2) { RW.saved = nowS; save(); } } }
     if (RW.say && Math.hypot(RW.say.p.x - RW.x, RW.say.p.y - RW.y) > 5) RW.say = null;
     // stop walking right by someone who has something to say, and they start talking (once, until Kreos walks off)
+    if (RW.pk !== peopleKey()) { RW.people = peopleHere(); RW.pk = peopleKey(); }   // the freed knight shows up right after the battle, not on the next visit
     if (RW.chatted && Math.hypot(RW.chatted.x - RW.x, RW.chatted.y - RW.y) > 2.5) RW.chatted = null;
     if (!RW.moving && !keyed && RW.wasMoving && !RW.say && !RW.then) { var nb = null; RW.people.forEach(function (p) { var d = Math.hypot(p.x - RW.x, p.y - RW.y); if (d < 2 && p !== RW.chatted && (!nb || d < nb[0])) nb = [d, p]; }); if (nb) realmTalk(nb[1]); }
     RW.wasMoving = RW.moving;
