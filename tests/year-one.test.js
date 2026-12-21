@@ -1280,4 +1280,9 @@ test('every knights’ path can be walked from the stair to the knight, whatever
     seen[Q[0]] = 1; while (Q.length) { var p = Q.shift(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var x = p[0] + d[0], y = p[1] + d[1]; if (!seen[[x, y]] && M.realmOpen(m, x + 0.5, y + 0.5)) { seen[[x, y]] = 1; Q.push([x, y]); } }); }
     assert.ok(seen[[Math.floor(boss.x), Math.floor(boss.y)]], 'seed ' + sd + ': the knight can be reached'); assert.ok(m.path >= 5, 'seed ' + sd); }
 });
+test('bigger villages: homes, a stable and two empty lots each, and no walking into a lot', function () {
+  var m = M.realmMap(dreamer(3).realm.seed, 'world');
+  m.towns.forEach(function (T, n) { var H = m.houses.filter(function (q) { return q.town === n; }); assert.strictEqual(H.filter(function (q) { return q.kind === 'lot'; }).length, 2); assert.strictEqual(H.filter(function (q) { return q.kind === 'stable'; }).length, 1); assert.ok(H.filter(function (q) { return q.kind === 'home' && !q.who; }).length >= 2); });
+  m.houses.filter(function (q) { return q.kind === 'lot'; }).forEach(function (q) { for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 5; xx++) assert.ok(!M.realmOpen(m, q.x + xx + 0.5, q.y - yy + 0.5)); });
+});
 console.log(passed + ' tests passed');

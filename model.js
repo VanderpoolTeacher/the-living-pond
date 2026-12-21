@@ -1429,7 +1429,7 @@
   var CAVE_FOES = { d1: ['bat', 'bat', 'spider', 'ghost'], d2: ['spider', 'ghost', 'knight', 'knight'] }, MAPS = ['world', 'd1', 'd2', 'castle', 'v0', 'v1', 'v2', 'v3', 'v4', 'k0'];
   var OPEN = { 0: 1, 1: 1, 5: 1, 6: 1, 10: 1 };
   // the villages: the first is home. houses: left and bottom tile (each is 5 wide and 4 deep), who keeps shop there;
-  // kind: a stable, or an empty lot (bare ground to build on, which Kreos can walk across). mid: the column of the road
+  // kind: a stable, or an empty lot (bare ground to build on, roped off). mid: the column of the road
   // that runs top to bottom; road: the row of the one that runs across; plaza: the open square round the well.
   // keep: how much room the village took up before the villages grew, so the rest of the realm stays where it was
   var TOWN = [{ name: 'Foldover', w: 29, h: 21, mid: 13, road: 9, well: [16, 12], plaza: [10, 11, 19, 13], keep: 13.5, houses: [{ x: 2, y: 8, roof: 'red', who: 'trader' }, { x: 8, y: 8, roof: 'blue', who: 'kit' }, { x: 16, y: 8, roof: 'purple' }, { x: 22, y: 8, roof: 'red', kind: 'stable' },
@@ -1462,7 +1462,7 @@
       if (T.plaza) for (y = T.plaza[1]; y <= T.plaza[3]; y++) for (x = T.plaza[0]; x <= T.plaza[2]; x++) set(X + x, Y + y, 1);
       // the road along the bottom row, so every front door can be reached
       for (x = 1; x < T.w - 1; x++) set(X + x, Y + T.h - 2, 1);
-      T.houses.forEach(function (q) { m.houses.push({ x: X + q.x, y: Y + q.y, roof: q.roof || null, who: q.who || null, kind: q.kind || 'home', town: n }); for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 5; xx++) set(X + q.x + xx, Y + q.y - yy, q.kind === 'lot' ? 1 : 7); });
+      T.houses.forEach(function (q) { m.houses.push({ x: X + q.x, y: Y + q.y, roof: q.roof || null, who: q.who || null, kind: q.kind || 'home', town: n }); for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 5; xx++) { set(X + q.x + xx, Y + q.y - yy, q.kind === 'lot' ? 1 : 7); if (q.kind === 'lot') m.solid[(Y + q.y - yy) * w + X + q.x + xx] = 1; } });   // a lot is roped off: bare ground, but no walking in
       m.solid[(Y + T.well[1]) * w + X + T.well[0]] = m.solid[(Y + T.well[1]) * w + X + T.well[0] + 1] = 1; m.towns.push({ name: T.name, x: X, y: Y, w: T.w, h: T.h, well: [X + T.well[0] + 1, Y + T.well[1] + 1], gate: [X + mid, Y + ry] }); taken.push([X + T.w / 2, Y + T.h / 2, T.keep]);
     };
     town(0, hx, hy, 0); m.start = { x: hx + T0.mid + 0.5, y: hy + T0.road + 3.7 }; var s0 = (hy + T0.road) * w + hx + T0.mid;
