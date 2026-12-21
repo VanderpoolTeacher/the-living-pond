@@ -5393,10 +5393,11 @@ var BSET = null;
   }
   // Kreos's hearts, in the upper right corner of the cave: lost ones turn dark, and the one just lost pops
   var HS = 62 / 34;   // the hearts panel is as tall as the creature's name and life bar panel (62), everything in it scaled alike
-  function heartAt(i) { var n = M.maxHp(S), per = Math.min(n, 10), row = Math.floor(i / 10); return [W - 10 - (16 + (per - 1 - i % 10) * 24) * HS, 12 + (17 + row * 21) * HS]; }   // in rows of ten
+  function heartGap(n) { return n > 1 ? Math.min(24 * HS, (W - 10 - 324 - 33 * HS) / (n - 1)) : 0; }   // one row always; with lots of hearts they sit closer, so the panel stays clear of the creature's
+  function heartAt(i) { var n = M.maxHp(S); return [W - 10 - 16 * HS - (n - 1 - i) * heartGap(n), 12 + 17 * HS]; }
   function heartsHud(c, nowS) {
     var n = M.maxHp(S), hp = S.cave.hp, e = nowS - CFX.at, low = hp <= 2 && !prefs.reducedMotion;
-    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - 17 * HS, hh = (34 + Math.floor((n - 1) / 10) * 21) * HS; if (c.roundRect) c.roundRect(x0, 12, W - 10 - x0, hh, 17 * HS); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
+    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - 17 * HS, hh = 62; if (c.roundRect) c.roundRect(x0, 12, W - 10 - x0, hh, 17 * HS); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
     for (var i = 0; i < n; i++) {
       var p = heartAt(i), full = i < hp, gone = !full && CFX.took > 0 && i < hp + CFX.took && e < 0.6;
       c.save(); if (!full) { c.globalAlpha = 0.35; c.filter = 'grayscale(1) brightness(.55)'; } bigHeart(c, p[0], p[1], (full && low ? 0.52 + Math.sin(nowS * 7) * 0.05 : 0.52) * HS); c.restore();
