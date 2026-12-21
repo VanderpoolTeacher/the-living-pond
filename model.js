@@ -402,6 +402,11 @@
   }
   function debugJump(s, text) {
     if (/^snow$/i.test(String(text || '').trim())) return debugSnow(s);
+    // "reset knight" (or "reset rootwork"): the knights' path under the Rootwork, as if Kreos had never been down. Same map
+    if (/^reset\s+(knights?|rootwork|path)$/i.test(String(text || '').trim())) { var R = s.realm, F = s.fantasy; if (!R) return no('Kreos hasn’t been to the Imagination Realm yet.');
+      Object.keys(R.beaten).forEach(function (k) { if (/^k0/.test(k)) delete R.beaten[k]; }); delete R.opened.k0prize; delete F.kit.crest; SLOTS.forEach(function (q) { if (F.wear[q] === 'crest') F.wear[q] = null; });
+      if (R.foe && /^k0/.test(R.foe.id || '')) { R.foe = null; s.cave.foeHp = 0; } if (R.map === 'k0') { var st = mapOf(R, 'k0').start; R.x = st.x; R.y = st.y; }
+      return ok('The knights’ path under the Rootwork is reset: the mini bosses and the Masked Knight are back, and the chest is shut again.'); }
     var g = debugGive(s, text); if (g) return g;
     var m = String(text || '').trim().toLowerCase().match(/^(?:day\s*)?(\d+)$/);
     return m ? jumpToDay(s, m[1]) : jumpToSeason(s, text);
