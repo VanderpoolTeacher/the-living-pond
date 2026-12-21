@@ -1307,7 +1307,7 @@ test('a charm holder: up to three charms at once, each counted once', function (
   var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(v.fantasy.wear.charm3, 'glow'); assert.strictEqual(v.fantasy.wear.charm, 'button');
 });
 test('the knights’ path is all mini bosses, a different one in each room', function () {
-  for (var sd = 1; sd < 20; sd++) { var m = M.knightsMap(sd * 104729, 'k0'), f = m.foes.filter(function (q) { return !q.boss; }); assert.ok(f.every(function (q) { return M.CREATURES[q.kind].tough; }), 'seed ' + sd); assert.strictEqual(new Set(f.map(function (q) { return q.kind; })).size, f.length); }
+  for (var sd = 1; sd < 20; sd++) { var m = M.knightsMap(sd * 104729, 'k0'), f = m.foes.filter(function (q) { return !q.boss; }); assert.ok(f.every(function (q) { return M.CREATURES[q.kind].tough; }), 'seed ' + sd); assert.ok(f.every(function (q) { return M.PATH_MINIS.k0.indexOf(q.kind) >= 0 || q.kind === M.PATH_GATE.k0; }), 'only the path’s own mini bosses'); assert.ok(f.some(function (q) { return q.kind === 'hollowstag'; })); assert.strictEqual(new Set(f.map(function (q) { return q.kind; })).size, f.length); }
 });
 test('mini bosses on a knights’ path are stronger than the same ones out in the realm, and worth more', function () {
   var s = dreamer(4), hp = M.foeHp(s, 'ogre'), hit = M.foeHit(s, 'ogre'); s.realm.map = 'k0'; s.place = 'village';
