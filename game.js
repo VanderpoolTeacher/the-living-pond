@@ -5392,14 +5392,15 @@ var BSET = null;
     c.fillStyle = '#ff3b5c'; c.fill(); c.strokeStyle = '#3a0a18'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(x - 7 * k, y - 8 * k, 2.6 * k, 4 * k, 0.6, 0, 7); c.fill();
   }
   // Kreos's hearts, in the upper right corner of the cave: lost ones turn dark, and the one just lost pops
-  function heartAt(i) { var n = M.maxHp(S), per = Math.min(n, 10), row = Math.floor(i / 10); return [W - 26 - (per - 1 - i % 10) * 24, 30 + row * 21]; }   // small, in rows of ten
+  var HS = 62 / 34;   // the hearts panel is as tall as the creature's name and life bar panel (62), everything in it scaled alike
+  function heartAt(i) { var n = M.maxHp(S), per = Math.min(n, 10), row = Math.floor(i / 10); return [W - 10 - (16 + (per - 1 - i % 10) * 24) * HS, 12 + (17 + row * 21) * HS]; }   // in rows of ten
   function heartsHud(c, nowS) {
     var n = M.maxHp(S), hp = S.cave.hp, e = nowS - CFX.at, low = hp <= 2 && !prefs.reducedMotion;
-    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - 17, hh = 34 + Math.floor((n - 1) / 10) * 21; if (c.roundRect) c.roundRect(x0, 13, W - 10 - x0, hh, 17); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
+    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - 17 * HS, hh = (34 + Math.floor((n - 1) / 10) * 21) * HS; if (c.roundRect) c.roundRect(x0, 12, W - 10 - x0, hh, 17 * HS); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
     for (var i = 0; i < n; i++) {
       var p = heartAt(i), full = i < hp, gone = !full && CFX.took > 0 && i < hp + CFX.took && e < 0.6;
-      c.save(); if (!full) { c.globalAlpha = 0.35; c.filter = 'grayscale(1) brightness(.55)'; } bigHeart(c, p[0], p[1], full && low ? 0.52 + Math.sin(nowS * 7) * 0.05 : 0.52); c.restore();
-      if (gone && !prefs.reducedMotion) { c.save(); c.globalAlpha = 1 - e / 0.6; bigHeart(c, p[0], p[1] + e * 30, 0.52 + e * 1); c.restore(); }
+      c.save(); if (!full) { c.globalAlpha = 0.35; c.filter = 'grayscale(1) brightness(.55)'; } bigHeart(c, p[0], p[1], (full && low ? 0.52 + Math.sin(nowS * 7) * 0.05 : 0.52) * HS); c.restore();
+      if (gone && !prefs.reducedMotion) { c.save(); c.globalAlpha = 1 - e / 0.6; bigHeart(c, p[0], p[1] + e * 30, (0.52 + e) * HS); c.restore(); }
     }
     c.restore();
   }
@@ -5417,7 +5418,7 @@ var BSET = null;
     c.save(); c.translate(OVER.x, OVER.y); c.rotate(-Math.PI / 2 * 0.94 * fall + wob); c.translate(-OVER.x, -OVER.y + fall * 4); drawKreos(c, OVER.x + fall * 12 * k, OVER.y, t, k, { flip: 1, costume: OVER.role }); c.restore();
     c.fillStyle = 'rgba(12,4,28,' + (0.6 * Math.min(1, e / 1.3)).toFixed(2) + ')'; c.fillRect(0, 0, W, H);
     if (u === 1) for (var i = 0; i < 4; i++) { var a = (prefs.reducedMotion ? 0 : t * 3) + i * Math.PI / 2; sparkle(c, OVER.x - 100 * k + Math.cos(a) * 34, OVER.y - 48 * k + Math.sin(a) * 10, 11, 1); }   // seeing stars
-    if (e < 2.2) for (var h = 0; h < 6; h++) { var d = e - 0.25 - h * 0.12, hx = heartAt(h)[0], hy = heartAt(h)[1]; if (d > 0) { hy += d * d * 700 - d * 120; hx += (h - 2.5) * d * 22; } if (hy < H + 30) { c.save(); c.translate(hx, hy); c.rotate(d > 0 ? (h - 2.5) * d * 0.9 : 0); bigHeart(c, 0, 0, 0.52); c.restore(); } }
+    if (e < 2.2) for (var h = 0; h < 6; h++) { var d = e - 0.25 - h * 0.12, hx = heartAt(h)[0], hy = heartAt(h)[1]; if (d > 0) { hy += d * d * 700 - d * 120; hx += (h - 2.5) * d * 22; } if (hy < H + 30) { c.save(); c.translate(hx, hy); c.rotate(d > 0 ? (h - 2.5) * d * 0.9 : 0); bigHeart(c, 0, 0, 0.52 * HS); c.restore(); } }
   }
   // what a beaten creature leaves behind: its piece and fantasy coins burst out, bounce on the floor, then fly to
   // Kreos one after another. They're already his (the model counted them); this only shows it.
