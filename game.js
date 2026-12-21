@@ -5392,14 +5392,14 @@ var BSET = null;
     c.fillStyle = '#ff3b5c'; c.fill(); c.strokeStyle = '#3a0a18'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(x - 7 * k, y - 8 * k, 2.6 * k, 4 * k, 0.6, 0, 7); c.fill();
   }
   // Kreos's hearts, in the upper right corner of the cave: lost ones turn dark, and the one just lost pops
-  function heartAt(i) { var n = M.maxHp(S), per = Math.min(n, 8), row = Math.floor(i / 8); return [W - 32 - (per - 1 - i % 8) * 36, 36 + row * 31]; }   // in rows of eight
+  function heartAt(i) { var n = M.maxHp(S), per = Math.min(n, 10), row = Math.floor(i / 10); return [W - 26 - (per - 1 - i % 10) * 24, 30 + row * 21]; }   // small, in rows of ten
   function heartsHud(c, nowS) {
     var n = M.maxHp(S), hp = S.cave.hp, e = nowS - CFX.at, low = hp <= 2 && !prefs.reducedMotion;
-    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - 24, hh = 46 + Math.floor((n - 1) / 8) * 31; if (c.roundRect) c.roundRect(x0, 12, W - 10 - x0, hh, 23); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
+    c.save(); c.fillStyle = 'rgba(18,8,34,.6)'; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); var x0 = heartAt(0)[0] - 17, hh = 34 + Math.floor((n - 1) / 10) * 21; if (c.roundRect) c.roundRect(x0, 13, W - 10 - x0, hh, 17); else c.rect(x0, 12, W - 10 - x0, hh); c.fill(); c.stroke();
     for (var i = 0; i < n; i++) {
       var p = heartAt(i), full = i < hp, gone = !full && CFX.took > 0 && i < hp + CFX.took && e < 0.6;
-      c.save(); if (!full) { c.globalAlpha = 0.35; c.filter = 'grayscale(1) brightness(.55)'; } bigHeart(c, p[0], p[1], full && low ? 0.8 + Math.sin(nowS * 7) * 0.07 : 0.8); c.restore();
-      if (gone && !prefs.reducedMotion) { c.save(); c.globalAlpha = 1 - e / 0.6; bigHeart(c, p[0], p[1] + e * 30, 0.8 + e * 1.4); c.restore(); }
+      c.save(); if (!full) { c.globalAlpha = 0.35; c.filter = 'grayscale(1) brightness(.55)'; } bigHeart(c, p[0], p[1], full && low ? 0.52 + Math.sin(nowS * 7) * 0.05 : 0.52); c.restore();
+      if (gone && !prefs.reducedMotion) { c.save(); c.globalAlpha = 1 - e / 0.6; bigHeart(c, p[0], p[1] + e * 30, 0.52 + e * 1); c.restore(); }
     }
     c.restore();
   }
@@ -5417,7 +5417,7 @@ var BSET = null;
     c.save(); c.translate(OVER.x, OVER.y); c.rotate(-Math.PI / 2 * 0.94 * fall + wob); c.translate(-OVER.x, -OVER.y + fall * 4); drawKreos(c, OVER.x + fall * 12 * k, OVER.y, t, k, { flip: 1, costume: OVER.role }); c.restore();
     c.fillStyle = 'rgba(12,4,28,' + (0.6 * Math.min(1, e / 1.3)).toFixed(2) + ')'; c.fillRect(0, 0, W, H);
     if (u === 1) for (var i = 0; i < 4; i++) { var a = (prefs.reducedMotion ? 0 : t * 3) + i * Math.PI / 2; sparkle(c, OVER.x - 100 * k + Math.cos(a) * 34, OVER.y - 48 * k + Math.sin(a) * 10, 11, 1); }   // seeing stars
-    if (e < 2.2) for (var h = 0; h < 6; h++) { var d = e - 0.25 - h * 0.12, hx = heartAt(h)[0], hy = heartAt(h)[1]; if (d > 0) { hy += d * d * 700 - d * 120; hx += (h - 2.5) * d * 22; } if (hy < H + 30) { c.save(); c.translate(hx, hy); c.rotate(d > 0 ? (h - 2.5) * d * 0.9 : 0); bigHeart(c, 0, 0, 0.8); c.restore(); } }
+    if (e < 2.2) for (var h = 0; h < 6; h++) { var d = e - 0.25 - h * 0.12, hx = heartAt(h)[0], hy = heartAt(h)[1]; if (d > 0) { hy += d * d * 700 - d * 120; hx += (h - 2.5) * d * 22; } if (hy < H + 30) { c.save(); c.translate(hx, hy); c.rotate(d > 0 ? (h - 2.5) * d * 0.9 : 0); bigHeart(c, 0, 0, 0.52); c.restore(); } }
   }
   // what a beaten creature leaves behind: its piece and fantasy coins burst out, bounce on the floor, then fly to
   // Kreos one after another. They're already his (the model counted them); this only shows it.
@@ -6017,28 +6017,30 @@ var BSET = null;
   // 20 by 14 tiles; trees, houses and people are sprites, sorted by how far down the screen they stand.
   var TL = 40, RW = { key: null, x: 0, y: 0, foes: [], people: [], path: [], then: null, say: null, grace: 0, hot: null, chunks: {}, mapImg: null, map: false, got: null, fade: -99, last: 0, moved: false, near: null, name: '', banner: -99, fight: false, saved: 0 };
   var FOLKS = {
-    0: [['Button', 6.2, 9.7, '#e0a020', '#2f6fd8', ['Welcome to Foldover! The roads lead to two more villages, a castle and a cave.', 'Roads are quick, hills are slow. Keep to the road if something’s chasing you!', 'Every creature you beat makes you stronger. Tap yourself to see how you’re doing.']],
-      ['Ribbon', 18, 9.8, '#7a3ab8', '#d84a6a', ['The ruler of this land lives in a great castle in the mountains.', 'If the ruler likes you, you’ll get places marked on your map.', 'Three pieces of one creature make a companion. The Sparkle Trader has the glue.']],
-      ['Snip', 9.2, 14.5, '#c2502a', '#3a9a5a', ['I saw a door in the rocks with a star on it! It wouldn’t budge.', 'My friend says there are FIVE of those doors.', 'I bet there’s treasure behind them. I bet it’s the best treasure ever!']]],
-    1: [['Dusty', 8, 8.6, '#8a5a2a', '#c87a2a', ['Tapewell, the driest village there is. Good thing about the well!', 'Prickly Cutouts hate magic. Swords just bounce between the prickles.', 'Out in the dunes there’s a sealed door. The wind hums through the keyhole.']], ['Sandy', 14.2, 7.2, '#f0d070', '#3aa0a0', ['The Sparkle Trader’s cousin runs the shop here. Same prices, same sparkle.', 'The cave has two levels. The lower one is so dark that swings go wide.']]],
-    2: [['Clover', 8, 8.6, '#3a7a3a', '#e0c040', ['Strawton! Best straws in the land.', 'A spring in the wild fills up your hearts. Look for the sparkle.', 'The dragon at the bottom of the cave hits hard. Guard when you’re low!']], ['Bale', 14.2, 7.2, '#d8a848', '#7a4ab8', ['Our Gear Maker makes the same fine gear as in Foldover.', 'Chests in the wild only open once. Happy hunting!']]],
-    castle: [['Guard Inch', 11.4, 6.6, '#b8c0d0', '#8a2a3a', ['Stand up straight! You’re in the presence of the ruler.']], ['Guard Foot', 16.6, 6.6, '#b8c0d0', '#8a2a3a', ['I’m twelve times as tall as Inch. On a good day.']]]
+    0: [['Button', 6.2, 9.7, '#e0a020', '#2f6fd8', ['Welcome to Foldover! The roads lead to two more villages, a castle and a cave.', 'Roads are quick, hills are slow. Keep to the road if something’s chasing you!', 'Every creature you beat makes you stronger. Tap yourself to see how you’re doing.'], ['Kreos! Everyone in Foldover is talking about you. All five treasures!', 'The roads feel safer already. Well, mostly. Creatures will be creatures.', 'Did you hear? Knights are coming to visit the ruler someday.']],
+      ['Ribbon', 18, 9.8, '#7a3ab8', '#d84a6a', ['The ruler of this land lives in a great castle in the mountains.', 'If the ruler likes you, you’ll get places marked on your map.', 'Three pieces of one creature make a companion. The Sparkle Trader has the glue.'], ['The ruler wrote your name on the castle wall, in very small, very neat letters.', 'Peace will reign, they say. I’m going to plant a garden.']],
+      ['Snip', 9.2, 14.5, '#c2502a', '#3a9a5a', ['I saw a door in the rocks with a star on it! It wouldn’t budge.', 'My friend says there are FIVE of those doors.', 'I bet there’s treasure behind them. I bet it’s the best treasure ever!'], ['You opened ALL FIVE star doors? I knew it was the best treasure ever!', 'When I grow up, I’m going to be a hero just like you.']]],
+    1: [['Dusty', 8, 8.6, '#8a5a2a', '#c87a2a', ['Tapewell, the driest village there is. Good thing about the well!', 'Prickly Cutouts hate magic. Swords just bounce between the prickles.', 'Out in the dunes there’s a sealed door. The wind hums through the keyhole.'], ['Even the wind sounds happier in Tapewell now.', 'You opened the door in the dunes! What was the humming? No, don’t tell me. I like a mystery.']], ['Sandy', 14.2, 7.2, '#f0d070', '#3aa0a0', ['The Sparkle Trader’s cousin runs the shop here. Same prices, same sparkle.', 'The cave has two levels. The lower one is so dark that swings go wide.'], ['The Sparkle Trader’s cousin made a statue of you, covered in glitter. It’s a little lumpy.', 'Same prices, same sparkle, and a whole lot more peace.']]],
+    2: [['Clover', 8, 8.6, '#3a7a3a', '#e0c040', ['Strawton! Best straws in the land.', 'A spring in the wild fills up your hearts. Look for the sparkle.', 'The dragon at the bottom of the cave hits hard. Guard when you’re low!'], ['Strawton is making you a crown of straws! It’s nearly finished. Nearly.', 'The dragon at the bottom of the cave is still grumpy that the key is gone.']], ['Bale', 14.2, 7.2, '#d8a848', '#7a4ab8', ['Our Gear Maker makes the same fine gear as in Foldover.', 'Chests in the wild only open once. Happy hunting!'], ['Our Gear Maker says that gear has been to every corner of the land.', 'Peace and quiet. I could get used to this.']]],
+    castle: [['Guard Inch', 11.4, 6.6, '#b8c0d0', '#8a2a3a', ['Stand up straight! You’re in the presence of the ruler.'], ['Hero of the realm! Stand up straight… oh, you already are.']], ['Guard Foot', 16.6, 6.6, '#b8c0d0', '#8a2a3a', ['I’m twelve times as tall as Inch. On a good day.'], ['Knights are coming to visit someday. I’ve been practicing my bow.']]]
   };
   function rmap() { return M.realmHere(S); }
   function realmSay(p, lines) { RW.say = { p: p, lines: lines, i: 0, at: performance.now() / 1000 }; $('say').textContent = p.name + ': ' + lines.join(' '); }
+  function allFive() { var R = S.realm; return !!R && [0, 1, 2, 3, 4].every(function (i) { return R.opened['prize' + i]; }); }
   function rulerLines() {
-    var R = S.realm, all = [0, 1, 2, 3, 4].every(function (i) { return R.opened['prize' + i]; });
+    var R = S.realm, all = allFive();
     if (all) return ['Thank you, Kreos. All five treasures are safe, and peace will reign.', 'Come back later, when the knights visit.']; if (R.key && R.royal > 1) return ['Go on! Behind every star door is a whole dungeon, and something big in charge of it. They’re all on your map.', 'Each one is full of creatures from the land around it. Pack potions!'];
     if (R.key) return ['The Magic Key! You did it!', 'Let me measure this out on your map… one, two, three, four, five. There! Every star door in the land.'];
     if (R.royal) return ['The key is at the bottom of the cave, under a very large dragon.', 'Visit the Gear Maker first. You’ll be glad you did.'];
     return ['Welcome, brave ' + S.cave.role + '! I am Inchworth, the ruler. I know every inch of this land.', 'Long ago, five treasures were sealed behind star doors, and the one key was lost at the bottom of the cave.', 'A dragon sleeps on it. I’ve marked the cave on your map. Good luck!'];
   }
   function peopleHere() {
-    var m = rmap(), out = [], add = function (q, x, y, more) { var p = { name: q[0], x: x, y: y, hair: q[3], coat: q[4], says: q[5], n: 0 }; Object.keys(more || {}).forEach(function (k) { p[k] = more[k]; }); out.push(p); };
+    // once all five treasures are found, everyone has something new to say (q[6])
+    var m = rmap(), out = [], add = function (q, x, y, more) { var p = { name: q[0], x: x, y: y, hair: q[3], coat: q[4], says: allFive() && q[6] ? q[6] : q[5], n: 0 }; Object.keys(more || {}).forEach(function (k) { p[k] = more[k]; }); out.push(p); };
     if (S.realm.map === 'castle') { FOLKS.castle.forEach(function (q) { add(q, q[1], q[2], { guard: true }); }); out.push({ name: 'Inchworth', x: 14, y: 5.1, ruler: true, hair: '#f4f0ff', coat: '#6a2ab0', n: 0 }); return out; }
     if (S.realm.map !== 'world') return out;
     m.towns.forEach(function (T, i) { FOLKS[i].forEach(function (q) { add(q, T.x + q[1], T.y + q[2]); }); });
-    m.houses.forEach(function (q) { if (q.who === 'trader') add(['Sparkle Trader', 0, 0, '#ffd23f', '#d83a8a', ['Welcome, welcome! Parts and potions!', 'Got three pieces of one creature? I’ll help you build a companion.']], q.x + 4.3, q.y + 1.6, { who: 'trader' }); if (q.who === 'kit') add(['Gear Maker', 0, 0, '#5a6a8a', '#c87a2a', ['Swords sharpened, wands polished, armor folded!', 'The better the gear, the more you need to have learned first.']], q.x + 4.3, q.y + 1.6, { who: 'kit' }); });
+    m.houses.forEach(function (q) { if (q.who === 'trader') add(['Sparkle Trader', 0, 0, '#ffd23f', '#d83a8a', ['Welcome, welcome! Parts and potions!', 'Got three pieces of one creature? I’ll help you build a companion.'], ['The hero of the realm, in my shop! Parts and potions, the best around.', 'Got three pieces of one creature? I’ll help you build a companion.']], q.x + 4.3, q.y + 1.6, { who: 'trader' }); if (q.who === 'kit') add(['Gear Maker', 0, 0, '#5a6a8a', '#c87a2a', ['Swords sharpened, wands polished, armor folded!', 'The better the gear, the more you need to have learned first.'], ['The hero of the realm wears my gear! I’m putting that on a sign.', 'The better the gear, the more you need to have learned first.']], q.x + 4.3, q.y + 1.6, { who: 'kit' }); });
     return out;
   }
   function placeName() { var R = S.realm, T = M.townAt(S); if (R.map === 'castle') return 'Castle Inchworth'; var V = M.vaultOf(R.map); if (V) return V.name; if (R.map !== 'world') return 'The Cave, level ' + (R.map === 'd1' ? 1 : 2); if (T) return T.name; var m = rmap(); return { plains: 'The Plains', forest: 'The Forest', desert: 'The Desert', mountains: 'The Mountains', marsh: 'The Marsh', hills: 'The Hills' }[M.LANDS[m.b[Math.floor(R.y) * m.w + Math.floor(R.x)]]]; }
@@ -6067,7 +6069,7 @@ var BSET = null;
   function realmWalk(x, y, then) { var r = realmRoute(x, y); RW.then = null; RW.path = r || []; if (!r) return toast('Kreos can’t find a way there.'); RW.then = then || null; if (!r.length && then) { RW.then = null; then(); } }
   function loreOf(p) { return M.LORE.filter(function (L) { return L.who === p.name && !S.fantasy.lore[L.id]; })[0]; }
   function realmTalk(p) {
-    RW.path = []; HK.dir = p.x < RW.x ? -1 : 1; if (RW.say && RW.say.p === p) return sayNext();
+    RW.chatted = p; RW.path = []; HK.dir = p.x < RW.x ? -1 : 1; if (RW.say && RW.say.p === p) return sayNext();
     if (p.ruler) { var L = rulerLines(); realmDo('realmTouch', ['ruler'], true); var Lr = S.realm.royal === 3 && L[0].indexOf('Thank you') === 0 && !p.n++ ? null : loreOf(p); if (Lr) { realmDo('realmLore', [Lr.id]); L.push('And since you’re curious, some dragon lore: ' + Lr.text.charAt(0).toLowerCase() + Lr.text.slice(1)); } return realmSay(p, L); }
     var Lo = loreOf(p); if (Lo && realmDo('realmLore', [Lo.id]).ok) return realmSay(p, ['Do you like dragon lore? Here’s some my grandparents told me.', Lo.text]);
     if (p.who && tabsAt().indexOf(p.who) >= 0) { tab = p.who; render('tab-' + p.who); $('panel').focus({ preventScroll: true }); }
@@ -6110,6 +6112,10 @@ var BSET = null;
     if (RW.moving || keyed) for (var i = 0; i < m.things.length; i++) { var q = m.things[i], qd = Math.hypot(q.x + 0.5 - RW.x, q.y + 0.5 - RW.y); if (qd < 1.12 && q.id !== RW.hot && q.type !== 'ruler' && (q.type === 'door' || !S.realm.opened[q.id])) { var tw = keyed ? (q.x + 0.5 - RW.x) * ((KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0)) + (q.y + 0.5 - RW.y) * ((KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0)) : 0; if (tw > 0.35) { if (/cave|castle|gate|up|down/.test(q.type) || (q.type === 'door' && S.realm.key)) KEYS = {}; realmTouch(q.id); return; } } }
     if (RW.moving) { var cell = Math.floor(RW.x) + ',' + Math.floor(RW.y); if (cell !== RW.cell) { RW.cell = cell; var r = M.act(S, 'realmStep', RW.x, RW.y); if (r.news) RW.mapImg = null; if (r.healed) toast('Safe in the village. Kreos’s hearts are full again.'); var near = M.realmNear(S), nm = placeName(); if (near !== RW.near || nm !== RW.name) { if (nm !== RW.name) { RW.name = nm; RW.banner = nowS; fitTitle(); } if (near && !RW.near) { var kp = RW.people.filter(function (p) { return p.who === near && Math.abs(p.x - RW.x) < 6 && Math.abs(p.y - RW.y) < 5; })[0]; if (kp && !RW.say) realmSay(kp, [kp.says[0]]); } RW.near = near; render(); } if (nowS - RW.saved > 2) { RW.saved = nowS; save(); } } }
     if (RW.say && Math.hypot(RW.say.p.x - RW.x, RW.say.p.y - RW.y) > 5) RW.say = null;
+    // stop walking right by someone who has something to say, and they start talking (once, until Kreos walks off)
+    if (RW.chatted && Math.hypot(RW.chatted.x - RW.x, RW.chatted.y - RW.y) > 2.5) RW.chatted = null;
+    if (!RW.moving && !keyed && RW.wasMoving && !RW.say && !RW.then) { var nb = null; RW.people.forEach(function (p) { var d = Math.hypot(p.x - RW.x, p.y - RW.y); if (d < 2 && p !== RW.chatted && (!nb || d < nb[0])) nb = [d, p]; }); if (nb) realmTalk(nb[1]); }
+    RW.wasMoving = RW.moving;
     // creatures: they potter about, and come after Kreos when he's close
     var pw = M.buddy(S), wary = pw && pw.parts.indexOf('wings') >= 0 ? 3 : 4.6;   // a companion with wings spots them first
     RW.foes.forEach(function (o) {
