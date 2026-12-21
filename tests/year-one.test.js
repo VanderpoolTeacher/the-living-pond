@@ -1314,4 +1314,8 @@ test('mini bosses on a knights’ path are stronger than the same ones out in th
   assert.strictEqual(M.foeHp(s, 'ogre'), Math.round(hp * 1.6)); assert.strictEqual(M.foeHit(s, 'ogre'), hit + 1); s.realm.map = 'world'; assert.strictEqual(M.foeHp(s, 'ogre'), hp);
   s.realm.map = 'k0'; var kh = M.foeHp(s, 'thrall'); s.realm.map = 'world'; assert.strictEqual(M.foeHp(s, 'thrall'), kh, 'the knight is set on its own');
 });
+test('the path’s own mini bosses have names of their own: the Sogworks still has its Gloopsnapper', function () {
+  assert.strictEqual(M.CREATURES.snapper.name, 'Gloopsnapper'); assert.ok(M.CREATURES.snapper.boss);
+  var src = require('fs').readFileSync(__dirname + '/../model.js', 'utf8'); M.PATH_MINIS.k0.concat([M.PATH_GATE.k0, 'thrall']).forEach(function (k) { assert.strictEqual(src.split('\n    ' + k + ': {').length, 2, k + ' is defined once'); });
+});
 console.log(passed + ' tests passed');

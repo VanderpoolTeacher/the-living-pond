@@ -490,7 +490,7 @@
     thornhound: { name: 'Thornback Hound', hp: 26, xp: 34, hit: 3, weak: 'warrior', fc: 22, tough: true, path: 'k0', pieces: 1, piece: 'thorny ear', pl: 'thorny ears', text: 'a long, low hound of folded brown card with a ridge of pipe-cleaner thorns down its back', pal: { name: 'Bristle', power: 6 } },
     lanternmoth: { name: 'Lantern Moth', hp: 22, xp: 34, hit: 3, weak: 'magician', fc: 22, tough: true, path: 'k0', pieces: 1, piece: 'glowing wing scale', pl: 'glowing wing scales', text: 'a moth as big as a door, with a paper-lantern body that glows in the dark', pal: { name: 'Flicker', power: 6 } },
     squire: { name: 'Masked Squire', hp: 28, xp: 36, hit: 3, weak: 'magician', fc: 24, tough: true, path: 'k0', pieces: 1, piece: 'little mask', pl: 'little masks', text: 'a squire in a cardboard tabard and a small glowing mask, jerked about by strings', pal: { name: 'Pip', power: 6 } },
-    snapper: { name: 'Mossback Snapper', hp: 32, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k0', pieces: 1, piece: 'mossy shell cup', pl: 'mossy shell cups', text: 'a snapping turtle with an egg-carton shell, all grown over with felt moss', pal: { name: 'Shelly', power: 6 } },
+    mossback: { name: 'Mossback Snapper', hp: 32, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k0', pieces: 1, piece: 'mossy shell cup', pl: 'mossy shell cups', text: 'a snapping turtle with an egg-carton shell, all grown over with felt moss', pal: { name: 'Shelly', power: 6 } },
     hollowstag: { name: 'Hollow Stag', hp: 34, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, path: 'k0', pieces: 1, piece: 'twig antler', pl: 'twig antlers', text: 'a great stag of rolled card and twigs, hollow inside, with two lights for eyes. It guards the way to the knight', pal: { name: 'Antlers', power: 7 } }
   };
   Object.keys(TOUGH).forEach(function (k) { RC[k] = TOUGH[k]; });
@@ -1555,7 +1555,7 @@
   // the knights' path under a star door ('k0' under 'v0'): the same land, darker. A winding chain of rooms from the
   // secret stair to the hall where a knight stands guard, under the control of something from outside. A few side
   // rooms hold chests. Its seed is picked at random the first time Kreos goes down, then kept, so the map stays put
-  var PATH_MINIS = { k0: ['thornhound', 'lanternmoth', 'squire', 'snapper'] }, PATH_GATE = { k0: 'hollowstag' };
+  var PATH_MINIS = { k0: ['thornhound', 'lanternmoth', 'squire', 'mossback'] }, PATH_GATE = { k0: 'hollowstag' };
   function knightsMap(seed, key) {
     var w = REALM.dw, h = REALM.dh, V = VAULTS[+key[1]], r = seeded(seed), m = newMap(key, w, h, 12), rooms = [], cols = 4, rows = 3, cw = Math.floor((w - 4) / cols), ch = Math.floor((h - 6) / rows), x, y, k;
     var dig = function (x, y) { if (x > 1 && y > 2 && x < w - 2 && y < h - 2) m.t[y * w + x] = 10; };
