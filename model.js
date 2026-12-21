@@ -669,7 +669,7 @@
   // the treasure the hand-drawn map leads to: buried by the pond's back gate, where the woods begin
   var TREASURE = { coins: 25, name: 'An old tin chest', text: 'Under the X by the back gate, Kreos dug up an old tin chest. Inside: 25 old coins and a brass compass. The compass needle doesn’t point north. It points at the back gate, into the woods.' };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', putStick: 'forest', enterCave: 'forest', enterDream: 'home', realmLore: 'village', realmStep: 'village', realmMeet: 'village', realmRun: 'village', realmTouch: 'village', realmRetry: 'village', buyKit: 'village', wakeUp: ['village', 'cave'], wearKit: ['village', 'cave'], leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: ['cave', 'village'], openChest: 'cave', takeEgg: 'cave', buyFantasy: ['cave', 'village'], trainPal: ['village'], buildPal: ['cave', 'village'], palPart: ['cave', 'village'], pickBuddy: ['cave', 'village'], drinkPotion: ['cave', 'village'], buyGear: 'shops' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', putStick: 'forest', enterCave: 'forest', enterDream: 'home', realmLore: 'village', realmStep: 'village', realmMeet: 'village', realmRun: 'village', realmTouch: 'village', realmRetry: 'village', buyKit: 'village', wakeUp: ['village', 'cave'], wearKit: ['village', 'cave'], toggleCharm: ['village', 'cave'], leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: ['cave', 'village'], openChest: 'cave', takeEgg: 'cave', buyFantasy: ['cave', 'village'], trainPal: ['village'], buildPal: ['cave', 'village'], palPart: ['cave', 'village'], pickBuddy: ['cave', 'village'], drinkPotion: ['cave', 'village'], buyGear: 'shops' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -1460,6 +1460,15 @@
     var cost = trainCost(P); if (F.coins < cost) return no('A training session for ' + P.name + ' costs ' + cost + ' fantasy coins. Kreos has ' + F.coins + '.');
     F.coins -= cost; var up = palGrow(s, P, PAL_LV.train);
     return ok(P.name + ' ran laps round the stable yard and practiced with the horse. +' + PAL_LV.train + ' experience.' + up);
+  };
+  // charms picked from one list: tap one to put it on (into a free pocket) or take it off. Without a holder, one charm at a time
+  A.toggleCharm = function (s, id) {
+    var F = s.fantasy, K = KIT[id]; if (!K || K.slot !== 'charm' || !F.kit[id]) return no('Kreos doesn’t have that.');
+    var pockets = F.kit.holder ? ['charm', 'charm2', 'charm3'] : ['charm'], on = pockets.filter(function (q) { return F.wear[q] === id; })[0];
+    if (on) { F.wear[on] = null; s.cave.hp = Math.min(s.cave.hp, maxHp(s)); return ok('Kreos took off the ' + K.name + '.'); }
+    var free = pockets.filter(function (q) { return !F.wear[q]; })[0];
+    if (!free) { if (!F.kit.holder) { F.wear.charm = id; return ok('Kreos swapped in the ' + K.name + '. A charm holder from the Gear Maker fits three.'); } return no('All three pockets are full. Take a charm off first.'); }
+    F.wear[free] = id; return ok('Kreos put on the ' + K.name + '.');
   };
   // which companion comes along into the cave (-1: none)
   A.pickBuddy = function (s, i) {

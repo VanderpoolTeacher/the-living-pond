@@ -1344,4 +1344,12 @@ test('freed Star Knights go back to the castle one at a time: when the next is f
   free(4); assert.ok(M.knightHome(R, 2) && !M.knightHome(R, 4)); up = M.realmHere(s).things.filter(function (q) { return q.type === 'up'; })[0]; R.x = up.x + 0.5; R.y = up.y + 1.6; M.act(s, 'realmTouch', 'up'); assert.ok(M.knightHome(R, 4), 'the last goes home once Kreos leaves');
   var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(M.knightOrder(v.realm), [0, 1, 3, 2, 4]); assert.ok(M.knightHome(v.realm, 4));
 });
+test('charms from one list: tap to put on or take off, three at most with the holder', function () {
+  var s = dreamer(4), F = s.fantasy; ['button', 'glow', 'crest', 'frostfeather'].forEach(function (k) { F.kit[k] = 1; });
+  assert.ok(M.act(s, 'toggleCharm', 'button').ok); assert.ok(M.act(s, 'toggleCharm', 'glow').ok); assert.strictEqual(F.wear.charm, 'glow', 'one at a time without a holder: swapped');
+  F.kit.holder = 1; assert.ok(M.act(s, 'toggleCharm', 'crest').ok); assert.ok(M.act(s, 'toggleCharm', 'frostfeather').ok);
+  assert.strictEqual(M.act(s, 'toggleCharm', 'button').ok, false, 'three pockets, all full'); assert.ok(M.act(s, 'toggleCharm', 'crest').ok, 'off again'); assert.ok(M.act(s, 'toggleCharm', 'button').ok);
+  var worn = ['charm', 'charm2', 'charm3'].map(function (q) { return F.wear[q]; }).sort(); assert.deepStrictEqual(worn, ['button', 'frostfeather', 'glow']);
+  assert.strictEqual(M.act(s, 'toggleCharm', 'rainbow').ok, false, 'only charms Kreos has');
+});
 console.log(passed + ' tests passed');
