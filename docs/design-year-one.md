@@ -624,3 +624,8 @@ All five join the band, even if the player leaves them off the battle team. In e
 - **At the tower** somebody is playing, far above. The door stays shut until 1.18.
 - Balanced by simulating fights: guarding big moves wins; only attacking loses to the last bosses more often than not.
 - Debug, in a dream: "wastes" goes straight there, "wastes notes" to the storm with all five notes.
+
+## Walking about in the garden (1.17)
+
+- Tap the ground, or use the arrow keys, and Kreos walks there, round the beds and the barn. Tapping a bed still plants, waters or picks it.
+- The watering can stands on the path between the two gardens. To water, Kreos fetches it, pours at every dry bed in turn, walks round the far end and back along the front row, and puts it back. The soil turns dark as he gets to each bed. Walking off in the middle is fine: the watering still counts.
