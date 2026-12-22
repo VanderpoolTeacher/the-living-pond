@@ -688,3 +688,8 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - **The student names the lute player** (`nameLute`, up to 14 letters, kept in the save). The knights, the ruler and the quest use the name from then on.
 - Next: the lute lesson, and the concert. Hatching the egg isn't built yet.
 - Debug, in a dream: "wastes tower" and "wastes top".
+
+## The barn crew: hammering and lemonade (1.19.1)
+
+- Slim and Kwaai hammer in short bursts with pauses in between, never the same way twice, and each knock is heard when the hammer lands. It follows the music button.
+- On dry days, a lemonade table stands by the garden path while the barn is being built. For 3 coins, once a day, Kreos carries a tray over (`A.lemonade`). They work faster for the rest of the day, and get two days of building done in one.

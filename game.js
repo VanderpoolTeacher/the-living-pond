@@ -305,7 +305,7 @@ var BSET = null;
   function barnWords() { var b = S.garden.barn, st = M.barnStep(S), wx = M.weather(S), left = M.BARN.days - (b ? b.n : 0); return st === 4 ? 'The barn’s rain barrel waters the garden every day.' : (wx && /^(rain|snow)$/.test(wx.id) ? 'Slim and Kwaai are waiting for dry weather. ' : M.BARN.steps[st] + ' ') + 'About ' + left + ' more dry day' + (left === 1 ? '' : 's') + '.'; }
   function barnCard() {
     var B = M.BARN, b = S.garden.barn, st = M.barnStep(S); if (!b) return '<div class="card" id="sec-barn"><h3>A barn <small>something to save up for</small></h3><p>Slim and Kwaai will put up a big red barn, a little every dry day. Its roof catches rain, so the garden beds get watered every day, even when Kreos forgets.</p><div class="row">' + btn('Build a barn (' + B.materials + ' materials, ' + B.coins + ' {coin})', 'buyBarn', [], 'go') + '</div></div>';
-    return '<div class="card" id="sec-barn"><h3>The barn <small>' + (st === 4 ? 'finished' : 'being built') + '</small></h3><p>' + barnWords() + (st === 4 ? ' Pond water from a healthy pond still makes plants grow faster.' : '') + '</p>' + (st === 4 ? '' : '<div class="xpbar shopbar" role="progressbar" aria-label="How far along the barn is" aria-valuemin="0" aria-valuemax="' + B.days + '" aria-valuenow="' + b.n + '"><i style="width:' + Math.round(b.n / B.days * 100) + '%"></i></div>') + '</div>';
+    return '<div class="card" id="sec-barn"><h3>The barn <small>' + (st === 4 ? 'finished' : 'being built') + '</small></h3><p>' + barnWords() + (st === 4 ? ' Pond water from a healthy pond still makes plants grow faster.' : '') + '</p>' + (st === 4 ? '' : '<div class="xpbar shopbar" role="progressbar" aria-label="How far along the barn is" aria-valuemin="0" aria-valuemax="' + B.days + '" aria-valuenow="' + b.n + '"><i style="width:' + Math.round(b.n / B.days * 100) + '%"></i></div>' + (!crewHere() ? '' : M.lemonadeToday(S) ? '<p>Slim and Kwaai have had their lemonade, so they’re working <b>twice as fast</b> today.</p>' : '<p>It’s thirsty work! With some lemonade, they get two days of building done in one.</p><div class="row">' + btn('Bring them lemonade (' + M.LEMONADE.coins + ' {coin})', 'lemonade', [], 'go') + '</div>')) + '</div>';
   }
   function bedTap(kind, i) {   // a bed, in the picture or in the list: plant it, water it or pick it
     var G = S.garden[kind]; if (!G) return doAct('buildGarden', [kind]); var b = G.beds[i]; if (!b) { var k = seedFor(kind); return k ? doAct('plantBed', [kind, i, k]) : toast(M.season(S).id === 'winter' ? 'The ground is frozen. The beds rest until spring.' : 'No seeds to plant. The grocery store sells them.'); }
@@ -818,7 +818,7 @@ var BSET = null;
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|takeEgg|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion|buyKit|wearKit|toggleCharm|realm\w+|wakeUp)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
+      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|lemonade|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         // hold back this job's result until Kreos gets to it, also when it's asked for while Kreos is finishing another
@@ -830,6 +830,7 @@ var BSET = null;
         toast(doing(name, args) + '…' + (JQ.length > 1 ? ' (next in line)' : ''));
       } else if (!JQ.length) reveal(null);
     }
+    if (r.ok && name === 'lemonade') lemonadeRun();
     if (r.ok && name === 'buyBarn') { GK.job = null; gkGo(250, 236); }
     if (r.ok && r.tip) groceryNews();
     if (r.ok && /^(plantBed|pickBed|plantAll|waterGarden|feedGarden|pickGarden|buildGarden)$/.test(name)) gardenJob(name, args);
@@ -7575,6 +7576,7 @@ var BSET = null;
     if (e > 0.45) J.todo = J.todo.filter(function (i) { return i !== q.bed; }); if (e > 0.95) { delete J.pour; J.route.shift(); }
   }
   function gardenTap(x, y) {
+    if (crewHere() && Math.abs(x - LEMAT[0]) < 32 && y > LEMAT[1] - 52 && y < LEMAT[1] + 10) { if (M.lemonadeToday(S)) return toast(GK.job && GK.job.lem ? 'On the way!' : 'Slim and Kwaai have had their lemonade today.'); return doAct('lemonade', []); }
     if (S.garden.barn && x > 30 && x < 330 && y > 40 && y < 212) { var bc = $('sec-barn'); if (bc) bc.scrollIntoView({ block: 'nearest' }); return toast(barnWords()); }
     var hit = null; M.GARDEN_ORDER.forEach(function (kind) { for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); if (Math.abs(x - p[0]) < GBED.w / 2 && y > p[1] - 38 && y < p[1] + GBED.h / 2 + 4) hit = [kind, i]; } }); if (!hit) { GK.job = null; return gkGo(x, y); }
     if (!S.garden[hit[0]]) { var el = $('sec-' + hit[0]); if (el) el.scrollIntoView({ block: 'nearest' }); return toast('Kreos could build the ' + M.GARDENS[hit[0]].name.toLowerCase() + ' here.'); } bedTap(hit[0], hit[1]);
@@ -7628,10 +7630,37 @@ var BSET = null;
       c.fillStyle = '#7a4f28'; c.fillRect(x + w + 10, y - 42, 30, 40); c.fillStyle = '#a8763f'; c.fillRect(x + w + 12, y - 42, 26, 40); c.fillStyle = '#4a4c54'; c.fillRect(x + w + 9, y - 34, 32, 4); c.fillRect(x + w + 9, y - 14, 32, 4); c.fillStyle = '#5ab4e8'; c.beginPath(); c.ellipse(x + w + 25, y - 42, 14, 4, 0, 0, 7); c.fill(); c.strokeStyle = '#6a707c'; c.lineWidth = 4; c.beginPath(); c.moveTo(x + w + 8, top + 8); c.lineTo(x + w + 24, top + 16); c.lineTo(x + w + 24, y - 46); c.stroke();   // the rain barrel, and the pipe down from the roof
     }
   }
+  // lemonade: a table by the path, and Kreos takes a tray across to the builders
+  var LEMAT = [350, 238];
+  function crewHere() { return M.barnWorking(S) && !isNight(S.time || 0); }
+  function lemonDone() { return M.lemonadeToday(S) && !(GK.job && GK.job.lem); }   // they've drunk it
+  function glass(c, x, y, full) { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(x - 3.5, y - 9, 7, 10); if (full) { c.fillStyle = '#ffd94a'; c.fillRect(x - 2.7, y - 6.5, 5.4, 6.8); } c.strokeStyle = 'rgba(90,120,150,.8)'; c.lineWidth = 0.9; c.strokeRect(x - 3.5, y - 9, 7, 10); }
+  function jug(c, x, y) { c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x - 8, y - 22, 16, 23); c.fillStyle = '#ffd94a'; c.fillRect(x - 6.8, y - 17, 13.6, 17); c.fillStyle = '#fff2a0'; c.beginPath(); c.arc(x - 1.5, y - 12, 3.6, 0, 7); c.fill(); c.strokeStyle = '#e8b820'; c.lineWidth = 0.8; c.stroke(); c.strokeStyle = 'rgba(90,120,150,.9)'; c.lineWidth = 1.2; c.strokeRect(x - 8, y - 22, 16, 23); c.beginPath(); c.arc(x + 9, y - 11, 5.5, -1.4, 1.4); c.stroke(); }
+  function lemonTable(c) {
+    var x = LEMAT[0], y = LEMAT[1]; c.fillStyle = 'rgba(30,60,10,.25)'; c.beginPath(); c.ellipse(x, y + 1, 30, 5, 0, 0, 7); c.fill(); c.fillStyle = '#8e5f30'; c.fillRect(x - 22, y - 20, 4, 21); c.fillRect(x + 18, y - 20, 4, 21); c.fillStyle = '#fff'; c.fillRect(x - 27, y - 26, 54, 12); for (var i = 0; i < 7; i++) if (i % 2 === 0) { c.fillStyle = '#ff8a8a'; c.fillRect(x - 27 + i * 54 / 7, y - 26, 54 / 7, 12); } c.strokeStyle = SOFT; c.lineWidth = 1; c.strokeRect(x - 27, y - 26, 54, 12);
+    var gone = GK.job && GK.job.tray; if (!gone) { jug(c, x - 9, y - 27); if (!lemonDone()) { glass(c, x + 9, y - 27, true); glass(c, x + 19, y - 27, true); } } c.fillStyle = '#ffe04a'; [[-24, 0], [-20, 2]].forEach(function (p) { c.beginPath(); c.ellipse(x + p[0], y - 29 + p[1], 4.4, 3.2, 0.4, 0, 7); c.fill(); });
+    if (!M.lemonadeToday(S) && !prefs.reducedMotion) sparkle(c, x + 16, y - 48, 7, 0.5 + 0.5 * Math.sin(performance.now() / 400));
+  }
+  function lemonadeRun() {   // to the table, to Slim, to Kwaai, and back a step
+    GK.path = []; if (prefs.reducedMotion) { GK.job = null; fxSound('clink'); toast('“Just what we needed!” said Slim and Kwaai.'); return; } var R = [], at = [GK.x, GK.y], go = function (x, y, more) { findPath(at, [x, y], gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); var e = R[R.length - 1]; at = e ? [e.x, e.y] : at; R.push(Object.assign({ x: at[0], y: at[1] }, more)); };
+    go(LEMAT[0], LEMAT[1] + 22, { take: true }); go(244, 236, { give: 1, dir: -1 }); go(112, 236, { give: 0, dir: -1 }); GK.job = { name: 'lemonade', lem: true, route: R, had: [false, false] };
+  }
+  function lemonadeStep(c, t, nowS, dt) {
+    var J = GK.job, q = J.route[0], dx = q.x - GK.x, dy = q.y - GK.y, d = Math.hypot(dx, dy), tray = function () { if (!J.tray) return; var x = GK.x + (J.dir || 1) * 25, y = GK.y - 34; c.fillStyle = '#b8864e'; c.fillRect(x - 17, y, 34, 4); c.strokeStyle = SOFT; c.lineWidth = 1; c.strokeRect(x - 17, y, 34, 4); J.had.forEach(function (h, i) { if (!h) glass(c, x - 7 + i * 14, y, true); }); };
+    if (d > 2) { var st = Math.min(d, 130 * dt); GK.x += dx / d * st; GK.y += dy / d * st; if (Math.abs(dx) > 2) J.dir = dx < 0 ? -1 : 1; drawKreos(c, GK.x, GK.y, t, 0.72, { walk: t * 6.5, flip: J.dir }); tray(); return; }
+    if (q.take || q.give !== undefined) { if (J.wait === undefined) { J.wait = nowS; if (q.dir) J.dir = q.dir; if (q.take) J.tray = true; else { J.had[q.give] = true; fxSound('clink'); if (q.give === 0) toast('“Just what we needed!” said Slim. “Back to it, Kwaai!”'); else toast('“Ooh, lemonade!” said Kwaai.'); } } drawKreos(c, GK.x, GK.y, t, 0.72, { flip: J.dir, wave: q.give !== undefined }); tray(); if (nowS - J.wait < (q.take ? 0.4 : 1.1)) return; delete J.wait; } else drawKreos(c, GK.x, GK.y, t, 0.72, { flip: J.dir });
+    J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; }
+  }
+  // each builder hammers for a bit and then stops to look at it, never the same way twice. With lemonade: faster, and less standing about
+  var KNOCKED = [0, 0];
+  function hammering(n, t) { var fast = lemonDone(), P = fast ? 7 : 9, u = t + n * 3.7, k = Math.floor(u / P), r = rng(k * 7 + n * 131 + 3), len = fast ? 1.8 + r() * 1.1 : 1.5 + r() * 1.2, from = r() * (P - len), e = u - k * P - from, sp = fast ? 3.4 : 2.3; if (e < 0 || e > len) return { up: 0 }; var hits = Math.floor(len * sp), h = e * sp, i = Math.floor(h); return i >= hits ? { up: 0 } : { up: 1 - Math.pow(h % 1, 2), id: k * 100 + i + 1, last: i === hits - 1 }; }
   function barnSite(c, t) {
     var st = M.barnStep(S); if (st < 0) return; barnArt(c, 44, 180, st); if (st === 4) return;
     var r = rng(8), wx = M.weather(S), off = wx && /^(rain|snow)$/.test(wx.id); for (var i = 0; i < 6; i++) plank(c, 252 + (i % 2) * 4, 174 - i * 7, 62, 7, i % 2 ? '#e2b882' : '#d6a868', '#8e5f30', r, false);   // a stack of boards
-    if (off || isNight(S.time || 0)) return; [['slim', 96, 192, 1], ['kwaai', 214, 193, -1]].forEach(function (f, n) { var hit = prefs.reducedMotion ? 0 : Math.max(0, Math.sin(t * 6 + n * 2)); drawFriend(c, f[1 - 1], f[1], f[2], t, 0.66, { flip: f[3], wave: (t + n * 3) % 9 > 7.6 }); c.save(); c.translate(f[1] + f[3] * 22, f[2] - 24); c.rotate(f[3] * (-0.9 + hit * 0.9)); c.fillStyle = '#8a5a2a'; c.fillRect(-1.6, -17, 3.4, 19); c.fillStyle = '#5a5e68'; c.fillRect(-6.5, -21, 13, 7); c.restore(); });   // Slim and Kwaai, hammering away
+    if (off || isNight(S.time || 0)) return; lemonTable(c); [['slim', 96, 192, 1], ['kwaai', 214, 193, -1]].forEach(function (f, n) {   // Slim and Kwaai, hammering away
+      var J = GK.job && GK.job.lem ? GK.job : null, sip = J && J.had[n], H = prefs.reducedMotion || sip ? { up: 0 } : hammering(n, t); drawFriend(c, f[0], f[1], f[2], t, 0.66, { flip: f[3], wave: sip });
+      if (sip) return glass(c, f[1] + f[3] * 24, f[2] - 30, true); if (H.id && H.id !== KNOCKED[n] && H.up < 0.4) { KNOCKED[n] = H.id; fxSound('knock', 0, n, H.last); }
+      c.save(); c.translate(f[1] + f[3] * 22, f[2] - 24); c.rotate(f[3] * (H.id ? 0.15 - H.up * 1.05 : 0.9)); c.fillStyle = '#8a5a2a'; c.fillRect(-1.6, -17, 3.4, 19); c.fillStyle = '#5a5e68'; c.fillRect(-6.5, -21, 13, 7); c.restore(); });
   }
   function gardenScene(c, t, nowS) {
     var s = cv.width / W; LIGHTS = []; GLOWS = []; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garden', gardenBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -7642,6 +7671,7 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
   }
   function gardenKreos(c, t, nowS) {
     var dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; var keyed = gardenKeys(dt); if ((S.garden.veg || S.garden.flowers) && !(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0);
+    if (GK.job && GK.job.lem) return lemonadeStep(c, t, nowS, dt);
     if (GK.job && GK.job.route) { if (prefs.reducedMotion) GK.job = null; else return gardenWater(c, t, nowS, dt); }
     var left = 140 * dt, walk = keyed || GK.path.length > 0; while (left > 0 && GK.path.length) { var q = GK.path[0], dx = q[0] - GK.x, dy = q[1] - GK.y, d = Math.hypot(dx, dy); if (Math.abs(dx) > 1) GK.dir = dx < 0 ? -1 : 1; if (d <= left) { GK.x = q[0]; GK.y = q[1]; left -= d; GK.path.shift(); } else { GK.x += dx / d * left; GK.y += dy / d * left; left = 0; } }
     if (!walk && GK.job && GK.at < 0) GK.at = nowS;

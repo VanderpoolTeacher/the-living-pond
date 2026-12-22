@@ -1494,6 +1494,11 @@ test('the tower: listen on each floor, learn the lore, and name the lute player'
   assert.ok(walk()[10 * w + 9], 'the top'); assert.ok(!M.act(s, 'nameLute', '  <> ').ok); assert.ok(M.act(s, 'nameLute', '  <b>Zoë   O’Fern the Long One').ok); assert.strictEqual(R.lute.name, M.luteName(R.lute.name)); assert.ok(R.lute.name.length <= 14); assert.ok(!M.act(s, 'nameLute', 'Other').ok); assert.strictEqual(M.loreCount(s), had + 6);
   R.x = 10; R.y = 10; var v = M.validate(JSON.parse(JSON.stringify(s))).state.realm; assert.deepStrictEqual([v.map, v.climb, v.lute, v.x, v.y], ['tower', 5, R.lute, 10, 10]); assert.ok(touch('towerout').ok); assert.strictEqual(R.map, 'wastes'); assert.ok(M.realmOpen(M.realmHere(s), R.x, R.y)); assert.ok(touch('towerdoor').enter);
 });
+test('lemonade for the builders: once a day, and two days of work in one', function () {
+  var s = M.demo(); s.day = 100; s.grocery = { total: 300, tip: 90, open: 91 }; s.place = 'garden'; s.coins = 900; s.inv.materials = 40; assert.ok(!M.act(s, 'lemonade').ok); assert.ok(M.act(s, 'buyBarn').ok);
+  while (!M.barnWorking(s)) { M.nextDay(s); s.place = 'garden'; } s.coins = 2; assert.ok(!M.act(s, 'lemonade').ok, 'lemons cost money'); s.coins = 10; assert.ok(M.act(s, 'lemonade').ok); assert.strictEqual(s.coins, 10 - M.LEMONADE.coins); assert.ok(!M.act(s, 'lemonade').ok, 'once a day'); assert.ok(M.lemonadeToday(s));
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.garden.barn.lem, s.day); var n = s.garden.barn.n; M.nextDay(s); assert.strictEqual(s.garden.barn.n, n + 2); assert.ok(!M.lemonadeToday(s));
+});
 test('no name is used twice at the top of game.js (it froze the pond once)', function () {
   var seen = {}, twice = []; require('fs').readFileSync(require('path').join(__dirname, '../game.js'), 'utf8').split('\n').forEach(function (l) {
     var f = /^  function (\w+)\(/.exec(l), v = /^  var (.*)/.exec(l), add = function (n) { if (seen[n]) twice.push(n); seen[n] = 1; }; if (f) add(f[1]); if (!v) return;

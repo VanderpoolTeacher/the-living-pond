@@ -53,6 +53,9 @@
         start: function (at) { whoosh(at, 0.34, 0.5, 300, 3400); brass(at + 0.2, ['A3', 'E4'], 0.16, 0.5); brass(at + 0.38, ['C4', 'G4'], 0.42, 0.6); thump(at + 0.2, 110, 55, 0.2, 0.4); thump(at + 0.38, 110, 45, 0.34, 0.5); },
         boss: function (at) { whoosh(at, 0.5, 0.5, 200, 2200); [0.3, 0.72, 0.9].forEach(function (d) { thump(at + d, 95, 36, 0.45, 0.75); }); ring(at + 0.3, [98, 147, 233, 311, 523], 1.9, 0.26); brass(at + 0.9, ['A2', 'E3', 'C4'], 0.95, 0.75); },
         swing: function (at) { whoosh(at, 0.24, 0.55, 520, 3600); },
+        knock: function (at, who, last) {   // a hammer on a nail: who: 0 or 1, two hammers. The nail rings higher as it goes in
+          var f = (who ? 300 : 380) * (0.96 + Math.random() * 0.08) * (last ? 1.18 : 1); tone(at, f, f * 0.55, 0.075, last ? 0.2 : 0.15, 'triangle', bus, 0.002); tone(at, f * 5.4, f * 5.1, 0.05, 0.03, 'sine', bus, 0.002); hiss(at, 0.03, 0.09, 'bandpass', 1900, 1200, 1, bus); },
+        clink: function (at) { [2100, 2850].forEach(function (f, i) { tone(at + i * 0.09, f, f, 0.32, 0.05, 'sine', bus, 0.002); tone(at + i * 0.09, f * 2.7, f * 2.7, 0.14, 0.02, 'sine', bus, 0.002); }); },
         whiff: function (at) { whoosh(at, 0.32, 0.4, 420, 2400); tone(at + 0.12, 520, 210, 0.22, 0.12, 'triangle', bus); },
         hit: function (at) { crack(at, 0.55); thump(at, 190, 58, 0.17, 0.75); crunch(at, 0.13, 0.5, 3600, 380); ring(at + 0.004, [2140, 3190, 4370], 0.2, 0.07); },
         smash: function (at) { F.hit(at); thump(at + 0.01, 120, 30, 0.42, 0.7); crunch(at + 0.03, 0.34, 0.42, 1900, 140); },   // a strong one: while it's dizzy, or the last hit
