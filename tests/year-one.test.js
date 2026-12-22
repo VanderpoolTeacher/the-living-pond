@@ -1359,4 +1359,25 @@ test('a knight’s charm is strongest in its own land: +2 hits each, in the worl
   var d = spot('desert'); R.x = d[0]; R.y = d[1]; assert.strictEqual(M.heroHit(s), hit - 2); assert.deepStrictEqual(M.homeCharms(s), []);
   R.map = 'v2'; assert.deepStrictEqual(M.homeCharms(s), ['frostfeather'], 'the Frostfold Halls are mountain land'); R.map = 'k0'; assert.deepStrictEqual(M.homeCharms(s), ['crest']); R.map = 'castle'; assert.deepStrictEqual(M.homeCharms(s), []);
 });
+test('the road to the tower: closed until all five knights are home; five seals; over or under; relics; the knights’ charge; out on the far side', function () {
+  var s = dreamer(9), R = s.realm, F = s.fantasy, at = function (id) { var T = M.realmHere(s).things.filter(function (q) { return q.id === id; })[0]; R.x = T.x + 0.5; R.y = T.y + 1.4; if (!M.realmOpen(M.realmHere(s), R.x, R.y)) { R.x = T.x - 0.5; R.y = T.y + 0.5; } if (!M.realmOpen(M.realmHere(s), R.x, R.y)) { R.x = T.x + 0.5; R.y = T.y - 0.5; } return M.act(s, 'realmTouch', id); };
+  R.map = 'castle'; assert.strictEqual(at('mtnroad').ok, false, 'closed until the knights are home');
+  [0, 1, 2, 3, 4].forEach(function (n) { R.beaten['k' + n + 'knight'] = 1; }); R.kfreed = [0, 1, 2, 3, 4]; R.allHome = true; assert.ok(M.allKnightsHome(R));
+  assert.ok(at('mtnroad').ok); assert.strictEqual(R.map, 'stargate'); assert.strictEqual(at('over').ok, false, 'the seals first');
+  [0, 1, 2, 3, 4].forEach(function (n) { assert.ok(at('seal' + n).ok); }); assert.ok(M.passOpen(R));
+  assert.ok(at('under').ok); assert.strictEqual(R.map, 'deeps'); var seed = R.kseed.deeps; assert.ok(seed >= 1);
+  assert.ok(at('relic_lantern').ok); assert.ok(R.relics.lantern); var coins = F.coins; assert.ok(at('relic_lantern').ok); assert.strictEqual(F.coins, coins, 'a relic counts once');
+  // the knights' charge: once per battle, only on the road
+  var f = M.realmFoes(s).filter(function (q) { return !q.boss; })[0]; R.x = f.x; R.y = f.y; assert.ok(M.act(s, 'realmMeet', f.id).ok); var hp = s.cave.foeHp; assert.ok(M.act(s, 'caveFight', 'knights', 0.5).ok); assert.ok(s.cave.foeHp < hp || !R.foe); if (R.foe) assert.strictEqual(M.act(s, 'caveFight', 'knights', 0.5).ok, false);
+  R.foe = null; assert.strictEqual(at('exit').ok, false, 'the Hollow King first'); R.beaten.deepsboss = 1; assert.ok(at('exit').ok); assert.strictEqual(R.map, 'farside'); assert.ok(R.crossed);
+  assert.ok(at('lookout').ok); assert.ok(at('from_heights').ok); assert.strictEqual(R.map, 'heights', 'the other way is still open from the far side');
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(v.realm.kseed.deeps, seed); assert.ok(v.realm.relics.lantern && v.realm.crossed && M.passOpen(v.realm)); assert.strictEqual(v.realm.map, 'heights');
+  R.map = 'world'; s.place = 'village'; var w = M.realmFoes(s)[0]; R.x = w.x; R.y = w.y; M.act(s, 'realmMeet', w.id); assert.strictEqual(M.act(s, 'caveFight', 'knights', 0.5).ok, false, 'not out in the realm');
+});
+test('every part of the High Pass and the Deep Road can be walked to, whatever the seed', function () {
+  for (var sd = 1; sd < 40; sd++) ['heights', 'deeps'].forEach(function (k) { var m = M.realmMap(sd * 7717, k), seen = {}, Q = [[Math.floor(m.start.x), Math.floor(m.start.y)]]; seen[Q[0]] = 1;
+    while (Q.length) { var p = Q.shift(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var x = p[0] + d[0], y = p[1] + d[1]; if (!seen[[x, y]] && M.realmOpen(m, x + 0.5, y + 0.5)) { seen[[x, y]] = 1; Q.push([x, y]); } }); }
+    m.things.forEach(function (t) { assert.ok([[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].some(function (d) { return seen[[t.x + d[0], t.y + d[1]]]; }), k + ' ' + sd + ': ' + t.id); });
+    m.foes.forEach(function (f) { assert.ok(seen[[Math.floor(f.x), Math.floor(f.y)]], k + ' ' + sd + ': ' + f.id); }); });
+});
 console.log(passed + ' tests passed');

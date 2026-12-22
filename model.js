@@ -517,7 +517,20 @@
     badger: { name: 'Badger Bruiser', hp: 32, xp: 36, hit: 3, weak: 'warrior', fc: 24, tough: true, path: 'k4', pieces: 1, piece: 'striped fur patch', pl: 'striped fur patches', text: 'a stocky badger with a white stripe and boxing-glove paws', pal: { name: 'Stripe', power: 6 } },
     goldbeetle: { name: 'Gold Bug', hp: 24, xp: 36, hit: 3, weak: 'magician', fc: 26, tough: true, path: 'k4', pieces: 1, piece: 'gold shell flake', pl: 'gold shell flakes', text: 'a round beetle that is all gold, with gem spots on its back', pal: { name: 'Nugget', power: 6 } },
     rockhare: { name: 'Boulder Hare', hp: 26, xp: 34, hit: 3, weak: 'magician', fc: 22, tough: true, path: 'k4', pieces: 1, piece: 'pebble tail', pl: 'pebble tails', text: 'a hare with a body like a round grey rock and very strong back legs', pal: { name: 'Hop', power: 6 } },
-    cairn: { name: 'Cairn Golem', hp: 40, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, path: 'k4', pieces: 1, piece: 'stacking stone', pl: 'stacking stones', text: 'a golem of piled-up stones with moss for eyebrows. It guards the way to the knight', pal: { name: 'Stacks', power: 7 } }
+    cairn: { name: 'Cairn Golem', hp: 40, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, path: 'k4', pieces: 1, piece: 'stacking stone', pl: 'stacking stones', text: 'a golem of piled-up stones with moss for eyebrows. It guards the way to the knight', pal: { name: 'Stacks', power: 7 } },
+    // the road to the tower: over the mountain (the High Pass) and under it (the Deep Road and the dwarven kingdom)
+    cliffgoat: { name: 'Cliff Goat', hp: 30, xp: 40, hit: 3, weak: 'warrior', fc: 26, tough: true, trek: 'heights', pieces: 1, piece: 'curly goat horn', pl: 'curly goat horns', text: 'a shaggy goat that leaps from ledge to ledge and charges head first', pal: { name: 'Billy', power: 7 } },
+    galehawk: { name: 'Gale Hawk', hp: 26, xp: 40, hit: 4, weak: 'magician', fc: 26, tough: true, trek: 'heights', pieces: 1, piece: 'storm feather', pl: 'storm feathers', text: 'a hawk that rides the mountain wind and dives out of the sun', pal: { name: 'Gusty', power: 7 } },
+    snowsprite: { name: 'Snow Sprite', hp: 24, xp: 40, hit: 3, weak: 'warrior', fc: 26, tough: true, trek: 'heights', pieces: 1, piece: 'snowflake star', pl: 'snowflake stars', text: 'a little whirl of paper snowflakes with a cheeky face, throwing snowballs', pal: { name: 'Flurry', power: 7 } },
+    rockslide: { name: 'Rockslide Rumbler', hp: 36, xp: 44, hit: 4, weak: 'magician', fc: 28, tough: true, trek: 'heights', pieces: 1, piece: 'rumbling pebble', pl: 'rumbling pebbles', text: 'a heap of tumbling rocks that rolls downhill on purpose', pal: { name: 'Tumble', power: 7 } },
+    glowworm: { name: 'Glowworm', hp: 26, xp: 40, hit: 3, weak: 'warrior', fc: 26, tough: true, trek: 'deeps', pieces: 1, piece: 'glowing segment', pl: 'glowing segments', text: 'a fat, friendly-looking worm with a glowing tail, which is not friendly at all', pal: { name: 'Glimmy', power: 7 } },
+    rockgnawer: { name: 'Rock Gnawer', hp: 30, xp: 40, hit: 4, weak: 'warrior', fc: 26, tough: true, trek: 'deeps', pieces: 1, piece: 'stone tooth', pl: 'stone teeth', text: 'a round critter with huge front teeth that chews tunnels through rock', pal: { name: 'Chomper', power: 7 } },
+    dripling: { name: 'Dripling', hp: 24, xp: 40, hit: 3, weak: 'magician', fc: 26, tough: true, trek: 'deeps', pieces: 1, piece: 'cave drop', pl: 'cave drops', text: 'a blob of cave water that drips from the ceiling and splashes everything', pal: { name: 'Drippy', power: 7 } },
+    stonesentinel: { name: 'Stone Sentinel', hp: 40, xp: 48, hit: 4, weak: 'magician', fc: 30, tough: true, trek: 'deeps', pieces: 1, piece: 'carved rune stone', pl: 'carved rune stones', text: 'a dwarf-made guard of carved stone, still keeping watch after all these years', pal: { name: 'Sentry', power: 8 } },
+    forgeimp: { name: 'Forge Imp', hp: 28, xp: 44, hit: 4, weak: 'warrior', fc: 28, tough: true, trek: 'deeps', pieces: 1, piece: 'warm ember', pl: 'warm embers', text: 'a hot little spark of a creature that lives in the dwarven forges', pal: { name: 'Sparky', power: 8 } },
+    runeflitter: { name: 'Rune Flitter', hp: 24, xp: 44, hit: 4, weak: 'warrior', fc: 28, tough: true, trek: 'deeps', pieces: 1, piece: 'glowing rune', pl: 'glowing runes', text: 'a flapping scrap of dwarven writing that came alive and flies about the halls', pal: { name: 'Scribble', power: 8 } },
+    summitroc: { name: 'Summit Roc', hp: 80, xp: 160, hit: 5, boss: true, weak: 'magician', pieces: 3, fc: 60, piece: 'giant roc feather', pl: 'giant roc feathers', text: 'a huge bird that nests on the summit, beating up storms with its wings', pal: { name: 'Skyward', power: 9 } },
+    hollowking: { name: 'Hollow King', hp: 90, xp: 180, hit: 5, boss: true, weak: 'magician', pieces: 3, fc: 70, piece: 'piece of the hollow crown', pl: 'pieces of the hollow crown', text: 'the dwarf king’s great armor, with nobody inside, moved by strings that go up into the dark', pal: { name: 'Old Iron', power: 9 } }
   };
   Object.keys(TOUGH).forEach(function (k) { RC[k] = TOUGH[k]; });
   Object.keys(RC).forEach(function (k) { CREATURES[k] = RC[k]; });
@@ -584,13 +597,13 @@
   function hurt(s, c, dmg) { var r = resist(s); if (!r) return dmg; var x = dmg * (1 - r) + (c.soak || 0), n = Math.floor(x + 1e-9); c.soak = Math.max(0, x - n); return n; }
   function hurtMsg(n, dmg) { return n === dmg ? '' : n ? ' (the armor blocked ' + (dmg - n) + ')' : ''; }
   // where Kreos is in the realm, by land: the world's ground under him, or the star dungeon (or its knights' path) he's in
-  function landHere(s) { var R = s.realm; if (!R || s.place !== 'village') return null; var V = vaultOf(R.map) || pathOf(R.map); if (V) return V.land; if (R.map !== 'world') return null; var m = realmHere(s), b = m.b[Math.floor(R.y) * m.w + Math.floor(R.x)]; return LANDS[b] || null; }
+  function landHere(s) { var R = s.realm; if (!R || s.place !== 'village') return null; var V = vaultOf(R.map) || pathOf(R.map) || trekOf(R.map); if (V) return V.land; if (R.map !== 'world') return null; var m = realmHere(s), b = m.b[Math.floor(R.y) * m.w + Math.floor(R.x)]; return LANDS[b] || null; }
   // a knight's charm is strongest in its own land: each one worn there hits 2 harder, and Kreos moves faster
   function homeCharms(s) { var L = landHere(s), F = s.fantasy; if (!L) return []; return SLOTS.filter(function (q) { return /^charm/.test(q) && (q === 'charm' || F.kit.holder); }).map(function (q) { return F.wear[q]; }).filter(function (k) { return k && KIT[k].land === L; }); }
   function heroHit(s) { return Math.floor((level(s) - 1) / 2) + kit(s, 'atk') + 2 * homeCharms(s).length; }   // how much harder than at level 1 with nothing on
   // creatures keep up with Kreos, though not quite: he still gets stronger than they do. Bosses and tough ones keep up best
   // on a knights' path the mini bosses are stronger than anywhere else: more life, harder hits (the knight is set on its own)
-  function pathElite(s, k) { return s.place === 'village' && s.realm && /^k[0-4]$/.test(s.realm.map) && !CREATURES[k].boss; }
+  function pathElite(s, k) { return s.place === 'village' && s.realm && (/^k[0-4]$/.test(s.realm.map) || !!trekOf(s.realm.map)) && !CREATURES[k].boss; }
   function foeHp(s, k) { var K = CREATURES[k], up = Math.floor((level(s) - 1) / 2); return Math.round(K.hp * (1 + up * (K.boss ? 0.36 : K.tough ? 0.35 : 0.3)) * (pathElite(s, k) ? 1.6 : 1)); }
   function foeHit(s, k) { var K = CREATURES[k], l = level(s); return K.hit + (l >= 6 ? 1 : 0) + (l >= 10 ? 1 : 0) + (pathElite(s, k) ? 1 : 0); }
   // a creature Kreos beat in a room stays away for a few days, then settles back in
@@ -1339,11 +1352,14 @@
     var c = s.cave, f = caveFoe(s); if (!f) return no('Nothing to fight here.'); c.struck = 0;   // struck: how the creature hit back this turn, for the picture (1 a hit, 2 a big move)
     var M2 = MOVES[c.role], K = CREATURES[f], rr = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : 0.5, msg;
     var P = buddy(s), missed = false;
-    if (move === 'summon') {
+    if (move === 'knights') { if (!onTrek(s)) return no('The Star Knights fight beside Kreos on the road to the tower.'); if (c.knighted) return no('The knights already charged this battle. Once per battle!'); }
+    else if (move === 'summon') {
       if (!P) return no('Kreos has no companion with him. The Sparkle Trader helps to build one.');
       if (c.summoned) return no(P.name + ' already helped in this battle. Once per battle!');
     } else if (!M2 || !M2[move]) return no('Kreos doesn’t know that move.');
-    if (move === 'summon') {
+    if (move === 'knights') { var kp = 5 * (3 + Math.floor(level(s) / 2)); c.foeHp = Math.max(0, c.foeHp - kp); c.knighted = true; c.guard = true; calm(c);
+      msg = '“Star Knights, together!” ' + KNIGHT_NAMES.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' charged in as one: −' + kp + '.'; }
+    else if (move === 'summon') {
       var pw = palPower(P) + kit(s, 'pal'); c.foeHp = Math.max(0, c.foeHp - pw); c.summoned = true; c.guard = true; calm(c);
       msg = 'Kreos held up ' + P.name + '’s card and called: “' + P.name + ', I summon you!” ' + P.name + ' the ' + CREATURES[P.kind].name.split(' ').pop().toLowerCase() + ' leapt in: −' + pw + '.';
       if (P.parts.indexOf('heart') >= 0 && c.hp < maxHp(s)) { c.hp += 1; msg += ' Its button heart glowed: +1 heart.'; }
@@ -1504,7 +1520,7 @@
   function vaultOf(key) { return /^v[0-4]$/.test(key) ? VAULTS[+key[1]] : null; }
   function pathOf(key) { return /^k[0-4]$/.test(key) ? VAULTS[+key[1]] : null; }   // a knights' path: the star dungeon above it
   var PATH_NAME = 'The Knights’ Path';
-  var CAVE_FOES = { d1: ['bat', 'bat', 'spider', 'ghost'], d2: ['spider', 'ghost', 'knight', 'knight'] }, MAPS = ['world', 'd1', 'd2', 'castle', 'v0', 'v1', 'v2', 'v3', 'v4', 'k0', 'k1', 'k2', 'k3', 'k4'];
+  var CAVE_FOES = { d1: ['bat', 'bat', 'spider', 'ghost'], d2: ['spider', 'ghost', 'knight', 'knight'] }, MAPS = ['world', 'd1', 'd2', 'castle', 'v0', 'v1', 'v2', 'v3', 'v4', 'k0', 'k1', 'k2', 'k3', 'k4', 'stargate', 'heights', 'deeps', 'farside'];
   var OPEN = { 0: 1, 1: 1, 5: 1, 6: 1, 10: 1 };
   // the villages: the first is home. houses: left and bottom tile (each is 5 wide and 4 deep), who keeps shop there;
   // kind: a stable, or an empty lot (bare ground to build on, roped off). mid: the column of the road
@@ -1573,7 +1589,7 @@
   function castleMap() {
     var C = REALM, w = C.cw, h = C.ch, m = newMap('castle', w, h, 11), x, y; for (y = 3; y < h - 1; y++) for (x = 2; x < w - 2; x++) m.t[y * w + x] = 10; for (y = 5; y < h - 1; y++) { m.t[y * w + 13] = m.t[y * w + 14] = 1; }
     [[7, 7], [20, 7], [7, 11], [20, 11], [7, 15], [20, 15]].forEach(function (q) { m.solid[q[1] * w + q[0]] = 1; }); m.solid[4 * w + 13] = m.solid[4 * w + 14] = 1;
-    m.things.push({ id: 'gate', type: 'gate', x: 13, y: h - 1 }, { id: 'ruler', type: 'ruler', x: 13, y: 4 }, { id: 'royal0', type: 'chest', x: 3, y: 3, gold: 25, extra: 0.1 }, { id: 'royal1', type: 'chest', x: 24, y: 3, gold: 25, extra: 0.5 }); m.solid[3 * w + 3] = m.solid[3 * w + 24] = 1; m.start = { x: 14, y: h - 2.6 }; return m;
+    m.things.push({ id: 'gate', type: 'gate', x: 13, y: h - 1 }, { id: 'ruler', type: 'ruler', x: 13, y: 4 }, { id: 'royal0', type: 'chest', x: 3, y: 3, gold: 25, extra: 0.1 }, { id: 'royal1', type: 'chest', x: 24, y: 3, gold: 25, extra: 0.5 }, { id: 'mtnroad', type: 'mtnroad', x: 26, y: 9 }); m.solid[3 * w + 3] = m.solid[3 * w + 24] = 1; m.start = { x: 14, y: h - 2.6 }; return m;
   }
   function dungeonMap(seed, key) {
     var C = REALM, w = C.dw, h = C.dh, V = vaultOf(key), two = key !== 'd1', most = V ? 11 : 17, r = seeded(Math.imul(seed ^ (V ? 0x1b873593 + 7919 * (+key[1] + 1) : two ? 0x51ed270b : 0x2545f491), 2654435761) >>> 0), m = newMap(key, w, h, 12), rooms = [], n, i, x, y, k;
@@ -1602,6 +1618,74 @@
   // the knights' path under a star door ('k0' under 'v0'): the same land, darker. A winding chain of rooms from the
   // secret stair to the hall where a knight stands guard, under the control of something from outside. A few side
   // rooms hold chests. Its seed is picked at random the first time Kreos goes down, then kept, so the map stays put
+  // ---- the road to the tower: once the five Star Knights are home, they and Kreos set out together.
+  // stargate: a valley under the mountains, five seals the knights open together; then over (heights) or under (deeps); farside at the end
+  var TREK = { stargate: { name: 'The Star Gate', land: 'mountains' }, heights: { name: 'The High Pass', land: 'mountains' }, deeps: { name: 'The Deep Road', land: 'mountains' }, farside: { name: 'The Far Side', land: 'plains' } };
+  function trekOf(key) { return TREK[key] || null; }
+  var KNIGHT_NAMES = ['Sir Rowan', 'Dame Sefa', 'Sir Hale', 'Dame Wren', 'Sir Bram'];   // the Star Knights, by the star door each kept
+  var RELICS = {
+    spyglass: { name: 'Dwarven spyglass', text: 'Carved on its side: “From the Watch of Under-Peak, we see every road.” Long ago, dwarves kept watch up here.' },
+    lantern: { name: 'Dwarven lantern', text: 'It still glows. The dwarves lit their whole kingdom with lanterns like this. They never needed the sun.' },
+    hammer: { name: 'Rune-carved hammer', text: 'The runes say: “Made by Brunna Stonehand, for the King under the Mountain.”' },
+    book: { name: 'Book of stone pages', text: 'It tells how the dwarves dug the Deep Road, one tunnel at a time, for a hundred years.' },
+    crown: { name: 'Crown of rough gems', text: 'The dwarf king’s crown. The king left it behind. So where did all the dwarves go?' },
+    dmap: { name: 'The dwarven map', text: 'It shows the far side of the mountains, and past it, a tower. Someone scratched a warning beside it: “Don’t follow the strings.”' } };
+  var RELIC_ORDER = ['spyglass', 'lantern', 'hammer', 'book', 'crown', 'dmap'];
+  function tline(m, a, b, wd, v, keep) { var n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) || 1; for (var i = 0; i <= n; i++) { var x = Math.round(a[0] + (b[0] - a[0]) * i / n), y = Math.round(a[1] + (b[1] - a[1]) * i / n); for (var dy = -wd; dy <= wd; dy++) for (var dx = -wd; dx <= wd; dx++) { var X = x + dx, Y = y + dy; if (X > 0 && Y > 0 && X < m.w - 1 && Y < m.h - 1 && (!keep || !keep(m.t[Y * m.w + X]))) m.t[Y * m.w + X] = v; } } }
+  function trect(m, x, y, w, h, v) { for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (x + i > 0 && y + j > 0 && x + i < m.w - 1 && y + j < m.h - 1) m.t[(y + j) * m.w + x + i] = v; }
+  function edges(m) { var w = m.w; for (var i = 0; i < m.t.length; i++) if (m.t[i] === 12) { var x = i % w, y = Math.floor(i / w); if ([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(function (d) { var t = m.t[(y + d[1]) * w + x + d[0]]; return t === 10 || t === 5 || t === 6; })) m.t[i] = 11; } }
+  function tthing(m, id, type, x, y, more) { var T = { id: id, type: type, x: x, y: y }; Object.keys(more || {}).forEach(function (q) { T[q] = more[q]; }); m.things.push(T); m.solid[y * m.w + x] = 1; return T; }
+  function stargateMap() {   // fixed, like the castle: a green valley, the five seals before the gate, and the two ways on
+    var w = 40, h = 30, m = newMap('stargate', w, h, 12); trect(m, 4, 14, 32, 14, 10); tline(m, [20, 28], [20, 15], 1, 5); trect(m, 12, 6, 17, 8, 5);
+    tline(m, [13, 6], [6, 2], 1, 5); tline(m, [27, 6], [34, 2], 1, 5); edges(m);
+    for (var n = 0; n < 5; n++) tthing(m, 'seal' + n, 'seal', 13 + n * 3 + (n > 1 ? 1 : 0), 8, { n: n });
+    tthing(m, 'over', 'route', 6, 2, { to: 'heights' }); tthing(m, 'under', 'route', 34, 2, { to: 'deeps' }); tthing(m, 'back', 'trailback', 20, h - 2, { to: 'castle' }); tthing(m, 'camp0', 'camp', 9, 20);
+    m.start = { x: 20.5, y: h - 3.4 }; m.land = 'mountains'; return m;
+  }
+  function heightsMap(seed) {   // over the mountain: switchbacks up, the summit and its old watchtower, switchbacks down; two chasms with rope bridges
+    var r = seeded(seed), w = 96, h = 48, m = newMap('heights', w, h, 12), pts = [[4, h - 4]], y = h - 4, x, dir = 1, i;
+    while (y > 9) { y -= 6 + Math.floor(r() * 3); x = dir > 0 ? 30 + Math.floor(r() * 12) : 6 + Math.floor(r() * 8); pts.push([x, Math.max(6, y)]); dir = -dir; }
+    var top = pts.length; pts.push([48, 7]); y = 7; dir = 1; while (y < h - 10) { y += 6 + Math.floor(r() * 3); x = dir > 0 ? 82 + Math.floor(r() * 8) : 56 + Math.floor(r() * 10); pts.push([x, Math.min(h - 4, y)]); dir = -dir; } pts.push([91, h - 4]);
+    for (i = 1; i < pts.length; i++) tline(m, pts[i - 1], pts[i], 1, 10);
+    for (i = 0; i < w * h; i++) if (m.t[i] === 10 && Math.floor(i / w) < 17) m.t[i] = 5;   // snow up high (slow going)
+    trect(m, 43, 3, 11, 6, 10);   // the summit, round the old watchtower
+    [[22, 26], [70, 66]].forEach(function (c) { for (var yy = 1; yy < h - 1; yy++) { var xx = Math.round(c[0] + (c[1] - c[0]) * (1 - yy / h)); for (var k = -1; k <= 1; k++) { var t = m.t[yy * w + xx + k]; m.t[yy * w + xx + k] = t === 10 || t === 5 ? 6 : 13; } } });   // chasms, and bridges where the trail crosses
+    edges(m);
+    tthing(m, 'back', 'trailback', 4, h - 3, { to: 'stargate' }); m.start = { x: 6.5, y: h - 3.4 }; tthing(m, 'exit', 'trailexit', 91, h - 3, { to: 'farside' });
+    tthing(m, 'relic_spyglass', 'relic', 46, 4, { relic: 'spyglass' }); tthing(m, 'camp0', 'camp', pts[2][0], pts[2][1] - 2); tthing(m, 'camp1', 'camp', pts[pts.length - 3][0], pts[pts.length - 3][1] - 2);
+    var trail = []; for (i = 0; i < w * h; i++) if ((m.t[i] === 10 || m.t[i] === 5) && !m.solid[i]) trail.push(i);
+    ['cliffgoat', 'galehawk', 'cliffgoat', 'snowsprite', 'rockslide', 'galehawk', 'snowsprite', 'rockslide', 'cliffgoat', 'galehawk'].forEach(function (k, j) { var q = trail[Math.floor((j + 0.5) / 10 * trail.length)]; m.foes.push({ id: 'heights' + j, kind: k, x: q % w + 0.5, y: Math.floor(q / w) + 0.5 }); });
+    m.foes.push({ id: 'heightsboss', kind: 'summitroc', x: 48.5, y: 7.5, boss: true }); m.land = 'mountains'; return m;
+  }
+  function deepsMap(seed) {   // under the mountain: wild caverns, then a dwarven road, then the kingdom's halls; a great chasm before the throne hall
+    var r = seeded(seed), w = 112, h = 64, m = newMap('deeps', w, h, 12), c = [], i, x, y, it;
+    for (i = 0; i < 40 * h; i++) c.push(r() < 0.47 ? 1 : 0);
+    for (it = 0; it < 5; it++) { var nc = c.slice(); for (y = 1; y < h - 1; y++) for (x = 1; x < 39; x++) { var k = 0; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) k += c[(y + dy) * 40 + x + dx]; nc[y * 40 + x] = k >= 5 ? 1 : 0; } c = nc; }
+    for (y = 1; y < h - 1; y++) for (x = 1; x < 39; x++) if (c[y * 40 + x]) m.t[y * w + x] = 10;
+    tline(m, [3, 4], [18, 20], 1, 10); tline(m, [18, 20], [12, 40], 1, 10); tline(m, [12, 40], [38, 32], 1, 10);   // a way through, always
+    for (i = 0; i < 4; i++) { x = 6 + Math.floor(r() * 28); y = 8 + Math.floor(r() * 46); tline(m, [x, y], [x + 3, y + 2], 1, 14, function (t) { return t !== 12; }); }   // underground pools, off the way through
+    tline(m, [38, 32], [52, 32], 1, 5);   // the first dwarven road
+    var halls = [{ x: 52, y: 26, w: 12, h: 12 }, { x: 70, y: 8, w: 14, h: 10 }, { x: 70, y: 44, w: 14, h: 10 }, { x: 90, y: 24, w: 18, h: 16 }, { x: 54, y: 6, w: 10, h: 8 }, { x: 54, y: 48, w: 10, h: 10 }];   // entry, forges, library, throne, farms, treasury
+    halls.forEach(function (H) { trect(m, H.x, H.y, H.w, H.h, 6); });
+    var join = function (a, b) { var A = [a.x + (a.w >> 1), a.y + (a.h >> 1)], B = [b.x + (b.w >> 1), b.y + (b.h >> 1)]; tline(m, A, [B[0], A[1]], 1, 5, function (t) { return t === 6; }); tline(m, [B[0], A[1]], B, 1, 5, function (t) { return t === 6; }); };
+    join(halls[0], halls[4]); join(halls[0], halls[5]); join(halls[4], halls[1]); join(halls[5], halls[2]); join(halls[1], halls[3]); join(halls[2], halls[3]);
+    for (y = 1; y < h - 1; y++) for (var kk = -2; kk <= 2; kk++) { x = 86 + Math.round(Math.sin(y / 7) * 2) + kk; var t0 = m.t[y * w + x]; m.t[y * w + x] = t0 === 5 ? 6 : t0 === 6 ? 6 : 13; }   // the great chasm: only the two roads cross it, on bridges
+    for (i = 0; i < 3; i++) m.t[12 * w + 74 + i * 4] = 15;   // the forges' fires
+    edges(m);
+    tthing(m, 'back', 'trailback', 3, 3, { to: 'stargate' }); m.start = { x: 3.5, y: 5.6 }; tthing(m, 'exit', 'trailexit', 106, 31, { to: 'farside' });
+    [['lantern', 74, 10], ['hammer', 80, 14], ['book', 74, 46], ['crown', 58, 51], ['dmap', 104, 26]].forEach(function (q) { tthing(m, 'relic_' + q[0], 'relic', q[1], q[2], { relic: q[0] }); });
+    tthing(m, 'camp0', 'camp', 20, 22); tthing(m, 'camp1', 'camp', 56, 28);
+    var reach = {}, Q = [Math.floor(m.start.y) * w + Math.floor(m.start.x)]; reach[Q[0]] = 1; while (Q.length) { var q0 = Q.shift(); [1, -1, w, -w].forEach(function (d) { var n2 = q0 + d; if (!reach[n2] && realmOpen(m, n2 % w + 0.5, Math.floor(n2 / w) + 0.5)) { reach[n2] = 1; Q.push(n2); } }); }
+    [['glowworm', 10, 12], ['rockgnawer', 18, 30], ['glowworm', 28, 42], ['rockgnawer', 34, 18], ['dripling', 22, 50], ['dripling', 14, 36], ['stonesentinel', 58, 31], ['forgeimp', 77, 13], ['stonesentinel', 60, 10], ['forgeimp', 80, 50], ['stonesentinel', 60, 53], ['runeflitter', 66, 32], ['runeflitter', 96, 30]].forEach(function (q, j) {
+      var best = null; Object.keys(reach).forEach(function (k) { var X = k % w, Y = Math.floor(k / w), d = Math.abs(X - q[1]) + Math.abs(Y - q[2]); if (!best || d < best[0]) best = [d, X, Y]; }); m.foes.push({ id: 'deeps' + j, kind: q[0], x: best[1] + 0.5, y: best[2] + 0.5 }); });   // the nearest spot Kreos can walk to
+    m.foes.push({ id: 'deepsboss', kind: 'hollowking', x: 100.5, y: 32.5, boss: true }); m.land = 'mountains'; return m;
+  }
+  function farsideMap() {   // the far side: a quiet meadow below the mountains, a lookout, and the tower far off. The end of the road, for now
+    var w = 40, h = 26, m = newMap('farside', w, h, 12); trect(m, 3, 6, 34, 18, 10); tline(m, [4, 22], [36, 22], 1, 5); tline(m, [20, 22], [20, 8], 1, 5); edges(m);
+    tthing(m, 'from_heights', 'trailback', 4, 23, { to: 'heights' }); tthing(m, 'from_deeps', 'trailback', 36, 23, { to: 'deeps' }); tthing(m, 'lookout', 'lookout', 20, 6); tthing(m, 'home', 'trailback', 30, 8, { to: 'castle' }); tthing(m, 'camp0', 'camp', 12, 14);
+    m.start = { x: 20.5, y: 20.6 }; m.land = 'plains'; return m;
+  }
+  var CAMP_TALK = ['“Five of us together again,” said Sir Rowan. “It feels like the old days.”', '“My feet are cold,” said Dame Sefa. “I miss the desert.”', '“The dwarves built all this,” said Sir Hale. “Where did they go?”', '“I keep thinking about those strings,” said Dame Wren. “Who could reach so far?”', '“The tower,” said Sir Bram, looking out. “I saw it in my dreams.”', '“Kreos, you rest. We’ll keep watch,” said the knights.'];
   var PATH_MINIS = { k0: ['thornhound', 'lanternmoth', 'squire', 'mossback'], k1: ['scarab', 'jackal', 'cobra', 'sphinxcat'], k2: ['frostwolf', 'iciclebat', 'snowowl', 'mammoth'], k3: ['bogfrog', 'mireeel', 'heron', 'lilycroc'], k4: ['mole', 'badger', 'goldbeetle', 'rockhare'] },
     PATH_GATE = { k0: 'hollowstag', k1: 'obelisk', k2: 'glacierram', k3: 'bogwisp', k4: 'cairn' };
   function knightsMap(seed, key) {
@@ -1630,12 +1714,13 @@
     chain.slice(1, -1).forEach(function (q, i, L) { var c = 1; for (var j = 0; j < c; j++) { var fx = q.x + 1 + r() * (q.w - 2), fy = q.y + 1.5 + r() * (q.h - 2.5), kd = i === L.length - 1 ? PATH_GATE[key] : minis.splice(Math.floor(r() * minis.length), 1)[0]; if (!realmOpen(m, fx, fy)) { fx = q.cx + 0.5; fy = q.cy + 0.5; } m.foes.push({ id: key + 'f' + m.foes.length, kind: kd, x: fx, y: fy }); } });
     m.rooms = chain.concat(sides); m.path = chain.length; return m;
   }
-  function realmMap(seed, key) { var id = seed + key; if (!REALM_CACHE[id]) { var ks = Object.keys(REALM_CACHE); if (ks.length > 16) delete REALM_CACHE[ks[0]]; REALM_CACHE[id] = key === 'world' ? worldMap(seed) : key === 'castle' ? castleMap() : pathOf(key) ? knightsMap(seed, key) : dungeonMap(seed, key); } return REALM_CACHE[id]; }
+  function realmMap(seed, key) { var id = seed + key; if (!REALM_CACHE[id]) { var ks = Object.keys(REALM_CACHE); if (ks.length > 16) delete REALM_CACHE[ks[0]]; REALM_CACHE[id] = key === 'world' ? worldMap(seed) : key === 'castle' ? castleMap() : key === 'stargate' ? stargateMap() : key === 'heights' ? heightsMap(seed) : key === 'deeps' ? deepsMap(seed) : key === 'farside' ? farsideMap() : pathOf(key) ? knightsMap(seed, key) : dungeonMap(seed, key); } return REALM_CACHE[id]; }
   // a knights' path has a seed of its own, picked at random the first time Kreos goes down (until then, one made from the realm's)
-  function mapOf(R, key) { return realmMap(pathOf(key) ? R.kseed && R.kseed[key] || Math.imul(R.seed ^ 0x6a09e667, 2246822519) >>> 0 : R.seed, key); }
+  function seedOwn(key) { return !!pathOf(key) || key === 'heights' || key === 'deeps'; }   // maps made at random the first time Kreos goes in
+  function mapOf(R, key) { return realmMap(seedOwn(key) ? R.kseed && R.kseed[key] || Math.imul(R.seed ^ 0x6a09e667, 2246822519) >>> 0 : R.seed, key); }
   function realmHere(s) { return mapOf(s.realm, s.realm.map); }
   function blank(key) { var C = REALM, n = ({ world: C.w * C.h, castle: C.cw * C.ch }[key] || C.dw * C.dh) / C.block / C.block; return new Array(n + 1).join('0'); }
-  function freshRealm(seed) { var seen = {}; MAPS.forEach(function (k) { seen[k] = blank(k); }); return { seed: (Math.imul(seed ^ 0x3c6ef372, 1597334677) >>> 0), map: 'world', x: 0, y: 0, lv: 1, trip: 0, key: 0, boss: 0, royal: 0, foe: null, retry: null, opened: {}, beaten: {}, seen: seen, kseed: {}, kfreed: [], allHome: false }; }
+  function freshRealm(seed) { var seen = {}; MAPS.forEach(function (k) { seen[k] = blank(k); }); return { seed: (Math.imul(seed ^ 0x3c6ef372, 1597334677) >>> 0), map: 'world', x: 0, y: 0, lv: 1, trip: 0, key: 0, boss: 0, royal: 0, foe: null, retry: null, opened: {}, beaten: {}, seen: seen, kseed: {}, kfreed: [], allHome: false, seals: {}, relics: {}, crossed: 0 }; }
   function reveal(s) {
     var R = s.realm, m = realmHere(s), B = REALM.block, cols = m.w / B, rows = m.h / B, a = R.seen[R.map].split(''), sight = R.map === 'world' ? REALM.sight : R.map === 'castle' ? 30 : 5, n = 0;
     for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) if (a[y * cols + x] === '0' && Math.hypot((x + 0.5) * B - R.x, (y + 0.5) * B - R.y) < sight + 1) { a[y * cols + x] = '1'; n++; }
@@ -1653,7 +1738,7 @@
     var R = s.realm, m = realmHere(s), lv = R.lv || 1, V = vaultOf(R.map) || pathOf(R.map), hash = function (id, n) { var h = (R.seed ^ n) >>> 0; for (var i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
     var tough = lv < 4 ? 0 : 0.07 + (lv - 4) * 0.011, thin = Math.min(0.6, Math.max(0, (lv - 3) * 0.075));
     return m.foes.map(function (f) {
-      if (f.boss || pathOf(R.map)) return f;   // a knights' path keeps every one of its mini bosses, just as they are
+      if (f.boss || pathOf(R.map) || trekOf(R.map)) return f;   // a knights' path keeps every one of its mini bosses, just as they are
       var a = hash(f.id + '/' + R.trip, 7), b = hash(f.id, 977), xp = CREATURES[f.kind].xp;
       if (a < tough) { var k = TOUGH_AT[V ? V.land : R.map === 'world' ? LANDS[m.b[Math.floor(f.y) * m.w + Math.floor(f.x)]] : R.map]; return { id: f.id, kind: k, x: f.x, y: f.y }; }
       return b < thin * (xp <= 9 ? 1.35 : xp <= 13 ? 1 : 0.75) ? null : f;
@@ -1665,6 +1750,9 @@
   // the last of the five goes once Kreos leaves its path. kfreed: the knights in the order Kreos freed them
   function knightOrder(R) { var o = (R.kfreed || []).filter(function (n) { return R.beaten['k' + n + 'knight']; }); [0, 1, 2, 3, 4].forEach(function (n) { if (R.beaten['k' + n + 'knight'] && o.indexOf(n) < 0) o.unshift(n); }); return o; }
   function knightHome(R, n) { var o = knightOrder(R), i = o.indexOf(n); return i >= 0 && (i < o.length - 1 || (o.length === 5 && !!R.allHome)); }
+  function allKnightsHome(R) { return [0, 1, 2, 3, 4].every(function (n) { return knightHome(R, n); }); }
+  function passOpen(R) { return [0, 1, 2, 3, 4].every(function (n) { return R.seals && R.seals[n]; }); }
+  function onTrek(s) { return s.place === 'village' && !!s.realm && !!trekOf(s.realm.map); }
   function toPlace(s, key, p) { var R = s.realm; if (pathOf(R.map) && key !== R.map && knightOrder(R).length === 5) R.allHome = true; R.map = key; R.x = p.x; R.y = p.y; R.foe = null; R.lv = level(s); reveal(s); }
   A.realmStep = function (s, x, y) {
     var R = s.realm, m = realmHere(s); if (R.foe) return no('Not in the middle of a battle!');
@@ -1674,7 +1762,7 @@
   };
   A.realmMeet = function (s, id) {
     var f = realmFoes(s).filter(function (q) { return q.id === id; })[0]; if (!f || s.realm.foe || !realmLeft(s, f)) return no('Nothing there.');
-    var K = CREATURES[f.kind], c = s.cave, first = !s.fantasy.met[f.kind]; s.realm.foe = { id: id, kind: f.kind, boss: !!f.boss }; s.realm.retry = null; c.foeHp = foeHp(s, f.kind); calm(c); c.guard = false; c.summoned = false; if (first) s.fantasy.met[f.kind] = s.day;
+    var K = CREATURES[f.kind], c = s.cave, first = !s.fantasy.met[f.kind]; s.realm.foe = { id: id, kind: f.kind, boss: !!f.boss }; s.realm.retry = null; c.foeHp = foeHp(s, f.kind); calm(c); c.guard = false; c.summoned = false; c.knighted = false; if (first) s.fantasy.met[f.kind] = s.day;
     var r = ok((/^[aeiou]/i.test(K.name) ? 'An ' : 'A ') + K.name + ' jumps out!' + (first ? ' (New in the bestiary!)' : '')); r.foe = f.kind; return r;
   };
   A.realmRun = function (s, roll) {
@@ -1693,6 +1781,22 @@
       var was = R.royal, five = [0, 1, 2, 3, 4].every(function (i) { return R.opened['prize' + i]; }); R.royal = five ? 3 : R.key ? 2 : 1;   // 3: all five treasures are found, and the ruler has said thank you
       c.hp = maxHp(s); r = ok(five ? 'The ruler thanked Kreos.' : R.royal > was ? (R.key ? 'The five sealed doors are on the map now.' : 'The cave is on the map now.') : 'The ruler nodded.'); r.ruler = R.royal; r.news = true; return r;
     }
+    if (T.type === 'mtnroad') { if (!allKnightsHome(R)) return no('A road leads up into the mountains. A sign says: “Closed. Only the five Star Knights may open the pass.” ' + (5 - [0, 1, 2, 3, 4].filter(function (n) { return knightHome(R, n); }).length) + ' knight' + ([0, 1, 2, 3, 4].filter(function (n) { return knightHome(R, n); }).length === 4 ? ' isn’t' : 's aren’t') + ' home yet.');
+      var first = !R.seals[0] && !R.crossed && !R.kseed.heights; toPlace(s, 'stargate', realmMap(R.seed, 'stargate').start); return ok(first ? 'Inchworth waved them off from the castle steps. Kreos and the five Star Knights set out for the mountains, and the tower beyond.' : 'Kreos and the Star Knights took the mountain road.'); }
+    if (T.type === 'trailback') { var to = T.to, dest = to === 'castle' ? { x: 24.5, y: 9.5 } : to === 'stargate' ? (function () { var G = realmMap(R.seed, 'stargate').things.filter(function (q) { return q.id === (R.map === 'heights' ? 'over' : 'under'); })[0]; return { x: G.x + (G.x < 20 ? 1.5 : -0.5), y: G.y + 1.6 }; })() : (function () { var X = mapOf(R, to).things.filter(function (q) { return q.id === 'exit'; })[0]; return { x: X.x - 0.5, y: X.y - 0.4 }; })();
+      toPlace(s, to, dest); return ok(to === 'castle' ? 'Back to Castle Inchworth.' : 'Back the way they came, to ' + (TREK[to] || {}).name + '.'); }
+    if (T.type === 'seal') { if (R.seals[T.n]) return ok('The ' + ['first', 'second', 'third', 'fourth', 'fifth'][T.n] + ' seal is already open, shining gold.');
+      R.seals[T.n] = s.day; var left = [0, 1, 2, 3, 4].filter(function (n) { return !R.seals[n]; }).length;
+      return ok(KNIGHT_NAMES[T.n] + ' pressed a hand to the ' + ['first', 'second', 'third', 'fourth', 'fifth'][T.n] + ' seal, and it lit up like a star.' + (left ? ' ' + left + ' to go.' : ' All five seals blazed at once. With a low rumble the Star Gate opened, and two ways on appeared: a snowy trail up and over the mountain, and a dark tunnel under it.')); }
+    if (T.type === 'route') { if (!passOpen(R)) return no('The way is shut. The five seals must be opened first: one for each knight.'); var to2 = T.to, firstIn = !(R.kseed && R.kseed[to2]); if (firstIn) { R.kseed = R.kseed || {}; R.kseed[to2] = 1 + Math.floor(Math.random() * 4294967294); }
+      toPlace(s, to2, mapOf(R, to2).start); return ok(to2 === 'heights' ? (firstIn ? 'Up they went, onto the High Pass. The wind was cold and the trail was steep.' : 'Up onto the High Pass.') : (firstIn ? 'Down they went, into the Deep Road. Somewhere ahead, water dripped in the dark.' : 'Down into the Deep Road.')); }
+    if (T.type === 'trailexit') { if (!R.beaten[R.map + 'boss']) return no('The way on is blocked. ' + (R.map === 'heights' ? 'The Summit Roc' : 'The Hollow King') + ' must be beaten first.'); var firstX = !R.crossed; R.crossed = R.crossed || s.day;
+      var fs = realmMap(R.seed, 'farside').things.filter(function (q) { return q.id === (R.map === 'heights' ? 'from_heights' : 'from_deeps'); })[0]; toPlace(s, 'farside', { x: fs.x + (fs.x < 20 ? 1.5 : -0.5), y: fs.y - 0.4 });
+      return ok(firstX ? 'Out into the light on the far side of the mountains! Far off across the plain stood a tower, thin and dark against the sky.' : 'Out onto the far side.'); }
+    if (T.type === 'relic') { if (R.relics[T.relic]) return ok(RELICS[T.relic].name + ': ' + RELICS[T.relic].text); R.relics[T.relic] = s.day; F.coins += 30; var got = RELIC_ORDER.filter(function (k) { return R.relics[k]; }).length;
+      r = ok('A dwarven relic: the ' + RELICS[T.relic].name.toLowerCase() + '! ' + RELICS[T.relic].text + ' (+30 fantasy coins. Relics found: ' + got + ' of ' + RELIC_ORDER.length + '.)'); r.loot = true; return r; }
+    if (T.type === 'camp') { c.hp = maxHp(s); var said = CAMP_TALK[(s.day + R.x * 7 | 0) % CAMP_TALK.length]; return ok('The knights made camp and Kreos rested. Hearts full! ' + said); }
+    if (T.type === 'lookout') { var rel = RELIC_ORDER.filter(function (k) { return R.relics[k]; }).length; return ok('From the lookout, the tower stood clear on the far horizon. Strings of light ran up from it into the sky. “That’s where it all leads,” said ' + KNIGHT_NAMES[0] + '. “Next time, we go all the way.” (Relics found: ' + rel + ' of ' + RELIC_ORDER.length + '. The other way over the mountains is still open.)'); }
     if (T.type === 'stair') { var pk = 'k' + T.n, firstK = !(R.kseed && R.kseed[pk]); if (firstK) { R.kseed = R.kseed || {}; R.kseed[pk] = 1 + Math.floor(Math.random() * 4294967294); } toPlace(s, pk, mapOf(R, pk).start); return ok(firstK ? 'Behind the roots, a secret stair! Down and down… onto the knights’ path.' : 'Down the secret stair, onto the knights’ path.'); }
     if (T.type === 'up' && pathOf(R.map)) { var vk0 = 'v' + R.map[1], St = realmMap(R.seed, vk0).things.filter(function (q) { return q.type === 'stair'; })[0]; toPlace(s, vk0, { x: St.x - 0.5, y: St.y + 1.6 }); return ok('Back up the secret stair, into ' + VAULTS[+R.map[1]].name + '.'); }
     if (T.type === 'up' && vaultOf(R.map)) { var O = realmMap(R.seed, 'world').things.filter(function (q) { return q.id === 'door' + R.map[1]; })[0]; toPlace(s, 'world', { x: O.x + 0.5, y: O.y + 1.6 }); return ok('Back out through the star door.'); }
@@ -2307,8 +2411,8 @@
       SLOTS.forEach(function (sl) { var w = fo.wear && fo.wear[sl]; if (F.kit[w] && KIT[w].slot === slotKind(sl) && (sl === 'charm' || slotKind(sl) !== 'charm' || F.kit.holder) && SLOTS.every(function (q) { return F.wear[q] !== w; })) F.wear[sl] = w; });
       var ro = obj.realm; if (ro && typeof ro.seed === 'number') {
         var RR = s.realm = freshRealm(0), okp = function (k) { var n0 = Math.floor(k); return n0 >= 1 ? Math.min(n0, 1e6) : 0; }; RR.seed = Math.floor(Math.abs(ro.seed)) % 4294967296; RR.trip = okp(ro.trip); RR.key = okp(ro.key); RR.boss = okp(ro.boss); RR.lv = clamp(okp(ro.lv) || level(s), 1, LEVELS.max); RR.royal = Math.min(3, okp(ro.royal));
-        if (Array.isArray(ro.kfreed)) ro.kfreed.forEach(function (n) { if ([0, 1, 2, 3, 4].indexOf(n) >= 0 && RR.kfreed.indexOf(n) < 0) RR.kfreed.push(n); }); RR.allHome = ro.allHome === true;
-        MAPS.forEach(function (k) { var ks = ro.kseed && Math.floor(ro.kseed[k]); if (pathOf(k) && ks >= 1 && ks <= 4294967295) RR.kseed[k] = ks; });
+        if (Array.isArray(ro.kfreed)) ro.kfreed.forEach(function (n) { if ([0, 1, 2, 3, 4].indexOf(n) >= 0 && RR.kfreed.indexOf(n) < 0) RR.kfreed.push(n); }); RR.allHome = ro.allHome === true; [0, 1, 2, 3, 4].forEach(function (n) { if (ro.seals && ro.seals[n]) RR.seals[n] = okp(ro.seals[n]) || 1; }); RELIC_ORDER.forEach(function (k) { if (ro.relics && ro.relics[k]) RR.relics[k] = okp(ro.relics[k]) || 1; }); RR.crossed = okp(ro.crossed);
+        MAPS.forEach(function (k) { var ks = ro.kseed && Math.floor(ro.kseed[k]); if (seedOwn(k) && ks >= 1 && ks <= 4294967295) RR.kseed[k] = ks; });
         MAPS.forEach(function (k) { var v = ro.seen && ro.seen[k]; if (typeof v === 'string' && v.length === RR.seen[k].length && /^[01]+$/.test(v)) RR.seen[k] = v; var Mk = mapOf(RR, k); Mk.things.forEach(function (q) { if (ro.opened && okp(ro.opened[q.id])) RR.opened[q.id] = okp(ro.opened[q.id]); }); Mk.foes.forEach(function (q) { if (ro.beaten && okp(ro.beaten[q.id])) RR.beaten[q.id] = okp(ro.beaten[q.id]); }); });
         if (MAPS.indexOf(ro.map) >= 0 && realmOpen(mapOf(RR, ro.map), ro.x, ro.y)) { RR.map = ro.map; RR.x = ro.x; RR.y = ro.y; } else { var st0 = realmMap(RR.seed, 'world').start; RR.x = st0.x; RR.y = st0.y; }   // somewhere he can't stand: back to the village
         var ff = ro.foe && realmFoes(s).filter(function (q) { return q.id === ro.foe.id; })[0]; if (ff && obj.place === 'village' && cv && cv.foeHp > 0) { RR.foe = { id: ff.id, kind: ff.kind, boss: !!ff.boss }; s.cave.foeHp = clamp(Math.floor(cv.foeHp), 1, foeHp(s, ff.kind)); s.cave.summoned = cv.summoned === true; }
@@ -2385,7 +2489,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
-    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, SLOTS: SLOTS, slotKind: slotKind, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmFoes: realmFoes, foeHp: foeHp, foeHit: foeHit, eggHere: eggHere, eggName: eggName, LORE: LORE, loreCount: loreCount, realmOpen: realmOpen, VAULTS: VAULTS, vaultOf: vaultOf, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, resist: resist, knightsMap: knightsMap, landHere: landHere, homeCharms: homeCharms, knightOrder: knightOrder, knightHome: knightHome, pathOf: pathOf, PATH_NAME: PATH_NAME, PATH_KIT: PATH_KIT, PATH_MINIS: PATH_MINIS, PATH_GATE: PATH_GATE, mapOf: mapOf, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, palLevel: palLevel, trainCost: trainCost, PAL_LV: PAL_LV, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
+    TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, SLOTS: SLOTS, slotKind: slotKind, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmFoes: realmFoes, foeHp: foeHp, foeHit: foeHit, eggHere: eggHere, eggName: eggName, LORE: LORE, loreCount: loreCount, realmOpen: realmOpen, VAULTS: VAULTS, vaultOf: vaultOf, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, resist: resist, knightsMap: knightsMap, TREK: TREK, trekOf: trekOf, RELICS: RELICS, RELIC_ORDER: RELIC_ORDER, KNIGHT_NAMES: KNIGHT_NAMES, allKnightsHome: allKnightsHome, passOpen: passOpen, onTrek: onTrek, landHere: landHere, homeCharms: homeCharms, knightOrder: knightOrder, knightHome: knightHome, pathOf: pathOf, PATH_NAME: PATH_NAME, PATH_KIT: PATH_KIT, PATH_MINIS: PATH_MINIS, PATH_GATE: PATH_GATE, mapOf: mapOf, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, palLevel: palLevel, trainCost: trainCost, PAL_LV: PAL_LV, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LivingPond = api;
