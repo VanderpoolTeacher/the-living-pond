@@ -1947,6 +1947,7 @@
     m.huts = [[84, 58], [98, 57], [84, 70], [102, 68], [90, 53], [93, 73]].map(function (q) { return { x: q[0], y: q[1] }; }); m.huts.forEach(function (q) { for (var yy = -1; yy <= 0; yy++) for (var xx = 0; xx < 4; xx++) m.t[(q.y + yy) * w + q.x + xx] = 7; for (xx = -1; xx < 5; xx++) if (m.t[(q.y + 1) * w + q.x + xx] !== 1) m.t[(q.y + 1) * w + q.x + xx] = 0; });
     tthing(m, 'back', 'trailback', 14, 55, { to: 'world' }); for (y = 56; y < 62; y++) for (x = 13; x < 17; x++) m.t[y * w + x] = 1; for (y = 50; y < 56; y++) for (x = 9; x < 20; x++) if (!m.solid[y * w + x]) m.t[y * w + x] = 4; m.start = { x: 14.5, y: 57.6 };
     tthing(m, 'stormgate', 'stormgate', 160, 74); tthing(m, 'towerdoor', 'towerdoor', C.tower[0], C.tower[1]); [[159, 52], [161, 52], [159, 51], [160, 51], [161, 51], [158, 52], [162, 52]].forEach(function (q) { m.t[q[1] * w + q[0]] = 7; });
+    [[170, 56], [171, 56], [172, 56], [173, 55], [173, 56], [173, 57], [174, 55], [174, 56], [174, 57]].forEach(function (q) { m.t[q[1] * w + q[0]] = 6; }); tthing(m, 'docklamp', 'docklamp', 174, 55);   // a dock, on the east shore of the tower's island
     tthing(m, 'dead', 'sign', 139, 58, { text: 'THE OLD CAUSEWAY. The rest of it is at the bottom of the lake. Try the bridges, south of here.', about: null }); m.t[58 * w + 139] = 0; clear(139, 60, 1, 1); m.t[58 * w + 139] = 0;
     var fl = flood(m, 14, 57), spot = function (cx, cy, far) {   // the open ground closest to there that Kreos can walk to, with room all round it
       var best = null; for (var yy = -far; yy <= far; yy++) for (var xx = -far; xx <= far; xx++) { var a = cx + xx, z = cy + yy, o = z * w + a, d = Math.hypot(xx, yy); if (a < 2 || z < 2 || a > w - 3 || z > h - 3 || (best && d >= best[0]) || m.t[o] === 6) continue; var room = true; for (var j = -1; j <= 1 && room; j++) for (var n = -1; n <= 1; n++) if (!fl[o + j * w + n] || m.solid[o + j * w + n]) { room = false; break; } if (room) best = [d, a, z]; } return best; };
@@ -2084,6 +2085,7 @@
     if (T.type === 'cave') { toPlace(s, 'd1', realmMap(R.seed, 'd1').start); return ok('Kreos stepped into the cave. It’s dark in here!'); }
     if (T.type === 'castle') { toPlace(s, 'castle', realmMap(R.seed, 'castle').start); return ok('Kreos walked in through the castle gate.'); }
     if (T.type === 'gate') { var G = realmMap(R.seed, 'world').castle; toPlace(s, 'world', { x: G.x + 0.5, y: G.y + 1.6 }); return ok('Out through the castle gate.'); }
+    if (T.type === 'docklamp') return ok(played(R, 'darklake') ? 'A lantern, at the end of the dock. The lake is so clear that there are two of them, one up here and one down there.' : 'A lantern, at the end of the dock. The water under it is black, and very still.');
     if (T.type === 'ruler' && R.tower && !R.plan) R.plan = s.day;   // and that it takes a band
     if (T.type === 'ruler' && allKnightsHome(R) && R.looked && !R.told) R.told = s.day;   // Inchworth has told Kreos what lies ahead
     if (T.type === 'ruler') {   // the ruler marks the map: first the cave, and once Kreos has the key, the sealed doors
