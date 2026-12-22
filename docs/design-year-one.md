@@ -367,7 +367,7 @@ Festival days bring more customers and special requests.
 - [ ] Spring cleanup: litter and branches return after winter to tidy
 - [ ] Restock and check the systems after winter
 - [ ] Spring festival at the market (see 12)
-- [ ] (Year 2) Plant a garden: noted, not built in Year One
+- [x] Plant a garden (1.16): two gardens beside the house, a vegetable garden and a flower garden, once the grocery store opens (300 coins of market sales). Healthy pond water and pond mud make plants grow faster
 
 ### 14. Summer
 Summer is market-heavy, so pond activities stay light.
