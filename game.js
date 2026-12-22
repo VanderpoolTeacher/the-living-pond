@@ -6576,6 +6576,15 @@ var BSET = null;
   function waterJet(c, x, y, t) {   // a well or a spring. x, y: its middle, in big pixels
     var f = prefs.reducedMotion ? 0 : Math.floor(t * 6) % 3; c.save(); c.scale(PX, PX); c.fillStyle = 'rgba(14,20,60,.35)'; c.fillRect(x - 15, y + 5, 31, 4); plump(c, '#1a1230', x - 16, y - 8, 32, 16); plump(c, '#b8b0d0', x - 15, y - 7, 30, 13); plump(c, '#2f78d8', x - 11, y - 5, 22, 8); pr(c, '#8cd0ff', x - 7 + f * 3, y - 3, 5, 1); pr(c, '#1a1230', x - 3, y - 16, 6, 14); pr(c, '#d8d0ec', x - 2, y - 15, 4, 12); [[-5, -14], [4, -14], [-7, -10 + f], [6, -11 + f]].forEach(function (q) { pr(c, '#bfe8ff', x + q[0], y + q[1], 2, 3); }); c.restore();
   }
+  // the spot a set way back along Kreos's trail, measured, so whoever follows glides instead of hopping from footprint to footprint
+  function trailAt(m, back) {
+    var cr = RW.crumbs, z = cr && cr[cr.length - 1], i, p, d;
+    if (!cr || cr.map !== S.realm.map || Math.hypot(z[0] - RW.x, z[1] - RW.y) > 2.5) {   // just arrived: line up behind him, as far as there's room
+      cr = RW.crumbs = []; cr.map = S.realm.map; var far = 0, dir = HK.dir || 1; while (far < 6.6 && M.realmOpen(m, RW.x - dir * (far + 0.5), RW.y)) far += 0.2; for (i = far; i > 0.1; i -= 0.2) cr.push([RW.x - dir * i, RW.y]); cr.push([RW.x, RW.y]); z = cr[cr.length - 1]; }
+    if (Math.hypot(z[0] - RW.x, z[1] - RW.y) > 0.15) { cr.push([RW.x, RW.y]); if (cr.length > 90) cr.shift(); }
+    for (i = cr.length - 1, p = [RW.x, RW.y]; i >= 0; i--) { d = Math.hypot(cr[i][0] - p[0], cr[i][1] - p[1]); if (d >= back && d > 0) return [p[0] + (cr[i][0] - p[0]) * back / d, p[1] + (cr[i][1] - p[1]) * back / d]; back -= d; p = cr[i]; }
+    return p;
+  }
   function realmView(c, t, nowS) {
     var m = rmap(), s = c.canvas.width / W, map = S.realm.map, cw = m.w * TL, ch = m.h * TL, snap = function (v) { return Math.round(v / PX) * PX; }, cx = snap(cw < W ? (cw - W) / 2 : Math.max(0, Math.min(cw - W, RW.x * TL - W / 2))), cy = snap(ch < H ? (ch - H) / 2 : Math.max(0, Math.min(ch - H, RW.y * TL - H * 0.54))); RW.cam = [cx, cy];
     c.setTransform(s, 0, 0, s, 0, 0); c.fillStyle = '#0c0820'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = false; c.lineJoin = 'round'; c.lineCap = 'round';
@@ -6596,8 +6605,8 @@ var BSET = null;
       else if (!RW.say && loreOf(p)) { c.save(); c.scale(PX, PX); var lx = Math.round(X / PX), ly = Math.round(Y / PX) - (p.ruler ? 44 : 37) - (prefs.reducedMotion ? 0 : Math.floor(t * 2) % 2); pr(c, '#1a1230', lx - 8, ly - 1, 16, 11); pr(c, '#c23a44', lx - 7, ly, 14, 9); pr(c, '#fff8e0', lx - 6, ly, 5, 8); pr(c, '#fff8e0', lx + 1, ly, 5, 8); pr(c, '#b8a888', lx - 5, ly + 2, 3, 1); pr(c, '#b8a888', lx + 2, ly + 2, 3, 1); pr(c, '#b8a888', lx - 5, ly + 4, 3, 1); pr(c, '#b8a888', lx + 2, ly + 4, 3, 1); c.restore(); } }); });   // a book: this one has dragon lore to tell
     RW.foes.forEach(function (o) { var X = o.x * TL - cx, Y = o.y * TL - cy; if (X < -80 || X > W + 80 || Y < -20 || Y > H + 120) return; put(o.y, function () { if (o.f.boss) return drawCreature(c, o.f.kind, X, Y, t + o.f.x, 0.72, -1, 1); if (M.CREATURES[o.f.kind].tough) { var T3 = walkSpr(o.f.kind, prefs.reducedMotion ? 0 : Math.floor((t + o.f.x) * 7) % 12); c.drawImage(T3, X - 78, Y - 109, 156, 125); return; } c.drawImage(walkSpr(o.f.kind, prefs.reducedMotion ? 0 : Math.floor((t + o.f.x) * 7) % 12), X - 60, Y - 84, 120, 96); }); });
     var pal = M.buddy(S); if (pal) { var px = RW.x - 1.2 * (HK.dir || 1), py = RW.y + 0.05; if (PALF.room !== 'realm') { PALF.wx = px; PALF.wy = py; PALF.room = 'realm'; } PALF.wx += (px - PALF.wx) * 0.09; PALF.wy += (py - PALF.wy) * 0.09; PALF.x = PALF.wx * TL - cx; PALF.y = PALF.wy * TL - cy; put(PALF.wy, function () { drawCreature(c, pal.kind, PALF.x, PALF.y, t + 1.3, palK(pal.kind) * 0.6, -1, 1, pal.parts); }); }
-    if (M.partyOf(S).length) { var cr = RW.crumbs = RW.crumbs && RW.crumbs.map === S.realm.map ? RW.crumbs : Object.assign([], { map: S.realm.map }); var lc = cr[cr.length - 1]; if (!lc || Math.hypot(lc[0] - RW.x, lc[1] - RW.y) > 0.3) { cr.push([RW.x, RW.y]); if (cr.length > 40) cr.shift(); }   // the five Star Knights follow Kreos in a line
-      M.partyOf(S).forEach(function (n, i) { var KL = KNIGHT_LINES[n], at = cr[cr.length - 1 - 4 * (i + 1)] || [RW.x - 1.05 * (i + 1) * (HK.dir || 1), RW.y + 0.1]; var X = at[0] * TL - cx, Y = at[1] * TL - cy; put(at[1] - 0.01, function () { person(c, { name: M.KNIGHT_NAMES[n], hair: KL.hair, coat: '#5a4a8a', helm: true }, X, Y, t, n + 3); }); }); }
+    if (M.partyOf(S).length) M.partyOf(S).forEach(function (n, i) {   // the Star Knights follow Kreos in a line, along the very way he walked
+      var KL = KNIGHT_LINES[n], at = trailAt(m, 1.2 * (i + 1)); put(at[1] - 0.01, function () { person(c, { name: M.KNIGHT_NAMES[n], hair: KL.hair, coat: '#5a4a8a', helm: true }, HK.x + snap((at[0] - RW.x) * TL), HK.y + snap((at[1] - RW.y) * TL), t, n + 3); }); });
     put(RW.y + 0.02, function () { caveKreos(c, t, nowS); });
     items.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (o) { o[1](); }); c.imageSmoothingEnabled = true;
     if (UNDER[map] && UNDER[map].sky) {   // out in the open: cloud shadows drift over, and snow blows up high
