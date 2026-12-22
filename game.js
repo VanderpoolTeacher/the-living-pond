@@ -1271,18 +1271,27 @@ var BSET = null;
   }
   function realmTick() {
     var R = RS, Z = realmMix(), t = R.ac.currentTime; ['flute', 'lute'].forEach(function (k) { R[k].gain.setTargetAtTime(Z[k], t, k === 'flute' && !Z[k] ? 0.25 : 0.7); if (Z[k] > 0.01 && t > R.next[k]) R.next[k] = t + 0.1 + R.snd[k](t + 0.1, R[k]) + (k === 'flute' ? 45 + Math.random() * 40 : 25 + Math.random() * 15); });
-    M.BAND_READY.forEach(function (k) { R[k].gain.setTargetAtTime(BANDUI ? 0 : (Z.parts[k] || 0) * 0.8, t, 0.5); }); if (Z.band > 0.01 && !BANDUI) { if (!BEAT.t0 || BEAT.next < t) { BEAT.next = Math.max(t + 0.05, BEAT.next || 0); BEAT.step = Math.ceil(BEAT.step / 8) * 8; if (!BEAT.t0) BEAT.t0 = BEAT.next; } while (BEAT.next < t + 0.62) { if (BEAT.step % 8 === 0 && bandBar(BEAT.step / 8, !!Z.near, performance.now() / 1000 - DOORAT < 24)) { BEAT.log.push([BEAT.next, BEAT.step / 8]); if (BEAT.log.length > 4) BEAT.log.shift(); } if (BEAT.on > 0) M.BAND_READY.forEach(function (k) { if (Z.parts[k] > 0.01) playStep(k, S.realm.band[k].part, BEAT.next, R[k], BEAT.step); }); BEAT.step++; BEAT.next += STEP; } }
+    M.BAND_READY.forEach(function (k) { R[k].gain.setTargetAtTime(BANDUI ? 0 : (Z.parts[k] || 0) * 0.8, t, 0.5); }); if (Z.band > 0.01 && !BANDUI) { if (!BEAT.t0 || BEAT.next < t) { BEAT.next = Math.max(t + 0.05, BEAT.next || 0); BEAT.step = Math.ceil(BEAT.step / 8) * 8; if (!BEAT.t0) BEAT.t0 = BEAT.next; } while (BEAT.next < t + 0.62) { if (BEAT.step % 8 === 0 && bandBar(BEAT.step / 8, !!Z.near, performance.now() / 1000 - DOORAT < 24)) { BEAT.log.push([BEAT.next, BEAT.step / 8]); if (BEAT.log.length > 4) BEAT.log.shift(); } if (BEAT.on > 0) M.BAND_READY.forEach(function (k) { if (Z.parts[k] > 0.01) playStep(k, BEAT.on < 3 ? turned(k, S.realm.band[k].part, BEAT.way) : S.realm.band[k].part, BEAT.next, R[k], BEAT.step); }); BEAT.step++; BEAT.next += STEP; } }
     if (Z.wind && !R.wind) R.wind = R.snd.wind(R.windy); if (R.wind) R.wind.set(Z.wind, Z.storm); if (!(Z.flute + Z.wind + Z.lute + Z.band)) { clearInterval(R.timer); R.timer = 0; }
   }
   // the band. A bar is 8 steps; each row of a part is one number with a bit for each step (see BAND in model.js)
-  var STEP = 0.25, BEAT = { t0: 0, next: 0, log: [], step: 0, on: 0, off: 0, near: false };   // on, off: bars left to play, and then to rest. Nobody wants a song that never stops
+  var STEP = 0.25, BEAT = { t0: 0, next: 0, log: [], step: 0, on: 0, off: 0, near: false, way: 0 };   // on, off: bars left to play, and then to rest. Nobody wants a song that never stops
   function bandBar(bar, near, all) {   // at each bar: one short phrase when Kreos walks up to a player, and then a good long quiet
     if (near && !BEAT.near && !BEAT.on && BEAT.off < 16) BEAT.off = 0; BEAT.near = near; if (BEAT.on > 0) BEAT.on--; else BEAT.off--;
-    if (all) BEAT.on = Math.max(BEAT.on, 1); else if (near && BEAT.on <= 0 && BEAT.off <= 0 && bar % 2 === 0) { BEAT.on = 4; BEAT.off = 22 + 2 * Math.floor(Math.random() * 5); } return BEAT.on > 0;
+    if (all) BEAT.on = Math.max(BEAT.on, 1); else if (near && BEAT.on <= 0 && BEAT.off <= 0 && bar % 2 === 0) { BEAT.on = 4; BEAT.way = 1 + (BEAT.way + Math.floor(Math.random() * 3)) % 4; BEAT.off = 22 + 2 * Math.floor(Math.random() * 5); } return BEAT.on > 0;
   }
   function stepsOf(k) { return M.BAND[k].steps || 8; }
   function noteLen(part, r, i, n, max) { var L = 1; while (L < (max || 3) && !part.some(function (v) { return v >> (i + L) % n & 1; })) L++; return L * STEP * 0.92; }   // a tune holds each note until the next one comes, up to a point
   function voice(k, r, at, vol, to, len) { RS.snd[M.BAND[k].voice || M.BAND[k].tool](r, at, vol, to, len); }
+  // the second time round, the same tune comes back changed. Everybody changes the same way, so it still fits together
+  function turned(k, part, way) {
+    var n = stepsOf(k), h = n / 2; return part.map(function (row, r) { var out = 0; for (var i = 0; i < n; i++) { if (!(row >> i & 1)) continue;
+      if (way === 1) out |= 1 << (i + h) % n;                              // the ending first
+      else if (way === 2) { if (i % 4 === 0) out |= 1 << i; }              // only the big beats, held long
+      else if (way === 3) out |= 1 << (i < h ? i : n + h - 1 - i);         // the second half, backward
+      else if (i < h) { out |= 1 << i; if (i % 4 < 2) out |= 1 << i + h; }  // the beginning, and then a thinner echo of it
+    } return out; });
+  }
   function playStep(k, part, at, to, step) { var n = stepsOf(k), i = step % n; part.forEach(function (row, r) { if (row >> i & 1) voice(k, r, at, 1, to, M.BAND[k].tune ? noteLen(part, r, i, n, M.BAND[k].hold) : 0); }); }   // one step at a time, so there's never much to do at once
   function beatNow(k) {   // which rows sound right now, for the drumsticks. With the sound off, the beat goes on all the same
     var P = S.realm.band[k] && S.realm.band[k].part, n = stepsOf(k); if (!P || prefs.reducedMotion) return 0; var u; if (RS && RS.timer && prefs.music && BEAT.log.length) { var t = RS.ac.currentTime, L = BEAT.log.filter(function (q) { return q[0] <= t; }).pop(); u = L ? (t - L[0]) / STEP : -1; if (u >= 8) u = -1; if (u >= 0 && n > 8) u += (L[1] % (n / 8)) * 8; } else u = performance.now() / 1000 / STEP % n;

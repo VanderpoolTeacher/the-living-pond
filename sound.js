@@ -6,17 +6,19 @@
   var NOTES = { meadow: 261.63, stumpwood: 293.66, threadbare: 329.63, dustflats: 392, darklake: 440 };   // C D E G A
   var P = { C: 261.63, D: 293.66, E: 329.63, G: 392, A: 440 };
   function hz(n) { return P[n[0]] * Math.pow(2, (+n[1] || 4) - 4); }
-  // the faraway flute: short, cheerful bits of tune, [note, beats]
-  var FLUTE = [
-    [['E5', 1], ['G5', 0.5], ['A5', 0.5], ['G5', 1], ['E5', 1], ['D5', 0.5], ['E5', 0.5], ['C5', 2]],
-    [['G4', 0.5], ['A4', 0.5], ['C5', 1], ['D5', 0.5], ['E5', 0.5], ['D5', 1], ['C5', 0.5], ['D5', 0.5], ['E5', 2]],
-    [['A5', 0.5], ['G5', 0.5], ['E5', 1], ['G5', 0.5], ['E5', 0.5], ['D5', 1], ['C5', 0.5], ['D5', 0.5], ['A4', 0.5], ['C5', 2]],
-    [['C5', 0.5], ['E5', 0.5], ['G5', 1], ['G5', 0.5], ['A5', 0.5], ['G5', 0.5], ['E5', 0.5], ['D5', 0.5], ['E5', 0.5], ['D5', 0.5], ['C5', 2]]];
+  // the faraway flute makes its tunes up as it goes, so no two are alike: a little idea, the same idea again a bit higher or lower,
+  // and then a way home. Only notes that sound good together, [note, beats]
+  var LADDER = ['G4', 'A4', 'C5', 'D5', 'E5', 'G5', 'A5'], BEATS = [[1, 0.5, 0.5, 1], [0.5, 0.5, 1, 1], [1.5, 0.5, 1], [0.5, 0.5, 0.5, 0.5, 1], [1, 1, 0.5, 0.5], [2, 0.5, 0.5]], HOMES = [2, 2, 0, 4];
+  function newTune() {
+    var pick = function (L) { return L[Math.floor(Math.random() * L.length)]; }, on = function (k) { return LADDER[Math.max(0, Math.min(6, k))]; }, B = pick(BEATS), at = 1 + Math.floor(Math.random() * 4), way = [], k = 0, up = pick([-1, 1, 1, 2]), out = [];
+    B.forEach(function (b, i) { way.push(k); k += pick(k > 1 ? [-1, -1, -2, 1] : k < -1 ? [1, 1, 2, -1] : [1, 1, -1, 2, 0]); }); B.forEach(function (b, i) { out.push([on(at + way[i]), b]); }); B.forEach(function (b, i) { out.push([on(at + up + way[i]), b]); });
+    var home = pick(HOMES); out.push([on(home + pick([1, 2])), 0.5], [on(home + pick([-1, 1])), 0.5], [on(home), 2]); return out;
+  }
   // the lute in the tower: one slow, sad tune. It never gets to the end: it stops, waits, and starts over
   var LUTE = [['A4', 2], ['G4', 1], ['E4', 3], ['D4', 1], ['E4', 1], ['C4', 4], ['A3', 1], ['C4', 1], ['D4', 2], ['E4', 1], ['D4', 1], ['A3', 4]], STOPS = [5, 9, 6, 11];
 
   window.PondSound = function (ac, out) {
-    var bufs = {}, turn = 0, tries = 0;
+    var bufs = {}, tries = 0;
     function noise() { if (bufs.noise) return bufs.noise; var n = ac.sampleRate * 2, b = bufs.noise = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
     function env(at, up, vol, dur, to) { var g = ac.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + up); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); g.connect(to || out); return g; }
     function tone(at, f0, f1, dur, vol, type, to, up) { var o = ac.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, at); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, at + dur); o.connect(env(at, up || 0.008, vol, dur, to)); o.start(at); o.stop(at + dur + 0.05); }
@@ -80,7 +82,7 @@
     return {
       notes: NOTES,
       // each one plays a bit of tune, and says how long it takes
-      flute: function (at, to) { var L = FLUTE[turn++ % FLUTE.length], t = at; L.forEach(function (q) { blow(t, hz(q[0]), q[1] * 0.36 * 0.92, 0.17, to); t += q[1] * 0.36; }); return t - at; },
+      flute: function (at, to) { var L = newTune(), t = at; L.forEach(function (q) { blow(t, hz(q[0]), q[1] * 0.36 * 0.92, 0.17, to); t += q[1] * 0.36; }); return t - at; },
       lute: function (at, to) { var n = STOPS[tries++ % STOPS.length], t = at; LUTE.slice(0, n).forEach(function (q, i) { pluck(t, hz(q[0]), 0.5, to); if (i % 4 === 0) pluck(t + 0.03, hz(q[0]) / 2, 0.22, to); t += q[1] * 0.46; }); return t - at; },
       wind: function (to) {   // blows until it's stopped. set(strength, storm): both 0 to 1
         var s = ac.createBufferSource(), n = ac.sampleRate * 6, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), x = 0, i, w, fade = ac.sampleRate; for (i = 0; i < n; i++) { x = 0.985 * x + (Math.random() * 2 - 1) * 0.12; d[i] = x; } for (i = 0; i < fade; i++) { w = i / fade; d[n - fade + i] = d[n - fade + i] * Math.sqrt(1 - w) + d[i] * Math.sqrt(w); }   // so the loop has no click in it
