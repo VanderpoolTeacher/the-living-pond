@@ -1612,8 +1612,8 @@
   // the tower is round, and seen from above at an angle, so each room is an oval. One room to a floor, each a screen of its own (20 by 14
   // tiles), the top floor first. The stairs wrap around the inside of the wall: up on the right, climbing as they go round to the back, and
   // down on the left. ROUND: the middle of a room on its screen, how wide and deep it is, and how far a flight climbs (rise, in tiles)
-  var ROUND = { w: 20, h: 100, fh: 14, x: 10, y: 8.5, rx: 7.7, ry: 4.6, ring: 0.7, rail: 0.57, rise: 2.1, from: 46, to: -78,
-    at: function (f, x, y) { var a = (x - ROUND.x) / ROUND.rx, b = (y - ROUND.y) / ROUND.ry, d = Math.hypot(a, b), an = Math.atan2(b, a) * 57.2958, back = an < 0 ? an + 360 : an; return { d: d, an: an, up: f < 6 && an <= ROUND.from && an >= ROUND.to ? (ROUND.from - an) / (ROUND.from - ROUND.to) : -1, down: f > 0 && back >= 134 && back <= 212 ? (back - 134) / 78 : -1 }; },
+  var ROUND = { w: 20, h: 100, fh: 14, x: 10, y: 8.9, rx: 7.75, ry: 4.12, ring: 0.72, rail: 0.57, rise: 2.1, from: 46, to: -86,
+    at: function (f, x, y) { var a = (x - ROUND.x) / ROUND.rx, b = (y - ROUND.y) / ROUND.ry, d = Math.hypot(a, b), an = Math.atan2(b, a) * 57.2958, back = an < 0 ? an + 360 : an; return { d: d, an: an, up: f < 6 && an <= ROUND.from && an >= ROUND.to ? (ROUND.from - an) / (ROUND.from - ROUND.to) : -1, down: f > 0 && back >= 134 && back <= 206 ? (back - 134) / 72 : -1 }; },
     lift: function (f, x, y) { var q = ROUND.at(f, x, y); return q.d < ROUND.ring - 0.1 ? 0 : q.up >= 0 ? q.up * ROUND.rise : 0; } };
   function floorRow(f) { return (6 - f) * ROUND.fh; }
   function towerFloor(y) { return Math.max(0, Math.min(6, 6 - Math.floor(y / ROUND.fh))); }
@@ -1623,8 +1623,8 @@
     for (f = 0; f < 7; f++) for (y = 1; y < T.fh; y++) for (x = 1; x < w - 1; x++) { var o = (floorRow(f) + y) * w + x; if (m.t[o] === 10 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { var z = T.at(f, x + d[0] + 0.5, y + d[1] + 0.5); return m.t[o + d[1] * w + d[0]] === 1 && Math.max(z.up, z.down) > 0.17; })) m.t[o] = 11; }   // no stepping onto the stairs halfway up
     var put = function (f, id, type, x, y, more) { return tthing(m, id, type, x, floorRow(f) + y, more); };
     put(0, 'towerout', 'towerout', 9, 13); m.solid[(floorRow(0) + 13) * w + 10] = 1; put(0, 'page0', 'sign', 7, 7, { text: PAGES[0], paper: true, about: null });
-    for (f = 0; f < 6; f++) put(f, 'towerup' + f, 'towerup', 11, 4, { n: f }); for (f = 1; f < 7; f++) put(f, 'towerdown' + f, 'towerdown', 3, 6, { n: f });
-    for (f = 1; f < 6; f++) { put(f, 'listen' + f, 'listen', 6, 4, { n: f }); put(f, 'mural' + f, 'mural', 9, 3, { n: f }); put(f, 'page' + f, 'sign', f % 2 ? 11 : 7, 10, { text: PAGES[f], paper: true, about: null });
+    for (f = 0; f < 6; f++) put(f, 'towerup' + f, 'towerup', 10, 5, { n: f }); for (f = 1; f < 7; f++) put(f, 'towerdown' + f, 'towerdown', 3, 7, { n: f });
+    for (f = 1; f < 6; f++) { put(f, 'listen' + f, 'listen', 4, 5, { n: f }); put(f, 'mural' + f, 'mural', 7, 4, { n: f }); put(f, 'page' + f, 'sign', f % 2 ? 11 : 7, 10, { text: PAGES[f], paper: true, about: null });
       if (open < f) { put(f, 'lutebars' + f, 'lutebars', 14, 10, { n: f }); for (y = 7; y < T.fh; y++) for (x = 11; x < 19; x++) { var k = (floorRow(f) + y) * w + x, qg = T.at(f, x + 0.5, y + 0.5); if (m.t[k] === 1 && qg.an > 20) m.solid[k] = 1; } } }
     m.start = { x: 10, y: floorRow(0) + 11.6 }; m.land = 'mountains'; return m;
   }
