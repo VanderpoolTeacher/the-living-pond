@@ -588,3 +588,55 @@ The egg's dream is now a world of its own. It's made at random the first time Kr
 - The last page says "How to hatch…" and is torn off. How hatching works is still to be decided (issue #73).
 - The dream world is called **the Imagination Realm** everywhere players see it (1.13.1). Coins in the woods cave are still "fantasy coins".
 - Tapping the small map in the corner opens the big one; tapping again closes it (1.13.1).
+
+## The wastelands and the lute player (1.17 and on)
+
+**The story.** The strings in the sky are lute strings. Somebody lives alone at the top of the tower, and has played one sad song for so long that it drained the land and moved the knights like puppets. The lute player never knew. There is no villain. Kreos brings the land back by making music in it.
+
+**The lute player has forgotten their own name,** because nobody has said it in years. The student names them, after the first song they play together. The name stays in the student's own save. Until then they are only "the lute player".
+
+**The band comes first, then the door (decided).** Kreos goes back out and finds the five instruments. In each region the student writes a short part, the knight plays it, and color, water and people come back. That knight has to stay there and keep playing, or the gray returns, so Kreos loses a knight from the team every time: the land gets brighter while the team gets smaller. Which knight to lose first is up to the player.
+
+| Knight | Instrument | Plays in |
+|---|---|---|
+| Sir Bram | Drum | The Faded Meadow |
+| Sir Rowan | Wooden flute | Stumpwood |
+| Sir Hale | Horn | Threadbare |
+| Dame Sefa | Tambourine | The Dust Flats |
+| Dame Wren | Fiddle | The Dark Lake |
+
+A knight in the band is gone from battles, except for one small boost in the region that knight saved. Kreos can visit, and their music plays there. Once all five are playing, the music reaches the tower together and opens the door. Kreos goes in alone, meets the lute player, gives them a name and learns the lute. The knights come back for the finale. Five notes that always sound good together, shown as colors and shapes too, and nobody has to keep perfect time.
+
+**Versions**
+
+- **1.17, the crossing (built):** the passage opens, and the whole gray land up to the tower door.
+- **1.18, the band:** the five instruments, writing a part for each, and the regions coming back.
+- **1.19, the tower:** the door opens, the lute player, the name, the lute.
+- **1.20, the finale:** a concert with everyone Kreos brought back.
+
+**What 1.17 has**
+
+- **The passage** by the realm's eastern edge opens with the Starforged Armor and 4 of the blacksmith's 7 jobs (`passageNeeds`). Until then the quest line, the diggers, Inchworth and the passage itself all say what is still missing.
+- **The map** (`wastesMap`, 192 by 128, the biggest in the game) is made at random the first time in, and kept: the diggers' camp, the five regions, and the storm in the lake. Six camps to rest at, 16 chests, ten new creatures and six new bosses.
+- **Five strings** come down from the sky, one in each region, each with a guardian. Beat it, touch the string, and Kreos feels one note; the color comes back for a moment. Hum all five to the storm and it opens. The Stormheart waits inside, in front of the tower.
+- **Clues:** the five instruments lie about where nobody plays them, and make no sound. A knight who came along has something to say about each. Everyone in Threadbare taps the same rhythm and can't say why.
+- **At the tower** somebody is playing, far above. The door stays shut until 1.18.
+- Balanced by simulating fights: guarding big moves wins; only attacking loses to the last bosses more often than not.
+- Debug, in a dream: "wastes" goes straight there, "wastes notes" to the storm with all five notes.
+
+## Walking about in the garden (1.17)
+
+- Tap the ground, or use the arrow keys, and Kreos walks there, round the beds and the barn. Tapping a bed still plants, waters or picks it.
+- The watering can stands on the path between the two gardens. To water, Kreos fetches it, pours at every dry bed in turn, walks round the far end and back along the front row, and puts it back. The soil turns dark as he gets to each bed. Walking off in the middle is fine: the watering still counts.
+
+## Sound in the Imagination Realm (1.17)
+
+- All of it is made in `sound.js` with the Web Audio API: no recordings. It goes with the music button.
+- **The realm:** a cheerful flute, far away, fainter underground and in battles. It stops when Kreos walks into the wastelands.
+- **The wastelands:** only wind, and the storm the closer Kreos gets. Each string has its own plucked note (C D E G A). Winning a battle out there has no tune, only a puff.
+- **The tower,** once the storm is gone: a slow, sad lute tune that keeps stopping and starting over, louder the closer Kreos gets.
+- **Battles:** swings, spells, hits, guards, big moves, companions, the knights' charge, winning and losing.
+
+## Charms are pictures (1.17)
+
+Every charm has a 12 by 12 dot picture (`CHARMS` in game.js), used in Kreos's gear menu, at the Gear Maker and when one is found. Tap one to put it on or take it off; its words show underneath, worn or not. Screen readers still get the names.

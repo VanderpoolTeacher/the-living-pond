@@ -390,3 +390,9 @@ body.rpg { --font: "Jersey 15", "Avenir Next", system-ui, sans-serif; --board: #
 .bed small { font-size: 12px; }
 .bed i { position: absolute; left: 0; bottom: 0; height: 5px; background: #3f9a4c; }
 .bed.ripe { background: #ffd23f; }
+/* charms, as little pictures */
+.cicon { image-rendering: pixelated; display: block; width: 42px; height: 42px; flex: none; }
+.chip.charm { padding: 5px; min-width: 56px; min-height: 56px; display: inline-grid; place-items: center; }
+.rpg .chip.charm { background: #0e1a5c; } .rpg .chip.charm[aria-pressed="true"] { background: #ffe066; border-color: #fff; box-shadow: 0 0 0 3px #c8901a; }
+.cline { display: flex; gap: 10px; align-items: center; margin-top: 6px !important; } .cline .cicon { width: 32px; height: 32px; } .cline.off { opacity: .8; }
+.kititem.pic { grid-template-columns: 42px minmax(0, 1fr) auto; } .home-boost .cicon { display: inline-block; width: 24px; height: 24px; vertical-align: -6px; margin-right: 3px; }
