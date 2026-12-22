@@ -312,9 +312,9 @@ var BSET = null;
     return M.bedReady(b) ? doAct('pickBed', [kind, i]) : !b.w ? doAct('waterGarden', [kind]) : toast(cropName(b.k) + ': about ' + M.bedDays(S, b) + ' more day' + (M.bedDays(S, b) > 1 ? 's' : '') + '.');
   }
   function hardwarePanel() {
-    var h = '<div class="card" id="sec-hardware"><h3>Hardware store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p>Nails, string, glue, paint, and lights for dark places.</p><ul class="list">';
-    M.GEAR_ORDER.forEach(function (k) { var G = M.GEAR[k]; h += '<li><b>' + G.name + '</b> (' + G.cost + ' coins): ' + G.text + '</li>'; });
-    h += '</ul><div class="row">' + M.GEAR_ORDER.map(function (k) { var G = M.GEAR[k]; return S.gear[k] ? '<button class="btn off" aria-disabled="true" data-why="Kreos already has one.">' + G.name + ': yours</button>' : btn('Buy the ' + G.name.toLowerCase() + ' (' + G.cost + ')', 'buyGear', [k], 'go'); }).join('') + '</div></div>';
+    var h = '<div class="card" id="sec-hardware"><h3>Hardware store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p>Nails, string, glue, paint, ' + (M.groceryOpen(S) ? 'garden wagons, ' : '') + 'and lights for dark places.</p><ul class="list">';
+    M.gearSold(S).forEach(function (k) { var G = M.GEAR[k]; h += '<li><b>' + G.name + '</b> (' + G.cost + ' coins): ' + G.text + '</li>'; });
+    h += '</ul><div class="row">' + M.gearSold(S).map(function (k) { var G = M.GEAR[k]; return S.gear[k] ? '<button class="btn off" aria-disabled="true" data-why="Kreos already has one.">' + G.name + ': yours</button>' : btn('Buy the ' + G.name.toLowerCase() + ' (' + G.cost + ')', 'buyGear', [k], 'go'); }).join('') + '</div></div>';
     return h + shopNews() +
       '<div class="row links"><button class="btn" data-go="market">Go to the market</button></div>';
   }
@@ -559,12 +559,15 @@ var BSET = null;
 
   var ARRANGE = false;
   function dragonRoom(z) { return z === 1 && M.junkLeft(S) ? '<p class="note">He’s getting big for the house. If the garage were cleared out, he could spend his days there.</p>' : z >= 2 && M.barnStep(S) !== 4 ? '<p class="note">He keeps bumping his head. He needs a barn!</p>' : ''; }
+  function lessonList() {   // the tricks he knows, the one he's learning, and how many are still to come
+    var f = S.fantasy.dragon.fly || 0, kn = M.tricksKnown(S), T = M.TRICKS[kn], g = f % M.GOES; return '<p class="part-label">Learning to fly</p><p class="note">' + M.TRICKS.slice(0, kn).map(function (q) { return '✓ ' + q.name; }).join(' · ') + (T ? (kn ? '<br>' : '') + 'Now: <b>' + T.name + '</b> ' + '●'.repeat(g) + '○'.repeat(M.GOES - g) : '<br>He knows every trick there’s room for in here.') + '</p>';
+  }
   function dragonCard() {   // looking after him: what he's had today, how long he is, and how far to the next size
     var D = S.fantasy.dragon, n = M.dragonName(S), late = isNight(S.time || 0), did = M.caredToday(S), k = M.CARE_ORDER.filter(function (q) { return did[q]; }).length, z = M.dragonSize(S), nx = M.SIZES[z + 1], g = D.good || 0, a = M.SIZES[z].at, meal = M.dragonMeal(S);
     return '<div class="card" id="sec-dragon"><h3>' + esc(cap1(n)) + ' <small>' + M.SIZES[z].name.replace(/, nearly.*/, '') + ' · ' + dragonLen() + ' long</small></h3>' + (!D.name ? '<div class="row"><button class="btn go" data-ui="namedragon">Give him a name</button></div>' : late ? '<p>' + esc(n) + ' is asleep in his bed, humming.</p><div class="row"><button class="btn go" data-ui="egg">Dream with ' + esc(n) + '</button></div>'
       : M.dragonHeard(S) ? '<p>Where did ' + esc(n) + ' go? He isn’t in the house this morning.</p><div class="row"><button class="btn go" data-go="' + M.dragonPlace(S) + '">Go and look</button></div>'
       : !dragonHere() ? '<p>' + (M.dragonPlace(S) === 'garden' ? 'He’s out in the barn today, being enormous.' : 'He’s in the garage today. There’s more room for his tail.') + '</p><div class="row"><button class="btn go" data-go="' + M.dragonPlace(S) + '">' + (M.dragonPlace(S) === 'garden' ? 'Go to the garden' : 'Go to the garage') + '</button></div>'
-      : '<div class="row">' + M.CARE_ORDER.map(function (q) { return did[q] ? '<button class="btn off" aria-disabled="true">✓ ' + { feed: 'Fed', play: 'Played', brush: 'Brushed' }[q] + '</button>' : btn(M.CARE[q] + (q === 'feed' ? meal ? ' (' + M.CROPS[meal].name.toLowerCase() + ')' : ' (' + M.DRAGON.snack + ' {coin})' : ''), 'careDragon', [q], 'go'); }).join('') + '</div><p class="note">' + (k >= M.DRAGON.need ? 'A good day! Something about him looks a little different…' : 'Do any two of these to give him a good day.') + '</p>') +
+      : '<div class="row">' + M.CARE_ORDER.map(function (q) { return did[q] ? '<button class="btn off" aria-disabled="true">✓ ' + { feed: 'Fed', play: placeOf() === 'garage' ? 'Practiced' : 'Played', brush: 'Brushed' }[q] + '</button>' : btn((q === 'play' && placeOf() === 'garage' ? 'Flying lesson' : M.CARE[q]) + (q === 'feed' ? meal ? ' (' + M.CROPS[meal].name.toLowerCase() + ')' : ' (' + M.DRAGON.snack + ' {coin})' : ''), 'careDragon', [q], 'go'); }).join('') + '</div><p class="note">' + (k >= M.DRAGON.need ? 'A good day! Something about him looks a little different…' : 'Do any two of these to give him a good day.') + '</p>' + (placeOf() === 'garage' ? lessonList() : '')) +
       (nx ? '<div class="bar" role="progressbar" aria-label="Something is on its way" aria-valuemin="0" aria-valuemax="' + (nx.at - a) + '" aria-valuenow="' + (g - a) + '"><i style="width:' + Math.round((g - a) / (nx.at - a) * 100) + '%"></i></div><p class="note">I wonder what will happen…</p>' + dragonRoom(z) : '<p>He’s all grown up, and his wings are strong. Inchworth will want to know!</p>' + dragonRoom(z)) + '</div>';
   }
   function homePanel() {
@@ -614,10 +617,10 @@ var BSET = null;
     var h = '<div class="card" id="sec-workshop"><h3>Toy workshop <small>shelf ' + S.toys.length + '/' + T.maxToys + '</small></h3>' +
       '<div class="builder"><div class="builder-pic">' + toyCanvas(x, true) + '<p class="toy-worth">Worth about <b>' + v.value + '</b> ' + COIN + '</p>' +
       '<p class="toy-why">' + v.parts.map(function (p) { return esc(p.label) + ' ' + (p === v.parts[0] ? '' : '+') + p.value + (p.pond ? ' <span class="pond-tag">pond</span>' : ''); }).join(' · ') + '</p>' +
-      '<p class="toy-why"><b>Uses:</b> 1 of your ' + Math.floor(SV().inv.materials) + ' building materials' + (c.coins ? ', ' + c.coins + ' coin' + (c.coins > 1 ? 's' : '') : '') + Object.keys(c.use).map(function (k) { return ', 1 ' + ({ berries: 'cup of mulberries', feathers: 'feather', scales: 'fish scales', reeds: 'reed' })[k]; }).join('') + '.</p>' +
+      '<p class="toy-why"><b>Uses:</b> ' + c.materials + ' of your ' + Math.floor(SV().inv.materials) + ' building materials' + (c.coins ? ', ' + c.coins + ' coin' + (c.coins > 1 ? 's' : '') : '') + Object.keys(c.use).map(function (k) { return ', 1 ' + ({ berries: 'cup of mulberries', feathers: 'feather', scales: 'fish scales', reeds: 'reed' })[k]; }).join('') + '.</p>' +
       '<input aria-label="Name the toy" id="toy-name" class="toy-name" maxlength="' + T.nameMax + '" autocomplete="off" placeholder="' + esc(x.name) + '" value="' + esc(DRAFT.name) + '">' +
       (garageBusy('makeToy') ? '<p>Kreos is building it…</p>' : btn('Make this toy', 'makeToy', [draftSpec()], 'go')) + '</div><div class="builder-parts">' +
-      '<p class="part-label" id="pl-body">Body</p><div class="chips" role="group" aria-labelledby="pl-body">' + T.bodyOrder.map(function (b) { return chip('body', b, T.bodies[b], DRAFT.body === b); }).join('') + '</div>' +
+      '<p class="part-label" id="pl-body">Body</p><div class="chips" role="group" aria-labelledby="pl-body">' + M.toyBodies(S).map(function (b) { return chip('body', b, T.bodies[b], DRAFT.body === b); }).join('') + '</div>' +
       '<p class="part-label" id="pl-wheels">Wheels</p><div class="chips" role="group" aria-labelledby="pl-wheels">' + chip('wheels', 'no', 'No wheels', !DRAFT.wheels) + chip('wheels', 'yes', 'Wheels +' + T.wheels.value, DRAFT.wheels) + '</div>' +
       '<p class="part-label" id="pl-paint">Paint</p><div class="chips" role="group" aria-labelledby="pl-paint">' + T.paintOrder.map(function (p) { var P = T.paints[p], no = P.pond && Math.floor(S.inv[P.pond] || 0) < 1; return chip('paint', p, P.name + (P.pond ? ' (' + Math.floor(S.inv[P.pond] || 0) + ' cups)' : ''), DRAFT.paint === p, no ? 'Mulberry dye is made from a cup of mulberries. Pick them in July and August.' : ''); }).join('') + '</div>' +
       '<p class="part-label" id="pl-decoration">Decoration</p><div class="chips" role="group" aria-labelledby="pl-decoration">' + T.decoOrder.map(function (d) { return chip('deco', d, T.decos[d].name, DRAFT.deco === d); }).join('') + '</div>' +
@@ -657,6 +660,13 @@ var BSET = null;
     } else if (t.body === 'top') {
       c.beginPath(); c.moveTo(0, -30); c.lineTo(0, -20); c.stroke();
       c.beginPath(); c.moveTo(-28, -6); c.quadraticCurveTo(0, -26, 28, -6); c.lineTo(0, 22); c.closePath(); fill(); area = { x: -22, y: -12, w: 44, h: 12 };
+    } else if (t.body === 'dragon') {   // tail, back wing, body, neck, head, front wing
+      c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(-30, 2, -34, -14); c.lineTo(-39, -13); c.lineTo(-33, -24); c.lineTo(-27, -14); c.lineTo(-30, -14); c.quadraticCurveTo(-26, -6, -12, -8); c.closePath(); fill();
+      c.beginPath(); c.moveTo(2, -8); c.quadraticCurveTo(4, -26, 18, -32); c.quadraticCurveTo(17, -22, 22, -18); c.quadraticCurveTo(14, -16, 12, -6); c.closePath(); c.fillStyle = P[1]; c.fill(); c.stroke();
+      c.beginPath(); c.rect(-13, 10, 8, 13); c.rect(8, 10, 8, 13); fill(); c.beginPath(); c.ellipse(0, 4, 21, 12, 0, 0, 7); fill();
+      c.beginPath(); c.moveTo(10, 0); c.quadraticCurveTo(18, -6, 18, -14); c.lineTo(28, -12); c.quadraticCurveTo(28, 2, 17, 10); fill(); c.beginPath(); c.moveTo(18, -21); c.lineTo(13, -29); c.lineTo(23, -24); c.closePath(); c.fillStyle = '#ffd84a'; c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(16, -14); c.quadraticCurveTo(16, -25, 26, -24); c.lineTo(38, -18); c.quadraticCurveTo(42, -14, 38, -10); c.lineTo(24, -8); c.quadraticCurveTo(16, -8, 16, -14); c.closePath(); fill(); c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(26, -17, 1.9, 0, 7); c.arc(37, -15, 1.1, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(4, 0); c.quadraticCurveTo(-2, -26, -20, -33); c.quadraticCurveTo(-17, -24, -24, -18); c.quadraticCurveTo(-15, -17, -16, -8); c.quadraticCurveTo(-9, -10, -7, 0); c.closePath(); fill(); c.lineWidth = 1.1; c.beginPath(); c.moveTo(2, -4); c.quadraticCurveTo(-6, -20, -19, -31); c.moveTo(-1, -4); c.quadraticCurveTo(-8, -12, -22, -18); c.stroke(); c.lineWidth = 2.2; area = { x: -16, y: 0, w: 32, h: 13 };
     } else {   // kite
       c.beginPath(); c.moveTo(14, 12); c.quadraticCurveTo(24, 20, 30, 16); c.quadraticCurveTo(36, 12, 42, 18); c.stroke();
       c.beginPath(); c.moveTo(0, -30); c.lineTo(22, -4); c.lineTo(0, 18); c.lineTo(-22, -4); c.closePath(); fill();
@@ -848,7 +858,7 @@ var BSET = null;
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|takeEgg|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion|buyKit|wearKit|toggleCharm|realm\w+|wakeUp)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|lemonade|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
+      if (owesHour && !queued) advance(S.gear.wagon && /^pick(Bed|Garden)$/.test(name) ? HOUR / (name === 'pickBed' ? 24 : 8) : /^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|lemonade|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         // hold back this job's result until Kreos gets to it, also when it's asked for while Kreos is finishing another
@@ -860,7 +870,7 @@ var BSET = null;
         toast(doing(name, args) + '…' + (JQ.length > 1 ? ' (next in line)' : ''));
       } else if (!JQ.length) reveal(null);
     }
-    if (r.ok && name === 'lemonade') lemonadeRun(); if (r.ok && r.care) dragonCared(r.fetch ? 'fetch' : r.care);
+    if (r.ok && name === 'lemonade') lemonadeRun(); if (r.ok && r.care) { lessonStart(r.lesson || null); dragonCared(r.lesson ? 'lesson' : r.fetch ? 'fetch' : r.care); }
     if (r.ok && name === 'buyBarn') { GK.job = null; gkGo(250, 236); }
     if (r.ok && r.tip) groceryNews();
     if (r.ok && /^(plantBed|pickBed|plantAll|waterGarden|feedGarden|pickGarden|buildGarden)$/.test(name)) gardenJob(name, args);
@@ -1651,7 +1661,7 @@ var BSET = null;
   // the front door in the living room (on the wall, moved down by ROOM_DY): tap it to open the map
   function onDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 246 + DOOR_DX && x < 346 + DOOR_DX && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
   function marketSpot(x, y) {
-    if (placeOf() !== 'market' || y < 170 || y > 450) return null;
+    if (placeOf() !== 'market' || y < 170 || y > (harvestRow() ? 490 : 450)) return null; if (harvestRow() && y > 366 && y <= 414) return x > 30 && x < 265 ? 'market' : null;
     if (y > 366) return x > 30 && x < 265 && S.toys.some(function (t) { return t.stall; }) ? 'toys' : null;
     for (var i = 0; i < 3; i++) if (x > STALLS[i].x - 8 && x < STALLS[i].x + 216) return ['market', 'supplies', 'homegoods'][i];
     return null;
@@ -4190,12 +4200,22 @@ var BSET = null;
     bunting(c, 0, 800, 172, 14);
   }
   // the toys for sale, on a low display in front of Kreos's stall: six to a step, each with its price
+  // once there's a garden, Kreos's stall has a second row in front, for the harvest. The toys go in front of that
+  function harvestRow() { return !!(S.garden.veg || S.garden.flowers); }
+  var ROWY = 398;
+  function harvestDisplay(c, mid, toys) {
+    var w = 226, x = mid - w / 2, y = ROWY, r = rng(163), L = M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }).sort(function (a, b) { return S.garden.crops[b] - S.garden.crops[a]; }).slice(0, 5);
+    c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(mid + 4, y + 17, w * 0.54, 8, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(x + 5, y - 9); c.lineTo(x + w - 5, y - 9); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fillStyle = '#ecc795'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke(); plank(c, x, y, w, toys ? 44 : 16, '#d8a866', '#a3733e', r, false);
+    for (var i = 0; i < 5; i++) { var k = L[i], cx0 = x + 5 + i * 43.6; if (k) crate(c, cx0, y - 29, 41, CRATECOL[k][0], CRATECOL[k][1]); else { c.fillStyle = '#6b4626'; c.fillRect(cx0, y - 24, 41, 20); c.fillStyle = '#c08a4c'; c.fillRect(cx0, y - 18, 41, 14); c.strokeStyle = SOFT; c.lineWidth = 1; c.strokeRect(cx0, y - 24, 41, 20); }
+      if (k) { var tx = cx0 + 20.5; c.fillStyle = '#fffaf0'; c.beginPath(); if (c.roundRect) c.roundRect(tx - 11, y + 1, 22, 13, 3); else c.rect(tx - 11, y + 1, 22, 13); c.fill(); c.strokeStyle = 'rgba(60,35,15,.5)'; c.lineWidth = 0.8; c.stroke(); c.fillStyle = '#18202b'; c.font = '800 11px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(M.cropPrice(S, k), tx, y + 8); } }
+  }
   function toyDisplay(c, mid) {
     var toys = S.toys.filter(function (x) { return x.stall; }); if (!toys.length) return;
-    var rows = Math.ceil(toys.length / 6), r = rng(161), gap = 36, w = 226, x = mid - w / 2;
-    c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(mid + 4, 390 + (rows - 1) * 38 + 16, w * 0.54, 8, 0, 0, 7); c.fill();
+    var rows = Math.ceil(toys.length / 6), r = rng(161), gap = 36, w = 226, x = mid - w / 2, y1 = harvestRow() ? ROWY + 46 : 390;
+    c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(mid + 4, y1 + (rows - 1) * 38 + 16, w * 0.54, 8, 0, 0, 7); c.fill();
     for (var q = 0; q < rows; q++) {
-      var y = 390 + q * 38, line = toys.slice(q * 6, q * 6 + 6), x0 = mid - (line.length - 1) * gap / 2;
+      var y = y1 + q * 38, line = toys.slice(q * 6, q * 6 + 6), x0 = mid - (line.length - 1) * gap / 2;
       c.beginPath(); c.moveTo(x + 5, y - 8); c.lineTo(x + w - 5, y - 8); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fillStyle = '#ecc795'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
       plank(c, x, y, w, q === rows - 1 ? 15 : 38, '#d8a866', '#a3733e', r, false);
       line.forEach(function (toy, i) {
@@ -4302,8 +4322,8 @@ var BSET = null;
     var eggs = Math.min(8, Math.floor(S.inv.eggs)), leaves = Math.min(5, Math.floor(S.inv.leaves)), kx = STALLS[0].x, ky = STALL_Y - 6;
     if (eggs) { basket(c, kx + 46, ky, 46); for (var e = 0; e < eggs; e++) egg(c, kx + 30 + (e % 4) * 10, ky - 13 - Math.floor(e / 4) * 4); }
     for (var l = 0; l < leaves; l++) mulberryLeaf(c, kx + 130 + l * 12, ky - 2, 11, -0.3 + l * 0.15, mix('#4f9f40', AUTUMN[1], LOOK ? LOOK.leafTurn : 0), '#245a20');
+    if (harvestRow()) harvestDisplay(c, STALLS[0].x + 104, S.toys.some(function (x) { return x.stall; }));
     toyDisplay(c, STALLS[0].x + 104);
-    M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }).sort(function (a, b) { return S.garden.crops[b] - S.garden.crops[a]; }).slice(0, 3).forEach(function (k, i) { crate(c, kx + 14 + i * 62, 357, 50, CRATECOL[k][0], CRATECOL[k][1]); });   // the harvest, in crates
     // shoppers in the square; more of them on market day, and they head home after dark
     // shoppers browse the square: each strolls to a spot in front of a stall or across the square, stops to
     // look (sometimes waving), then moves on. More of them on market day. When the lights come on they head
@@ -4311,11 +4331,11 @@ var BSET = null;
     var ids = ['kwaai', 'slim'], dt = Math.min(0.1, Math.max(0, nowS - (MKT.last || nowS))); MKT.last = nowS;   // Efikas is the market's DJ now, so isn't one of the shoppers
     stepToyFriend(nowS, dt, lit, md);
     var people = ids.map(function (id, i) {
-      var P = SHOP[id] || (SHOP[id] = { x: [232, 560, 712][i], y: [470, 488, 462][i], tx: null, ty: null, wait: 1 + i * 1.5, dir: i ? -1 : 1, wave: false });
+      var P = SHOP[id] || (SHOP[id] = { x: [harvestRow() ? 296 : 232, 560, 712][i], y: [470, 488, 462][i], tx: null, ty: null, wait: 1 + i * 1.5, dir: i ? -1 : 1, wave: false });
       if (!lit && !prefs.reducedMotion) {
         if (P.tx === null) {
           P.wait -= dt;
-          if (P.wait <= 0) { var sp = SHOP_SPOTS[Math.floor(Math.random() * SHOP_SPOTS.length)]; P.tx = sp[0] + (Math.random() - 0.5) * 40; P.ty = sp[1] + (Math.random() - 0.5) * 16; }
+          if (P.wait <= 0) { var sp = SHOP_SPOTS[Math.floor(Math.random() * SHOP_SPOTS.length)]; P.tx = sp[0] + (Math.random() - 0.5) * 40; P.ty = sp[1] + (Math.random() - 0.5) * 16; if (harvestRow() && P.tx < 292) P.tx = 292 + Math.random() * 14; }
         } else {
           var dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy), st = 62 * dt;
           if (Math.abs(dx) > 1) P.dir = dx < 0 ? -1 : 1;
@@ -5081,9 +5101,9 @@ var BSET = null;
     DRAGONN = (DRAGONN + 1) % DRAGONSAYS.length; toast(DRAGONSAYS[DRAGONN].replace('{n}', cap1(M.dragonName(S))).replace('{len}', dragonLen()));
   }
   // looking after him takes two: Kreos goes and stands next to him, and then they play ball, or he holds out a snack, or he gets the brush going
-  var FETCHWAIT = 2, CARELEN = { play: 5.2, fetch: 6.2, feed: 3, brush: 3.4 }, CAREBALL = 1.5;   // how long each one takes, and how long the ball takes there and back
+  var FETCHWAIT = 2, CARELEN = { lesson: 6.6, play: 5.2, fetch: 6.2, feed: 3, brush: 3.4 }, CAREBALL = 1.5;   // how long each one takes, and how long the ball takes there and back
   function dragonCared(what) {
-    var D = dragonSpot(), K = kreosAt(), side = K.x > D.x ? 1 : -1, x = D.x + side * dragonGap(D.u), y = Math.max(INBARN ? 424 : 372, D.y - D.u * 14), go = function () { DFOL.hold = 0; DRAGONAT = performance.now() / 1000; DRAGONDID = what; DRAGONRUNG = {}; if (what !== 'play' && what !== 'fetch') fxSound('friend', what === 'feed' ? 1.3 : 0.2); };
+    var D = dragonSpot(), K = kreosAt(), side = K.x > D.x ? 1 : -1, x = D.x + side * dragonGap(D.u), y = Math.max(INBARN ? 424 : 372, D.y - D.u * 14), go = function () { DFOL.hold = 0; DRAGONAT = performance.now() / 1000; DRAGONDID = what; DRAGONRUNG = {}; if (what !== 'play' && what !== 'fetch' && what !== 'lesson') fxSound('friend', what === 'feed' ? 1.3 : 0.2); };
     if (x < 50 || x > 750) x = D.x - side * dragonGap(D.u); DRAGONDID = null; DRAGONAT = -99; if (prefs.reducedMotion || Math.abs(Math.abs(K.x - D.x) - dragonGap(D.u)) < 40 && Math.abs(K.y - y) < 26) return go(); DFOL.hold = performance.now() / 1000 + 5; DFOL.path = []; if (INBARN) { if (Math.hypot(BARNK.x - x, BARNK.y - y) < 24) return go(); BARNK.path = [[x, y]]; BARNK.then = go; return; }
     var g = placeOf() === 'garage'; if (READING || HK.carry || g && GJ || Math.hypot(HK.x - x, HK.y - y) < 24) return go(); HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : hkObstacles(), g ? GBOX : HBOX), function () { HK.free = false; go(); });
   }
@@ -5104,6 +5124,48 @@ var BSET = null;
     var out = D.x > kreosAt().x ? 1 : -1, ends = [118 + D.u * 20, 682 - D.u * 20], end = ends[out > 0 ? 1 : 0]; if (Math.abs(end - D.x) < 150) { out = -out; end = ends[out > 0 ? 1 : 0]; } var sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, go = e > 0.5 && e < 2.1, back = e > 2.5 && e < 4.1, v = e < 2.5 ? sm((e - 0.5) / 1.6) : 1 - sm((e - 2.5) / 1.6);
     return { out: out, end: end, D: Object.assign({}, D, { x: D.x + (end - D.x) * v, right: e > 0.5 && e < 2.5 ? out > 0 : back ? out < 0 : D.right }), run: go || back ? e * 17 : undefined };
   }
+  // a flying lesson: Kreos shows him (until 1.5), he has a go (until 4.6), and then they're pleased about it. t: which trick, q: how well it goes, 0 to 2
+  var LESSON = null, LGO = 1.5, LEND = 4.6, THROW = 1.2;
+  function lessonStart(L) { LESSON = L; if (!L) return; var g = M.TRICKS[L.t].id === 'grab'; L.id = M.TRICKS[L.t].id; L.miss = g ? 5 - L.q : 0; LGO = g ? 0.4 : 1.5; LEND = g ? LGO + (L.miss + 1) * THROW : 4.6; CARELEN.lesson = LEND + 2; }
+  function grabAt(D, e, hand) {   // the ball goes up, he jumps, and misses (each time in a new way) until the last one. hand: where Kreos throws it from
+    var n = Math.max(0, Math.min(LESSON.miss, Math.floor((e - LGO) / THROW))), v = (e - LGO) / THROW - n, hit = n === LESSON.miss, big = D.k * (0.75 + D.u * 0.4), hi = 84 * big, H = dragonHead(D), dir = D.right ? 1 : -1, way = hit ? [0.55, hi, 0, 0] : [[0.55, 18, 0, 0], [0.3, hi * 0.8, 0, 0], [0.55, hi, -46 * dir, 0], [0.82, hi * 0.8, 0, 0], [0.55, hi * 0.8, -18 * dir, 1]][n % 5];
+    var j = (v - way[0]) / 0.4 + 0.5, o = { n: n, v: v, hit: hit, lift: j > 0 && j < 1 ? way[1] * Math.sin(j * Math.PI) : 0, x: D.x + (j > 0 && j < 1 ? way[2] * Math.sin(j * Math.PI) : 0), rot: way[3] && j > 0 && j < 1 ? -dir * j * 6.283 : 0 }, got = [H[0] + dir * D.k * (8 + D.u * 7), H[1] + D.k * (4 + D.u * 5)], G = [got[0], got[1] - hi], u;
+    if (!hand) return o; if (v < 0.12) o.ball = hand; else if (v < 0.55) { u = (v - 0.12) / 0.43; o.ball = [hand[0] + (G[0] - hand[0]) * u, hand[1] + (G[1] - hand[1]) * u - Math.sin(u * Math.PI) * 70]; } else if (hit) o.ball = [got[0], got[1] - o.lift]; else { var fl = [G[0] - dir * 12, D.y - 8]; if (v < 0.78) { u = (v - 0.55) / 0.23; o.ball = [G[0] + (fl[0] - G[0]) * u, G[1] + (fl[1] - G[1]) * u * u]; } else { u = (v - 0.78) / 0.22; o.ball = [fl[0] + (hand[0] - fl[0]) * u, fl[1] + (hand[1] - fl[1]) * u - Math.sin(u * Math.PI) * 40]; } }
+    return o;
+  }
+  function careBall(c, x, y, r, rot) { c.save(); c.translate(x, y); c.rotate(rot); c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = '#e8483c'; c.fill(); c.save(); c.clip(); c.fillStyle = '#fff4dc'; c.fillRect(-r, -r * 0.28, r * 2, r * 0.56); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, 0, r * 0.42, 0, 7); c.fill(); c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.3; c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); c.restore(); }
+  function lessonRun(D, e) {   // where he is, how high, how open his wings are, which way up
+    var t = LESSON.t - 1, q = LESSON.q, o = { x: D.x, lift: 0, up: 0.15 + 0.08 * Math.sin(e * 6), rot: 0, right: D.right, run: undefined, fly: false, hoop: null }, u = (e - LGO) / (LEND - LGO), sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, arc = function (v) { return Math.pow(Math.max(0, Math.sin(Math.max(0, Math.min(1, v)) * Math.PI)), 0.6); }, v, f, big = D.k * (0.75 + D.u * 0.4);
+    if (t < 0) { if (e >= LEND) { o.lift = Math.abs(Math.sin((e - LEND) * 6)) * 9; o.up = 0.5 + 0.3 * Math.sin(e * 9); return o; } if (e < LGO) return o; var Gr = grabAt(D, e); o.x = Gr.x; o.lift = Gr.lift; o.rot = Gr.rot; o.up = Gr.lift > 3 ? 0.6 + 0.4 * Math.sin(e * 22) : 0.15; o.fly = Gr.lift > 10; return o; }
+    if (t === 2 || t === 3) { var R = fetchRun(D, 0), mid = (R.end + D.x) / 2; if (t === 3) o.hoop = { x: mid, y: D.y - big * (58 + D.u * 26), on: false }; }
+    if (u >= 1) { if (q === 2) { o.lift = Math.abs(Math.sin((e - LEND) * 6)) * 9; o.up = 0.55 + 0.3 * Math.sin(e * 9); } if (t === 3 && q === 1) o.hoop.on = true; return o; }
+    if (u < 0) return o;
+    if (t === 0) { f = Math.sin(e * [8, 11, 15][q]); o.up = [0.3 + 0.3 * f, 0.45 + 0.45 * f, 0.5 + 0.5 * f][q]; o.lift = q === 2 ? 20 * big * arc((u - 0.35) / 0.65) + f * 2 : q === 1 ? Math.max(0, f) * 3 : 0; o.fly = o.lift > 8; if (q === 0) o.rot = Math.sin(e * 8) * 0.07 + (u > 0.8 ? sm((u - 0.8) / 0.08) * 0.5 * (1 - sm((u - 0.92) / 0.08)) : 0); }
+    else if (t === 1) { v = u * 3 % 1; o.lift = [14, 30, 56][q] * big * (0.7 + 0.15 * Math.floor(u * 3)) * arc(v); o.up = q ? 0.25 + 0.75 * Math.sin(v * Math.PI) : 0.05; o.fly = q > 0 && v > 0.15 && v < 0.85; }
+    else if (t === 4) { v = q === 0 ? Math.min(1, u / 0.3) * (1 - sm((u - 0.42) / 0.1)) : sm(u / 0.3) * (1 - sm((u - 0.8) / 0.2)); o.lift = [40, 90, 190][q] * big * v; o.x += Math.sin((e - LGO) * [7, 4, 2.03][q]) * [8, 12, 46][q] * v; o.rot = Math.sin(e * 5) * [0.2, 0.11, 0.04][q] * v; o.up = 0.5 + 0.5 * Math.sin(e * 15); o.fly = v > 0.15; }
+    else {   // a run-up from the far end of the garage
+      if (u < 0.3) { v = sm(u / 0.3); o.x = D.x + (R.end - D.x) * v; o.right = R.out > 0; o.run = e * 17; return o; } o.right = R.out < 0; if (u < 0.36) { o.x = R.end; return o; }
+      v = (u - 0.36) / 0.64; o.x = R.end + (D.x - R.end) * v; var to = t === 3 ? (q ? 0.97 : 0) : [0.45, 0.62, 0.97][q], hi = t === 3 ? 44 + D.u * 8 : [26, 36, 58][q];
+      if (v > 0.16 && v < to) { o.lift = hi * big * arc((v - 0.16) / (to - 0.16)); o.up = 0.85 + 0.15 * Math.sin(e * 8); o.fly = true; o.rot = -0.12 + 0.24 * (v - 0.16) / (to - 0.16); } else { o.run = e * 19; if (v >= to && t === 2) { if (q === 0) { o.rot = sm((v - to) / (1 - to)) * 6.283; o.run = undefined; o.up = 0; } else if (q === 1) { o.run = undefined; o.up = 0.7; o.rot = -0.14; } } }
+      if (o.hoop && q === 1 && v > 0.55) o.hoop.on = true; if (!o.right) o.rot = -o.rot;
+    }
+    return o;
+  }
+  function lessonHoop(c, D, LE, front) {   // hanging from the rafters. The near half is drawn over him and the far half behind him
+    var h = LE.hoop; if (!h) return; var r = D.k * (30 + D.u * 34), x = h.on ? LE.x : h.x, y = h.on ? D.y - LE.lift - D.k * (18 + D.u * 24) : h.y; if (!front && !h.on) { c.strokeStyle = '#6b4a22'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, y - r); c.stroke(); }
+    c.lineCap = 'butt'; [['#7a1f16', 9], ['#e8483c', 6.4]].forEach(function (z) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.ellipse(x, y, r * 0.42, r, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); c.stroke(); }); c.strokeStyle = '#fff4dc'; c.lineWidth = 6.4; c.setLineDash([r * 0.22, r * 0.3]); c.beginPath(); c.ellipse(x, y, r * 0.42, r, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); c.stroke(); c.setLineDash([]);
+  }
+  function lessonProps(c, D, e, kx, ky, k) {   // sounds, the dust he kicks up, stars when he's dizzy, sparkles when he's done it
+    if (LESSON.id === 'grab') {
+      var dg = D.x > kx ? 1 : -1, P = carePose({ what: 'lesson', e: e }, dg), ha = P.arms[1], hd = [kx + dg * (20 + 31 * Math.cos(ha)) * k, ky - P.hop - (51 - 31 * Math.sin(ha)) * k], B = grabAt(D, Math.max(LGO, e), hd), LG = lessonRun(D, e), at = e >= LEND ? [B.ball[0], B.ball[1] - LG.lift] : e < LGO ? hd : B.ball;
+      if (e > LGO && e < LEND) { if (B.v > 0.12) careRing('t' + B.n, 'whiff'); if (!B.hit && B.v > 0.78) careRing('b' + B.n, 'blip'); } careBall(c, at[0], at[1], 9.5 * k, e < LEND && !(B.hit && B.v > 0.55) ? e * 6 * dg : 0.4);
+      if (B.hit && B.v > 0.55 || e >= LEND) { careRing('end', 'win'); var ge = e - (LEND - THROW * 0.45); for (var gi = 0; gi < 9; gi++) { var gu = (ge * 0.9 + gi * 0.12) % 1; sparkle(c, at[0] + Math.cos(gi * 2.4) * (14 + gu * 70), at[1] + Math.sin(gi * 2.4) * (10 + gu * 50), 9 * (1 - gu) + 2, 1 - gu); } } return;
+    }
+    var LE = lessonRun(D, e), q = LESSON.q, i, u; for (i = 0; i < 3; i++) if (e > LGO + 0.1 + i * 0.9 && e < LEND) careRing('w' + i, 'whiff');
+    var air = e > LGO && e < LEND && LE.lift < 26 && (LESSON.id === 'flap' || LESSON.id === 'hover'), land = e > LEND - 0.5 && e < LEND + 0.5 && LESSON.id !== 'hoop'; if (air || land) for (i = 0; i < 10; i++) { u = (e * 1.5 + i * 0.1) % 1; c.fillStyle = 'rgba(214,204,182,' + (0.6 * (1 - u)).toFixed(2) + ')'; c.beginPath(); c.arc(LE.x + (i % 2 ? 1 : -1) * (18 + u * 70) * D.k * 0.8, D.y - 3 - u * 16 * (1 + i % 3 * 0.5), 3 + u * 9, 0, 7); c.fill(); }
+    if (e < LEND) return; if (q === 2) { careRing('end', 'win'); for (i = 0; i < 9; i++) { u = ((e - LEND) * 0.9 + i * 0.12) % 1; sparkle(c, (kx + D.x) / 2 + Math.cos(i * 2.4) * (34 + u * 90), ky - 90 * k + Math.sin(i * 2.4) * (16 + u * 54), 9 * (1 - u) + 2, 1 - u); } } else careRing('end', q ? 'friend' : 'blip');
+    if (q === 0) { var H = dragonHead(D); for (i = 0; i < 4; i++) { var a = e * 4 + i * 1.571; sparkle(c, H[0] + Math.cos(a) * 24, H[1] - 26 * D.k * 0.8 + Math.sin(a) * 7, 6, 1); } }
+  }
   function drawStick(c, x, y, k, rot, big) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k * big, k * big); c.lineCap = 'round'; [['rgba(60,35,15,.75)', 7], ['#a8743c', 4.6], ['#c99a63', 1.6]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.beginPath(); c.moveTo(-19, 1); c.lineTo(19, -1); c.moveTo(5, 0); c.lineTo(12, -8); c.stroke(); }); c.beginPath(); c.ellipse(14, -10, 4, 2.4, -0.7, 0, 7); c.fillStyle = '#6cb84a'; c.fill(); c.restore(); }
   function careNow(nowS) { var e = nowS - DRAGONAT; return DRAGONDID && CARELEN[DRAGONDID] && e < CARELEN[DRAGONDID] ? { what: DRAGONDID, e: e } : null; }
   function careRing(k, name, a) { if (!DRAGONRUNG[k]) { DRAGONRUNG[k] = true; fxSound(name, 0, a); } }
@@ -5111,11 +5173,17 @@ var BSET = null;
     var e = C.e, up = -0.85, down = Math.PI - 1.25; if (prefs.reducedMotion) return { arms: [down, 0.1], flip: dir, hop: 0 };
     if (C.what === 'play') { var n = Math.floor(e / CAREBALL), u = e - n * CAREBALL; if (n >= 2 && u > 0.62) { var h = Math.abs(Math.sin((e - 3.62) * 6)); return { arms: [Math.PI + 0.95 - h * 0.25, -0.95 + h * 0.25], flip: dir, hop: h * 15, lean: Math.sin(e * 6) * 0.07 }; } var a = u < 0.14 ? 0.7 - u / 0.14 * 1.5 : u < 0.7 ? -0.8 + (u - 0.14) * 0.6 : -0.45 + Math.sin((u - 0.7) * 4) * 0.2; return { arms: [down + (u < 0.3 ? 0.4 : 0.1), a], flip: dir, hop: u < 0.3 ? Math.sin(u / 0.3 * Math.PI) * 7 : u > 1.2 ? Math.sin((u - 1.2) / 0.3 * Math.PI) * 6 : 0, lean: u < 0.3 ? 0.08 : 0 }; }
     if (C.what === 'fetch') { if (e > 4.75) { var fh = Math.abs(Math.sin((e - 4.75) * 6)); return { arms: [Math.PI + 0.8 - fh * 0.3, -0.95 + fh * 0.2], flip: dir, hop: fh * 14, lean: Math.sin(e * 6) * 0.06 }; } if (e > 4) return { arms: [down, 0.15 - (e - 4) * 0.3], flip: dir, hop: 0, lean: 0.08 }; return { arms: [e < 0.3 ? down + 0.4 : Math.PI - 0.5 + Math.sin(e * 9) * 0.12, e < 0.14 ? 0.8 - e / 0.14 * 1.7 : e < 0.5 ? -0.9 + (e - 0.14) * 1.2 : -0.45], flip: dir, hop: e < 0.3 ? Math.sin(e / 0.3 * Math.PI) * 9 : 0, lean: e < 0.3 ? 0.1 : 0.04 }; }
+    if (C.what === 'lesson' && LESSON.id === 'grab' && e < LEND) { var gv = e < LGO ? 0 : ((e - LGO) / THROW) % 1; return { arms: [down + 0.2, gv < 0.12 ? 0.7 - gv / 0.12 * 1.7 : gv < 0.45 ? -1 + (gv - 0.12) * 1.4 : gv < 0.8 ? -0.55 : -0.3], flip: dir, hop: gv < 0.2 ? Math.sin(gv / 0.2 * Math.PI) * 9 : 0, lean: gv < 0.2 ? 0.06 : -0.02 }; }
+    if (C.what === 'lesson') {   // first he shows how it's done
+      if (e < LGO) { var la = Math.sin(e * 11) * 0.75; return { arms: [Math.PI + la + 0.1, -la - 0.1], flip: dir, hop: LESSON.id === 'hop' || LESSON.id === 'hover' ? Math.abs(Math.sin(e * 5.5)) * 16 : Math.max(0, -la) * 5, lean: 0 }; }
+      if (e < LEND) return { arms: [Math.PI + 0.35 + Math.sin(e * 7) * 0.2, -0.5 - Math.sin(e * 7) * 0.2], flip: dir, hop: 0, lean: 0.05 };
+      if (LESSON.q < 2 && LESSON.id !== 'grab') return { arms: [down, -0.1 + Math.sin(e * 9) * 0.22], flip: dir, hop: 0, lean: 0.08 }; var lh = Math.abs(Math.sin((e - LEND) * 6)); return { arms: [Math.PI + 0.9 - lh * 0.25, -0.95 + lh * 0.2], flip: dir, hop: lh * 15, lean: Math.sin(e * 6) * 0.06 };
+    }
     if (C.what === 'feed') return { arms: [down, e < 1.5 ? 0.12 - Math.min(1, e / 0.4) * 0.2 : -0.1 + Math.sin(e * 9) * 0.16], flip: dir, hop: 0, lean: 0.07 };
     return { arms: [down, 0.12 + Math.sin(e * 8.5) * 0.42], flip: dir, hop: Math.abs(Math.sin(e * 8.5)) * 1.5, lean: 0.07 + Math.sin(e * 8.5) * 0.03 };
   }
   function careProps(c, C, kx, ky, k) {   // the ball, the snack or the brush, in front of them both
-    if (prefs.reducedMotion) return; var D = dragonSpot(), dir = D.x > kx ? 1 : -1, P = carePose(C, dir), a = P.arms[1], hx = kx + dir * (20 + 31 * Math.cos(a)) * k, hy = ky - P.hop - (51 - 31 * Math.sin(a)) * k, H = dragonHead(D), e = C.e, bx, by, v;
+    if (prefs.reducedMotion) return; if (C.what === 'lesson') return lessonProps(c, dragonSpot(), C.e, kx, ky, k); var D = dragonSpot(), dir = D.x > kx ? 1 : -1, P = carePose(C, dir), a = P.arms[1], hx = kx + dir * (20 + 31 * Math.cos(a)) * k, hy = ky - P.hop - (51 - 31 * Math.sin(a)) * k, H = dragonHead(D), e = C.e, bx, by, v;
     if (C.what === 'play') {
       var n = Math.floor(e / CAREBALL), u = e - n * CAREBALL, nose = [H[0], H[1] - 20 * D.k * (1 - D.u * 0.4)]; if (u < 0.14) { bx = hx; by = hy; } else if (u < 0.62) { careRing('t' + n, 'whiff'); v = (u - 0.14) / 0.48; bx = hx + (nose[0] - hx) * v; by = hy + (nose[1] - hy) * v - Math.sin(v * Math.PI) * 62; } else if (n >= 2) { careRing('end', 'win'); bx = nose[0]; by = nose[1] - Math.abs(Math.sin((e - 3.62) * 6)) * 26; } else if (u < 1.25) { careRing('b' + n, 'blip'); v = (u - 0.62) / 0.63; bx = nose[0] + (hx - nose[0]) * v; by = nose[1] + (hy - nose[1]) * v - Math.sin(v * Math.PI) * 74; } else { bx = hx; by = hy; }
       var br = 9.5 * k; c.save(); c.translate(bx, by - br * 0.5); c.rotate(e * 5 * dir); c.beginPath(); c.arc(0, 0, br, 0, 7); c.fillStyle = '#e8483c'; c.fill(); c.save(); c.clip(); c.fillStyle = '#fff4dc'; c.fillRect(-br, -br * 0.28, br * 2, br * 0.56); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, 0, br * 0.42, 0, 7); c.fill(); c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.3; c.beginPath(); c.arc(0, 0, br, 0, 7); c.stroke(); c.restore();
@@ -5132,9 +5200,11 @@ var BSET = null;
   }
   function dragonByDay(c, t, nowS) {
     var FE = DRAGONDID === 'fetch' && nowS - DRAGONAT < CARELEN.fetch && !prefs.reducedMotion ? fetchRun(dragonSpot(), nowS - DRAGONAT) : null;
-    var D = FE ? FE.D : dragonSpot(), x = D.x, y = D.y, k = D.k, e = nowS - DRAGONAT, sing = nowS - DSONG.at < DSONG.len, busy = e < (CARELEN[DRAGONDID] || 2.6) || sing, i, rm = prefs.reducedMotion, dx = 0, right = D.right, hop = busy && !rm && D.m >= 0 ? Math.abs(Math.sin(t * 5)) * 4 * (1 - D.u * 0.6) : 0, hd = dragonHead(D), hx = hd[0] - x, hy = hd[1] - y, mid = D.m < 0 ? -28 * k : -k * (18 + D.u * 24), wide = k * (26 + D.u * 26);
+    var LE = DRAGONDID === 'lesson' && LESSON && nowS - DRAGONAT < CARELEN.lesson && !prefs.reducedMotion ? lessonRun(dragonSpot(), nowS - DRAGONAT) : null, D0 = dragonSpot();
+    var D = FE ? FE.D : LE ? Object.assign({}, D0, { x: LE.x, right: LE.right }) : D0, x = D.x, y = D.y, k = D.k, e = nowS - DRAGONAT, sing = nowS - DSONG.at < DSONG.len, busy = e < (CARELEN[DRAGONDID] || 2.6) || sing, i, rm = prefs.reducedMotion, dx = 0, right = D.right, hop = busy && !rm && D.m >= 0 ? Math.abs(Math.sin(t * 5)) * 4 * (1 - D.u * 0.6) : 0, hd = dragonHead(D), hx = hd[0] - x, hy = hd[1] - y, mid = D.m < 0 ? -28 * k : -k * (18 + D.u * 24), wide = k * (26 + D.u * 26);
     c.save(); c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(x + dx, y + 1, D.m < 0 ? 26 * k : k * (26 + D.u * 34), k * (6 + D.u * 3), 0, 0, 7); c.fill(); c.restore();
-    if (D.m < 0) babyDragon(c, x + dx, y, t, k, busy || D.run ? 'happy' : 'sit', !right); else drake(c, x + dx, y - hop, rm ? 0 : t, k, D.m, { flip: !right, run: FE ? FE.run : D.run && !rm ? t * 14 : undefined, up: busy ? 0.4 + (rm ? 0 : Math.sin(t * 9) * 0.25) : 0.08 + (rm ? 0 : Math.sin(t * 1.1) * 0.04) });
+    if (LE && D.m >= 0) { c.save(); lessonHoop(c, D, LE, false); var cy = k * (18 + D.u * 24); c.translate(x, y - LE.lift - cy); c.rotate(LE.rot); drake(c, 0, cy, t, k, D.m, { flip: !right, run: LE.run, up: LE.up, fly: LE.fly }); c.restore(); c.save(); lessonHoop(c, D, LE, true); c.restore(); }
+    else if (D.m < 0) babyDragon(c, x + dx, y, t, k, busy || D.run ? 'happy' : 'sit', !right); else drake(c, x + dx, y - hop, rm ? 0 : t, k, D.m, { flip: !right, run: FE ? FE.run : D.run && !rm ? t * 14 : undefined, up: busy ? 0.4 + (rm ? 0 : Math.sin(t * 9) * 0.25) : 0.08 + (rm ? 0 : Math.sin(t * 1.1) * 0.04) });
     if (sing) { var L = M.songNotes(S.realm); L.forEach(function (q) { var u = (nowS - DSONG.at - 0.15 - q[1] * 0.29) / 1.5; if (u < 0 || u > 1) return; c.save(); c.globalAlpha = 1 - u; c.fillStyle = PADSETS.stumpwood[q[0]][1]; c.strokeStyle = SOFT; c.lineWidth = 0.8; c.font = '900 24px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.translate(x + hx + Math.sin(u * 6 + q[1]) * 14, y + hy - 22 - u * 60 - q[0] * 3); if (placeOf() === 'home') c.scale(-1, 1); c.fillText('♪', 0, 0); c.strokeText('♪', 0, 0); c.restore(); }); }   // (the living room is drawn flipped)
     if (e > 1.35 && e < 2.8 && DRAGONDID === 'feed') for (i = 0; i < 9; i++) { var u = (e * 1.4 + i * 0.13) % 1; c.fillStyle = i % 2 ? '#f59a3a' : '#6cc24a'; c.fillRect(x + hx * 1.3 + (i - 4) * 4 + Math.sin(i) * u * 12, y + hy + 10 + u * 28 * k, 3.4, 3.4); }
     if (e < 3.2 && DRAGONDID === 'brush') for (i = 0; i < 12; i++) { var su = (e * 0.8 + i * 0.09) % 1; sparkle(c, x + Math.cos(i * 2.4) * wide, y + mid + Math.sin(i * 2.4) * wide * 0.7, 9 * (1 - su) + 2, 1 - su); }
@@ -6670,7 +6740,51 @@ var BSET = null;
     if (R.royal) return ['The key is at the bottom of the cave, under a very large dragon.', 'Visit the Gear Maker first. You’ll be glad you did.'];
     return ['Welcome, brave ' + S.cave.role + '! I am Inchworth, the ruler. I know every inch of this land.', 'Long ago, five treasures were sealed behind star doors, and the one key was lost at the bottom of the cave.', 'A dragon sleeps on it. I’ve marked the cave on your map. Good luck!'];
   }
-  function peopleHere() {
+  // once all five strings are playing, everybody has heard it: a: the band plays on, but the tower's song has no end yet; b: Kreos has learned the end of it
+  var TUNED = {
+    Button: { a: ['Kreos! There’s music coming over the mountains! Can you hear it from here?', 'I tapped my foot so much that I wore a hole in Foldover.'], b: ['You found out how it ends! Everybody in Foldover knows it by heart now.', 'We sing it in the morning. And at lunch. And, well, now.'] },
+    Ribbon: { a: ['All five strings are playing? Then nobody is pulling on them any more.', 'I planted my garden. It grows faster on the windy days, when the music’s loud.'], b: ['A song with an ending is a wonderful thing. So is a garden with a gate. I’ve got both now.'] },
+    Snip: { a: ['FIVE star doors, FIVE knights, FIVE strings! Do you do anything that ISN’T five?', 'I’m starting a band. I’m on spoons.'], b: ['My band learned your song! We only know the ending, so we play that five times.'] },
+    Dusty: { a: ['You know that hum in the keyhole, out in the dunes? It’s in tune now.', 'The well’s singing too, if you lean over it. Don’t lean too far.'], b: ['The wind used to stop halfway through that song. Last night it went right to the end.'] },
+    Sandy: { a: ['It rained on the far side of the mountains! I smelled it from here!', 'The Sparkle Trader’s cousin is selling umbrellas. In TAPEWELL. And we’re all buying them.'], b: ['We had a dance around the well. Even the Prickly Cutouts came. Nobody stood too close.'] },
+    Clover: { a: ['Straws make very good flutes, it turns out. All of Strawton is tooting.', 'Your crown is finished! But somebody turned it into a flute. Sorry.'], b: ['We made you a NEW crown. It plays the whole song when the wind blows.'] },
+    Bale: { a: ['I could get used to peace and quiet, I said. Well, I got used to the music in one afternoon.', 'It’s the drum I like. You can stack hay to it.'], b: ['Everybody sleeps better now. It’s hard to nod off in the middle of a song that never stops.'] },
+    'Guard Inch': { a: ['Stand up straight! And… sway a little. That’s allowed now. The ruler said so.', 'I am NOT humming. That’s my helmet.'], b: ['All right, I was humming. We all were. I took the high part.'] },
+    'Guard Foot': { a: ['The knights are playing out there, all five of them. I can hear which one is which.', 'I’ve been practicing my bow. Now I need to practice my dancing.'], b: ['I danced. In armor. They heard me in Tapewell.'] },
+    'Robed Figure': { a: ['So it was music, all along. I’ve been listening at walls my whole life, and I never guessed.', 'Nobody is pulling those strings any more, Kreos. Now they’re being played.'], b: ['I can stop whispering now, can’t I? It’s a hard habit to break. Psst. Well done.'] },
+    'Foreman Pebble': { a: ['We’re moving twice as many rocks since the drum started. Heave on the BOOM, that’s the trick.', 'Pass is clear. Mind the workers. They’re dancing.'], b: ['Job’s done, song’s done. I don’t know what to do with my hands.'] },
+    'Digger Flint': { a: ['Remember when I said I’d never heard anything so quiet? I take it back. Listen to that!', 'It isn’t gray through there any more. I went and looked. I stayed for lunch.'], b: ['They’re going to build a proper road through here. Everybody wants to see where the music lives.'] },
+    'Digger Cobble': { a: ['That unfriendly wind? It carries a tune now. It’s quite a nice wind, once you get to know it.'], b: ['I put my ear to the rock this morning. The rock knows the song.'] },
+    'Digger Marl': { a: ['I went back for that bit of string. It was still humming, so I hummed back.', 'I might even go over to the other side. Soon. After lunch.'], b: ['I went over to the other side! It’s lovely! Why did nobody tell me?'] },
+    'Digger Slate': { a: ['Five strings, coming down from the sky. We counted them when they were silent. Now you can count them with your eyes shut.', 'The camp fire’s still here if you want a rest. You won’t get much sleep, though. Too much dancing.'], b: ['We’re packing up the camp. Nobody needs to dig their way out here now. They just follow the song.'] },
+    'Digger Chert': { a: ['I started humming this morning, and it didn’t stop! It went right over the hill, and somebody hummed it back!'], b: ['I hummed it to the end. The very end. Then I had a little sit down.'] },
+    Poppy: { a: ['Now there’s green in every direction. I climbed up on the fence to check.', 'All five of them, at once! The flowers don’t know which way to lean.'], b: ['I planted a flower for every note. It’s going to be a very long flower bed.'] },
+    Burdock: { a: ['The sunflowers are up! They turn to face the music. They’re supposed to face the sun, but I’m not going to tell them.'], b: ['The sunflowers all took a bow at the end. I saw them.'] },
+    Tansy: { a: ['A tune on top, just like I said! And a horn, and a fiddle, and a shimmer. I should be in charge of more things.', 'My cousin in Stumpwood waved at me from the roof. I waved back in time.'], b: ['It has an ending! I always said it needed an ending. Didn’t I say that?'] },
+    Skipper: { a: ['My boat came up! All by itself, on the big low note. It’s full of fish, and they won’t leave.', 'The causeway’s holding. Straight across to the tower, whenever you’re ready.'], b: ['I named the boat after your song. It took three tins of paint.'] },
+    Minnow: { a: ['When all five play, the lake makes rings. Five of them. They meet in the middle.'], b: ['The lake went perfectly still for the last note. Then every fish jumped at once.'] },
+    Fern: { a: ['The trees grew a whole branch this week. They’re reaching for the high notes.', 'I’m never going to be a stump again. I’ve decided.'], b: ['The trees clapped. I know it was the wind. But the trees clapped.'] },
+    Moss: { a: ['My grandfather only ever whistled one part of it. I never knew there were four more.'], b: ['So THAT’S how it ends. My grandfather always stopped there, and winked, and said I’d find out.'] },
+    Sorrel: { a: ['I followed the road to see where the music ends. It doesn’t! It goes right round the wastelands, and back to where I started.'], b: ['I finally found where the music ends. It was worth the walk.'] },
+    Juniper: { a: ['I’ve got a bucket, a barrel and a hat, and they’re all full of rain. They all make different notes!'], b: ['My grandmother was right about the rain. She was right about the song, too. She said it ended happily.'] },
+    Mesa: { a: ['The frogs have joined in. They come in late every time, but nobody has the heart to tell them.', 'I’ve got nine puddles now.'], b: ['The frogs got the ending right! First try! I cried into a puddle.'] },
+    Dune: { a: ['There’s the big, low boom! And everything else as well! I sat down for a minute yesterday, and my feet went on without me.'], b: ['I stopped dancing when the song ended. Then everybody shouted “AGAIN!”'] },
+    Thimble: { a: ['Five parts, and my foot was tapping one of them all along! I’ve apologized to my foot.'], b: ['Did you see who’s here? They’re all in the square, the whole band. I made them each a hat.'] },
+    Bobbin: { a: ['I sing to the bread, and the bread gets a whole band. You should see the size of the buns.'], b: ['The last note, and DING! Out came the loaf. I’ve never timed anything so well in my life.'] },
+    Selvage: { a: ['Five strings, and not one loose end. Do you know how happy that makes me?', 'I’m sewing a flag for Homespun. It has all five colors in it.'], b: ['I finished the flag on the very last note. Tied the knot and everything.'] },
+    Hem: { a: ['“Five strings. Five notes.” That’s what the stone said. I went and scratched underneath: “We heard them.”'], b: ['I told my grandmother how it ends. I went out to the stone and hummed it to her.'] },
+    Tuck: { a: ['That’s all of them. That’s the whole band.', 'Tap, tap-tap, tap, SHIMMER, toot, hooo, and the high one. I can do all five if I use my elbows.'], b: ['It didn’t want anything else on top of it. It just wanted to finish.'] },
+    Corduroy: { a: ['I found my hat! The drum shook it out of a tree.'], b: ['I threw my hat in the air at the end. So now I’m looking for it again. Worth it.'] },
+    Velvet: { a: ['From the hills you can see all of it at once now. Five colors, all moving in time.'], b: ['When it ended we all stayed quiet for a bit. A good quiet. I didn’t know there was a good kind.'] },
+    'Button-Eye': { a: ['I ran all the way round, to hear every one of them up close. Drum’s the loudest. I like the fiddle best. Don’t tell the drum.'], b: ['They ARE coming home! They came! I ran and told everybody, and everybody already knew!'] },
+    'Sparkle Trader': { a: ['Welcome, welcome! Parts, potions, and today only, a free hum with everything!', 'Got three pieces of one creature? I’ll help you build a companion.'], b: ['The one who finished the song, in MY shop! Parts and potions, the best around.', 'Got three pieces of one creature? I’ll help you build a companion.'] },
+    'Stable Keeper': { a: ['Your companions have been bouncing in time all morning. All of them. Even the grumpy one.', 'Every battle they help you win makes them stronger, too.'], b: ['They all fell asleep on the last note, in one big heap. It was the sweetest thing.', 'Every battle they help you win makes them stronger, too.'] },
+    'Gear Maker': { a: ['I hammer on the beat now. The swords come out straighter. I can’t explain it.', 'The better the gear, the more you need to have learned first.'], b: ['I put the last bar of that song on a shield. In dots. It’s my finest work.', 'The better the gear, the more you need to have learned first.'] }
+  };
+  var FIVEUP = { 'Sir Bram': ['Boom, tap-tap, boom! That’s all five of us, Kreos. ALL FIVE! I can hear every one from here.', 'I keep the beat, and the others hang everything on it. Like coats on a hook.'], 'Dame Sefa': ['Shake, shake, CHING! We’re all playing! I can hear Wren from HERE!', 'If that door doesn’t open now, I’ll dance it down.'], 'Sir Rowan': ['Five knights, and we’re all in the same song. We haven’t managed that since we were squires.', 'Go on to the tower, Kreos. We’ll keep it going.'], 'Sir Hale': ['Hear how the horn sits under the others? It’s holding them up. That’s my favorite place to stand.', 'The door can hear us now. Go and see.'], 'Dame Wren': ['That’s everyone. That’s the whole band. The door is waiting, and you’ll hear us the whole way up.', 'I asked the string for a little of itself, and it gave me four. It only wanted to be asked.'] };
+  function allPlaying() { return !!S.realm && M.WASTE_ORDER.every(function (k) { return M.played(S.realm, k); }); }
+  function peopleHere() { var P = whoIsHere(); if (allPlaying()) P.forEach(function (p) { var q = TUNED[p.name]; if (q && !p.shout) p.says = S.realm.song && q.b || q.a; if (p.band && FIVEUP[p.name] && !S.realm.lute) p.says = FIVEUP[p.name].concat(p.says.slice(-1)); }); return P; }
+  function whoIsHere() {
     var LN = S.realm.lute && S.realm.lute.name;
     // once all five treasures are found, everyone has something new to say (q[6])
     var m = rmap(), out = [], add = function (q, x, y, more) { var p = { name: q[0], x: x, y: y, hair: q[3], coat: q[4], says: allFive() && q[6] ? q[6] : q[5], n: 0 }; Object.keys(more || {}).forEach(function (k) { p[k] = more[k]; }); out.push(p); };
@@ -8004,13 +8118,31 @@ var BSET = null;
   function waitingPick(kind, i) { var J = GK.job; return !!J && !!J.seeds && J.seeds.indexOf('-' + kind + i) >= 0 ? PICKED[kind + i] : null; }   // picked, but Kreos hasn't got there
   function pickedFor(kind, i) { var J = GK.job; return J && J.route && J.route[0] && J.route[0].seed === '-' + kind + i && J.pour !== undefined ? performance.now() / 1000 - J.pour : 0; }
   function pickBasket(c, x, y, k, n) { c.save(); c.translate(x, y); if (k) for (var i = 0; i < n; i++) { c.beginPath(); c.arc(-8 + i % 4 * 5.4, -11 - Math.floor(i / 4) * 4, 4, 0, 7); c.fillStyle = CRATECOL[k][i % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.6; c.stroke(); } c.beginPath(); c.moveTo(-14, -11); c.lineTo(14, -11); c.lineTo(10, 1); c.lineTo(-10, 1); c.closePath(); c.fillStyle = '#c08a4c'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.1; c.stroke(); c.strokeStyle = 'rgba(80,45,15,.45)'; c.beginPath(); c.moveTo(-13, -7); c.lineTo(13, -7); c.moveTo(-12, -3); c.lineTo(12, -3); c.stroke(); c.restore(); }
+  // the garden wagon: it rolls along behind him, over the ground he has just walked, so it never cuts across a bed
+  var WAGON = { trail: [], x: 0, y: 0, dir: 1, roll: 0 };
+  function wagonPick() { return !!S.gear.wagon && !!GK.job && !!GK.job.seeds && GK.job.seeds.some(function (k) { return k.charAt(0) === '-'; }); }
+  function wagonStep() {
+    var T = WAGON.trail, L = T[T.length - 1], gap = 50; if (!L || Math.hypot(GK.x - L[0], GK.y - L[1]) > 60) { T = WAGON.trail = [[GK.x - gap - 1, GK.y], [GK.x, GK.y]]; WAGON.x = T[0][0]; WAGON.y = GK.y; WAGON.dir = 1; } else if (Math.hypot(GK.x - L[0], GK.y - L[1]) > 1.5) T.push([GK.x, GK.y]);
+    var left = gap, i = T.length - 1, ox = WAGON.x, oy = WAGON.y; while (i > 0) { var d = Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1]); if (d >= left) { var u = left / d; WAGON.x = T[i][0] + (T[i - 1][0] - T[i][0]) * u; WAGON.y = T[i][1] + (T[i - 1][1] - T[i][1]) * u; if (i > 1) T.splice(0, i - 1); break; } left -= d; i--; }
+    WAGON.roll += Math.hypot(WAGON.x - ox, WAGON.y - oy); if (Math.abs(GK.x - WAGON.x) > 8) WAGON.dir = GK.x > WAGON.x ? 1 : -1;
+  }
+  function wagonLoad() {   // what's in it: everything he has picked and hasn't sold, but not what he's still on his way to
+    var wait = {}; if (GK.job && GK.job.seeds) GK.job.seeds.forEach(function (q) { var P = q.charAt(0) === '-' && PICKED[q.slice(1)]; if (P) wait[P.k] = (wait[P.k] || 0) + M.CROPS[P.k].gives; }); return M.CROP_ORDER.filter(function (k) { return (S.garden.crops[k] || 0) - (wait[k] || 0) > 0; }).slice(0, 4);
+  }
+  function drawWagon(c) {
+    var x = WAGON.x, y = WAGON.y, d = WAGON.dir, L = wagonLoad(), i; c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round'; c.fillStyle = 'rgba(30,50,20,.24)'; c.beginPath(); c.ellipse(0, 2, 33, 6, 0, 0, 7); c.fill();
+    var hx = GK.x - x - d * 9, hy = GK.y - y - 20; c.strokeStyle = '#2b2b2b'; c.lineWidth = 3; c.beginPath(); c.moveTo(d * 25, -12); c.lineTo(hx, hy); c.stroke(); c.lineWidth = 4.5; c.beginPath(); c.moveTo(hx - 2, hy - 4); c.lineTo(hx + 2, hy + 4); c.stroke();
+    L.forEach(function (k, n) { for (i = 0; i < 6; i++) { c.beginPath(); c.arc(-20 + n * 40 / Math.max(1, L.length) + (i % 3) * 40 / Math.max(1, L.length) / 2.6, -25 - Math.floor(i / 3) * 4 - (i % 2) * 2, 5, 0, 7); c.fillStyle = CRATECOL[k][i % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.7; c.stroke(); } });
+    c.beginPath(); c.moveTo(-28, -25); c.lineTo(28, -25); c.lineTo(25, -9); c.lineTo(-25, -9); c.closePath(); c.fillStyle = lin(c, 0, -25, 0, -9, '#ea5145', '#b52c24'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-26, -23.5, 52, 2.4);
+    [-16, 16].forEach(function (wx) { c.save(); c.translate(wx, -5); c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fillStyle = '#2b2b2b'; c.fill(); c.rotate(WAGON.roll / 7 * d); c.strokeStyle = '#d8d8d8'; c.lineWidth = 1.4; c.beginPath(); for (i = 0; i < 3; i++) { var a = i * 1.047; c.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); c.lineTo(-Math.cos(a) * 5, -Math.sin(a) * 5); } c.stroke(); c.beginPath(); c.arc(0, 0, 2, 0, 7); c.fillStyle = '#fff4dc'; c.fill(); c.restore(); }); c.restore();
+  }
   function gardenPick(c, t, nowS, q) {   // at the bed: the plants come out one by one, and the crop goes into the basket
-    var J = GK.job, e = nowS - J.pour, key = q.seed.slice(1), k = (PICKED[key] || {}).k, i = +key.slice(-1), P = bedAt(key.slice(0, -1), i), bx = GK.x - q.dir * 26, by = GK.y + 3, n = 0; J.full = k; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
-    for (var j = 0; j < 5; j++) { var u = (e - 0.1 - j * 0.14) / 0.42; if (u >= 1) n++; if (u <= 0 || u >= 1 || !k) continue; var x0 = P[0] - 30 + j * 15, y0 = P[1] - 6; c.beginPath(); c.arc(x0 + (bx - x0) * u, y0 + (by - 12 - y0) * u - Math.sin(u * 3.14) * 40, 5, 0, 7); c.fillStyle = CRATECOL[k][j % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke(); } pickBasket(c, bx, by, k, n);
+    var J = GK.job, wg = !!S.gear.wagon, e = (nowS - J.pour) * (wg ? 2.2 : 1), key = q.seed.slice(1), k = (PICKED[key] || {}).k, i = +key.slice(-1), P = bedAt(key.slice(0, -1), i), bx = wg ? WAGON.x : GK.x - q.dir * 26, by = wg ? WAGON.y - 14 : GK.y + 3, n = 0; J.full = k; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
+    for (var j = 0; j < 5; j++) { var u = (e - 0.1 - j * 0.14) / 0.42; if (u >= 1) n++; if (u <= 0 || u >= 1 || !k) continue; var x0 = P[0] - 30 + j * 15, y0 = P[1] - 6; c.beginPath(); c.arc(x0 + (bx - x0) * u, y0 + (by - 12 - y0) * u - Math.sin(u * 3.14) * 40, 5, 0, 7); c.fillStyle = CRATECOL[k][j % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke(); } if (!wg) pickBasket(c, bx, by, k, n);
     if (e > 1.2) { J.seeds = J.seeds.filter(function (z) { return z !== q.seed; }); delete PICKED[key]; delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } }
   }
   function gardenPlant(c, t, nowS, dt) {   // one frame of it
-    var J = GK.job, q = J.route[0], dx = q.x - GK.x, dy = q.y - GK.y, d = Math.hypot(dx, dy); if (d > 2) { var st = Math.min(d, 150 * dt); GK.x += dx / d * st; GK.y += dy / d * st; if (Math.abs(dx) > 2) J.dir = dx < 0 ? -1 : 1; drawKreos(c, GK.x, GK.y, t, 0.72, { walk: t * 6.5, flip: J.dir }); return; }
+    var J = GK.job, q = J.route[0], dx = q.x - GK.x, dy = q.y - GK.y, d = Math.hypot(dx, dy), fast = wagonPick(); if (d > 2) { var st = Math.min(d, (fast ? 260 : 150) * dt); GK.x += dx / d * st; GK.y += dy / d * st; if (Math.abs(dx) > 2) J.dir = dx < 0 ? -1 : 1; drawKreos(c, GK.x, GK.y, t, 0.72, { walk: t * (fast ? 10 : 6.5), flip: J.dir }); return; }
     if (q.seed === undefined) { J.route.shift(); drawKreos(c, GK.x, GK.y, t, 0.72, { flip: J.dir }); return; }
     if (J.pour === undefined) J.pour = nowS; J.dir = q.dir; if (q.seed.charAt(0) === '-') return gardenPick(c, t, nowS, q); var e = nowS - J.pour; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
     for (var i = 0; i < 10; i++) { var u = e * 1.9 - i * 0.07; if (u < 0 || u > 1) continue; c.fillStyle = i % 2 ? '#f0d8a0' : '#c89a5a'; c.beginPath(); c.ellipse(GK.x + q.dir * (22 + u * (10 + i % 5 * 9)), GK.y - 44 - Math.sin(u * 3.14) * 14 + u * 14, 2.6, 1.7, i, 0, 7); c.fill(); }   // seeds
@@ -8154,7 +8286,7 @@ var BSET = null;
     barnSite(c, t); gardenBeds(c, t, false, function (y) { return y <= GK.y; }); GK.was = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.was[k] = S.garden[k].beds.map(function (b) { return !!b && b.w; }); }); GK.snap = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.snap[k] = S.garden[k].beds.slice(); }); GK.had = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.had[k] = S.garden[k].beds.map(Boolean); });
     M.GARDEN_ORDER.forEach(function (kind) { var x = kind === 'veg' ? 206 : 600; c.save(); plank(c, x - 78, 196, 156, 26, '#fbf0d4', '#a3733e', rng(kind.length), false); c.fillStyle = INK; c.font = '900 14px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(M.GARDENS[kind].name.toUpperCase(), x, 209.5, 148); c.restore(); });
     if (S.garden.flowers && !prefs.reducedMotion && S.garden.flowers.beds.some(M.bedReady) && !isNight(S.time || 0) && M.season(S).id !== 'winter') for (var i = 0; i < 3; i++) { var bx = 600 + Math.sin(t * 0.5 + i * 2.1) * 130, by = 300 + Math.sin(t * 0.8 + i * 1.7) * 55, f = Math.abs(Math.sin(t * 11 + i)); c.fillStyle = ['#ff9a2a', '#ffe066', '#9ad0ff'][i]; [[-1, 1], [1, 1]].forEach(function (w) { c.beginPath(); c.ellipse(bx + w[0] * 5 * f, by, 6 * f + 1, 7, w[0] * 0.4, 0, 7); c.fill(); }); c.fillStyle = INK; c.fillRect(bx - 1, by - 5, 2, 11); }   // butterflies, once something's in bloom
-gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y; });
+var wag = !!S.gear.wagon; if (wag) { wagonStep(); if (WAGON.y <= GK.y) drawWagon(c); } gardenKreos(c, t, nowS); if (wag && WAGON.y > GK.y) drawWagon(c); gardenBeds(c, t, false, function (y) { return y > GK.y; });
   }
   function gardenKreos(c, t, nowS) {
     var dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; var keyed = gardenKeys(dt); if (S.garden.veg || S.garden.flowers) { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }

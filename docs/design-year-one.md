@@ -740,3 +740,8 @@ The barn can be entered once it's finished (the shelves show the real harvest), 
 - Everything goes through `pay()`, which now also takes who, what and how many. `s.books` keeps the last 240 lines and a total for each of the last 9 seasons. Things built to last and things for the house are kept out of the profit.
 - Older farms get their books from the 30-day money log.
 - The watering can lives under a tap beside the top of the garden path.
+- The stall has a second row for the harvest once there's a garden (`harvestDisplay`), with toys in front of it.
+- **Garden wagon** (hardware store, 60 coins, once the grocery store is open): picking takes half the time, on screen and on the clock.
+- **Flying lessons**: in the garage, playing with the dragon is a lesson (`TRICKS`, three goes each, `dragon.fly`). The first is a catch: he misses 5, then 4, then 3 times before he grabs the ball. Debug: `flying N`.
+- **Toy dragons**: a body at the toy bench once the dragon has hatched. Two materials, worth 5 more, and every shopper likes them.
+- **The realm** once all five strings are playing: everybody has new lines (`TUNED`), and other ones again after Kreos learns how the song ends.

@@ -812,7 +812,7 @@ test('the money log always adds up to the coins, whatever Kreos does', function 
       for (var k = 0; k < 60; k++) {
         s.time = 0.2 + rnd() * 0.3; s.place = pick(['pond', 'home', 'garage', 'market']); s.inv.eggs += 1; s.inv.leaves += 1; s.inv.berries += 1; s.inv.pellets += 1; s.inv.grass += 1;
         var t = s.toys[0], acts = [['sellGood', pick(Object.keys(M.GOODS)), pick([1, 'all'])], ['stock', pick(M.ORDER)], ['sellFish', pick(M.ORDER)], ['buyPellets'], ['setDelivery', pick([0, 1, 2])], ['sellEggs'], ['sellLeaves'], ['helpVisitor'], ['plantTree', 2],
-          ['buyUpgrade', pick(M.UPGRADE_ORDER)], ['buyDecor', pick(M.DECOR_ORDER)], ['buyMaterials', 3], ['fixRepair', pick(M.REPAIRS).id], ['cleanJunk', Math.floor(rnd() * M.JUNK.length), rnd()], ['fixGarage'], ['bringIn'], ['makeToy', { body: pick(M.TOY.bodyOrder), paint: 'red', wheels: true }],
+          ['buyUpgrade', pick(M.UPGRADE_ORDER)], ['buyDecor', pick(M.DECOR_ORDER)], ['buyMaterials', 3], ['fixRepair', pick(M.REPAIRS).id], ['cleanJunk', Math.floor(rnd() * M.JUNK.length), rnd()], ['fixGarage'], ['bringIn'], ['makeToy', { body: pick(M.toyBodies(s)), paint: 'red', wheels: true }],
           ['stallToy', t && t.id, true], ['friendLook', pick(['cogi', 'oulik', 'slim', 'efikas', 'kwaai'])], ['takeOffer', pick(['slim', 'kwaai']), t && t.id]];
         var a = pick(acts), before = s.coins, r = M.act.apply(null, [s].concat(a)); if (s.coins !== before) used[a[0]] = 1; addsUp(s, a[0]);
         if (a[0] === 'helpVisitor' && r.ok && rnd() < 0.5) { M.undoHelp(s, r.undo); addsUp(s, 'undoHelp'); }
@@ -1522,6 +1522,18 @@ test('no name is used twice at the top of game.js (it froze the pond once)', fun
     var f = /^  function (\w+)\(/.exec(l), v = /^  var (.*)/.exec(l), add = function (n) { if (seen[n]) twice.push(n); seen[n] = 1; }; if (f) add(f[1]); if (!v) return;
     var d = 0, t = '', q = null; (v[1] + ',').split('').some(function (c) { if (q) { if (c === q) q = null; t += c; return false; } if (c === '"' || c === "'") { q = c; t += c; return false; } if ('([{'.indexOf(c) >= 0) d++; if (')]}'.indexOf(c) >= 0) d--; if ((c === ',' || c === ';') && !d) { var n = /^\s*(\w+)\s*(=|$)/.exec(t); if (n) add(n[1]); t = ''; return c === ';'; } t += c; return false; }); });
   assert.deepStrictEqual(twice, []);
+});
+test('flying lessons in the garage, and toy dragons at the workbench', function () {
+  var s = dreamer(13); M.act(s, 'wakeUp'); s.place = 'garage'; s.house.junk = s.house.junk.map(function () { return true; }); s.house.kit = s.house.workshop = 12; s.house.setup = M.SETUP.length; s.inv.materials = 9; s.coins = 50;
+  assert.ok(!M.act(s, 'makeToy', { body: 'dragon' }).ok, 'no dragon to copy yet'); assert.ok(M.toyBodies(s).indexOf('dragon') < 0);
+  s.fantasy.egg = 1; s.fantasy.dragon = { day: s.day, name: 'Ember', good: M.SIZES[1].at, on: 0, did: {} }; var r = M.act(s, 'makeToy', { body: 'dragon' }); assert.ok(r.ok, r.msg); assert.strictEqual(s.inv.materials, 7, 'wood for the wings too'); assert.strictEqual(s.toys[0].value, M.TOY.base + M.TOY.dragon.value); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.toys[0].body, 'dragon');
+  for (var i = 0; i < M.TRICKS.length * M.GOES; i++) { s.fantasy.dragon.on = 0; r = M.act(s, 'careDragon', 'play'); assert.deepStrictEqual(r.lesson, { t: Math.floor(i / 3), q: i % 3 }); assert.ok(/Ember/.test(r.msg)); }
+  assert.strictEqual(M.tricksKnown(s), M.TRICKS.length); s.fantasy.dragon.on = 0; r = M.act(s, 'careDragon', 'play'); assert.strictEqual(r.lesson.q, 2, 'now he shows off'); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.fantasy.dragon.fly, M.TRICKS.length * M.GOES);
+  s.fantasy.dragon.good = 0; s.place = 'home'; s.fantasy.dragon.on = 0; assert.ok(!M.act(s, 'careDragon', 'play').lesson, 'only in the garage');
+});
+test('the garden wagon: sold once there is a garden, and kept in the save', function () {
+  var s = at(22, 'shops'); s.time = 0.2; s.coins = 200; s.grocery.tip = 0; s.grocery.open = 0; assert.ok(M.gearSold(s).indexOf('wagon') < 0); assert.ok(!M.act(s, 'buyGear', 'wagon').ok);
+  s.grocery.tip = 1; s.grocery.open = 1; assert.ok(M.gearSold(s).indexOf('wagon') >= 0); assert.ok(M.act(s, 'buyGear', 'wagon').ok); assert.strictEqual(s.coins, 200 - M.GEAR.wagon.cost); assert.ok(M.validate(JSON.parse(JSON.stringify(s))).state.gear.wagon); assert.ok(!M.hasLight(Object.assign({}, s, { gear: { wagon: 1 } })));
 });
 console.log(passed + ' tests passed');
 test('looking after the dragon: good days add up, he grows slowly, and a missed day does no harm', function () {
