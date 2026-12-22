@@ -529,7 +529,7 @@ var BSET = null;
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div></div>';
   }
   function toggleMap(open) {
-    if (S.cave.dream) { if (!S.realm.foe && !OVER) { RW.map = open !== false && !RW.map; KEYS = {}; RW.path = []; } return; }   // the realm has its own map
+    if (S.cave.dream) { if (!S.realm.foe && !OVER) { RW.map = open !== false && !RW.map; RW.atlas = null; KEYS = {}; RW.path = []; } return; }   // the realm has its own map
     if (open !== MAP.open) { if (open) MAP.tab = tab; MAP.open = open; tab = open ? 'map' : MAP.tab || tab; render(); } else placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); if (g) g.focus(); } else $('map-btn').focus(); }
   function goTo(id) {
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
@@ -1008,7 +1008,7 @@ var BSET = null;
     if (b.dataset.ui === 'egg') return touchEgg(); if (b.dataset.ui === 'namedragon') return dragonNaming();
     if (b.dataset.ui === 'barn') return INBARN ? barnIn(false) : toBarn();
     if (b.dataset.ui === 'hero') return heroMenu();
-    if (b.dataset.ui === 'realmmap') return toggleMap(true); if (b.dataset.ui === 'realmrun') return realmRunGo(); if (b.dataset.ui === 'realmtalk') return realmTalk(RW.people[+b.dataset.who]);
+    if (b.dataset.ui === 'realmmap' || b.dataset.ui === 'realmatlas') { var whole = b.dataset.ui === 'realmatlas', change = RW.map && !!RW.whole !== whole; RW.whole = whole; if (!change) toggleMap(true); return; } if (b.dataset.ui === 'realmrun') return realmRunGo(); if (b.dataset.ui === 'realmtalk') return realmTalk(RW.people[+b.dataset.who]);
     if (b.dataset.stack) { if (PICK.kind === b.dataset.stack) PICK.at++; else { PICK.kind = b.dataset.stack; PICK.at = 0; } return render(b.id); }   // tapping the same stack again flips to the next card
     if (b.dataset.bset) { BSET = +b.dataset.bset; BOOK = null; PICK.kind = null; return render(b.id); }
     if (b.dataset.book) { BOOK = b.dataset.book; return render(b.id); }
@@ -1101,7 +1101,7 @@ var BSET = null;
     var news = M.flow(S, dt);
     if (news.length) { pondNews(news.join(' ')); save(); render(); }
     else if (S.flags.filling && Math.floor(S.pond.water / 5) !== lastPct) { lastPct = Math.floor(S.pond.water / 5); render(); }
-    S.time = (S.time || 0) + dt;
+    S.time = (S.time || 0) + dt; if (S.time >= 0.999 && S.cave.dream && (S.realm && S.realm.foe || CUT || BLOOM || RW.forge || RW.say || inBattle(performance.now() / 1000))) S.time = 0.999;   // sunrise waits until the battle, the scene or the talk is over
     if (S.time >= 1) {
       S.time = 0.999; var dreaming = S.cave.dream; endDay();
       if (dreaming) { LOOT = null; hkReset(); tab = tabsAt()[0]; save(); render('tab-' + tab); toast('The sun came up, and Kreos woke from his dream.'); }
@@ -1143,6 +1143,8 @@ var BSET = null;
     if (txt !== clockText) { clockText = txt; $('r-time').textContent = txt; $('r-time').setAttribute('aria-label', phaseName(S.time) + ', ' + txt); }
   }
   document.addEventListener('visibilitychange', function () { clockLast = performance.now(); if (document.hidden) save(); });
+  document.addEventListener('keydown', function (e) { if (/^Arrow/.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) document.body.classList.add('keysonly'); }, true);
+  document.addEventListener('mousemove', function (e) { if (e.movementX || e.movementY) document.body.classList.remove('keysonly'); }, true); document.addEventListener('pointerdown', function () { document.body.classList.remove('keysonly'); }, true);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !$('dialog').hidden) { var b = $('dialog-actions').querySelector('button'); b && b.click(); }
   });
@@ -5524,7 +5526,7 @@ var BSET = null;
     if (RPG() && !typing && !OVER && !DREAM && $('dialog').hidden && $('hero').hidden && !S.realm.foe) {   // Enter or Space talks and opens; M is the map
       if (e.key === 'm' || e.key === 'M' || (e.key === 'Escape' && RW.map)) { e.preventDefault(); return toggleMap(!RW.map); }
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); return RW.map ? toggleMap(false) : realmUse(); }
-      if (RW.map) return;
+      if (RW.map) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); RW.whole = e.key === 'ArrowRight'; } return; }
     }
     if (!k || typing || (placeOf() !== 'forest' && placeOf() !== 'cave' && placeOf() !== 'village' && placeOf() !== 'garden') || !$('dialog').hidden || !$('hero').hidden || MAP.open) return;
     if (e.target.closest && e.target.closest('.tabs')) return;   // arrows still move between tabs
@@ -5646,7 +5648,7 @@ var BSET = null;
 
   // ---------- the cave: one room at a time, in bedazzled cardboard (issues #60, #61) ----------
   function teamBox() {   // once all five are home: tap a knight to bring them along, or tap again to leave them at the castle
-    if (!M.allKnightsHome(S.realm)) return ''; var team = M.partyOf(S);
+    if (!M.allKnightsHome(S.realm) || [0, 1, 2, 3, 4].every(function (n) { return M.inBand(S.realm, n); })) return ''; var team = M.partyOf(S);   // (nobody left to bring along once all five are in the band)
     return '<div class="team"><p><b>Star Knights</b> <small>' + (team.length ? team.length + ' coming along' : 'none coming along') + (S.realm.map === 'wastes' ? '. Out here, the team stays together.' : '. Take all, some or none.') + '</small></p>' +
       M.KNIGHT_HELP.map(function (k, n) { if (M.inBand(S.realm, n)) return '<p class="inband">♪ <b>' + esc(k.name) + '</b><small>' + (S.realm.lute ? 'with the band, in Homespun' : 'in the band, playing in ' + M.wasteThe(M.bandRegion(n))) + '</small></p>'; var on = team.indexOf(n) >= 0; return '<button class="chip' + (on ? ' on' : '') + '" data-party="' + n + '" aria-pressed="' + on + '">' + (on ? '✔ ' : '') + esc(k.name) + '<small>' + esc(k.short) + '</small></button>'; }).join('') + '</div>';
   }
@@ -6800,7 +6802,7 @@ var BSET = null;
   }
   function realmTap(x, y) {
     if (CUT) return cutNext();
-    var nowS = performance.now() / 1000; if (RW.map) { RW.map = false; return; }
+    var nowS = performance.now() / 1000; if (RW.map) { if (y < 58 && x > MAPTAB[0]) { RW.whole = x > MAPTAB[1]; return; } RW.map = false; return; }
     if (inBattle(nowS)) { var bi = battleAt(x, y); if (bi >= 0) return battlePick(bi); if (onPal(x, y)) return palTap(); if (onHero(x, y) && !S.realm.foe) return; if (!S.realm.foe) { LOOT = null; CFX.at = -99; } else if (Math.hypot(x - CFOE[0], y - CFOE[1] + 60) < 110) caveFightGo('attack'); return; }
     if (onMini(x, y)) return toggleMap(true);
     if (RW.say && RW.say.box && x > RW.say.box[0] && x < RW.say.box[0] + RW.say.box[2] && y > RW.say.box[1] && y < RW.say.box[1] + RW.say.box[3]) return sayNext();
@@ -7390,8 +7392,32 @@ var BSET = null;
   function realmMini(c) {   // a small map in the lower right corner
     if (RW.map || S.realm.map === 'castle' || S.realm.map === 'tower' || S.realm.map === 'isle') return; var w = 116, h = 84, x = miniX(), y = H - h - 12, k = 2.5, m = rmap(), sx = m.w < w / k ? (m.w - w / k) / 2 : Math.max(0, Math.min(m.w - w / k, RW.x - w / k / 2)), sy = m.h < h / k ? (m.h - h / k) / 2 : Math.max(0, Math.min(m.h - h / k, RW.y - h / k / 2)); c.fillStyle = '#05041a'; c.fillRect(x - 5, y - 5, w + 10, h + 10); c.fillStyle = '#fff'; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = '#14104a'; c.fillRect(x, y, w, h); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x - sx * k, y - sy * k, m.w * k, m.h * k); c.imageSmoothingEnabled = true; mapMarks(c, x - sx * k, y - sy * k, k, true); c.fillStyle = '#ff3131'; c.fillRect(x + (RW.x - sx) * k - 3, y + (RW.y - sy) * k - 3, 6, 6); c.restore();
   }
+  var MAPTAB = [W - 326, W - 180];   // the two buttons at the top: this place, or the whole realm
+  function mapTabs(c) {
+    [['This place', MAPTAB[0], 138], ['Whole realm', MAPTAB[1], 146]].forEach(function (q, i) { var on = !!RW.whole === !!i; c.fillStyle = '#fff'; c.fillRect(q[1], 22, q[2], 32); c.fillStyle = on ? '#ffe066' : '#1c2a8a'; c.fillRect(q[1] + 3, 25, q[2] - 6, 26); c.fillStyle = on ? '#14104a' : '#fff'; c.font = '700 17px ' + PIX; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q[0], q[1] + q[2] / 2, 39); }); c.fillStyle = '#c4ccff'; c.font = '400 16px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 34, H - 35); c.textAlign = 'left';
+  }
+  // every part of the realm on one page, and the ways between them. A part he hasn't been to is a question mark
+  var ATLAS = { world: { x: 36, y: 262, k: 2.4, name: 'The Realm' }, stargate: { x: 36, y: 118, k: 2, name: 'Star Gate' }, heights: { x: 146, y: 82, k: 1.5, name: 'High Pass' }, deeps: { x: 146, y: 172, k: 1.05, name: 'Deep Road' }, farside: { x: 322, y: 120, k: 2, name: 'Telescope' }, wastes: { x: 402, y: 274, k: 1.7, name: 'The Wastelands' }, tower: { x: 546, y: 82, w: 216, h: 151, name: 'The Tower' } };
+  function atlasKnown(k) { var R = S.realm; return k === 'tower' ? !!R.looked : k === 'world' || R.map === k || R.seen[k].indexOf('1') >= 0; }
+  function atlasPic(k) {   // drawn once each time the map is opened
+    var A = RW.atlas || (RW.atlas = {}); if (A[k]) return A[k]; if (k === 'tower') { var v = document.createElement('canvas'), q = v.getContext('2d'); v.width = 640; v.height = 448; q.drawImage(islePicture(performance.now() / 1000), 0, 0); q.drawImage(isleGround(M.played(S.realm, 'darklake')), 0, 0, 640, 448); return (A[k] = v); }
+    var R = S.realm, was = R.map, img = RW.mapImg; try { R.map = k; RW.mapImg = null; A[k] = mapPic(); } finally { R.map = was; RW.mapImg = img; } return A[k];
+  }
+  function realmAtlas(c, t) {
+    var R = S.realm, wm = M.realmMap(R.seed, 'world'), at = function (k, x, y) { var A = ATLAS[k]; return [A.x + x * A.k, A.y + y * A.k]; }, dim = { stargate: [40, 30], heights: [96, 48], deeps: [112, 64], farside: [40, 26], world: [128, 96], wastes: [192, 128] }, thing = function (f) { return wm.things.filter(f)[0] || { x: 64, y: 48 }; }; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('The Imagination Realm', 36, 38); mapTabs(c);
+    var pass = wm.pass || { x: 45, y: 74 }, wst = wm.wastes || { x: 122, y: 12 }, link = function (a, L) { if (!L) return; c.strokeStyle = '#ffe8b0'; c.lineWidth = 4; c.setLineDash([7, 6]); c.beginPath(); c.moveTo(a[0], a[1]); L.forEach(function (q) { c.lineTo(q[0], q[1]); }); c.stroke(); c.setLineDash([]); };
+    if (atlasKnown('stargate')) { link([76, 178], [[76, 262]]); link([116, 134], [[146, 118]]); link([116, 164], [[146, 200]]); if (atlasKnown('farside')) { link([290, 118], [[322, 136]]); link([264, 206], [[340, 206], [340, 172]]); } } if (atlasKnown('wastes')) { link([343, 292], [[402, 350]]); if (atlasKnown('tower')) link(at('wastes', 160, 52), [[at('wastes', 160, 52)[0], 233]]); }
+    Object.keys(ATLAS).forEach(function (k) {
+      var A = ATLAS[k], w = A.w || dim[k][0] * A.k, h = A.h || dim[k][1] * A.k, ok = atlasKnown(k); c.fillStyle = '#05041a'; c.fillRect(A.x - 5, A.y - 5, w + 10, h + 10); c.fillStyle = ok ? '#fff' : '#6a70b8'; c.fillRect(A.x - 3, A.y - 3, w + 6, h + 6); c.fillStyle = '#14104a'; c.fillRect(A.x, A.y, w, h); if (ok) { c.imageSmoothingEnabled = false; c.drawImage(atlasPic(k), A.x, A.y, w, h); c.imageSmoothingEnabled = true; } else pixWords(c, '?', A.x + w / 2, A.y + h / 2 + 8, 30, '#8a90d8', 'center'); pixWords(c, ok ? A.name : '???', A.x + w / 2, A.y - 8, 15, ok ? '#ffe066' : '#8a90d8', 'center');
+    });
+    wm.towns.forEach(function (T) { if (R.seen.world[Math.floor((T.y + 8) / M.REALM.block) * (wm.w / M.REALM.block) + Math.floor((T.x + 8) / M.REALM.block)] === '1') { var q = at('world', T.x + T.w / 2, T.y); pixWords(c, T.name, q[0], q[1], 14, '#fff', 'center'); } }); if (wm.castle && (R.royal || R.told || M.allKnightsHome(R))) { var cq = at('world', wm.castle.x, wm.castle.y - 5); pixWords(c, 'Castle', cq[0], cq[1], 14, '#ffe066', 'center'); }
+    if (atlasKnown('wastes')) M.WASTE_ORDER.forEach(function (r) { if (!M.played(R, r)) return; var z = { meadow: [44, 105], stumpwood: [50, 15], threadbare: [118, 41], dustflats: [96, 115], darklake: [181, 89] }[r], q = at('wastes', z[0], z[1]); pixWords(c, '♪', q[0], q[1], 20, M.WASTES[r].color, 'center'); });
+    var me, n = +R.map[1]; if (ATLAS[R.map] && R.map !== 'tower') me = at(R.map, RW.x, RW.y); else if (R.map === 'tower' || R.map === 'isle') me = [654, 190]; else { var d = R.map === 'castle' ? wm.castle : /^[vk]\d$/.test(R.map) ? thing(function (q) { return q.type === 'door' && q.n === n; }) : thing(function (q) { return q.type === 'cave'; }); me = at('world', d.x, d.y); }
+    if (Math.floor(t * 3) % 2 || prefs.reducedMotion) { c.fillStyle = '#fff'; c.fillRect(me[0] - 7, me[1] - 7, 14, 14); } c.fillStyle = '#ff3131'; c.fillRect(me[0] - 5, me[1] - 5, 10, 10); c.fillStyle = '#fff'; c.fillRect(35, H - 43, 14, 14); c.fillStyle = '#ff3131'; c.fillRect(36, H - 42, 12, 12); c.fillStyle = '#fff'; c.font = '400 16px ' + PIX; c.textAlign = 'left'; c.fillText('Kreos', 55, H - 35); c.restore();
+  }
   function realmBig(c, t) {
-    var m = rmap(), k = Math.min(756 / m.w, 452 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 56 + (452 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The Imagination Realm' : S.realm.map === 'wastes' ? 'The Wastelands' : RW.name, 36, 38); c.fillStyle = '#c4ccff'; c.font = '400 17px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 36, 38); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
+    if (RW.whole) return realmAtlas(c, t);
+    var m = rmap(), k = Math.min(756 / m.w, 440 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 62 + (440 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The Imagination Realm' : S.realm.map === 'wastes' ? 'The Wastelands' : RW.name, 36, 38); mapTabs(c); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
     if (S.realm.map === 'world') m.towns.forEach(function (T) { if (mapSeen({ x: T.x + 8, y: T.y + 8 })) pixWords(c, T.name, x + (T.x + T.w / 2) * k, y + T.y * k - 4, 16, '#fff', 'center'); }); if (m.castle && mapSeen(m.castle)) pixWords(c, 'Castle', x + m.castle.x * k, y + (m.castle.y - 7) * k, 16, '#ffe066', 'center'); if (S.realm.map === 'world') m.things.forEach(function (q) { if (q.type === 'wastes' && mapSeen(q)) pixWords(c, S.realm.told ? 'To the wastelands' + (M.passageOpen(S) ? '' : ' (closed)') : 'Old passage', x + (q.x + 0.5) * k - 12, y + (q.y - 1.2) * k, 14, '#e8b8a0', 'center'); if (q.type === 'pass' && (mapSeen(q) || M.allKnightsHome(S.realm))) pixWords(c, 'Old pass', x + (q.x + 0.5) * k, y + (q.y - 1.2) * k, 14, '#c8ccd8', 'center'); if (q.type === 'door' && mapSeen(q)) pixWords(c, M.VAULTS[q.n].name.replace('The ', ''), x + (q.x + 0.5) * k, y + (q.y - 1.2) * k, 14, '#ff9ac0', 'center'); });   // each star door with its dungeon's name
     if (S.realm.map === 'wastes') m.things.forEach(function (q) { if (q.type === 'string' && mapSeen(q)) pixWords(c, S.realm.notes[q.region] ? '♪' : 'String', x + (q.x + 0.5) * k, y + (q.y - 1.6) * k, 14, S.realm.notes[q.region] ? M.WASTES[q.region].color : '#f0d8ff', 'center'); if (q.type === 'towerdoor' && mapSeen(q)) pixWords(c, 'The tower', x + (q.x + 0.5) * k, y + (q.y - 1.6) * k, 14, '#ffd8ff', 'center'); });
     if (S.realm.map === 'wastes' && mapSeen({ x: 94, y: 62 })) pixWords(c, M.played(S.realm, 'threadbare') ? 'Homespun' : 'Threadbare', x + 94 * k, y + 50 * k, 15, '#fff', 'center');
@@ -7667,7 +7693,7 @@ var BSET = null;
     var F = S.fantasy, P = M.buddy(S), R = S.realm, top = '<div class="card" id="sec-village"><h3>Kreos the ' + S.cave.role + ' <small>level ' + M.level(S) + '</small></h3><p class="fantasy-line">✨ <b>' + F.coins + '</b> gold · 🧪 <b>' + F.potions + '</b> potion' + (F.potions === 1 ? '' : 's') + (M.homeCharms(S).length ? ' · <b class="home-boost">' + M.homeCharms(S).map(charmIcon).join('') + '<span class="sr">' + M.homeCharms(S).map(function (k) { return M.KIT[k].name; }).join(', ') + '</span> at home here</b>' : '') + (P ? ' · <b>' + esc(P.name) + '</b> is with Kreos' : '') + (R.key ? ' · 🗝️ <b>Magic Key</b>' : '') + '</p>', f = M.caveFoe(S), hurt = F.potions && S.cave.hp < M.maxHp(S) ? btn('Drink a potion (' + F.potions + ' left)', 'drinkPotion', []) : '';
     if (f) { var K = M.CREATURES[f], mv = M.MOVES[S.cave.role], miss = M.missChance(S); return top + (S.cave.wind ? '<p><b>It’s winding up for a big move. Guard!</b></p>' : S.cave.dizzy ? '<p><b>It’s dizzy! The next hit will be a strong one.</b></p>' : '') + '<p><b>' + K.name + '</b><span class="sr">, ' + S.cave.foeHp + ' of ' + M.foeHp(S, f) + ' hearts left. Kreos has ' + S.cave.hp + ' of ' + M.maxHp(S) + '.</span><br>' + esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.' + (K.weak ? ' <small>' + (K.weak === S.cave.role ? 'Weak to ' + S.cave.role + 's!' : 'Tough against ' + S.cave.role + 's.') + '</small>' : '') + '</p>' + (miss ? '<p>It’s dark. About ' + Math.round(miss * 10) + ' in 10 ' + (S.cave.role === 'warrior' ? 'swings' : 'spells') + ' will miss.</p>' : '') + '<div class="row">' + btn(mv.attack.name, 'caveFight', ['attack'], 'go') + btn(mv.guard.name, 'caveFight', ['guard'], S.cave.wind ? 'go' : '') + (P && !S.cave.summoned ? btn('Summon ' + P.name + ' (' + M.palPower(P) + ')', 'caveFight', ['summon'], 'summon') : '') + hurt + (R.foe.boss ? '' : '<button class="btn" data-ui="realmrun">Run</button>') + '</div></div>'; }
     return top + '<p>Tap where Kreos should go, or use the arrow keys. Tap people to talk to them. Roads are quick, and hills are slow.</p>' +
-      '<div class="row"><button class="btn go" data-ui="realmmap">Map</button>' + HEROBTN + hurt + '</div>' + jobBox() + teamBox() + '<div class="row links">' + btn('Wake up', 'wakeUp', []) + '</div></div>';
+      '<div class="row"><button class="btn go" data-ui="realmmap">Map</button><button class="btn" data-ui="realmatlas">Whole realm</button>' + HEROBTN + hurt + '</div>' + jobBox() + teamBox() + '<div class="row links">' + btn('Wake up', 'wakeUp', []) + '</div></div>';
   }
   // the dragon lore he has gathered so far, and who might know the rest
   function lorePanel() {

@@ -350,7 +350,7 @@ body.rpg { --font: "Jersey 15", "Avenir Next", system-ui, sans-serif; --board: #
 .rpg .card p, .rpg .card li, .rpg .hero-box p, .rpg .pick-do p { font-size: 15.5px; } .rpg .fantasy-line, .rpg .note { color: #ffe9a0; } .rpg .objective #objective, .rpg .objective .report { color: #fff; } .rpg .objective img { visibility: visible; }
 .rpg .card .btn, .rpg .hero-box .btn, .rpg #dialog .btn, .rpg .tabs button, .rpg .chip, .rpg .map-btn { background: #1c2c8c; color: #fff; border: 3px solid #fff; border-radius: 6px; text-shadow: none; font-family: var(--font); font-weight: 700; font-size: 15px; letter-spacing: .02em; }
 .rpg .tabs button { font-size: 14px; } .rpg .btn.go { background: #b8304a; } .rpg .btn.off { background: #2a2f5c; color: #aab; border-color: #7a80b0; } .rpg .tabs button[aria-selected="true"], .rpg .chip[aria-pressed="true"] { background: #ffe066; color: #14103a; }
-.rpg .card .btn:hover::before, .rpg .card .btn:focus-visible::before { content: '▶ '; color: #ffe066; } .rpg .toy-name { background: #fff; color: #14103a; } .rpg .scene-head .season-badge, .rpg .scene-head .day-badge { font-family: var(--font); }
+.rpg .card .btn:not(.off):hover { border-color: #ffe066; box-shadow: 0 0 0 2px #ffe066; } .rpg .card .btn:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; } .rpg .toy-name { background: #fff; color: #14103a; } .rpg .scene-head .season-badge, .rpg .scene-head .day-badge { font-family: var(--font); }
 .rpg .hero-stats, .rpg .xpbar { border-color: #fff; } .rpg .hero-stats div + div { border-left-color: #fff; } .rpg .hero-top canvas { image-rendering: pixelated; border-color: #fff; background: #2a1a5e; } .rpg .xpbar { background: #14103a; } .rpg .xpbar i { background: #b48cff; }
 .rpg .tcard, .rpg .stack { --line: #05041a; border-radius: 4px; } .rpg .tc-in { --ink: #18202b; --soft: #4a5260; --line: #05041a; border-radius: 3px; } .rpg .stack { border-radius: 4px; } .rpg .tcard canvas, .rpg .stack canvas { image-rendering: pixelated; }
 .rpg .ver { color: #c4ccff; } .rpg .tc-in p { font-size: 12.5px; } .rpg .card h3, .rpg .hero-box h2 { font-weight: 400; } .rpg .season-badge, .rpg .day-badge { letter-spacing: .02em; } .rpg .go-kicker, .rpg .go-box h2, .rpg .go-box #go-text { font-family: var(--font); } .rpg .game-over .btn { border-radius: 6px; font-family: var(--font); border-color: #fff; background: #1c2c8c; color: #fff; } .rpg .game-over .btn.go { background: #b8304a; } .rpg .game-over h2 { text-shadow: 4px 4px 0 #b8304a; }
@@ -417,3 +417,5 @@ body.rpg { --font: "Jersey 15", "Avenir Next", system-ui, sans-serif; --board: #
 .map .mp .name { opacity: 0; pointer-events: none; transition: opacity .12s; }
 .map .mp:hover .name, .map.keys .mp:focus .name { opacity: 1; }
 @media (hover: none) { .map .mp:hover .name { opacity: 0; } }
+/* playing with the arrow keys: the mouse pointer goes away until the mouse moves */
+body.keysonly, body.keysonly * { cursor: none !important; }
