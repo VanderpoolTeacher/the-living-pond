@@ -730,3 +730,5 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - Debug: `dragon 0`, `dragon 20`, `dragon 60`, `dragon 120` sets his good days.
 
 The barn can be entered once it's finished (the shelves show the real harvest), the street of shops is redrawn, and there are sounds for drifting off to the realm and for waking.
+
+1.21.2: his days move as he grows: baby in the house, little in the garage (once it's cleared), young and grown in the barn (once it's built). `dragonPlace(s)` decides. He still comes in to his dog bed at night. Kreos has his own part in playing, feeding and brushing (`carePose`, `careProps`). Names on the farm map show only on hover or keyboard focus, and the shops have a "You are here" board.
