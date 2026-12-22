@@ -1572,7 +1572,7 @@ var BSET = null;
     if (P.shelf) o.push({ r: [662, 296, 774, 334] });
     if (P.lamp) o.push({ e: [752, 404, 18, 6] });
     if (P.records) o.push({ r: [552, 326, 670, 352] });
-    if (P.chair) o.push({ r: [552, 396, 704, 456] }); if (dragonHere()) { var ds = dragonSpot(); o.push({ e: [ds.x, ds.y, 30 + ds.u * 62, 9 + ds.u * 4] }); }
+    if (P.chair) o.push({ r: [552, 396, 704, 456] });
     if (M.openRepairs(S).some(function (r) { return r.id === 'roof'; })) o.push({ r: [456, 380, 496, 406] });   // the bucket under the leak
     return o;
   }
@@ -4477,7 +4477,7 @@ var BSET = null;
       nightstand(c); bed(c); var awake = SONGUI && SONGUI.egg || waking() && nowS - WAKE > 0.9; drawKreos(c, 384, awake ? 372 : 352, t, 1.05, awake ? {} : { sleep: true }); quilt(c); if (!awake) zzz(c, { x: 408, y: 334, k: 1.05 }, nowS); if (S.fantasy.dragon) dogBed(c, t, nowS);   // rising from his head on the pillow
       return;
     }
-    hkStep();
+    hkStep(); dragonFollow(nowS);
     c.setTransform(1, 0, 0, 1, 0, 0); var layer = placeLayer('home', roomBack); c.setTransform(-1, 0, 0, 1, cv.width, 0); c.drawImage(layer, 0, 0); c.setTransform(-s, 0, 0, s, cv.width, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     weatherOut(c, t, HW.x, HW.y + ROOM_DY, HW.w, HW.h); weatherOut(c, t, KW_WIN.x + KITCHEN_DX, KW_WIN.y + ROOM_DY, KW_WIN.w, KW_WIN.h);
     roomFront(c, t);
@@ -4543,7 +4543,7 @@ var BSET = null;
       }));
     });
   }
-  function garageObstacles() { var ds = dragonHere() ? dragonSpot() : null; return (ds ? [{ e: [ds.x, ds.y, 30 + ds.u * 62, 9 + ds.u * 4] }] : []).concat(inPlace('bench') ? [{ r: [222 + GDX, 300, 474 + GDX, 358] }] : []).concat(inPlace('paint1') ? [{ r: [24 + GDX, 300, (inPlace('paint2') ? 182 : 106) + GDX, 350] }] : []); }
+  function garageObstacles() { return [].concat(inPlace('bench') ? [{ r: [222 + GDX, 300, 474 + GDX, 358] }] : []).concat(inPlace('paint1') ? [{ r: [24 + GDX, 300, (inPlace('paint2') ? 182 : 106) + GDX, 350] }] : []); }
   function junkHidden(i) { return S.house.junk[i] || (GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'carry'); }
   function junkAt(x, y) {
     if (placeOf() !== 'garage' || S.house.workshop) return -1;
@@ -4795,7 +4795,7 @@ var BSET = null;
     if (isNight(S.time || 0) && !GJ && !SLEEP.start && !MAP.open) {   // nightfall: Kreos finishes the job in hand and walks home to bed
       GQ = []; var go = M.act(S, 'travel', 'home'); if (go.ok) { hkReset(); toast('Kreos walked home and went to bed.'); tab = 'home'; save(); render('tab-home'); }
     }
-    hkStep(); garageStep();
+    hkStep(); garageStep(); dragonFollow(nowS);
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     weatherOut(c, t, GDOOR.x, GDOOR.y + 31, GDOOR.w, GDOOR.h - 31);   // below the rolled-up door
     if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114 + GDX, SHELF_Y + 2, 1.05, nowS - FINDTAP);
@@ -5022,8 +5022,26 @@ var BSET = null;
   function dragonK() { var g = S.fantasy.dragon.good || 0, n = M.dragonSize(S), a = M.SIZES[n].at, b = M.SIZES[n + 1]; return DRAGONK[n] + (b ? (DRAGONK[n + 1] - DRAGONK[n]) * (g - a) / (b.at - a) * 0.7 : 0); }   // a little bigger with every good day
   function dragonLen() { var q = M.dragonInches(S), f = Math.floor(q / 12), i = q - f * 12, h = i % 1 ? '½' : ''; return f + (f === 1 ? ' foot' : ' feet') + (i ? ', ' + (Math.floor(i) || (h ? '' : 0)) + h + (i === 1 ? ' inch' : ' inches') : ''); }
   function dragonM() { var g = S.fantasy.dragon.good || 0; return g < M.SIZES[1].at ? -1 : 0.06 + 0.94 * Math.pow(Math.min(1, (g - 15) / 75), 0.72); }   // below 0: still a hatchling
+  // By day he goes wherever Kreos goes: he waits until Kreos is a few steps away, then trots after him and stands at his side again
+  var DFOL = { key: '', x: 0, y: 0, dir: 1, path: [], moving: false, last: 0, next: 0, hold: 0 };
+  function kreosAt() { return INBARN ? BARNK : HK; }
+  function dragonGap(u) { return 94 + u * 84; }   // how far from Kreos he stands: further off as he gets longer
+  function dragonFloor(u) { return INBARN ? [70 + u * 70, 424, 730 - u * 100, 540] : [60 + u * 80, 372, 740 - u * 80, 540]; }
+  function dragonSide(u) {   // the place at Kreos's side: the side he's on already if there's room, or else the other one
+    var K = kreosAt(), B = dragonFloor(u), g = dragonGap(u), side = DFOL.x < K.x ? -1 : 1, x = K.x + side * g, y = Math.max(B[1], Math.min(B[3], K.y + u * 14)), O = INBARN ? [] : placeOf() === 'garage' ? garageObstacles() : hkObstacles(), bad = function (q) { return q < B[0] || q > B[2] || O.some(function (o) { return hits(q, y, o); }); };
+    if (bad(x) && !bad(K.x - side * g)) x = K.x - side * g; return [Math.max(B[0], Math.min(B[2], x)), y];
+  }
+  function dragonFollow(nowS) {   // once a frame, before anybody is drawn
+    if (!dragonHere()) { DFOL.key = ''; return; } var u = Math.max(0, dragonM()), K = kreosAt(), key = placeOf() + INBARN, dt = Math.min(0.05, nowS - (DFOL.last || nowS)); DFOL.last = nowS;
+    if (DFOL.key !== key) { DFOL.key = key; DFOL.x = K.x + (INBARN ? 1 : -1) * 10; DFOL.path = []; DFOL.moving = false; var S0 = dragonSide(u); DFOL.x = S0[0]; DFOL.y = S0[1]; DFOL.dir = K.x > DFOL.x ? 1 : -1; return; }
+    if (careNow(nowS) || nowS < DFOL.hold || nowS - DSONG.at < DSONG.len) { DFOL.path = []; DFOL.moving = false; if (Math.abs(K.x - DFOL.x) > 8) DFOL.dir = K.x > DFOL.x ? 1 : -1; return; }
+    var T = dragonSide(u), off = Math.hypot(T[0] - DFOL.x, T[1] - DFOL.y), kw = INBARN ? BARNK.path.length > 0 : HK.phase === 'walk'; if (prefs.reducedMotion) { if (!kw) { DFOL.x = T[0]; DFOL.y = T[1]; } DFOL.dir = K.x > DFOL.x ? 1 : -1; DFOL.moving = false; return; }
+    if (nowS >= DFOL.next && off > (DFOL.moving ? 12 : kw ? 70 : 16)) { DFOL.next = nowS + 0.4; var B = dragonFloor(u); DFOL.path = findPath([DFOL.x, DFOL.y], T, INBARN ? [] : placeOf() === 'garage' ? garageObstacles() : hkObstacles(), B); }
+    var left = (off > 200 ? 215 : 165) * dt; DFOL.moving = DFOL.path.length > 0; while (left > 0 && DFOL.path.length) { var q = DFOL.path[0], dx = q[0] - DFOL.x, dy = q[1] - DFOL.y, d = Math.hypot(dx, dy); if (Math.abs(dx) > 2) DFOL.dir = dx > 0 ? 1 : -1; if (d <= left) { DFOL.x = q[0]; DFOL.y = q[1]; left -= d; DFOL.path.shift(); } else { DFOL.x += dx / d * left; DFOL.y += dy / d * left; left = 0; } }
+    if (!DFOL.path.length) { DFOL.moving = false; if (Math.abs(K.x - DFOL.x) > 8) DFOL.dir = K.x > DFOL.x ? 1 : -1; }
+  }
   function dragonSpot() {   // where he is by day, how big he's drawn, and which way he's looking
-    var m = dragonM(), u = Math.max(0, m); if (INBARN) return { x: 396 + u * 84, y: 504 + u * 14, m: m, k: m < 0 ? dragonK() : 1.45 + u * 0.35, right: false, u: u }; var x = 436 - u * 84; return { x: x, y: 508 + u * 16, m: m, k: m < 0 ? dragonK() : 1.45 - u * 0.05, right: HK.x > x, u: u };
+    if (!DFOL.key) dragonFollow(performance.now() / 1000); var m = dragonM(), u = Math.max(0, m), far = INBARN ? 1 : hkScale(DFOL.y) / hkScale(HSPOT[1]); return { x: DFOL.x, y: DFOL.y, m: m, k: (m < 0 ? dragonK() : INBARN ? 1.45 + u * 0.35 : 1.45 - u * 0.05) * far, right: DFOL.dir > 0, u: u, run: DFOL.moving };
   }
   function dragonHere() { return !!S.fantasy.dragon && placeOf() === M.dragonPlace(S) && (placeOf() !== 'garden' || INBARN); }   // by day
   function dragonHead(D) { return D.m < 0 ? [D.x, D.y - 40 * D.k] : [D.x + (D.right ? 1 : -1) * D.k * (22 + D.u * 40), D.y - D.k * (36 + D.u * 74)]; }
@@ -5039,14 +5057,14 @@ var BSET = null;
   // looking after him takes two: Kreos goes and stands next to him, and then they play ball, or he holds out a snack, or he gets the brush going
   var FETCHWAIT = 2, CARELEN = { play: 5.2, fetch: 6.2, feed: 3, brush: 3.4 }, CAREBALL = 1.5;   // how long each one takes, and how long the ball takes there and back
   function dragonCared(what) {
-    var D = dragonSpot(), x = D.x + (INBARN ? -1 : 1) * (94 + D.u * 84), y = INBARN ? 500 : HSPOT[1], go = function () { DRAGONAT = performance.now() / 1000; DRAGONDID = what; DRAGONRUNG = {}; if (what !== 'play' && what !== 'fetch') fxSound('friend', what === 'feed' ? 1.3 : 0.2); };
-    DRAGONDID = null; DRAGONAT = -99; if (prefs.reducedMotion) return go(); if (INBARN) { if (Math.hypot(BARNK.x - x, BARNK.y - y) < 24) return go(); BARNK.path = [[x, y]]; BARNK.then = go; return; }
+    var D = dragonSpot(), K = kreosAt(), side = K.x > D.x ? 1 : -1, x = D.x + side * dragonGap(D.u), y = Math.max(INBARN ? 424 : 372, D.y - D.u * 14), go = function () { DFOL.hold = 0; DRAGONAT = performance.now() / 1000; DRAGONDID = what; DRAGONRUNG = {}; if (what !== 'play' && what !== 'fetch') fxSound('friend', what === 'feed' ? 1.3 : 0.2); };
+    if (x < 50 || x > 750) x = D.x - side * dragonGap(D.u); DRAGONDID = null; DRAGONAT = -99; if (prefs.reducedMotion || Math.abs(Math.abs(K.x - D.x) - dragonGap(D.u)) < 40 && Math.abs(K.y - y) < 26) return go(); DFOL.hold = performance.now() / 1000 + 5; DFOL.path = []; if (INBARN) { if (Math.hypot(BARNK.x - x, BARNK.y - y) < 24) return go(); BARNK.path = [[x, y]]; BARNK.then = go; return; }
     var g = placeOf() === 'garage'; if (READING || HK.carry || g && GJ || Math.hypot(HK.x - x, HK.y - y) < 24) return go(); HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : hkObstacles(), g ? GBOX : HBOX), function () { HK.free = false; go(); });
   }
   var DRAGONRUNG = {};
   function fetchToday() { if (prefs.reducedMotion || --FETCHWAIT > 0 && Math.random() > 0.3) return false; FETCHWAIT = 3; return true; }   // now and then it's fetch instead of catch: never more than three games apart
   function fetchRun(D, e) {   // where the dragon is while he fetches: off across the floor, and back with something in his mouth
-    var out = INBARN ? 1 : -1, end = INBARN ? 690 - D.u * 20 : 118 + D.u * 20, sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, go = e > 0.5 && e < 2.1, back = e > 2.5 && e < 4.1, v = e < 2.5 ? sm((e - 0.5) / 1.6) : 1 - sm((e - 2.5) / 1.6);
+    var out = D.x > kreosAt().x ? 1 : -1, ends = [118 + D.u * 20, 682 - D.u * 20], end = ends[out > 0 ? 1 : 0]; if (Math.abs(end - D.x) < 150) { out = -out; end = ends[out > 0 ? 1 : 0]; } var sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, go = e > 0.5 && e < 2.1, back = e > 2.5 && e < 4.1, v = e < 2.5 ? sm((e - 0.5) / 1.6) : 1 - sm((e - 2.5) / 1.6);
     return { out: out, end: end, D: Object.assign({}, D, { x: D.x + (end - D.x) * v, right: e > 0.5 && e < 2.5 ? out > 0 : back ? out < 0 : D.right }), run: go || back ? e * 17 : undefined };
   }
   function drawStick(c, x, y, k, rot, big) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k * big, k * big); c.lineCap = 'round'; [['rgba(60,35,15,.75)', 7], ['#a8743c', 4.6], ['#c99a63', 1.6]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.beginPath(); c.moveTo(-19, 1); c.lineTo(19, -1); c.moveTo(5, 0); c.lineTo(12, -8); c.stroke(); }); c.beginPath(); c.ellipse(14, -10, 4, 2.4, -0.7, 0, 7); c.fillStyle = '#6cb84a'; c.fill(); c.restore(); }
@@ -5079,7 +5097,7 @@ var BSET = null;
     var FE = DRAGONDID === 'fetch' && nowS - DRAGONAT < CARELEN.fetch && !prefs.reducedMotion ? fetchRun(dragonSpot(), nowS - DRAGONAT) : null;
     var D = FE ? FE.D : dragonSpot(), x = D.x, y = D.y, k = D.k, e = nowS - DRAGONAT, sing = nowS - DSONG.at < DSONG.len, busy = e < (CARELEN[DRAGONDID] || 2.6) || sing, i, rm = prefs.reducedMotion, dx = 0, right = D.right, hop = busy && !rm && D.m >= 0 ? Math.abs(Math.sin(t * 5)) * 4 * (1 - D.u * 0.6) : 0, hd = dragonHead(D), hx = hd[0] - x, hy = hd[1] - y, mid = D.m < 0 ? -28 * k : -k * (18 + D.u * 24), wide = k * (26 + D.u * 26);
     c.save(); c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(x + dx, y + 1, D.m < 0 ? 26 * k : k * (26 + D.u * 34), k * (6 + D.u * 3), 0, 0, 7); c.fill(); c.restore();
-    if (D.m < 0) babyDragon(c, x + dx, y, t, k, busy ? 'happy' : 'sit', !right); else drake(c, x + dx, y - hop, rm ? 0 : t, k, D.m, { flip: !right, run: FE ? FE.run : undefined, up: busy ? 0.4 + (rm ? 0 : Math.sin(t * 9) * 0.25) : 0.08 + (rm ? 0 : Math.sin(t * 1.1) * 0.04) });
+    if (D.m < 0) babyDragon(c, x + dx, y, t, k, busy || D.run ? 'happy' : 'sit', !right); else drake(c, x + dx, y - hop, rm ? 0 : t, k, D.m, { flip: !right, run: FE ? FE.run : D.run && !rm ? t * 14 : undefined, up: busy ? 0.4 + (rm ? 0 : Math.sin(t * 9) * 0.25) : 0.08 + (rm ? 0 : Math.sin(t * 1.1) * 0.04) });
     if (sing) { var L = M.songNotes(S.realm); L.forEach(function (q) { var u = (nowS - DSONG.at - 0.15 - q[1] * 0.29) / 1.5; if (u < 0 || u > 1) return; c.save(); c.globalAlpha = 1 - u; c.fillStyle = PADSETS.stumpwood[q[0]][1]; c.strokeStyle = SOFT; c.lineWidth = 0.8; c.font = '900 24px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.translate(x + hx + Math.sin(u * 6 + q[1]) * 14, y + hy - 22 - u * 60 - q[0] * 3); if (placeOf() === 'home') c.scale(-1, 1); c.fillText('♪', 0, 0); c.strokeText('♪', 0, 0); c.restore(); }); }   // (the living room is drawn flipped)
     if (e > 1.35 && e < 2.8 && DRAGONDID === 'feed') for (i = 0; i < 9; i++) { var u = (e * 1.4 + i * 0.13) % 1; c.fillStyle = i % 2 ? '#f59a3a' : '#6cc24a'; c.fillRect(x + hx * 1.3 + (i - 4) * 4 + Math.sin(i) * u * 12, y + hy + 10 + u * 28 * k, 3.4, 3.4); }
     if (e < 3.2 && DRAGONDID === 'brush') for (i = 0; i < 12; i++) { var su = (e * 0.8 + i * 0.09) % 1; sparkle(c, x + Math.cos(i * 2.4) * wide, y + mid + Math.sin(i * 2.4) * wide * 0.7, 9 * (1 - su) + 2, 1 - su); }
@@ -8044,7 +8062,7 @@ var BSET = null;
     var sw = prefs.reducedMotion ? 0 : Math.sin(t * 0.9) * 0.05; c.save(); c.translate(540, 34); c.rotate(sw); c.strokeStyle = '#3c3228'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 54); c.stroke(); c.fillStyle = 'rgba(255,214,120,.28)'; c.beginPath(); c.arc(0, 74, 34, 0, 7); c.fill(); c.fillStyle = '#3c4048'; c.fillRect(-10, 54, 20, 5); c.fillRect(-12, 86, 24, 6); c.fillStyle = '#ffe9a0'; c.fillRect(-9, 59, 18, 27); c.strokeStyle = '#3c4048'; c.strokeRect(-9, 59, 18, 27); c.restore();
     if (!prefs.reducedMotion) for (i = 0; i < 16; i++) { var mu = (t * 0.03 + i * 0.173) % 1; c.fillStyle = 'rgba(255,240,190,' + (0.5 * Math.sin(mu * 3.14)).toFixed(2) + ')'; c.beginPath(); c.arc(260 + (i * 67) % 280 + Math.sin(t * 0.4 + i) * 12, 200 + mu * 280, 1.6, 0, 7); c.fill(); }   // dust in the light
     var dt = Math.min(0.05, nowS - (BARNK.last || nowS)), q = BARNK.path[0], walk = !!q; BARNK.last = nowS; if (q) { var dx = q[0] - BARNK.x, dy = q[1] - BARNK.y, d = Math.hypot(dx, dy), v = 150 * dt; if (prefs.reducedMotion || d <= v) { BARNK.x = q[0]; BARNK.y = q[1]; BARNK.path = []; if (BARNK.then) { var bt = BARNK.then; BARNK.then = null; bt(); } } else { BARNK.x += dx / d * v; BARNK.y += dy / d * v; BARNK.dir = dx < 0 ? -1 : 1; } }
-    var C = !walk && dragonHere() ? careNow(nowS) : null, kr = function () { if (C) { var cp = carePose(C, dragonSpot().x > BARNK.x ? 1 : -1); return drawKreos(c, BARNK.x, BARNK.y - cp.hop, t, 1.05, cp); } drawKreos(c, BARNK.x, BARNK.y, t, 1.05, walk ? { walk: t * 6.5, flip: BARNK.dir } : {}); }; if (!dragonHere()) return kr(); if (BARNK.y > dragonSpot().y) { dragonByDay(c, t, nowS); kr(); } else { kr(); dragonByDay(c, t, nowS); } if (C) careProps(c, C, BARNK.x, BARNK.y, 1.05);
+    dragonFollow(nowS); var C = !walk && dragonHere() ? careNow(nowS) : null, kr = function () { if (C) { var cp = carePose(C, dragonSpot().x > BARNK.x ? 1 : -1); return drawKreos(c, BARNK.x, BARNK.y - cp.hop, t, 1.05, cp); } drawKreos(c, BARNK.x, BARNK.y, t, 1.05, walk ? { walk: t * 6.5, flip: BARNK.dir } : {}); }; if (!dragonHere()) return kr(); if (BARNK.y > dragonSpot().y) { dragonByDay(c, t, nowS); kr(); } else { kr(); dragonByDay(c, t, nowS); } if (C) careProps(c, C, BARNK.x, BARNK.y, 1.05);
   }
   function gardenScene(c, t, nowS) {
     if (INBARN && M.barnStep(S) === 4) return barnInside(c, t, nowS); INBARN = false;
