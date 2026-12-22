@@ -1185,7 +1185,7 @@ var BSET = null;
   function whyQuiet() {
     var p = placeOf();
     if (p === 'forest') return 'There’s no music in the woods, just ' + (/Dusk|Night/.test(phaseName(S.time || 0)) ? 'the crickets, an owl' : 'the birds') + ' and the wind. The music comes back when Kreos heads out.';
-    if (p === 'village') return 'A faraway flute plays. It’s hard to tell from where.';
+    if (p === 'village') return S.realm && S.realm.map === 'wastes' ? S.realm.beaten.wastesboss ? 'Somewhere far above, a lute is playing.' : 'There’s no music out here. Only the wind.' : 'A faraway flute plays. It’s hard to tell from where.';
     if (p === 'cave') return 'There’s no music in the cave. The music comes back when Kreos heads out.';
     if (p === 'home') return isNight(S.time || 0) ? 'Kreos is asleep, so the record player is off until morning.' : 'There’s nothing to play music on in the house yet. The home goods stall at the market sells a record player.';
     if (p === 'garage') return 'Nothing in the garage plays music yet. Keep clearing out the junk.';
@@ -1198,7 +1198,7 @@ var BSET = null;
   // after a move, a new record, or a new day: the right song for this place, playing or paused
   function syncMusic() {
     var sp = musicSpot(); if (sp) cue(prefs.songs[sp]);
-    rainSound(); natureSound();
+    rainSound(); natureSound(); realmSound();
     if (!HEARD) return;   // browsers only play sound after the first tap
     if (!prefs.music || quietHere()) { if (!audio.paused) audio.pause(); }
     else if (audio.paused) startMusic();
@@ -1250,6 +1250,32 @@ var BSET = null;
     if (on && !N.timer) N.timer = setInterval(natureTick, 250);
     if (!on && N.timer) { clearInterval(N.timer); N.timer = 0; }
   }
+  // The Imagination Realm (sound.js): a cheerful flute, far away; only the wind in the wastelands; the storm, the closer Kreos gets;
+  // and once the storm is gone, the lute at the top of the tower. It all goes with the music button, battle sounds too
+  var RS = null;
+  function realmAudio() {
+    if (!HEARD || !prefs.music || !window.PondSound) return null; if (RS) { if (RS.ac.state === 'suspended') RS.ac.resume(); return RS; }
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; var ac = new AC(), all = ac.createDynamicsCompressor(), lay = function (v, wet) { var g = ac.createGain(); g.gain.value = v; g.connect(all); if (wet) { var d = ac.createDelay(1), b = ac.createGain(), l = ac.createBiquadFilter(); d.delayTime.value = 0.31; b.gain.value = 0.38; l.type = 'lowpass'; l.frequency.value = 1800; g.connect(d); d.connect(l); l.connect(b); b.connect(d); b.connect(all); } return g; };
+    all.connect(ac.destination); RS = { ac: ac, fx: lay(0.8), flute: lay(0, true), lute: lay(0, true), windy: lay(1), next: { flute: 0, lute: 0 }, timer: 0 }; RS.snd = window.PondSound(ac, RS.fx); return RS;
+  }
+  function realmMix() {   // how loud everything is where Kreos stands
+    var Z = { flute: 0, lute: 0, wind: 0, storm: 0 }; if (!HEARD || !prefs.music || placeOf() !== 'village' || !S.realm || OVER) return Z; var R = S.realm, x = RW.x || R.x, y = RW.y || R.y, fight = !!R.foe;
+    if (R.map !== 'wastes') { Z.flute = (R.map === 'world' || R.map === 'castle' || R.map === 'stargate' || R.map === 'farside' ? 0.5 : R.map === 'heights' ? 0.3 : 0.16) * (fight || CUT ? 0.35 : 1); return Z; }   // fainter underground
+    var W0 = M.WASTE, gone = !!R.beaten.wastesboss, ds = Math.max(0, Math.hypot(x - W0.storm[0], y - W0.storm[1]) - W0.storm[2]), dt = Math.hypot(x - W0.tower[0] - 0.5, y - W0.tower[1] - 1); Z.storm = gone ? 0 : Math.max(0, 1 - ds / 26); Z.wind = (0.42 + 0.5 * Z.storm) * (fight ? 0.6 : 1); if (gone) { Z.lute = Math.pow(Math.max(0, 1 - Math.max(0, dt - 3) / 34), 1.6) * 0.9; Z.wind *= 1 - 0.75 * Z.lute; } return Z;
+  }
+  function realmSound() {
+    var Z = realmMix(), on = Z.flute + Z.wind + Z.lute > 0; if (!RS && !on) return; var R = RS || realmAudio(); if (!R) return; if (on && R.ac.state === 'suspended') R.ac.resume();
+    if (on && !R.timer) R.timer = setInterval(realmTick, 300); realmTick();
+  }
+  function realmTick() {
+    var R = RS, Z = realmMix(), t = R.ac.currentTime; ['flute', 'lute'].forEach(function (k) { R[k].gain.setTargetAtTime(Z[k], t, k === 'flute' && !Z[k] ? 0.25 : 0.7); if (Z[k] > 0.01 && t > R.next[k]) R.next[k] = t + 0.1 + R.snd[k](t + 0.1, R[k]) + (k === 'flute' ? 3.5 + Math.random() * 5 : 2.6); });
+    if (Z.wind && !R.wind) R.wind = R.snd.wind(R.windy); if (R.wind) R.wind.set(Z.wind, Z.storm); if (!(Z.flute + Z.wind + Z.lute)) { clearInterval(R.timer); R.timer = 0; }
+  }
+  function fxSound(k, wait) { var R = realmAudio(); if (R && R.snd.fx[k]) R.snd.fx[k](R.ac.currentTime + 0.02 + (wait || 0)); }
+  function battleSound(X, wind) {   // what one turn sounds like, timed to the picture
+    var gray = S.realm && S.realm.map === 'wastes' && placeOf() === 'village'; if (X.move === 'attack') { if (S.cave.role === 'magician' && !X.missed) fxSound('spell'); else fxSound('swing'); if (!X.missed) fxSound('hit', 0.2); } if (X.move === 'summon') { fxSound('friend'); fxSound('hit', 0.35); } if (X.move === 'knights') { fxSound('knights'); fxSound('hit', 0.45); }
+    if (X.won) return fxSound(gray ? 'puff' : 'win', 0.45); var hitAt = STRIKE.at + STRIKE.len * 0.5; if (X.move === 'guard' && !X.took) fxSound('guard', X.struck ? hitAt : 0.05); if (X.took > 0) fxSound(X.struck > 1 ? 'wham' : 'ouch', hitAt); if (wind) fxSound('wind_up', 0.75);
+  }
   function natureTick() {
     var N = NATURE, ac = N.ac, t = ac.currentTime, nx = N.next, ph = phaseName(S.time || 0), night = ph === 'Dusk' || ph === 'Night', r = Math.random;   // the crickets start up at dusk
     N.wg.gain.setTargetAtTime(0.35 + 0.25 * Math.sin(t / 5), t, 1);   // gusts come and go
@@ -1290,8 +1316,8 @@ var BSET = null;
   audio.addEventListener('ended', function () { nextSong(false); });
   function toggleMusic() {
     prefs.music = !prefs.music; savePrefs(); showMusic(prefs.music);
-    if (!prefs.music) return audio.pause();
-    if (quietHere()) return toast(whyQuiet() + ' The music is on for when there is.');
+    if (!prefs.music) { realmSound(); return audio.pause(); } if (placeOf() === 'village') realmSound();
+    if (quietHere()) return toast(whyQuiet() + (placeOf() === 'village' ? '' : ' The music is on for when there is.'));
     syncMusic(); toast('Now playing: ' + SONGS[song].name);
   }
   function showMusic(on) { mbtn.setAttribute('aria-pressed', on ? 'true' : 'false'); mbtn.setAttribute('aria-label', on ? 'Music on. Tap to turn off.' : 'Music off. Tap to turn on.'); }
@@ -5431,9 +5457,9 @@ var BSET = null;
   function caveAct(name, args) {
     var f = M.caveFoe(S), hp = S.cave.foeHp, me = S.cave.hp, had = { coins: S.fantasy.coins, pieces: Object.assign({}, S.fantasy.pieces), parts: Object.assign({}, S.fantasy.parts), xp: S.fantasy.xp, level: M.level(S), potions: S.fantasy.potions }, spot = { room: S.cave.at, x: HK.x, y: HK.y, dream: !!S.cave.dream };
     doAct(name, args.concat([Math.random()], name === 'caveFight' ? [[0, 1, 2, 3, 4, 5].map(function () { return Math.random(); })] : []));
-    if (name === 'caveFight' && f && (spot.dream ? S.realm.retry : placeOf() !== 'cave')) { LOOT = null; CFX = { at: -99 }; return gameOver(f, spot); }   // out of hearts
+    if (name === 'caveFight' && f && (spot.dream ? S.realm.retry : placeOf() !== 'cave')) { LOOT = null; CFX = { at: -99 }; fxSound('wham'); fxSound('lose', 0.5); return gameOver(f, spot); }   // out of hearts
     LOOT = null; if (name === 'caveFight' && (spot.dream || placeOf() === 'cave')) lootDrop(had);
-    if (name === 'caveFight' && (spot.dream || placeOf() === 'cave')) CFX = { missed: args[0] === 'attack' && hp === S.cave.foeHp && f === M.caveFoe(S), at: performance.now() / 1000, move: args[0], foe: f, dealt: hp - S.cave.foeHp, took: me - S.cave.hp, struck: S.cave.struck || 0, won: f && !M.caveFoe(S) ? f : null };
+    if (name === 'caveFight' && (spot.dream || placeOf() === 'cave')) CFX = { missed: args[0] === 'attack' && hp === S.cave.foeHp && f === M.caveFoe(S), at: performance.now() / 1000, move: args[0], foe: f, dealt: hp - S.cave.foeHp, took: me - S.cave.hp, struck: S.cave.struck || 0, won: f && !M.caveFoe(S) ? f : null }; if (name === 'caveFight' && CFX.move === args[0]) battleSound(CFX, S.cave.wind);
     if (name === 'caveMove') CFX = { at: -99 };
   }
   function realmRunGo() {
@@ -6506,7 +6532,7 @@ var BSET = null;
       var nx = o.x + o.vx * v * dt, ny = o.y + o.vy * v * dt, ok = function (x, y) { return M.realmOpen(m, x - 0.3, y) && M.realmOpen(m, x + 0.3, y) && !(S.realm.map === 'world' && m.towns.some(function (T) { return x > T.x - 1 && y > T.y - 1 && x < T.x + T.w + 1 && y < T.y + T.h + 1; })); }; if (ok(nx, o.y)) o.x = nx; else o.next = 0; if (ok(o.x, ny)) o.y = ny; else o.next = 0;
       if (d < (o.f.boss ? 1.9 : 0.85) && nowS > RW.grace && !RW.met) RW.met = o;
     });
-    if (RW.met) { var me = RW.met; RW.met = null; RW.path = []; RW.then = null; KEYS = {}; RW.say = null; CFX = { at: -99 }; LOOT = null; var g = realmDo('realmMeet', [me.f.id]); if (g.ok) { RW.fight = true; PALF.room = -1; tab = tabsAt()[0]; render('tab-' + tab); $('panel').focus({ preventScroll: true }); } }
+    if (RW.met) { var me = RW.met; RW.met = null; RW.path = []; RW.then = null; KEYS = {}; RW.say = null; CFX = { at: -99 }; LOOT = null; var g = realmDo('realmMeet', [me.f.id]); if (g.ok) { fxSound('start'); RW.fight = true; PALF.room = -1; tab = tabsAt()[0]; render('tab-' + tab); $('panel').focus({ preventScroll: true }); } }
   }
   function realmMove(dx, dy) {
     var bump = function (x, y) { return !feetFree(x, y) || RW.people.some(function (p) { var d = Math.hypot(p.x - x, (p.y - y) * 1.3); return d < 0.55 && d < Math.hypot(p.x - RW.x, (p.y - RW.y) * 1.3); }); };
@@ -6615,10 +6641,7 @@ var BSET = null;
     if (k === 'darklake') { plump(c, K, 2, 11, 13, 12); plump(c, K, 10, 7, 11, 11); plump(c, '#7c6a68', 3, 12, 11, 10); plump(c, '#8c7a76', 11, 8, 9, 9); pr(c, K, 9, 13, 2, 5); for (var j = 0; j < 9; j++) { pr(c, K, 17 + j, 9 - j, 3, 4); pr(c, '#5a4c50', 17 + j, 10 - j, 2, 2); } pr(c, '#4a3e44', 8, 14, 5, 3); }
   }
   var HEARD_NOTE = { at: -99, region: null };
-  function noteSound(ks) {   // one soft plucked note, or all five. It goes with the music button, like everything else you can hear
-    if (!prefs.music) return; try { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; var ac = noteSound.ac = noteSound.ac || new AC(), F = { meadow: 261.63, stumpwood: 293.66, threadbare: 329.63, dustflats: 392, darklake: 440 }; if (ac.state === 'suspended') ac.resume();
-      ks.forEach(function (k, i) { var at = ac.currentTime + 0.05 + i * 0.42; [1, 2, 3].forEach(function (h) { var o = ac.createOscillator(), g = ac.createGain(); o.type = h === 1 ? 'triangle' : 'sine'; o.frequency.value = F[k] * h; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.22 / (h * h), at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + 2.2 / h); o.connect(g); g.connect(ac.destination); o.start(at); o.stop(at + 2.4); }); }); } catch (e) { return; }
-  }
+  function noteSound(ks) { var R = realmAudio(); if (R) ks.forEach(function (k, i) { R.snd.string(k, R.ac.currentTime + 0.05 + i * 0.42, R.fx); }); }   // one note, or all five, plucked
   // strings of light coming down out of the sky, the storm round the tower, dust on the wind
   function wasteSky(c, m, cx, cy, t) {
     var tt = prefs.reducedMotion ? 0 : t, S0 = M.WASTE.storm, i; c.save(); c.scale(PX, PX); var ox = cx / PX, oy = cy / PX;
@@ -6890,7 +6913,26 @@ var BSET = null;
     var g = RW.got; if (g) { var ge = nowS - g.at; if (ge > 2.6) RW.got = null; else { var gy = HK.y - 98 - Math.min(14, ge * 60); c.save(); c.globalAlpha = Math.min(1, (2.6 - ge) / 0.4); for (var i = 0; i < 8; i++) sparkle(c, HK.x + Math.cos(i * 0.785 + t * 2) * 34, gy + Math.sin(i * 0.785 + t * 2) * 24, 9, 1); c.translate(HK.x, gy); if (g.what === 'key') { c.scale(PX * 1.2, PX * 1.2); keyArt(c, -9, -6); } else if (g.what === 'gold') lootArt(c, 'coin', 18); else itemArt(c, g.what); c.restore(); pixWords(c, g.name, HK.x, gy - 34, 22, '#ffe066', 'center'); } }
     if (RW.map) realmBig(c, t);
   }
+  // every charm has a little picture of its own, 12 dots by 12, with a dark edge drawn round it
+  var CHARMS = {
+    button: ['............', '...rrrrrr...', '..rppppppr..', '.rppRRRRppr.', '.rpRwRRwRpr.', '.rpRRRRRRpr.', '.rpRRRRRRpr.', '.rpRwRRwRpr.', '.rppRRRRppr.', '..rppppppr..', '...rrrrrr...', '............'],
+    bracelet: ['............', '...cycpcy...', '..p......p..', '.y........c.', '.c........y.', '.p........p.', '.y........c.', '.c........y.', '..p......p..', '...ycpyyc...', '.....yy.....', '....y..y....'],
+    sneakers: ['............', 'bb..........', 'bbbb.www....', '.bbb.www....', 'bbbbbwwww...', '..bbrwrwww..', '....rrrrwww.', '....rrrrrrrw', '....rrrrrrrw', '....wwwwwwww', '............', '............'],
+    glow: ['.....yy.....', '.....yy.....', '....yYYy....', '....yYYy....', 'yyyyYwwYyyyy', '.yYYwwwwYYy.', '..yYwwwwYy..', '..yYYwwYYy..', '..yYYyyYYy..', '.yYyy..yyYy.', '.yy......yy.', '............'],
+    golden: ['............', '...yyyyyy...', '..yYYYYYYy..', '.yYwwwwwwYy.', '.yYwwwwwwYy.', '.yYwwkkwwYy.', '.yYwwkkkwYy.', '.yYwwkkkwYy.', '.yYwwwwwwYy.', '..yYYYYYYy..', '...yyyyyy...', '............'],
+    crest: ['............', '.sssssssss..', '.sgggsGGGs..', '.sgggsGGGs..', '.sggyyyGGs..', '.sGGyyyggs..', '.sGGGsgggs..', '.sGGGsgggs..', '..sGGsggs...', '...sGsgs....', '....sss.....', '............'],
+    sunscarab: ['.....y......', '..y..y..y...', '...ooooo....', '.k.oOOOo.k..', '..kooooook..', '..obbobbo...', '.kobBoBbok..', '..obbobbo...', '.kobbobbok..', '..oobobo....', '.k..ooo..k..', '............'],
+    frostfeather: ['.........ww.', '.......wwcw.', '......wccbw.', '.....wcbcw..', '....wcbccw..', '....wbccw...', '...wbcccw...', '...bcccw....', '..bwccw.....', '..b.ww......', '.b..........', 'b...........'],
+    lilypad: ['............', '....pp......', '...pwwp.....', '..ppwwpp....', '...gppgggg..', '.gggGGGGggg.', 'ggGGGGGGG...', 'gGGGGGG.....', 'gGGGGGGGGgg.', '.gGGGGGGGgg.', '...gggggg...', '............'],
+    starbadge: ['.uu......uu.', '.uUu....uUu.', '..uUu..uUu..', '...uUuuUu...', '.....yy.....', '....yYYy....', '.yyyYYYYyyy.', '..yYYwwYYy..', '...yYYYYy...', '..yYYyyYYy..', '..yy....yy..', '............'],
+    holder: ['............', '....oooo....', '...o....o...', '.oooooooooo.', '.oOOOOOOOOo.', '.oOrOyOcOOo.', '.oOrOyOcOOo.', '.oooooooooo.', '.oOOOOOOOOo.', '.oOOOOOOOOo.', '.oooooooooo.', '............'] };
+  var CHARMCOL = { r: '#d8344a', R: '#ff7a84', p: '#ff9ac0', w: '#ffffff', c: '#6ad8ff', y: '#ffc02a', Y: '#ffe98a', b: '#4aa0f0', B: '#bfe8ff', k: '#2a1a4a', s: '#c4cce0', g: '#2f9a52', G: '#7cd86a', o: '#a8683a', O: '#e8b070', u: '#4a5ad8', U: '#8aa0ff' }, CICON = {};
+  function charmArt(c, k, z) {   // z: how big one dot is. Drawn with its middle at 0, 0
+    var A = CHARMS[k], i, j, at = function (a, b) { return A[b] && A[b][a] && A[b][a] !== '.' ? A[b][a] : null; }; for (j = -1; j < 13; j++) for (i = -1; i < 13; i++) { var q = at(i, j); if (q) pr(c, CHARMCOL[q], (i - 6) * z, (j - 6) * z, z, z); else if (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) pr(c, '#1a1230', (i - 6) * z, (j - 6) * z, z, z); }
+  }
+  function charmIcon(k) { if (!CHARMS[k]) return ''; if (!CICON[k]) { var v = document.createElement('canvas'), c = v.getContext('2d'); v.width = v.height = 56; c.translate(28, 28); charmArt(c, k, 4); CICON[k] = v.toDataURL(); } return '<img class="cicon" src="' + CICON[k] + '" alt="" width="42" height="42">'; }
   function itemArt(c, k) {   // the five great treasures
+    if (CHARMS[k]) return charmArt(c, k, 3.4);
     var T = M.KIT[k]; c.save(); if (k === 'forged') { plump(c, '#1a1230', -20, -18, 40, 40); plump(c, '#6a8cc8', -18, -16, 36, 36); plump(c, '#a8c4f0', -16, -15, 20, 24); pr(c, '#dfeaff', -12, -13, 12, 3); pr(c, '#1a1230', -7, -18, 14, 5); pr(c, '#ffd23f', -2, -8, 4, 18); pr(c, '#ffd23f', -9, -2, 18, 5); pr(c, '#ffd23f', -6, -5, 12, 11); pr(c, '#fff6c8', -2, -4, 3, 6); } else if (T.slot === 'weapon') { ['#ff4fa3', '#ff9a2a', '#ffe066', '#5cf28a', '#4fd1ff', '#b56bff'].forEach(function (q, i) { pr(c, q, -5, 16 - i * 8, 10, 8); }); pr(c, '#ffd23f', -13, 18, 26, 5); } else if (T.slot === 'armor') { plump(c, '#1a1230', -18, -18, 36, 38); plump(c, '#c23a44', -16, -16, 32, 34); for (var i = 0; i < 9; i++) pr(c, '#ffb040', -12 + i % 3 * 9, -11 + Math.floor(i / 3) * 10, 6, 5); } else if (k === 'sneakers') { pr(c, '#1a1230', -18, -4, 34, 18); pr(c, '#fff', -16, -2, 14, 12); pr(c, '#e8334a', -16, 2, 30, 8); pr(c, '#bfe8ff', -22, -12, 12, 6); pr(c, '#bfe8ff', -24, -6, 10, 4); } else if (k === 'glow') { c.scale(1.6, 1.6); lootArt(c, 'coin', 14); sparkle(c, 0, 0, 22, 1); } else googly(c, 0, 0, 17, 0, '#ffd23f'); c.restore();
   }
   // --- the map of the realm: only where Kreos has been, and what the ruler marked
@@ -7154,7 +7196,7 @@ var BSET = null;
     return R.royal ? 'Find the Magic Key at the bottom of the cave. The cave is on the map.' : 'Find the ruler’s castle, up in the mountains.';
   }
   function villagePanel() {
-    var F = S.fantasy, P = M.buddy(S), R = S.realm, top = '<div class="card" id="sec-village"><h3>Kreos the ' + S.cave.role + ' <small>level ' + M.level(S) + '</small></h3><p class="fantasy-line">✨ <b>' + F.coins + '</b> gold · 🧪 <b>' + F.potions + '</b> potion' + (F.potions === 1 ? '' : 's') + (M.homeCharms(S).length ? ' · <b class="home-boost">⭐ ' + M.homeCharms(S).map(function (k) { return M.KIT[k].name; }).join(', ') + ': at home here</b>' : '') + (P ? ' · <b>' + esc(P.name) + '</b> is with Kreos' : '') + (R.key ? ' · 🗝️ <b>Magic Key</b>' : '') + '</p>', f = M.caveFoe(S), hurt = F.potions && S.cave.hp < M.maxHp(S) ? btn('Drink a potion (' + F.potions + ' left)', 'drinkPotion', []) : '';
+    var F = S.fantasy, P = M.buddy(S), R = S.realm, top = '<div class="card" id="sec-village"><h3>Kreos the ' + S.cave.role + ' <small>level ' + M.level(S) + '</small></h3><p class="fantasy-line">✨ <b>' + F.coins + '</b> gold · 🧪 <b>' + F.potions + '</b> potion' + (F.potions === 1 ? '' : 's') + (M.homeCharms(S).length ? ' · <b class="home-boost">' + M.homeCharms(S).map(charmIcon).join('') + '<span class="sr">' + M.homeCharms(S).map(function (k) { return M.KIT[k].name; }).join(', ') + '</span> at home here</b>' : '') + (P ? ' · <b>' + esc(P.name) + '</b> is with Kreos' : '') + (R.key ? ' · 🗝️ <b>Magic Key</b>' : '') + '</p>', f = M.caveFoe(S), hurt = F.potions && S.cave.hp < M.maxHp(S) ? btn('Drink a potion (' + F.potions + ' left)', 'drinkPotion', []) : '';
     if (f) { var K = M.CREATURES[f], mv = M.MOVES[S.cave.role], miss = M.missChance(S); return top + (S.cave.wind ? '<p><b>It’s winding up for a big move. Guard!</b></p>' : S.cave.dizzy ? '<p><b>It’s dizzy! The next hit will be a strong one.</b></p>' : '') + '<p><b>' + K.name + '</b><span class="sr">, ' + S.cave.foeHp + ' of ' + M.foeHp(S, f) + ' hearts left. Kreos has ' + S.cave.hp + ' of ' + M.maxHp(S) + '.</span><br>' + esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.' + (K.weak ? ' <small>' + (K.weak === S.cave.role ? 'Weak to ' + S.cave.role + 's!' : 'Tough against ' + S.cave.role + 's.') + '</small>' : '') + '</p>' + (miss ? '<p>It’s dark. About ' + Math.round(miss * 10) + ' in 10 ' + (S.cave.role === 'warrior' ? 'swings' : 'spells') + ' will miss.</p>' : '') + '<div class="row">' + btn(mv.attack.name, 'caveFight', ['attack'], 'go') + btn(mv.guard.name, 'caveFight', ['guard'], S.cave.wind ? 'go' : '') + (P && !S.cave.summoned ? btn('Summon ' + P.name + ' (' + M.palPower(P) + ')', 'caveFight', ['summon'], 'summon') : '') + hurt + (R.foe.boss ? '' : '<button class="btn" data-ui="realmrun">Run</button>') + '</div></div>'; }
     return top + '<p>Tap where Kreos should go, or use the arrow keys. Tap people to talk to them. Roads are quick, and hills are slow.</p>' +
       '<div class="row"><button class="btn go" data-ui="realmmap">Map</button>' + HEROBTN + hurt + '</div>' + jobBox() + teamBox() + '<div class="row links">' + btn('Wake up', 'wakeUp', []) + '</div></div>';
@@ -7196,19 +7238,20 @@ var BSET = null;
     var F = S.fantasy, lv = M.level(S);
     return '<div class="card" id="sec-kit"><h3>The Gear Maker <small>✨ ' + F.coins + ' gold</small></h3><p>“Made to measure, glued by hand!” Kreos can wear one thing in each slot' + (F.kit.holder ? ', and up to three charms.' : '. A charm holder fits three charms.') + '</p><div class="kitlist">' + M.KIT_ORDER.map(function (k) { var T = M.KIT[k], on = F.wear[T.slot] === k;
       on = on || (T.slot === 'charm' && (F.wear.charm2 === k || F.wear.charm3 === k));
-      return '<div class="kititem"><p><b>' + T.name + '</b> <small>' + (T.slot === 'holder' ? 'upgrade' : T.slot) + '</small><br>' + T.text.replace('fantasy coins', 'gold') + '</p>' + (F.kit[k] ? (T.slot === 'holder' ? '<b>Have it</b>' : on ? '<b>Wearing</b>' : btn('Wear', 'wearKit', [T.slot, k])) : lv < T.level ? '<button class="btn off" aria-disabled="true" data-why="The Gear Maker sells this one from level ' + T.level + '.">Level ' + T.level + '</button>' : btn('Buy ✨ ' + T.cost, 'buyKit', [k])) + '</div>'; }).join('') + '</div></div>';
+      return '<div class="kititem' + (CHARMS[k] ? ' pic' : '') + '">' + charmIcon(k) + '<p><b>' + T.name + '</b> <small>' + (T.slot === 'holder' ? 'upgrade' : T.slot) + '</small><br>' + T.text.replace('fantasy coins', 'gold') + '</p>' + (F.kit[k] ? (T.slot === 'holder' ? '<b>Have it</b>' : on ? '<b>Wearing</b>' : btn('Wear', 'wearKit', [T.slot, k])) : lv < T.level ? '<button class="btn off" aria-disabled="true" data-why="The Gear Maker sells this one from level ' + T.level + '.">Level ' + T.level + '</button>' : btn('Buy ✨ ' + T.cost, 'buyKit', [k])) + '</div>'; }).join('') + '</div></div>';
   }
   // Kreos's own menu: how far along he is, and what he wears
   var HEROBACK = null, HEROPIC = false;
   function heroMenu() { if (!M.makeBelieve(S)) return; HEROBACK = document.activeElement; KEYS = {}; heroDraw(); $('hero').hidden = false; var x = $('hero-close'); if (x) x.focus(); }
   function heroClose() { $('hero').hidden = true; if (HEROBACK && HEROBACK.isConnected && HEROBACK.focus) HEROBACK.focus(); }
+  var HCHARM = null;   // the charm tapped last, so its words can be read even when it isn't worn
   function heroDraw() {
     var F = S.fantasy, lv = M.level(S), top = lv >= M.LEVELS.max, a = M.xpFor(lv), b = M.xpFor(lv + 1), pc = top ? 100 : Math.round((F.xp - a) / (b - a) * 100), hit = M.heroHit(S), mage = S.cave.role === 'magician';
     $('hero-box').innerHTML = '<div class="hero-top"><canvas id="hero-pic" width="' + (RPG() ? 65 : 260) + '" height="' + (RPG() ? 75 : 300) + '" aria-hidden="true"></canvas><div><h2 id="hero-title">Kreos the ' + S.cave.role + '</h2><p><b>Level ' + lv + '</b>' + (top ? ', the highest there is!' : '') + '</p><div class="xpbar" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><p>' + F.xp + ' experience' + (top ? '.' : '. ' + (b - F.xp) + ' more for level ' + (lv + 1) + ': ' + (lv % 2 ? '1 more heart.' : 'hits 1 harder.')) + '</p>' +
       '<dl class="hero-stats"><div><dt>Hearts</dt><dd>' + S.cave.hp + '/' + M.maxHp(S) + '</dd></div><div><dt>Blocks</dt><dd>' + Math.round(M.resist(S) * 100) + '%</dd></div><div><dt>Hits</dt><dd>' + (mage ? (1 + hit) + '–' + (3 + hit) : 2 + hit) + '</dd></div><div><dt>' + (RPG() ? 'Gold' : 'Coins') + '</dt><dd>' + F.coins + '</dd></div><div><dt>Potions</dt><dd>' + F.potions + '</dd></div></dl></div></div>' +
       ['weapon', 'armor', 'charms'].map(function (sl) { if (sl === 'charms') { var cs = M.KIT_ORDER.concat(M.BEST_ORDER, M.PATH_KIT).filter(function (k) { return M.KIT[k].slot === 'charm' && F.kit[k]; }), worn = (F.kit.holder ? ['charm', 'charm2', 'charm3'] : ['charm']).map(function (q) { return F.wear[q]; }).filter(Boolean), max = F.kit.holder ? 3 : 1;   // the charms in one list: tap to put on or take off
-          return '<div class="slot"><b>charms <small>' + worn.length + '/' + max + '</small></b><div class="chips" role="group" aria-label="Charms, up to ' + max + '">' + (cs.length ? cs.map(function (k) { return '<button class="chip" id="w-charm-' + k + '" data-charm="' + k + '" aria-pressed="' + (worn.indexOf(k) >= 0) + '">' + M.KIT[k].name + '</button>'; }).join('') : '<span class="note">Nothing yet. The Gear Maker in the village has some.</span>') + '</div>' +
-            worn.map(function (k) { return '<p><b>' + M.KIT[k].name + ':</b> ' + (M.homeCharms(S).indexOf(k) >= 0 ? '<span class="tag">Home here: +2 hits, faster</span> ' : '') + M.KIT[k].text.replace('fantasy coins', RPG() ? 'gold' : 'fantasy coins') + '</p>'; }).join('') + (!F.kit.holder && cs.length > 1 ? '<p class="note">A charm holder from the Gear Maker lets Kreos wear three.</p>' : '') + '</div>'; }
+          return '<div class="slot"><b>charms <small>' + worn.length + '/' + max + '</small></b><div class="chips" role="group" aria-label="Charms, up to ' + max + '">' + (cs.length ? cs.map(function (k) { return '<button class="chip charm" id="w-charm-' + k + '" data-charm="' + k + '" aria-pressed="' + (worn.indexOf(k) >= 0) + '" aria-label="' + M.KIT[k].name + '" title="' + M.KIT[k].name + '">' + charmIcon(k) + '</button>'; }).join('') : '<span class="note">Nothing yet. The Gear Maker in the village has some.</span>') + '</div>' +
+            worn.concat(HCHARM && worn.indexOf(HCHARM) < 0 && F.kit[HCHARM] ? [HCHARM] : []).map(function (k) { return '<p class="cline' + (worn.indexOf(k) < 0 ? ' off' : '') + '">' + charmIcon(k) + '<span><b>' + M.KIT[k].name + ':</b> ' + (M.homeCharms(S).indexOf(k) >= 0 ? '<span class="tag">Home here: +2 hits, faster</span> ' : '') + M.KIT[k].text.replace('fantasy coins', RPG() ? 'gold' : 'fantasy coins') + (worn.indexOf(k) < 0 ? ' <i>Not wearing it' + (worn.length >= max ? '. Take one off first.' : '.') + '</i>' : '') + '</span></p>'; }).join('') + (!F.kit.holder && cs.length > 1 ? '<p class="note">A charm holder from the Gear Maker lets Kreos wear three.</p>' : '') + '</div>'; }
         var own = M.KIT_ORDER.concat(M.BEST_ORDER, M.PATH_KIT, M.FORGE_KIT).filter(function (k) { return M.KIT[k].slot === sl && F.kit[k]; }), w = F.wear[sl], lbl = sl;
         return '<div class="slot"><b>' + lbl + '</b><div class="chips" role="group" aria-label="' + sl + '">' + (own.length ? '<button class="chip" id="w-' + sl + '-0" data-wear="' + sl + '" aria-pressed="' + !w + '">Nothing</button>' + own.map(function (k) { return '<button class="chip" id="w-' + sl + '-' + k + '" data-wear="' + sl + '" data-kit="' + k + '" aria-pressed="' + (w === k) + '">' + M.KIT[k].name + '</button>'; }).join('') : '<span class="note">Nothing yet. The Gear Maker in the village has some.</span>') + '</div>' + (w ? '<p>' + M.KIT[w].text.replace('fantasy coins', RPG() ? 'gold' : 'fantasy coins') + '</p>' : '') + '</div>'; }).join('') +
       '<div class="dialog-actions">' + (F.potions && S.cave.hp < M.maxHp(S) ? '<button class="btn" id="hero-drink">Drink a potion</button>' : '') + '<button class="btn go" id="hero-close">Done</button></div>';
@@ -7218,7 +7261,7 @@ var BSET = null;
   }
   $('hero').addEventListener('click', function (e) {
     if (e.target === $('hero') || e.target.closest('#hero-close')) return heroClose();
-    var ch = e.target.closest('[data-charm]'); if (ch) { var cid = ch.id; doAct('toggleCharm', [ch.dataset.charm]); heroDraw(); if ($(cid)) $(cid).focus(); return; }
+    var ch = e.target.closest('[data-charm]'); if (ch) { var cid = ch.id; HCHARM = ch.dataset.charm; doAct('toggleCharm', [ch.dataset.charm]); heroDraw(); if ($(cid)) $(cid).focus(); return; }
     var w = e.target.closest('[data-wear]'), id = w && w.id; if (w) { doAct('wearKit', [w.dataset.wear, w.dataset.kit || null]); heroDraw(); if ($(id)) $(id).focus(); return; }
     if (e.target.closest('#hero-drink')) { doAct('drinkPotion', []); heroDraw(); $('hero-close').focus(); }
   });
