@@ -632,7 +632,7 @@ A knight in the band is gone from battles, except for one small boost in the reg
 ## Sound in the Imagination Realm (1.17)
 
 - All of it is made in `sound.js` with the Web Audio API: no recordings. It goes with the music button.
-- **The realm:** a cheerful flute, far away, fainter underground and in battles. It stops when Kreos walks into the wastelands.
+- **No music starts by itself in the realm (1.19).** Songs that faded in and out, or came round again, got annoying fast. Now there is only the wind in the wastelands and the storm. A song plays when somebody asks for it (tap a region's string, listen at the tower's shutters, or play it while writing it), and once each when the tower's door is found and when it opens.
 - **The wastelands:** only wind, and the storm the closer Kreos gets. Each string has its own plucked note (C D E G A). Winning a battle out there has no tune, only a puff.
 - **The tower,** once the storm is gone: a slow, sad lute tune that keeps stopping and starting over, louder the closer Kreos gets.
 - **Battles:** swings, spells, hits, guards, big moves, companions, the knights' charge, winning and losing.
@@ -678,3 +678,13 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - By ear: C G A G, the call Sir Hale's family used for supper. Then the student writes the rest, to call the whole village home.
 - Threadbare comes back as a quilt: patches of color with stitches between them, and patchwork roofs. The villagers vote on a new name, Homespun, remember the song they've been tapping, and three people who were lost find their way home. Kreos walks a fifth faster there.
 - Debug, in a dream: "wastes horn".
+
+## Inside the tower (1.19)
+
+- One tall map (`towerMap`, 20 by 88): a hall, five floors, and the room at the top. Outside, night at the bottom turns into morning at the top. No creatures. The companion waits outside.
+- **Each floor is a listening lesson.** A knight can be heard through the shutters, and the student works out who it is (`CLIMB`, `towerHear`). The sound is also described in words, so it can be played without sound and builds words for tone color. A wrong guess costs nothing.
+- **Each floor teaches a page of dragon lore.** When the shutters open, light falls on a painting. The five pages lead to the sixth, at the top: the piece torn off "How to hatch…". An egg needs a song played *all the way to the end*, which is just what the lute player could never do.
+- Music paper on each floor tells the lute player's story: practicing until it was perfect, and never coming down.
+- **The student names the lute player** (`nameLute`, up to 14 letters, kept in the save). The knights, the ruler and the quest use the name from then on.
+- Next: the lute lesson, and the concert. Hatching the egg isn't built yet.
+- Debug, in a dream: "wastes tower" and "wastes top".
