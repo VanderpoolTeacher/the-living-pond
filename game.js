@@ -5011,7 +5011,7 @@ var BSET = null;
   function dragonLen() { var q = M.dragonInches(S), f = Math.floor(q / 12), i = q - f * 12, h = i % 1 ? '½' : ''; return f + (f === 1 ? ' foot' : ' feet') + (i ? ', ' + (Math.floor(i) || (h ? '' : 0)) + h + (i === 1 ? ' inch' : ' inches') : ''); }
   function dragonM() { var g = S.fantasy.dragon.good || 0; return g < M.SIZES[1].at ? -1 : 0.06 + 0.94 * Math.pow(Math.min(1, (g - 15) / 75), 0.72); }   // below 0: still a hatchling
   function dragonSpot() {   // where he is by day, how big he's drawn, and which way he's looking
-    var m = dragonM(), u = Math.max(0, m); if (INBARN) return { x: 560 - u * 12, y: 508, m: m, k: m < 0 ? dragonK() : 1.45 + u * 0.35, right: false, u: u }; var x = 372 - u * 120; return { x: x, y: 504 + u * 34, m: m, k: m < 0 ? dragonK() : 1.45 - u * 0.05, right: HK.x > x, u: u };
+    var m = dragonM(), u = Math.max(0, m); if (INBARN) return { x: 396 + u * 84, y: 504 + u * 14, m: m, k: m < 0 ? dragonK() : 1.45 + u * 0.35, right: false, u: u }; var x = 436 - u * 84; return { x: x, y: 508 + u * 16, m: m, k: m < 0 ? dragonK() : 1.45 - u * 0.05, right: HK.x > x, u: u };
   }
   function onDragon(x, y) { if (!S.fantasy.dragon || isNight(S.time || 0) || waking() || placeOf() !== 'home' && !(placeOf() === 'garden' && INBARN)) return false; var D = dragonSpot(), w = D.m < 0 ? 34 : 44 + D.u * 36, h = D.m < 0 ? 62 : 52 + D.u * 64; return Math.abs(x - D.x) < w * D.k && y > D.y - h * D.k && y < D.y + 12; }
   function dragonSing() {   // now and then he sings it: the student's own tune, right through to the end
@@ -8019,6 +8019,7 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
     INDOORS_DRAW = p === 'home' || p === 'garage'; FLAT = RPG(); if (CUT && !FLAT) CUT = null; POST.length = 0; var low = FLAT ? LOW.getContext('2d') : c;
     if (OVER && (p !== OVER.place || MAP.open)) overEnd();   // he went somewhere else from the map
     if (OVER) { overScene(low, t, nowS); if (FLAT) pixelate(c, 1); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
+    if (p !== 'garden') INBARN = false;   // however he left (bedtime too), he's not in the barn any more
     if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(low, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else if (p === 'garden') gardenScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
