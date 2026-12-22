@@ -55,6 +55,10 @@
         swing: function (at) { whoosh(at, 0.24, 0.55, 520, 3600); },
         knock: function (at, who, last) {   // a hammer on a nail: who: 0 or 1, two hammers. The nail rings higher as it goes in
           var f = (who ? 300 : 380) * (0.96 + Math.random() * 0.08) * (last ? 1.18 : 1); tone(at, f, f * 0.55, 0.075, last ? 0.2 : 0.15, 'triangle', bus, 0.002); tone(at, f * 5.4, f * 5.1, 0.05, 0.03, 'sine', bus, 0.002); hiss(at, 0.03, 0.09, 'bandpass', 1900, 1200, 1, bus); },
+        dream: function (at) {   // drifting off: a harp running up into the clouds, a soft wind, and one warm note underneath
+          ['C4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5', 'G5', 'A5', 'C6', 'D6', 'E6'].forEach(function (n, i) { var f = hz(n), a = at + i * 0.085 + i * i * 0.004; tone(a, f, f, 1.1, 0.07, 'triangle', bus, 0.004); tone(a, f * 2, f * 2, 0.7, 0.02, 'sine', bus, 0.004); }); hiss(at, 1.9, 0.07, 'bandpass', 300, 3200, 0.8, bus); [hz('C3'), hz('G3'), hz('E4')].forEach(function (f) { tone(at + 0.1, f, f, 2.6, 0.07, 'sine', bus, 0.6); }); },
+        wake: function (at) { ['E6', 'C6', 'A5', 'G5', 'E5', 'C5'].forEach(function (n, i) { var f = hz(n); tone(at + i * 0.11, f, f, 0.8, 0.05, 'triangle', bus, 0.004); }); },
+        munch: function (at) { [0, 0.2, 0.4].forEach(function (d) { hiss(at + d, 0.07, 0.14, 'bandpass', 1500, 700, 1.2, bus); }); },
         clink: function (at) { [2100, 2850].forEach(function (f, i) { tone(at + i * 0.09, f, f, 0.32, 0.05, 'sine', bus, 0.002); tone(at + i * 0.09, f * 2.7, f * 2.7, 0.14, 0.02, 'sine', bus, 0.002); }); },
         whiff: function (at) { whoosh(at, 0.32, 0.4, 420, 2400); tone(at + 0.12, 520, 210, 0.22, 0.12, 'triangle', bus); },
         hit: function (at) { crack(at, 0.55); thump(at, 190, 58, 0.17, 0.75); crunch(at, 0.13, 0.5, 3600, 380); ring(at + 0.004, [2140, 3190, 4370], 0.2, 0.07); },
@@ -87,6 +91,7 @@
       // each one plays a bit of tune, and says how long it takes
       flute: function (at, to) { var L = newTune(), t = at; L.forEach(function (q) { blow(t, hz(q[0]), q[1] * 0.36 * 0.92, 0.17, to); t += q[1] * 0.36; }); return t - at; },
       lute: function (at, to) { var n = STOPS[tries++ % STOPS.length], t = at; LUTE.slice(0, n).forEach(function (q, i) { pluck(t, hz(q[0]), 0.5, to); if (i % 4 === 0) pluck(t + 0.03, hz(q[0]) / 2, 0.22, to); t += q[1] * 0.46; }); return t - at; },
+      chirp: function (row, at, vol, to, len) { var f = NOTES[['meadow', 'stumpwood', 'threadbare', 'dustflats', 'darklake'][row]], n = len || 0.45; tone(at, f * 0.94, f, n, 0.2 * vol, 'triangle', to, 0.04); tone(at + 0.02, f * 2, f * 2, n * 0.7, 0.05 * vol, 'sine', to, 0.05); },   // a small dragon, singing
       hum: function (row, at, vol, to, len) { var f = NOTES[['meadow', 'stumpwood', 'threadbare', 'dustflats', 'darklake'][row]] / 2, n = len || 0.5; tone(at, f * 0.98, f, n, 0.3 * vol, 'triangle', to, 0.07); tone(at, f * 2, f * 2, n * 0.8, 0.05 * vol, 'sine', to, 0.07); },   // Kreos humming, very softly
       strum: function (row, at, vol, to) { var f = NOTES[['meadow', 'stumpwood', 'threadbare', 'dustflats', 'darklake'][row]]; pluck(at, f, 0.75 * vol, to); pluck(at + 0.02, f / 2, 0.25 * vol, to); },   // one note on the lute: C D E G A
       wind: function (to) {   // blows until it's stopped. set(strength, storm): both 0 to 1

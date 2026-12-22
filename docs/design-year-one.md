@@ -703,8 +703,8 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 ## On and off the tower's island (1.20)
 
-- Beating the Stormheart used to leave Kreos shut in: the way out through the storm couldn't be reached from inside. Now, once the storm is gone (`calmMap`), the bridge runs all the way, and a rowboat goes between the dock and the old causeway by Homespun.
-- Near the tower the camera tilts up, so the whole tower from the telescope can be seen, with its crown, its window and the five strings.
+- Beating the Stormheart used to leave Kreos shut in: the way out through the storm couldn't be reached from inside. Now, once the storm is gone (`calmMap`), the bridge runs all the way. (A dock stands ready on the east side. Boats come later.)
+- **The island is the telescope's picture (1.20.1).** With the storm gone, stepping onto the island switches from the overhead view to one screen (`isleMap`, `islePicture`): the whole tower under its own evening sky, with Kreos, half size, walking along the foot of it. The door is in the middle, the causeway on the left, the bridge toward us and the dock on the right. While the storm still blows, the overhead view shows the foot of the true tower, going up out of sight.
 - Once Dame Wren's fiddle has brought the lake back, the lake people finish the old causeway (`mended`), so Kreos can walk straight from Homespun to the tower.
 - The tower's look, inside and out, comes from the telescope scene: `towerSky` is that very sky, a little higher at each floor, and `towerRoom` paints the smooth drums, the spires and the stairs. Walking up to the tower plays the telescope's picture from the foot of it.
 
@@ -714,3 +714,19 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - It shakes, cracks and shines, and a baby dragon looks out. The student names it (`A.hatchEgg`, `A.nameDragon`, `fantasy.dragon`).
 - At night the dragon sleeps on the egg's cushion, and it's the way into the Imagination Realm now. By day it's up and about at home. Tap it to see what it's doing.
 - Debug: "hatching song", then go home at night.
+- In the tower, Kreos gets smaller toward the back of a room and as the stairs carry him up and away (`sizeAt`).
+- Waking from a dream always shows Kreos in bed first. In the morning, he then gets up.
+- In Kreos's garden, crops come up bed by bed, as he plants each one (`plantJob`).
+
+## The dragon grows up (1.21)
+
+- **Hatching is a cut scene**: seven pictures in the bedroom, about 32 seconds, tap to go on, Escape to skip. With reduced motion it goes straight to the naming.
+- **He lives with Kreos.** By day he's in the living room (drawn in order of depth with Kreos and the furniture), or in the barn when Kreos goes in. At night he sleeps in a dog bed with his name on it.
+- **Care**: feed (a garden vegetable, or a 2-coin snack), play, brush, once each a day. Any two make a good day. Good days are what he grows on; a missed day never takes anything away.
+- **Sizes**: baby (1 foot), little at 15 good days (2 feet), young at 40 (5 feet), grown at 90 (16 feet). `drake()` draws the last three from one number, so he changes a little every good day. He keeps the three gems from his egg.
+- **Singing**: every few taps he sings the student's own hatching song. Never by himself.
+- **Inchworth** has different things to say at each size, and tells the legend of the first Star Knight, who flew.
+- **Still to come**: flying to the tower on the grown dragon.
+- Debug: `dragon 0`, `dragon 20`, `dragon 60`, `dragon 120` sets his good days.
+
+The barn can be entered once it's finished (the shelves show the real harvest), the street of shops is redrawn, and there are sounds for drifting off to the realm and for waking.
