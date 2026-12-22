@@ -8088,7 +8088,7 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
   }
   var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [660, 465], forest: [276, 118], shops: [716, 285], garden: [658, 172], cave: [276, 74] };
   function woodsAt() { return S.woods && S.woods.found ? [136, 44] : MAPAT.forest; }   // once the cave is there in the middle of the woods, the woods' own name moves over to the left
-  var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M690 404C708 380 716 364 720 350', 'M352 344C440 400 510 424 556 430'];
+  var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 630 412', 'M690 408C704 384 712 364 716 336', 'M584 340C640 332 740 332 830 334', 'M352 344C440 400 510 424 556 430'];
   function mapArt(mc) {
     var s = mc.width / W, c = mc.getContext('2d'), sn = LOOK ? LOOK.snow : 0;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0, mc.width, mc.height); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -8096,8 +8096,9 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
     c.strokeStyle = '#d9c48c'; c.lineWidth = 28; c.stroke(new Path2D(sp)); c.strokeStyle = frz > 0.5 ? '#dcebf5' : '#3a9fcf'; c.lineWidth = 18; c.stroke(new Path2D(sp));
     if (frz <= 0.5) { c.strokeStyle = 'rgba(200,240,255,.55)'; c.lineWidth = 3; c.setLineDash([10, 14]); c.stroke(new Path2D(sp)); c.setLineDash([]); }
     MAPATHS.forEach(function (d) {
-      var p = new Path2D(d); c.strokeStyle = 'rgba(120,90,40,.35)'; c.lineWidth = 26; c.stroke(p); c.strokeStyle = '#e2cc94'; c.lineWidth = 21; c.stroke(p); c.strokeStyle = 'rgba(255,245,215,.6)'; c.lineWidth = 7; c.stroke(p);
+      c.strokeStyle = 'rgba(120,90,40,.35)'; c.lineWidth = 26; c.stroke(new Path2D(d));
     });
+    [['#e2cc94', 21], ['#f2e4bd', 7]].forEach(function (q) { MAPATHS.forEach(function (d) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.stroke(new Path2D(d)); }); });   // all the edges first, so the roads run into each other
     var pr = rng(17); [[384, 236], [410, 222], [540, 300], [580, 342], [420, 386], [480, 412], [520, 424]].forEach(function (p) { stone(c, p[0] + (pr() - 0.5) * 10, p[1] + (pr() - 0.5) * 8, 3, 2, pr, false); });
     // the pond, with the same wandering shoreline as the real one
     var shore = function (k, dx, dy, fill) { c.save(); c.translate(240 + dx, 306 + dy); c.scale(0.424, 0.43); c.translate(-POND.x, -POND.y); c.beginPath(); shorePath(c, k, POND.y, 0); c.restore(); c.fillStyle = fill; c.fill(); };
@@ -8132,7 +8133,9 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
     if (S.woods && S.woods.found) [[176, 60], [196, 40], [214, 66], [188, 88], [210, 98], [228, 46], [166, 92], [228, 112], [252, 30], [276, 26], [300, 30], [324, 46], [340, 68], [326, 112], [346, 98], [362, 48], [372, 76], [358, 116], [384, 34], [212, 24], [340, 24], [150, 74], [236, 24], [316, 22]].forEach(function (p) { spots.push([p[0], p[1], 1]); });   // trees close in all round the cave
     c.restore(); spots.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (p, i) { if (p[2] && i % 2) pineTree(c, p[0], p[1], 0.36 + (i % 3) * 0.05, i); else mapTree(c, p[0], p[1], 0.9 + (i % 3) * 0.15, i); });
     var at = placeOf() === 'forest' ? S.woods.found && M.woodsTile(S).cave ? MAPAT.cave : woodsAt() : MAPAT[placeOf()];
-    if (M.townOpen(S) && M.marketOpen(S)) { drawFriend(c, 'cogi', 672, 476, 0, 0.52, { flip: -1 }); drawFriend(c, 'oulik', 766, 476, 0, 0.52, {}); }
+    if (M.townOpen(S) && M.marketOpen(S)) [['cogi', 1, -1], ['oulik', 2, 1]].forEach(function (f) {   // in their stalls: behind the counter, under the awning
+      var st = STALLS[f[1]], x = 538 + f[1] * 94; drawFriend(c, f[0], x + 41, 491, 0, 0.5, { flip: f[2] }); c.save(); c.translate(x, 480); c.scale(0.4, 0.4); stallFront(c, 0, 0, st.cols, '', 70 + f[1]); c.restore();
+    });
     var off = { pond: [70, 66], market: [-60, 64], shops: [-92, 48] }[placeOf()] || [-34, 34]; drawKreos(c, at[0] + off[0], at[1] + off[1], 0, 0.5, {});
   }
   function mapImage() { var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = Math.round(cv.width * H / W); mapArt(mc); return mc.toDataURL('image/jpeg', 0.9); }
