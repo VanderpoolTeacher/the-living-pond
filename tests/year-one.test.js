@@ -1523,3 +1523,12 @@ test('no name is used twice at the top of game.js (it froze the pond once)', fun
   assert.deepStrictEqual(twice, []);
 });
 console.log(passed + ' tests passed');
+test('looking after the dragon: good days add up, he grows slowly, and a missed day does no harm', function () {
+  var s = dreamer(13); M.act(s, 'wakeUp'); s.place = 'home'; assert.ok(!M.act(s, 'careDragon', 'feed').ok, 'no dragon yet'); s.fantasy.egg = 1; s.fantasy.dragon = { day: s.day, name: 'Ember', good: 0, on: 0, did: {} };
+  assert.strictEqual(M.dragonInches(s), 12, 'exactly one ruler'); s.garden.crops = { carrots: 1 }; var c = s.coins; assert.ok(/garden/.test(M.act(s, 'careDragon', 'feed').msg)); assert.strictEqual(s.garden.crops.carrots, 0); assert.strictEqual(s.coins, c); assert.ok(!M.act(s, 'careDragon', 'feed').ok, 'once a day');
+  M.nextDay(s); assert.strictEqual(s.fantasy.dragon.good, 0, 'one thing is not quite a good day'); s.place = 'home'; s.coins = 20; assert.ok(M.act(s, 'careDragon', 'feed').ok); assert.strictEqual(s.coins, 18, 'a snack from the shop'); assert.ok(/grow a little/.test(M.act(s, 'careDragon', 'brush').msg)); M.nextDay(s); assert.strictEqual(s.fantasy.dragon.good, 1);
+  M.nextDay(s); assert.strictEqual(s.fantasy.dragon.good, 1, 'a missed day takes nothing away'); assert.ok(!M.act(s, 'careDragon', 'toString').ok);
+  s.fantasy.dragon.good = M.SIZES[1].at - 1; assert.strictEqual(M.dragonSize(s), 0); s.place = 'home'; M.act(s, 'careDragon', 'play'); M.act(s, 'careDragon', 'brush'); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.fantasy.dragon, s.fantasy.dragon); M.nextDay(s); assert.strictEqual(M.dragonSize(s), 1);
+  s.place = 'garden'; assert.ok(!M.act(s, 'careDragon', 'play').ok, 'not out in the garden'); s.garden.barn = { start: 1, n: 12, done: 1, lem: 0 }; assert.ok(M.act(s, 'careDragon', 'play').ok, 'but in the barn he can');
+  s.fantasy.dragon.good = 500; assert.strictEqual(M.dragonInches(s), 192); assert.strictEqual(M.dragonSize(s), 3);
+});

@@ -717,3 +717,16 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - In the tower, Kreos gets smaller toward the back of a room and as the stairs carry him up and away (`sizeAt`).
 - Waking from a dream always shows Kreos in bed first. In the morning, he then gets up.
 - In Kreos's garden, crops come up bed by bed, as he plants each one (`plantJob`).
+
+## The dragon grows up (1.21)
+
+- **Hatching is a cut scene**: seven pictures in the bedroom, about 32 seconds, tap to go on, Escape to skip. With reduced motion it goes straight to the naming.
+- **He lives with Kreos.** By day he's in the living room (drawn in order of depth with Kreos and the furniture), or in the barn when Kreos goes in. At night he sleeps in a dog bed with his name on it.
+- **Care**: feed (a garden vegetable, or a 2-coin snack), play, brush, once each a day. Any two make a good day. Good days are what he grows on; a missed day never takes anything away.
+- **Sizes**: baby (1 foot), little at 15 good days (2 feet), young at 40 (5 feet), grown at 90 (16 feet). `drake()` draws the last three from one number, so he changes a little every good day. He keeps the three gems from his egg.
+- **Singing**: every few taps he sings the student's own hatching song. Never by himself.
+- **Inchworth** has different things to say at each size, and tells the legend of the first Star Knight, who flew.
+- **Still to come**: flying to the tower on the grown dragon.
+- Debug: `dragon 0`, `dragon 20`, `dragon 60`, `dragon 120` sets his good days.
+
+The barn can be entered once it's finished (the shelves show the real harvest), the street of shops is redrawn, and there are sounds for drifting off to the realm and for waking.
