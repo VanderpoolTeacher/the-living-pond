@@ -1407,6 +1407,12 @@ test('the grocery store: market sales bring the tip, it opens the next morning, 
   s.day = 274; M.nextDay(s); assert.ok(s.garden.veg.beds.every(function (b) { return !b; }), 'frost'); s.place = 'garden'; assert.strictEqual(M.act(s, 'plantAll', 'veg', 'corn').ok, false);
   M.CROP_ORDER.forEach(function (k) { var C = M.CROPS[k]; assert.ok(C.gives * C.price > C.seed * 2, k + ' is worth growing'); });
 });
+test('the barn: expensive, goes up a little every dry day, and then waters the beds', function () {
+  var s = M.demo(); s.time = 0.4; s.day = 100; s.grocery = { total: 300, tip: 90, open: 91 }; s.place = 'garden'; s.coins = 700; s.inv.materials = 40; assert.strictEqual(M.barnStep(s), -1); assert.strictEqual(M.act(s, 'buyBarn').ok, false, 'not enough coins');
+  s.coins = 900; assert.ok(M.act(s, 'buyBarn').ok); assert.strictEqual(s.coins, 100); assert.strictEqual(s.inv.materials, 15); assert.strictEqual(M.act(s, 'buyBarn').ok, false); var steps = {}, n = 0;
+  while (!s.garden.barn.done && n < 40) { steps[M.barnStep(s)] = 1; M.nextDay(s); n++; if (n === 3) assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.garden.barn, s.garden.barn); } assert.ok(n >= M.BARN.days, n + ' days'); assert.deepStrictEqual(Object.keys(steps), ['0', '1', '2', '3']); assert.strictEqual(M.barnStep(s), 4);
+  s.garden.veg = { built: 1, beds: [{ k: 'corn', g: 0, w: false, c: false }, null, null, null, null, null] }; M.nextDay(s); assert.ok(s.garden.veg.beds[0].g >= 2, 'watered by the barn');
+});
 test('the passage to the wastelands: by the east edge on every map, reachable, and still blocked', function () {
   for (var sd = 1; sd < 60; sd++) { var m = M.realmMap(sd * 7919, 'world'), W = m.wastes; assert.ok(W, 'seed ' + sd); assert.ok(W.x > m.w - 41, 'seed ' + sd + ' x ' + W.x); assert.ok(M.realmOpen(m, W.x + 0.5, W.y + 1.5)); assert.ok(m.things.some(function (q) { return q.id === 'find_tongs' && M.realmOpen(m, q.x + 0.5, q.y + 0.5); }), 'tongs ' + sd);
     var d = M.realmMap(sd * 7919, 'd1'); assert.strictEqual(d.things.filter(function (q) { return q.type === 'find' && M.realmOpen(d, q.x + 0.5, q.y + 0.5); }).length, 3, 'ore ' + sd); }
