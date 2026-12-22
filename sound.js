@@ -33,6 +33,50 @@
       var g = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + 0.07); g.gain.setValueAtTime(vol, at + Math.max(0.08, dur - 0.09)); g.gain.linearRampToValueAtTime(0.0001, at + dur + 0.05); g.connect(to); v.frequency.value = 5; vg.gain.setValueAtTime(0, at); vg.gain.linearRampToValueAtTime(f * 0.006, at + Math.min(0.5, dur)); v.connect(vg); v.start(at); v.stop(at + dur + 0.1);
       [[1, 1], [2, 0.16], [3, 0.05]].forEach(function (h) { var o = ac.createOscillator(), hg = ac.createGain(); o.frequency.value = f * h[0]; hg.gain.value = h[1]; vg.connect(o.frequency); o.connect(hg); hg.connect(g); o.start(at); o.stop(at + dur + 0.1); }); hiss(at, dur, vol * 0.05, 'bandpass', f * 2, f * 2, 3, to);
     }
+    // ---- battles: every sound is built in layers (a crack, a body, a ring, a tail) and goes through a little grit and a stone-hall echo
+    function battle() {
+      var bus = ac.createGain(), grit = ac.createWaveShaper(), dry = ac.createGain(), wet = ac.createGain(), hall = ac.createConvolver(), curve = new Float32Array(1024), i, n = Math.floor(ac.sampleRate * 0.9), ir = ac.createBuffer(2, n, ac.sampleRate);
+      for (i = 0; i < 1024; i++) { var x = i / 511.5 - 1; curve[i] = Math.tanh(x * 1.7) / Math.tanh(1.7); } for (var ch = 0; ch < 2; ch++) { var d = ir.getChannelData(ch), lp = 0; for (i = 0; i < n; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.45; d[i] = lp * Math.pow(1 - i / n, 3.2); } }
+      grit.curve = curve; hall.buffer = ir; dry.gain.value = 0.85; wet.gain.value = 0.26; bus.connect(grit); grit.connect(dry); dry.connect(out); grit.connect(hall); hall.connect(wet); wet.connect(out);
+      var vary = function (f, k) { return f * (1 + (Math.random() * 2 - 1) * (k || 0.06)); };   // never quite the same twice
+      function thump(at, f0, f1, dur, vol) { tone(at, vary(f0), f1, dur, vol, 'sine', bus, 0.003); tone(at, vary(f0) * 1.5, f1 * 1.4, dur * 0.5, vol * 0.4, 'triangle', bus, 0.002); }
+      function crack(at, vol, f) { hiss(at, 0.035, vol, 'highpass', f || 2400, f || 2400, 0.7, bus); }
+      function crunch(at, dur, vol, f0, f1) { hiss(at, dur, vol, 'lowpass', f0, f1, 1.1, bus); }
+      function ring(at, fs, dur, vol) { fs.forEach(function (f, i) { tone(at, vary(f, 0.015), f * 0.995, dur * (1 - i * 0.13), vol / (1 + i * 0.6), 'sine', bus, 0.002); }); }   // metal: notes that don't belong together
+      function whoosh(at, dur, vol, lo, hi) { hiss(at, dur * 0.55, vol, 'bandpass', lo, hi, 1.4, bus); hiss(at + dur * 0.4, dur * 0.6, vol * 0.7, 'bandpass', hi, lo * 1.3, 1.2, bus); }
+      function brass(at, names, dur, vol) { names.forEach(function (nm) { [-1, 1].forEach(function (k) { var o = ac.createOscillator(), f = ac.createBiquadFilter(), F = hz(nm); o.type = 'sawtooth'; o.frequency.value = F * (1 + k * 0.004); f.type = 'lowpass'; f.Q.value = 1; f.frequency.setValueAtTime(F * 1.5, at); f.frequency.linearRampToValueAtTime(F * 6, at + 0.06); f.frequency.exponentialRampToValueAtTime(F * 2, at + dur); o.connect(f); f.connect(env(at, 0.02, vol / names.length, dur, bus)); o.start(at); o.stop(at + dur + 0.05); }); }); }
+      function sparkle(at, k, vol) { for (var i = 0; i < k; i++) { var f = hz(['C6', 'D6', 'E6', 'G6', 'A6'][Math.floor(Math.random() * 5)]) * (Math.random() < 0.4 ? 2 : 1); tone(at + i * 0.045 + Math.random() * 0.02, f, f, 0.22, vol, 'sine', bus, 0.003); } }
+      var F = {
+        blip: function (at) { tone(at, 660, 660, 0.05, 0.09, 'square', bus, 0.002); },
+        start: function (at) { whoosh(at, 0.34, 0.5, 300, 3400); brass(at + 0.2, ['A3', 'E4'], 0.16, 0.5); brass(at + 0.38, ['C4', 'G4'], 0.42, 0.6); thump(at + 0.2, 110, 55, 0.2, 0.4); thump(at + 0.38, 110, 45, 0.34, 0.5); },
+        boss: function (at) { whoosh(at, 0.5, 0.5, 200, 2200); [0.3, 0.72, 0.9].forEach(function (d) { thump(at + d, 95, 36, 0.45, 0.75); }); ring(at + 0.3, [98, 147, 233, 311, 523], 1.9, 0.26); brass(at + 0.9, ['A2', 'E3', 'C4'], 0.95, 0.75); },
+        swing: function (at) { whoosh(at, 0.24, 0.55, 520, 3600); },
+        whiff: function (at) { whoosh(at, 0.32, 0.4, 420, 2400); tone(at + 0.12, 520, 210, 0.22, 0.12, 'triangle', bus); },
+        hit: function (at) { crack(at, 0.55); thump(at, 190, 58, 0.17, 0.75); crunch(at, 0.13, 0.5, 3600, 380); ring(at + 0.004, [2140, 3190, 4370], 0.2, 0.07); },
+        smash: function (at) { F.hit(at); thump(at + 0.01, 120, 30, 0.42, 0.7); crunch(at + 0.03, 0.34, 0.42, 1900, 140); },   // a strong one: while it's dizzy, or the last hit
+        spell: function (at) { ['A4', 'C5', 'E5', 'A5', 'C6'].forEach(function (nm, i) { var f = hz(nm); tone(at + i * 0.034, f, f * 1.01, 0.2, 0.17, 'triangle', bus); tone(at + i * 0.034, f * 2.01, f * 2.02, 0.12, 0.06, 'sine', bus); }); hiss(at, 0.24, 0.12, 'highpass', 3000, 8000, 0.8, bus); },
+        zap: function (at) { tone(at, 1700, 110, 0.2, 0.3, 'sawtooth', bus, 0.002); crack(at, 0.4, 3200); thump(at, 230, 60, 0.18, 0.55); hiss(at, 0.22, 0.3, 'bandpass', 5200, 700, 1.6, bus); sparkle(at + 0.05, 5, 0.06); },
+        guard: function (at) { crack(at, 0.3, 1800); thump(at, 260, 120, 0.1, 0.45); ring(at, [523, 1377, 2214, 3290, 4120], 0.55, 0.24); },
+        ouch: function (at) { crack(at, 0.3, 1500); thump(at, 165, 48, 0.24, 0.8); crunch(at, 0.12, 0.4, 1300, 220); tone(at + 0.03, 540, 230, 0.17, 0.16, 'square', bus, 0.004); },
+        wham: function (at) { crack(at, 0.6, 1400); thump(at, 125, 26, 0.75, 1); crunch(at, 0.55, 0.75, 2600, 90); crunch(at + 0.12, 0.6, 0.35, 700, 70); ring(at + 0.02, [82, 131, 207], 0.9, 0.2); tone(at + 0.05, 620, 160, 0.32, 0.16, 'square', bus, 0.004); },
+        wind_up: function (at) { [0, 7].forEach(function (c) { var o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70 + c, at); o.frequency.exponentialRampToValueAtTime(230 + c * 3, at + 0.75); f.type = 'lowpass'; f.Q.value = 5; f.frequency.setValueAtTime(180, at); f.frequency.exponentialRampToValueAtTime(2400, at + 0.75); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.3, at + 0.6); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.85); l.frequency.setValueAtTime(8, at); l.frequency.linearRampToValueAtTime(22, at + 0.75); lg.gain.value = 0.1; l.connect(lg); lg.connect(g.gain); o.connect(f); f.connect(g); g.connect(bus); o.start(at); l.start(at); o.stop(at + 0.9); l.stop(at + 0.9); }); [0.86, 1].forEach(function (d) { tone(at + d, 988, 988, 0.09, 0.16, 'square', bus, 0.002); }); },   // and two quick beeps: guard!
+        friend: function (at) { whoosh(at, 0.26, 0.35, 600, 4200); [['C5', 0.08], ['E5', 0.15], ['G5', 0.22], ['C6', 0.29]].forEach(function (q) { tone(at + q[1], hz(q[0]), hz(q[0]), 0.26, 0.2, 'triangle', bus); tone(at + q[1], hz(q[0]) * 2, hz(q[0]) * 2, 0.14, 0.05, 'square', bus); }); sparkle(at + 0.3, 6, 0.05); },
+        knights: function (at) { [0, 0.13, 0.26].forEach(function (d) { thump(at + d, 140, 52, 0.16, 0.6); crunch(at + d, 0.07, 0.3, 2400, 600); }); brass(at + 0.02, ['C4', 'G4', 'E4'], 0.4, 0.6); brass(at + 0.42, ['C4', 'G4', 'C5'], 0.6, 0.75); [0.44, 0.53, 0.62].forEach(function (d) { crack(at + d, 0.4); ring(at + d, [1730, 2590, 3820, 4910], 0.36, 0.13); }); },
+        down: function (at) { tone(at, 420, 58, 0.5, 0.22, 'square', bus, 0.004); crunch(at + 0.16, 0.42, 0.42, 1800, 160); sparkle(at + 0.3, 12, 0.06); },   // the creature goes up in glitter
+        win: function (at) { [['G4', 0, 0.13], ['G4', 0.14, 0.13], ['G4', 0.28, 0.13], ['C5', 0.42, 0.34], ['A4', 0.76, 0.2], ['C5', 0.97, 0.2]].forEach(function (q) { brass(at + q[1], [q[0]], q[2] + 0.06, 0.36); }); brass(at + 1.18, ['C4', 'G4', 'E5'], 1.1, 0.9); [0, 0.42, 1.18].forEach(function (d) { thump(at + d, 110, 48, 0.28, 0.5); }); sparkle(at + 1.2, 8, 0.05); },
+        coins: function (at) { [0, 0.09, 0.2].forEach(function (d) { tone(at + d, 1976, 1976, 0.06, 0.12, 'square', bus, 0.002); tone(at + d + 0.055, 2637, 2637, 0.24, 0.12, 'square', bus, 0.002); }); },
+        potion: function (at) { [330, 440, 392, 523].forEach(function (f, i) { tone(at + i * 0.09, f * 0.7, f * 1.35, 0.075, 0.24, 'sine', bus, 0.01); }); [['C5', 0.4], ['E5', 0.48], ['G5', 0.56]].forEach(function (q) { tone(at + q[1], hz(q[0]), hz(q[0]), 0.35, 0.15, 'triangle', bus); }); },
+        run: function (at) { for (var i = 0; i < 5; i++) { thump(at + i * 0.085, 210 - i * 14, 90, 0.06, 0.32 - i * 0.045); crunch(at + i * 0.085, 0.04, 0.2 - i * 0.03, 2600, 900); } },
+        puff: function (at) { F.down(at); },   // in the wastelands even winning has no music in it
+        lose: function (at) { [['E4', 0, 0.3], ['D4', 0.32, 0.3], ['C4', 0.64, 0.34]].forEach(function (q) { brass(at + q[1], [q[0]], q[2], 0.4); }); brass(at + 1.02, ['A2', 'E3', 'A3'], 1.3, 0.7); thump(at + 1.02, 90, 32, 0.8, 0.6); },
+        // a voice for every creature: big ones are low, little ones are high, and each has its own way of saying it. how: 0 hello, 1 when it strikes
+        cry: function (at, kind, size, how) {
+          var h = 7, i, base, type, k; for (i = 0; i < kind.length; i++) h = (h * 31 + kind.charCodeAt(i)) % 99991; base = 620 / Math.pow(Math.max(1, size / 9), 0.62) * (0.85 + h % 30 / 100); type = ['sawtooth', 'square', 'triangle'][h % 3]; k = how ? 1 : 1 + h % 3; var dur = (how ? 0.17 : 0.2) * (1 + Math.min(1, size / 110)), up = h % 5 < 2;
+          for (i = 0; i < k; i++) { var o = ac.createOscillator(), f = ac.createBiquadFilter(), v = ac.createOscillator(), vg = ac.createGain(), a = at + i * dur * 0.82, b = base * (1 + i * (up ? 0.16 : -0.1)); o.type = type; o.frequency.setValueAtTime(b * (up ? 0.8 : 1.25), a); o.frequency.exponentialRampToValueAtTime(b * (up ? 1.35 : 1), a + dur * 0.35); o.frequency.exponentialRampToValueAtTime(b * 0.62, a + dur); v.type = 'square'; v.frequency.value = 18 + h % 40; vg.gain.value = b * (0.04 + h % 7 * 0.018); v.connect(vg); vg.connect(o.frequency); f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(b * 2, a); f.frequency.exponentialRampToValueAtTime(b * 4.4, a + dur * 0.4); f.frequency.exponentialRampToValueAtTime(b * 1.6, a + dur); o.connect(f); f.connect(env(a, 0.012, 0.5, dur, bus)); o.start(a); v.start(a); o.stop(a + dur + 0.05); v.stop(a + dur + 0.05); }
+          if (size > 60) crunch(at, dur * k, 0.2, 500, 120); }
+      };
+      return F;
+    }
     return {
       notes: NOTES,
       // each one plays a bit of tune, and says how long it takes
@@ -45,22 +89,11 @@
       },
       drum: function (row, at, vol, to) {   // 0 boom, 1 tap, 2 tss
         if (row === 0) { tone(at, 150, 52, 0.34, 0.6 * vol, 'sine', to); hiss(at, 0.03, 0.18 * vol, 'lowpass', 900, 400, 0.8, to); } else if (row === 1) { tone(at, 330, 210, 0.13, 0.3 * vol, 'triangle', to); hiss(at, 0.06, 0.2 * vol, 'bandpass', 1700, 1100, 0.9, to); } else hiss(at, 0.13, 0.17 * vol, 'highpass', 5200, 6500, 0.7, to); },
+      tambourine: function (row, at, vol, to) {   // 0 shake, 1 ching, 2 roll: lots of little jingles, a hair apart
+        var jing = function (t, v, d) { [6230, 7480, 8610, 9750].forEach(function (f, i) { tone(t + i * 0.006, f, f * 0.99, d * (1 - i * 0.12), 0.024 * v, 'sine', to, 0.003); }); hiss(t, d * 0.7, 0.09 * v, 'highpass', 6000, 7600, 0.8, to); };
+        if (row === 0) jing(at, 1.7 * vol, 0.11); else if (row === 1) { hiss(at, 0.05, 0.22 * vol, 'bandpass', 1500, 900, 0.9, to); jing(at, 2 * vol, 0.32); } else for (var i = 0; i < 6; i++) jing(at + i * 0.04, (0.7 + i * 0.2) * vol, 0.08); },
       string: function (k, at, to) { pluck(at, NOTES[k], 0.75, to); pluck(at + 0.02, NOTES[k] * 2, 0.16, to); },
-      fx: {
-        start: function (at) { tone(at, 196, 196, 0.16, 0.16, 'triangle'); tone(at + 0.13, 261.6, 261.6, 0.3, 0.18, 'triangle'); },
-        swing: function (at) { hiss(at, 0.16, 0.13, 'bandpass', 700, 2600, 1.2); },
-        hit: function (at) { hiss(at, 0.09, 0.3, 'lowpass', 2600, 500); tone(at, 230, 85, 0.16, 0.34, 'triangle'); },
-        spell: function (at) { [523.3, 659.3, 784, 1046.5].forEach(function (f, i) { tone(at + i * 0.055, f, f * 1.03, 0.28, 0.1, 'sine'); }); },
-        guard: function (at) { tone(at, 1244, 1240, 0.22, 0.09, 'triangle'); tone(at, 1865, 1860, 0.14, 0.05, 'sine'); hiss(at, 0.05, 0.1, 'highpass', 3000); },
-        ouch: function (at) { tone(at, 150, 62, 0.22, 0.4, 'triangle'); hiss(at, 0.07, 0.16, 'lowpass', 900, 300); },
-        wham: function (at) { tone(at, 120, 38, 0.5, 0.55, 'triangle'); hiss(at, 0.3, 0.3, 'lowpass', 1400, 160); },
-        wind_up: function (at) { tone(at, 130, 262, 0.55, 0.11, 'sawtooth', null, 0.3); },
-        friend: function (at) { [392, 523.3, 659.3].forEach(function (f, i) { tone(at + i * 0.09, f, f, 0.35, 0.13, 'triangle'); }); },
-        knights: function (at) { [0, 0.16, 0.32].forEach(function (d, i) { tone(at + d, 130 + i * 12, 60, 0.2, 0.36, 'triangle'); hiss(at + d, 0.05, 0.12, 'lowpass', 1200, 400); }); hiss(at + 0.5, 0.25, 0.12, 'highpass', 4200); },
-        win: function (at) { [['G4', 0], ['C5', 0.12], ['E5', 0.24], ['G5', 0.36], ['E5', 0.5], ['G5', 0.62]].forEach(function (q, i) { tone(at + q[1], hz(q[0]), hz(q[0]), i === 5 ? 0.7 : 0.2, 0.15, 'triangle'); }); },
-        puff: function (at) { hiss(at, 0.4, 0.16, 'bandpass', 2400, 600, 0.7); },   // in the wastelands even winning has no music in it
-        lose: function (at) { [['E4', 0], ['D4', 0.22], ['C4', 0.44], ['A3', 0.7]].forEach(function (q) { tone(at + q[1], hz(q[0]), hz(q[0]), 0.4, 0.16, 'triangle'); }); }
-      }
+      fx: battle()
     };
   };
 })();
