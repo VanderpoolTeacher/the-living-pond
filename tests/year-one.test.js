@@ -1361,9 +1361,9 @@ test('a knight’s charm is strongest in its own land: +2 hits each, in the worl
 });
 test('the road to the tower: closed until all five knights are home; five seals; over or under; relics; the knights’ charge; out on the far side', function () {
   var s = dreamer(9), R = s.realm, F = s.fantasy, at = function (id) { var T = M.realmHere(s).things.filter(function (q) { return q.id === id; })[0]; R.x = T.x + 0.5; R.y = T.y + 1.4; if (!M.realmOpen(M.realmHere(s), R.x, R.y)) { R.x = T.x - 0.5; R.y = T.y + 0.5; } if (!M.realmOpen(M.realmHere(s), R.x, R.y)) { R.x = T.x + 0.5; R.y = T.y - 0.5; } return M.act(s, 'realmTouch', id); };
-  R.map = 'castle'; assert.strictEqual(at('mtnroad').ok, false, 'closed until the knights are home');
+  R.map = 'world'; assert.strictEqual(at('pass').ok, false, 'rubble until the knights are home');
   [0, 1, 2, 3, 4].forEach(function (n) { R.beaten['k' + n + 'knight'] = 1; }); R.kfreed = [0, 1, 2, 3, 4]; R.allHome = true; assert.ok(M.allKnightsHome(R));
-  assert.ok(at('mtnroad').ok); assert.strictEqual(R.map, 'stargate'); assert.strictEqual(at('over').ok, false, 'the seals first');
+  assert.ok(at('pass').ok); assert.strictEqual(R.map, 'stargate'); assert.strictEqual(at('over').ok, false, 'the seals first');
   [0, 1, 2, 3, 4].forEach(function (n) { assert.ok(at('seal' + n).ok); }); assert.ok(M.passOpen(R));
   assert.ok(at('under').ok); assert.strictEqual(R.map, 'deeps'); var seed = R.kseed.deeps; assert.ok(seed >= 1);
   assert.ok(at('relic_lantern').ok); assert.ok(R.relics.lantern); var coins = F.coins; assert.ok(at('relic_lantern').ok); assert.strictEqual(F.coins, coins, 'a relic counts once');
