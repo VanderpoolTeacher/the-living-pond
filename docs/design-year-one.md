@@ -732,3 +732,11 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 The barn can be entered once it's finished (the shelves show the real harvest), the street of shops is redrawn, and there are sounds for drifting off to the realm and for waking.
 
 1.21.2: his days move as he grows: baby in the house, little in the garage (once it's cleared), young and grown in the barn (once it's built). `dragonPlace(s)` decides. He still comes in to his dog bed at night. Kreos has his own part in playing, feeding and brushing (`carePose`, `careProps`). Names on the farm map show only on hover or keyboard focus, and the shops have a "You are here" board.
+
+## Who buys what, and Kreos's books (1.22)
+
+- **The market stall** sells everything Kreos raises and grows, vegetables and flowers included (`sellCrop` is a market action). **The grocery store** sells seeds and gives special orders, which pay half again as much plus a bonus.
+- **The books** (a tab at the market, the shops, the garden and the house; tapping the coins opens them anywhere): *Profit* (sales − costs), *Accounts* (one for each place he trades with, and what the grocer still owes for an open order), *Crops* (seeds against sales) and *Ledger* (every coin, with the balance).
+- Everything goes through `pay()`, which now also takes who, what and how many. `s.books` keeps the last 240 lines and a total for each of the last 9 seasons. Things built to last and things for the house are kept out of the profit.
+- Older farms get their books from the 30-day money log.
+- The watering can lives under a tap beside the top of the garden path.

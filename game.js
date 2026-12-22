@@ -273,7 +273,7 @@ var BSET = null;
   // the shop next door: how close it is to opening. Nobody says what it is until the tip
   function shopBar() { var q = S.grocery, goal = M.GROCERY.goal, n = Math.min(goal, q.total); return '<div class="xpbar shopbar" role="progressbar" aria-label="Sold at the market" aria-valuemin="0" aria-valuemax="' + goal + '" aria-valuenow="' + n + '"><i style="width:' + Math.round(n / goal * 100) + '%"></i></div><p class="note"><b>' + n + ' of ' + goal + '</b> coins sold at the market</p>'; }
   function shopNews() {
-    var q = S.grocery; if (q.open) return '<div class="card"><h3>Next door</h3><p>The grocery store is open! It sells seeds, and buys what Kreos grows. One more shop is coming soon.</p><div class="row"><button class="btn go" data-tab-go="grocery">Go into the grocery store</button></div></div>';
+    var q = S.grocery; if (q.open) return '<div class="card"><h3>Next door</h3><p>The grocery store is open! It sells seeds, and orders food and flowers from Kreos. One more shop is coming soon.</p><div class="row"><button class="btn go" data-tab-go="grocery">Go into the grocery store</button></div></div>';
     if (q.tip) return '<div class="card"><h3>Next door <small>opens tomorrow</small></h3><p>It’s going to be a grocery store! The shelves are going in right now.</p></div>';
     return '<div class="card"><h3>Something new is coming <small>next door</small></h3><p>The sign in the window says: “We go where the good food is.” The more Kreos sells at the market, the sooner it opens.</p>' + shopBar() + '</div>';
   }
@@ -283,9 +283,9 @@ var BSET = null;
     if (!M.groceryOpen(S)) return shopNews();
     var G = S.garden, o = G.order, se = M.season(S), have = M.CROP_ORDER.filter(function (k) { return G.crops[k] > 0; }), sow = M.cropsFor(S), h = '<div class="card" id="sec-grocery"><h3>Grocery store <small>Coins ' + Math.floor(S.coins) + '</small></h3>';
     if (o) { var ready = Object.keys(o.items).some(function (k) { return G.crops[k] > 0 && (o.got[k] || 0) < o.items[k]; });
-      h += '<div class="order"><p><b>The grocer’s order</b> <small>' + (o.until - S.day) + ' days left · pays ' + M.orderPays(o) + ' coins</small></p><ul class="list">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0; return '<li>' + (gt >= o.items[k] ? '✔ ' : '') + M.many(o.items[k], k) + ' <small>' + gt + ' handed over, ' + (G.crops[k] || 0) + ' in Kreos’s basket</small></li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '<span class="note">Grow these, and the grocer pays half again as much, plus a bonus.</span>') + '</div></div>'; }
-    else h += '<p class="note">' + (G.veg || G.flowers ? se.id === 'winter' ? 'No orders in winter. The grocer will have a new list in spring.' : 'The grocer will have a new order soon.' : '“Build a garden beside your house, and I’ll buy what you grow!” says the grocer.') + '</p>';
-    h += '<h4>Sell what Kreos grew</h4><p class="note">Kreos is the farmer. The grocer buys his harvest and sells it to the whole town.</p>' + (have.length ? have.map(function (k) { return '<div class="shop-row"><p><b>' + cropName(k) + '</b><br>' + M.many(G.crops[k], k) + ' · <b>' + M.cropPrice(S, k) + '</b> coins each' + (o && (o.got[k] || 0) < (o.items[k] || 0) ? '<br><small>The order gets the first ' + (o.items[k] - (o.got[k] || 0)) + '.</small>' : '') + '</p><div class="row">' + btn('Sell 1', 'sellCrop', [k, 1]) + btn('Sell all', 'sellCrop', [k, 'all'], 'go') + '</div></div>'; }).join('') + '<p class="note">Selling a lot of one thing in a day fills the shelf and lowers its price.</p>' : '<p>Nothing in the basket. Pick what’s ripe in the garden and bring it here.</p>') + '</div>';
+      h += '<div class="order"><p><b>The grocer’s order</b> <small>' + (o.until - S.day) + ' days left · pays ' + M.orderPays(o) + ' coins</small></p><ul class="list">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0; return '<li>' + (gt >= o.items[k] ? '✔ ' : '') + M.many(o.items[k], k) + ' <small>' + gt + ' handed over, ' + (G.crops[k] || 0) + ' in Kreos’s basket</small></li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '<span class="note">Grow these, and the grocer pays half again as much as the market, plus a bonus.</span>') + '</div></div>'; }
+    else h += '<p class="note">' + (G.veg || G.flowers ? se.id === 'winter' ? 'No orders in winter. The grocer will have a new list in spring.' : 'The grocer will have a new order soon.' : '“Build a garden beside your house, and I’ll have orders for you!” says the grocer.') + '</p>';
+    h += (have.length ? '<p class="note">Kreos sells the rest of his harvest at his own stall in the market.</p>' : '') + '</div>';
     return h + '<div class="card" id="sec-seeds"><h3>Seeds <small>for planting in ' + se.name.toLowerCase() + '</small></h3>' + (sow.length ? sow.map(function (k) { var C = M.CROPS[k], d = Math.ceil(C.need / (M.pondFeeds(S) ? 3 : 2)); return '<div class="shop-row"><p><b>' + C.name + '</b> <small>' + (C.kind === 'veg' ? 'vegetable' : 'flower') + (G.seeds[k] ? ' · Kreos has ' + G.seeds[k] : '') + '</small><br>About ' + d + ' days. Each bed gives ' + M.many(C.gives, k) + ', ' + C.price + ' coins each.</p><div class="row">' + btn('1 bed (' + C.seed + ')', 'buySeeds', [k, 1]) + btn('6 beds (' + C.seed * 6 + ')', 'buySeeds', [k, 6], 'go') + '</div></div>'; }).join('') : '<p>The ground is frozen, so there are no seeds on the shelf. They’ll be back in spring.</p>') + '</div>' +
       '<div class="row links"><button class="btn" data-go="garden">Go to the garden</button><button class="btn" data-go="market">Go to the market</button></div>';
   }
@@ -300,7 +300,7 @@ var BSET = null;
         '<div class="beds">' + G.beds.map(function (b, i) { var r = M.bedReady(b), pc = b ? Math.min(100, Math.round(b.g / M.CROPS[b.k].need * 100)) : 0, lab = b ? cropName(b.k) : 'Empty'; return '<button class="bed' + (r ? ' ripe' : '') + '" id="bed-' + kind + i + '" data-bed="' + kind + ':' + i + '" aria-label="Bed ' + (i + 1) + ': ' + lab + (b ? r ? ', ripe' : ', about ' + M.bedDays(S, b) + ' days left' + (b.w || rain ? ', watered' : ', dry') : '') + '"><b>' + lab + '</b><small>' + (b ? r ? 'Pick me!' : M.bedDays(S, b) + (M.bedDays(S, b) === 1 ? ' day' : ' days') + (b.w || rain ? ' 💧' : '') + (b.c ? ' +mud' : '') : winter ? 'resting' : sd ? 'tap to plant' : '') + '</small>' + (b ? '<i style="width:' + pc + '%"></i>' : '') + '</button>'; }).join('') + '</div>' +
         '<div class="row">' + (ripe ? btn('Pick what’s ripe', 'pickGarden', [kind], 'go') : '') + (dry ? btn('Water', 'waterGarden', [kind], ripe ? '' : 'go') : '') + (empty && sd ? btn('Plant every empty bed', 'plantAll', [kind, sd]) : '') + (grow.some(function (b) { return !b.c; }) ? btn('Add pond mud (1)', 'feedGarden', [kind]) : '') + '</div></div>'; });
     if (INBARN) h = (dragonHere() ? dragonCard() : '') + barnCard() + h; else h += barnCard(); var bask = M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }); if (bask.length) h += '<div class="card"><h3>In the basket</h3><p>' + bask.map(function (k) { return M.many(S.garden.crops[k], k); }).join(', ') + '.</p></div>';
-    return h + '<div class="row links"><button class="btn go" data-go="shops">Go to the shops</button><button class="btn" data-go="pond">Go to the pond</button><button class="btn" data-go="home">Go home</button></div>';
+    return h + '<div class="row links"><button class="btn go" data-go="market">Go to the market</button><button class="btn" data-go="shops">Go to the shops</button><button class="btn" data-go="pond">Go to the pond</button><button class="btn" data-go="home">Go home</button></div>';
   }
   function barnWords() { var b = S.garden.barn, st = M.barnStep(S), wx = M.weather(S), left = M.BARN.days - (b ? b.n : 0); return st === 4 ? 'The barn’s rain barrel waters the garden every day.' : (wx && /^(rain|snow)$/.test(wx.id) ? 'Slim and Kwaai are waiting for dry weather. ' : M.BARN.steps[st] + ' ') + 'About ' + left + ' more dry day' + (left === 1 ? '' : 's') + '.'; }
   function barnCard() {
@@ -402,7 +402,11 @@ var BSET = null;
         (soft ? '<br><b class="warn-text">' + soft + ' go soft tonight</b>' : '') + '</p><div class="row">' +
         (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
-    h += (rows || '<p>Nothing to sell right now. Collect eggs, pick leaves and berries, or grow your fish.</p>') + (none.length ? '<p class="note">None ready: ' + none.join(', ') + '.</p>' : '') + '<p class="note">Selling a lot of one thing in a day lowers its price.</p>';
+    M.CROP_ORDER.forEach(function (k) {
+      var have = S.garden.crops[k], o = S.garden.order, want = o ? (o.items[k] || 0) - (o.got[k] || 0) : 0; if (!have) return;
+      rows += '<div class="shop-row"><p><b>' + cropName(k) + '</b><br>' + M.many(have, k) + ' · <b>' + M.cropPrice(S, k) + '</b> coins each' + (want > 0 ? '<br><small>The grocer’s order needs ' + want + ', and pays more.</small>' : '') + '</p><div class="row">' + btn('Sell 1', 'sellCrop', [k, 1]) + btn('Sell all', 'sellCrop', [k, 'all'], 'go') + '</div></div>';
+    });
+    h += (rows || '<p>Nothing to sell right now. Collect eggs, pick leaves and berries, ' + (M.groceryOpen(S) ? 'pick what’s ripe in the garden, ' : '') + 'or grow your fish.</p>') + (none.length ? '<p class="note">None ready: ' + none.join(', ') + '.</p>' : '') + '<p class="note">Selling a lot of one thing in a day lowers its price.</p>';
     return h + (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>' + (S.grocery.tip ? '' : '<div class="card"><h3>Something new is coming <small>at the shopping center</small></h3><p>Every sale brings it closer.</p>' + shopBar() + '</div>') +
       '<div class="row links"><button class="btn" data-music="dj">Ask DJ Efikas for a song</button></div>';
   }
@@ -459,7 +463,7 @@ var BSET = null;
   }
   // ---------- places and the map (Year One) ----------
   // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
-  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'lore', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'grocery', 'guide'], garden: ['garden', 'guide'], village: ['village', 'trader', 'kit', 'smith', 'pals', 'bestiary', 'lore'] };
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'lore', 'books', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'books', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'grocery', 'books', 'guide'], garden: ['garden', 'books', 'guide'], village: ['village', 'trader', 'kit', 'smith', 'pals', 'bestiary', 'lore'] };
   function tabsAt() {
     if (MAP.open) return ['map', 'guide'];   // out on the map: nothing inside the place he left can be used
     var p = placeOf(), t = TABS[p === 'garage' && S.house.workshop ? 'workshop' : p];
@@ -696,32 +700,47 @@ var BSET = null;
     if (unmet.length) h += '<div class="friends-unmet">' + unmet.map(function (f) { return '<img src="' + furl(f.id) + '" alt="' + f.name + '">'; }).join('') + '<span>' + (unmet.length === 5 ? 'Help visitors to make friends.' : 'Not met yet.') + '</span></div>';
     return h + '</div>';
   }
-  // the money log: what brought coins in and where they went this week, then day by day (design section 52)
-  function moneyCard() {
-    var m = M.moneySummary(S, 7), days = S.money.filter(function (d) { return d.day > S.day - 7 && Object.keys(d.items).length; });
-    var h = '<div class="card" id="sec-money"><h3>Money log <small>last 7 days</small></h3>';
-    if (!days.length) return h + '<p>Nothing yet this week. Every time Kreos earns or spends coins, it shows up here.</p></div>';
-    var diff = m.earned - m.spent, top = Math.max(m.from.length ? m.from[0].coins : 0, m.to.length ? m.to[0].coins : 0);
-    var bars = function (title, list, cls) { return list.length ? '<h4>' + title + '</h4><ul class="money-bars ' + cls + '">' + list.map(function (x) { return '<li><span>' + esc(x.name) + '</span><i><b style="width:' + Math.max(3, Math.round(x.coins / top * 100)) + '%"></b></i><em>' + x.coins + '</em></li>'; }).join('') + '</ul>' : ''; };
-    h += '<dl class="money-sum"><div><dt>Came in</dt><dd>' + m.earned + '</dd></div><div><dt>Went out</dt><dd>' + m.spent + '</dd></div><div><dt>' + (diff < 0 ? 'Down by' : 'Up by') + '</dt><dd class="' + (diff < 0 ? 'down' : 'up') + '">' + Math.abs(diff) + '</dd></div></dl>';
-    h += bars('What brought in coins', m.from, 'in') + bars('Where coins went', m.to, 'out') + '<h4>Day by day</h4><div class="money-days">';
-    days.forEach(function (d) {
-      var ks = Object.keys(d.items).sort(function (a, b) { return d.items[b] - d.items[a]; }), sum = ks.reduce(function (a, k) { return a + d.items[k]; }, 0);
-      h += '<p><b>Day ' + M.dayOfYear({ day: d.day }) + (d.day === S.day ? ' (today)' : '') + ':</b> ' + d.start + ' → <b>' + (d.start + sum) + '</b> coins<br>' + ks.map(function (k) { return '<span class="' + (d.items[k] > 0 ? 'up' : 'down') + '">' + esc(M.MONEY[k]) + ' ' + (d.items[k] > 0 ? '+' : '−') + Math.abs(d.items[k]) + '</span>'; }).join(', ') + '</p>';
+  // Kreos's books, kept the way a small business keeps them: a profit statement, an account for each place he trades with, how each crop did, and the ledger
+  var LEDGER = { v: 'profit', per: 'week' }, BOOKV = [['profit', 'Profit'], ['who', 'Accounts'], ['crops', 'Crops'], ['ledger', 'Ledger']], BOOKP = [['week', 'This week'], ['season', 'This season'], ['year', 'This year']];
+  function signed(n) { return (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(n); }
+  function bookChips(kind, L, label) { return '<div class="chips" role="group" aria-label="' + label + '">' + L.map(function (q) { return '<button class="chip" id="bk-' + q[0] + '" data-book="' + kind + ':' + q[0] + '" aria-pressed="' + (LEDGER[kind] === q[0]) + '">' + q[1] + '</button>'; }).join('') + '</div>'; }
+  function booksPanel() {
+    return '<div class="card books" id="sec-books"><h3>Kreos’s books <small>' + Math.floor(S.coins) + ' coins in the box</small></h3>' + bookChips('v', BOOKV, 'Pages of the books') + (LEDGER.v === 'ledger' ? '' : bookChips('per', BOOKP, 'How far back')) + { profit: bookProfit, who: bookAccounts, crops: bookCrops, ledger: bookLedger }[LEDGER.v]() + '</div>';
+  }
+  function bookProfit() {
+    var R = M.booksReport(S, LEDGER.per), rows = function (L) { return L.map(function (q) { return '<tr><td>' + esc(q.name) + '</td><td>' + q.coins + '</td></tr>'; }).join(''); }, part = function (title, L, total, sum) { return '<tr class="bk-h"><th colspan="2" scope="colgroup">' + title + '</th></tr>' + (L.length ? rows(L) : '<tr><td>Nothing yet</td><td>0</td></tr>') + '<tr class="bk-t"><th scope="row">' + total + '</th><td>' + sum + '</td></tr>'; }, extra = [['Other coins in (helping, tidying, milestones)', R.sum.other], ['Built to last (tools, garden, barn, trees)', -R.sum.built], ['For the house', -R.sum.own]].filter(function (q) { return q[1]; });
+    return '<table class="bk"><caption>What the farm sold, take away what it cost to run</caption><tbody>' + part('Sales', R.sales, 'Total sales', R.sum.sales) + part('Costs', R.costs, 'Total costs', R.sum.costs) + '<tr class="bk-p ' + (R.profit < 0 ? 'down' : 'up') + '"><th scope="row">' + (R.profit < 0 ? 'Loss' : 'Profit') + '</th><td>' + Math.abs(R.profit) + '</td></tr></tbody></table><p class="note"><b>Sales − costs = profit.</b> ' + (R.profit < 0 ? 'The farm spent more than it sold. That can be fine for a while, if something is still growing.' : R.sum.sales ? 'Out of every 10 coins of sales, the farm kept about ' + Math.max(0, Math.round(R.profit / R.sum.sales * 10)) + '.' : 'Sell something, and it shows up here.') + '</p>' + (!extra.length ? '' :
+      '<table class="bk"><caption>The rest of the coin box</caption><tbody><tr><td>' + (R.profit < 0 ? 'Loss' : 'Profit') + '</td><td>' + signed(R.profit) + '</td></tr>' + extra.map(function (q) { return '<tr><td>' + q[0] + '</td><td>' + signed(q[1]) + '</td></tr>'; }).join('') + '<tr class="bk-t"><th scope="row">Change in coins</th><td>' + signed(R.change) + '</td></tr></tbody></table><p class="note">Things that last for years aren’t counted as a cost of running the farm, so one big barn doesn’t hide a good week.</p>');
+  }
+  function bookAccounts() {
+    var R = M.booksReport(S, LEDGER.per), o = S.garden.order, h = '', lines = function (L) { return L.slice(0, 8).map(function (l) { return '<tr><td>' + esc(M.bookName(l)) + (l.n > 1 ? ' <small>×' + l.n + '</small>' : '') + '</td><td>' + Math.abs(l.c) + '</td></tr>'; }).join('') + (L.length > 8 ? '<tr><td>And ' + (L.length - 8) + ' more</td><td>' + L.slice(8).reduce(function (a, l) { return a + Math.abs(l.c); }, 0) + '</td></tr>' : ''); };
+    Object.keys(M.BOOKWHO).forEach(function (w) {
+      var a = R.who[w], ord = w === 'grocer' && o; if (!a.inn && !a.out && !ord && w !== 'market') return; if (w === 'grocer' && !M.groceryOpen(S)) return; var d = a.inn - a.out;
+      h += '<table class="bk"><caption>' + M.BOOKWHO[w] + '</caption><tbody>' + (a.sold.length ? '<tr class="bk-h"><th colspan="2" scope="colgroup">' + (w === 'farm' ? 'Coins in' : 'Sold') + '</th></tr>' + lines(a.sold) : '') + (a.bought.length ? '<tr class="bk-h"><th colspan="2" scope="colgroup">' + (w === 'farm' ? 'Coins out' : 'Bought') + '</th></tr>' + lines(a.bought) : '') + (!a.inn && !a.out ? '<tr><td>No business yet</td><td>0</td></tr>' : '') + '<tr class="bk-t"><th scope="row">' + (d < 0 ? 'Kreos paid out' : 'Kreos came out ahead by') + '</th><td class="' + (d < 0 ? 'down' : 'up') + '">' + Math.abs(d) + '</td></tr></tbody></table>';
+      if (ord) h += '<p class="note"><b>Still to come: ' + M.orderPays(o) + ' coins</b> for the order of ' + Object.keys(o.items).map(function (k) { return M.many(o.items[k], k); }).join(' and ') + '. The grocer pays once all of it has been handed over (' + Object.keys(o.items).reduce(function (n, k) { return n + (o.got[k] || 0); }, 0) + ' of ' + Object.keys(o.items).reduce(function (n, k) { return n + o.items[k]; }, 0) + ' so far).</p>';
     });
-    return h + '</div></div>';
+    return h + '<p class="note">An account keeps everything with one place together: what Kreos sold there, and what he bought.</p>';
+  }
+  function bookCrops() {
+    var L = M.booksReport(S, LEDGER.per).crops, best = L.filter(function (c) { return c.sales && c.profit > 0; })[0]; if (!L.length) return '<p>No seeds bought and no crops sold yet. ' + (M.groceryOpen(S) ? 'The grocery store sells seeds.' : 'Something new is coming to the shops…') + '</p>';
+    return '<table class="bk bk-c"><caption>How each crop did</caption><thead><tr><th scope="col">Crop</th><th scope="col">Sold</th><th scope="col">Sales</th><th scope="col">Seeds</th><th scope="col">Profit</th></tr></thead><tbody>' + L.map(function (c) { return '<tr><td>' + c.name + '</td><td>' + c.n + '</td><td>' + c.sales + '</td><td>' + c.seeds + '</td><td class="' + (c.profit < 0 ? 'down' : 'up') + '">' + signed(c.profit) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      (best ? '<p class="note"><b>Best earner: ' + best.name.toLowerCase() + '.</b>' + (best.seeds ? ' Every coin of seeds brought back about ' + Math.round(best.sales / best.seeds) + '.' : '') + '</p>' : '') + (L.some(function (c) { return !c.sales; }) ? '<p class="note">A crop with a minus is still growing, or still in the basket. Seeds are paid for first, and the sales come later.</p>' : '');
+  }
+  function bookLedger() {
+    var L = S.books.tx.slice(-60).reverse(), day = 0; if (!L.length) return '<p>Every time Kreos earns or spends coins, it’s written down here.</p>';
+    return '<table class="bk bk-l"><caption>Every coin in and out, newest first</caption><thead><tr><th scope="col">What</th><th scope="col">In</th><th scope="col">Out</th><th scope="col">Coins</th></tr></thead><tbody>' + L.map(function (l) { var head = l.d !== day ? '<tr class="bk-h"><th colspan="4" scope="colgroup">Day ' + M.dayOfYear({ day: l.d }) + (l.d === S.day ? ' (today)' : '') + '</th></tr>' : ''; day = l.d; return head + '<tr><td>' + esc(M.bookName(l)) + (l.n > 1 ? ' ×' + l.n : '') + '<small>' + M.BOOKWHO[l.w] + '</small></td><td class="up">' + (l.c > 0 ? l.c : '') + '</td><td class="down">' + (l.c < 0 ? -l.c : '') + '</td><td>' + l.b + '</td></tr>'; }).join('') + '</tbody></table>';
   }
   // tap the coins at the top to see the log
-  function openMoney() { if (MAP.open) toggleMap(false); tab = 'guide'; GUIDE = 'money'; render(); $('panel').scrollTop = 0; $('panel').scrollIntoView({ block: 'nearest' }); }
+  function openMoney() { if (MAP.open) toggleMap(false); if (tabsAt().indexOf('books') >= 0) tab = 'books'; else { tab = 'guide'; GUIDE = 'money'; } render(); $('panel').scrollTop = 0; $('panel').scrollIntoView({ block: 'nearest' }); }
   (function () {
-    var b = $('r-coins'); b.tabIndex = 0; b.setAttribute('role', 'button'); b.title = 'See the money log';
+    var b = $('r-coins'); b.tabIndex = 0; b.setAttribute('role', 'button'); b.title = 'See Kreos’s books';
     b.addEventListener('click', openMoney); b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMoney(); } });
   })();
   // the guide is five short pages, picked with the buttons at the top
-  var GUIDE = 'how', GUIDES = [['how', 'How it works'], ['goals', 'Goals'], ['money', 'Money'], ['journal', 'Journal'], ['settings', 'Settings']], OLDER = false;
+  var GUIDE = 'how', GUIDES = [['how', 'How it works'], ['goals', 'Goals'], ['money', 'Books'], ['journal', 'Journal'], ['settings', 'Settings']], OLDER = false;
   function guidePanel() {
     var h = '<div class="chips guide-nav" role="group" aria-label="Guide pages">' + GUIDES.map(function (g) { return '<button class="chip" id="g-' + g[0] + '" data-guide="' + g[0] + '" aria-pressed="' + (GUIDE === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</div>';
-    return h + { how: guideHow, goals: guideGoals, money: moneyCard, journal: guideJournal, settings: guideSettings }[GUIDE]();
+    return h + { how: guideHow, goals: guideGoals, money: booksPanel, journal: guideJournal, settings: guideSettings }[GUIDE]();
   }
   function guideHow() {
     var h = '<div class="card"><h3>Kreos’s notes</h3><p>Every part of this farm feeds another. Fish leftovers become sediment. Sediment becomes mud. Mud grows mulberry trees. Nothing is free, though: sunlight, water, feed and your care keep it going.</p></div>';
@@ -768,7 +787,7 @@ var BSET = null;
   function render(focusId) {
     tricksTray();
     var active = focusId || (document.activeElement && document.activeElement.id);
-    coinFly(SV().coins); $('r-coins').textContent = SV().coins; $('r-coins').setAttribute('aria-label', SV().coins + ' coins. Open the money log.');   // coins change when Kreos finishes the job, not when it is asked for
+    coinFly(SV().coins); $('r-coins').textContent = SV().coins; $('r-coins').setAttribute('aria-label', SV().coins + ' coins. Open Kreos’s books.');   // coins change when Kreos finishes the job, not when it is asked for
     $('r-day').textContent = M.dayOfYear(S);
     var se = M.season(S); $('r-season').innerHTML = '<b>' + se.name + '</b>' + (M.year(S) > 1 ? ' · year ' + M.year(S) : ''); $('r-season').className = 'season-badge ' + se.id; $('r-season').title = 'Day ' + M.dayOfYear(S) + ' of ' + M.YEAR;
     $('r-fish').textContent = M.totalFish(S) + '/' + M.CAPACITY;
@@ -781,7 +800,7 @@ var BSET = null;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { map: mapPanel, village: villagePanel, grocery: groceryPanel, garden: gardenPanel, lore: lorePanel, kit: kitPanel, smith: smithPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { map: mapPanel, village: villagePanel, grocery: groceryPanel, garden: gardenPanel, lore: lorePanel, kit: kitPanel, smith: smithPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, books: booksPanel, guide: guidePanel }[tab]();
     var view = tab + (tab === 'guide' ? GUIDE : ''); if (view !== render.view) { $('panel').scrollTop = 0; render.view = view; }   // a new tab starts at the top
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     drawCards();
@@ -1003,6 +1022,7 @@ var BSET = null;
     if (b.dataset.go) return goTo(b.dataset.go);
     if (b.dataset.tabto) { tab = b.dataset.tabto; return render('tab-' + tab); }
     if (b.dataset.act === 'buildPal') { var had = S.fantasy.pals.length, bk = JSON.parse(b.dataset.args)[0]; doAct('buildPal', [bk, PALNAME]); if (S.fantasy.pals.length > had) { PALNAME = ''; PICK.kind = bk; PICK.at = S.fantasy.pals.filter(function (P) { return P.kind === bk; }).length - 1; render('st-' + bk); } return; }   // the new one goes on top
+    if (b.dataset.book) { var bq = b.dataset.book.split(':'); LEDGER[bq[0]] = bq[1]; return render(b.id); }
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
     if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
     if (b.dataset.ui === 'egg') return touchEgg(); if (b.dataset.ui === 'namedragon') return dragonNaming();
@@ -4281,6 +4301,7 @@ var BSET = null;
     if (eggs) { basket(c, kx + 46, ky, 46); for (var e = 0; e < eggs; e++) egg(c, kx + 30 + (e % 4) * 10, ky - 13 - Math.floor(e / 4) * 4); }
     for (var l = 0; l < leaves; l++) mulberryLeaf(c, kx + 130 + l * 12, ky - 2, 11, -0.3 + l * 0.15, mix('#4f9f40', AUTUMN[1], LOOK ? LOOK.leafTurn : 0), '#245a20');
     toyDisplay(c, STALLS[0].x + 104);
+    M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }).sort(function (a, b) { return S.garden.crops[b] - S.garden.crops[a]; }).slice(0, 3).forEach(function (k, i) { crate(c, kx + 14 + i * 62, 357, 50, CRATECOL[k][0], CRATECOL[k][1]); });   // the harvest, in crates
     // shoppers in the square; more of them on market day, and they head home after dark
     // shoppers browse the square: each strolls to a spot in front of a stall or across the square, stops to
     // look (sometimes waving), then moves on. More of them on market day. When the lights come on they head
@@ -7937,7 +7958,12 @@ var BSET = null;
     if (dx) GK.dir = dx; if (ok(nx, ny)) { GK.x = nx; GK.y = ny; } else if (ok(nx, GK.y)) GK.x = nx; else if (ok(GK.x, ny)) GK.y = ny; return true;
   }
   function bedAt(kind, i) { return [(kind === 'veg' ? 92 : 486) + (i % 3) * 114, 316 + Math.floor(i / 3) * 104]; }
-  var CANAT = [403, 300];   // where the watering can stands when nobody's using it: on the path between the two gardens
+  var CANAT = [470, 254], CANBY = [436, 252];   // where the watering can lives: under the tap beside the top of the path. CANBY: where Kreos stands to pick it up
+  function gardenTapPost(c) {   // a wooden post with a brass tap, and a flat stone for the can to stand on
+    c.save(); c.lineJoin = 'round'; c.fillStyle = 'rgba(30,50,20,.22)'; c.beginPath(); c.ellipse(466, 262, 36, 8, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(468, 259, 32, 8, 0, 0, 7); c.fillStyle = '#a9a596'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke(); c.beginPath(); c.ellipse(467, 257, 27, 5.5, 0, 0, 7); c.fillStyle = '#c4c0b0'; c.fill();
+    c.fillStyle = lin(c, 441, 0, 453, 0, '#b07a44', '#83552b'); c.fillRect(441, 196, 12, 62); c.strokeRect(441, 196, 12, 62); c.beginPath(); c.moveTo(439, 197); c.lineTo(447, 190); c.lineTo(455, 197); c.closePath(); c.fillStyle = '#c99a63'; c.fill(); c.stroke(); c.strokeStyle = 'rgba(70,40,15,.35)'; c.beginPath(); c.moveTo(445, 202); c.lineTo(445, 252); c.stroke();
+    c.lineCap = 'round'; [['#8a6414', 8], ['#e0b03a', 5]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.beginPath(); c.moveTo(455, 207); c.lineTo(466, 207); c.quadraticCurveTo(471, 207, 471, 214); c.stroke(); }); c.strokeStyle = '#8a3a2a'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(456, 199); c.lineTo(467, 199); c.moveTo(461.5, 200); c.lineTo(461.5, 205); c.stroke(); c.restore();
+  }
   function waterCan(c, x, y, tip) {   // x, y: the top of its handle. tip: 0 upright, 1 pouring
     c.save(); c.translate(x, y); c.rotate(tip * 0.62); c.lineJoin = 'round'; c.strokeStyle = '#3f6f8c'; c.lineWidth = 3; c.beginPath(); c.arc(0, 8, 9, Math.PI, 0); c.stroke();
     c.beginPath(); c.moveTo(9, 24); c.lineTo(27, 9); c.lineWidth = 7; c.strokeStyle = '#35607a'; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#7fb4d0'; c.stroke(); c.beginPath(); c.moveTo(24, 4); c.lineTo(32, 13); c.lineWidth = 6; c.strokeStyle = '#35607a'; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#a8d2e6'; c.stroke();
@@ -7945,11 +7971,11 @@ var BSET = null;
   }
   // watering: fetch the can, go along the top row, round the far end, back along the bottom row, and put the can back
   function waterRoute(kind, todo) {
-    var veg = kind === 'veg', mid = CANAT[0], dir = veg ? -1 : 1, rows = [veg ? [2, 1, 0] : [0, 1, 2], veg ? [3, 4, 5] : [5, 4, 3]].map(function (L) { return L.filter(function (i) { return todo.indexOf(i) >= 0; }); }), lane = [366, 470], far = veg ? 22 : 778, R = [];
-    findPath([GK.x, GK.y], [mid, CANAT[1] + 8], gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: mid, y: CANAT[1] + 8, take: true });
+    var veg = kind === 'veg', mid = 403, dir = veg ? -1 : 1, rows = [veg ? [2, 1, 0] : [0, 1, 2], veg ? [3, 4, 5] : [5, 4, 3]].map(function (L) { return L.filter(function (i) { return todo.indexOf(i) >= 0; }); }), lane = [366, 470], far = veg ? 22 : 778, R = [];
+    findPath([GK.x, GK.y], CANBY, gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: CANBY[0], y: CANBY[1], take: true }, { x: mid, y: CANBY[1] + 8 });
     if (rows[0].length) { R.push({ x: mid, y: lane[0] }); rows[0].forEach(function (i) { R.push({ x: bedAt(kind, i)[0] - dir * 38, y: lane[0], bed: i, dir: dir }); }); }
     if (rows[1].length) { R.push(rows[0].length ? { x: far, y: lane[0] } : { x: mid, y: lane[1] }, { x: far, y: lane[1] }); rows[1].forEach(function (i) { R.push({ x: bedAt(kind, i)[0] + dir * 38, y: lane[1], bed: i, dir: -dir }); }); }
-    R.push({ x: mid, y: rows[1].length ? lane[1] : lane[0] }, { x: mid, y: CANAT[1] + 8, put: true }, { x: mid, y: 356 }); return R;
+    R.push({ x: mid, y: rows[1].length ? lane[1] : lane[0] }, { x: mid, y: CANBY[1] + 8 }, { x: CANBY[0], y: CANBY[1], put: true }, { x: mid, y: CANBY[1] + 8 }, { x: mid, y: 356 }); return R;
   }
   function stillDry(kind, i) { var J = GK.job; return !!J && J.route && J.kind === kind && J.todo.indexOf(i) >= 0; }   // the soil turns dark as Kreos gets to each bed
   // planting: Kreos goes from bed to bed, and each bed's crops come up when he has planted it. Beds asked for along the way join the line
@@ -8117,7 +8143,7 @@ var BSET = null;
 gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y; });
   }
   function gardenKreos(c, t, nowS) {
-    var dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; var keyed = gardenKeys(dt); if ((S.garden.veg || S.garden.flowers) && !(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0);
+    var dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; var keyed = gardenKeys(dt); if (S.garden.veg || S.garden.flowers) { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }
     if (GK.job && GK.job.barn && !GK.path.length) return barnIn(true);
     if (GK.job && GK.job.lem) return lemonadeStep(c, t, nowS, dt);
     if (GK.job && GK.job.seeds) return gardenPlant(c, t, nowS, dt);
