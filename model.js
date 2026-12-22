@@ -403,6 +403,8 @@
   function debugJump(s, text) {
     if (/^snow$/i.test(String(text || '').trim())) return debugSnow(s);
     // "reset knight" (or "reset rootwork"): the knights' path under the Rootwork, as if Kreos had never been down. Same map
+    // "grocery": the store open, and both gardens built
+    if (/^(grocery|garden)$/i.test(String(text || '').trim())) { if (!townOpen(s)) return no('The shopping center opens once your pond is alive.'); s.grocery.total = Math.max(s.grocery.total, GROCERY.goal); s.grocery.tip = s.grocery.tip || s.day; s.grocery.open = s.grocery.open || s.day; GARDEN_ORDER.forEach(function (k) { if (!s.garden[k]) s.garden[k] = { built: s.day, beds: [null, null, null, null, null, null] }; }); if (!s.garden.order) newOrder(s); return ok('The grocery store is open, and both gardens are built.'); }
     // "smith": every job for the blacksmith done, to try the strongest armor
     if (/^smith$/i.test(String(text || '').trim())) { JOB_ORDER.forEach(function (k) { s.fantasy.smith.jobs[k] = { on: s.day, n: JOBS[k].bits ? Math.pow(2, JOBS[k].need) - 1 : JOBS[k].need, done: s.day }; }); return ok('Every job for the blacksmith is done.'); }
     // "knights home": all five Star Knights freed and back at the castle, to try the road to the tower
@@ -423,6 +425,61 @@
     var G = GOODS[g], sold = (s.market.sold[g] || 0);
     return Math.max(MARKET.floor, G.base + (marketDay(s) ? MARKET.marketDayBonus : 0) - Math.floor(sold / (G.every || MARKET.dropEvery)) * (G.drop || 1));
   }
+  // ---- the grocery store and the gardens (issue: 1.16) ----
+  // Once Kreos has sold enough at the market, a friend brings a tip: a grocery store is opening, and it wants local food. It opens
+  // the next morning, sells seeds, and buys what Kreos grows in two gardens beside the house. Plants grow only on days they're
+  // watered (or rained on): 2 a day, and 1 more each for water from a healthy pond (fish feed the plants) and for pond mud
+  var GROCERY = { goal: 300, dropEvery: 4, orderDays: 21, bonus: 10, healthy: 65, frostWarn: 6 };
+  var GARDENS = {
+    veg: { name: 'Vegetable garden', coins: 30, materials: 4, text: 'Six raised beds for things to eat.' },
+    flowers: { name: 'Flower garden', coins: 20, materials: 3, text: 'Six raised beds for flowers to sell in bunches. Bees and butterflies like them too.' }
+  };
+  // sow: the seasons it can be planted. need: how much growing it takes. gives: how many Kreos picks. unit: what one is called
+  var CROPS = {
+    peas: { kind: 'veg', name: 'Peas', unit: 'bag', units: 'bags', sow: ['spring'], need: 14, seed: 2, price: 5, gives: 2 },
+    lettuce: { kind: 'veg', name: 'Lettuce', unit: 'head', units: 'heads', sow: ['spring', 'fall'], need: 10, seed: 1, price: 4, gives: 2 },
+    carrots: { kind: 'veg', name: 'Carrots', unit: 'bunch', units: 'bunches', sow: ['spring', 'summer', 'fall'], need: 16, seed: 2, price: 6, gives: 2 },
+    tomatoes: { kind: 'veg', name: 'Tomatoes', unit: 'basket', units: 'baskets', sow: ['summer'], need: 20, seed: 3, price: 7, gives: 3 },
+    corn: { kind: 'veg', name: 'Sweet corn', unit: 'ear', units: 'ears', sow: ['summer'], need: 24, seed: 3, price: 5, gives: 5 },
+    pumpkins: { kind: 'veg', name: 'Pumpkins', unit: 'pumpkin', units: 'pumpkins', sow: ['summer'], need: 70, seed: 6, price: 28, gives: 2, long: true },
+    kale: { kind: 'veg', name: 'Kale', unit: 'bunch', units: 'bunches', sow: ['fall'], need: 14, seed: 2, price: 5, gives: 2 },
+    pansies: { kind: 'flowers', name: 'Pansies', unit: 'bunch', units: 'bunches', sow: ['spring', 'fall'], need: 12, seed: 2, price: 6, gives: 2 },
+    sweetpeas: { kind: 'flowers', name: 'Sweet peas', unit: 'bunch', units: 'bunches', sow: ['spring'], need: 16, seed: 2, price: 7, gives: 2 },
+    sunflowers: { kind: 'flowers', name: 'Sunflowers', unit: 'sunflower', units: 'sunflowers', sow: ['summer'], need: 24, seed: 3, price: 8, gives: 3 },
+    zinnias: { kind: 'flowers', name: 'Zinnias', unit: 'bunch', units: 'bunches', sow: ['summer'], need: 16, seed: 2, price: 7, gives: 2 },
+    mums: { kind: 'flowers', name: 'Mums', unit: 'bunch', units: 'bunches', sow: ['fall'], need: 18, seed: 3, price: 9, gives: 2 },
+    asters: { kind: 'flowers', name: 'Asters', unit: 'bunch', units: 'bunches', sow: ['fall'], need: 14, seed: 2, price: 7, gives: 2 }
+  }, CROP_ORDER = Object.keys(CROPS), GARDEN_ORDER = ['veg', 'flowers'];
+  function groceryOpen(s) { return !!s.grocery.open; }
+  function cropsFor(s, kind) { var se = season(s).id; return CROP_ORDER.filter(function (k) { return (!kind || CROPS[k].kind === kind) && CROPS[k].sow.indexOf(se) >= 0; }); }
+  function many(n, k) { var C = CROPS[k]; return n + ' ' + (n === 1 ? C.unit : C.units) + (/^(pumpkin|sunflower)$/.test(C.unit) ? '' : ' of ' + C.name.toLowerCase()); }
+  function cropPrice(s, k) { var C = CROPS[k]; return Math.max(Math.ceil(C.price / 2), C.price - Math.floor((s.garden.sold[k] || 0) / GROCERY.dropEvery)); }
+  function pondFeeds(s) { return !!s.flags.filled && s.pond.welfare >= GROCERY.healthy; }   // water from a healthy pond is full of what plants need
+  function bedGrowth(s, b) { return 2 + (pondFeeds(s) ? 1 : 0) + (b.c ? 1 : 0); }
+  function bedReady(b) { return !!b && b.g >= CROPS[b.k].need; }
+  function bedDays(s, b) { return bedReady(b) ? 0 : Math.ceil((CROPS[b.k].need - b.g) / bedGrowth(s, b)); }
+  // market sales count toward the grocery store, until the tip. tipNow: is the friend ready to tell?
+  function countSales(s, coins) { if (!s.grocery.tip) s.grocery.total = Math.min(1e7, s.grocery.total + coins); }
+  function groceryTip(s, r) { if (r.ok && !s.grocery.tip && s.grocery.total >= GROCERY.goal) { s.grocery.tip = s.day; r.tip = true; log(s, 'Oulik says a grocery store is opening at the shopping center tomorrow, and it wants food grown right here.'); } return r; }
+  function newOrder(s) {   // what the grocer would like: one thing from each garden Kreos has, that can still be grown this season
+    var G = s.garden, se = season(s), end = (SEASONS[SEASONS.indexOf(se) + 1] || { start: YEAR + 1 }).start, r = seeded(Math.imul(s.day ^ 0x5bd1e995, 2654435761) >>> 0), items = {}; s.garden.order = null; if (se.id === 'winter' || end - dayOfYear(s) < 14) return null;
+    GARDEN_ORDER.forEach(function (kind) { if (!G[kind]) return; var L = cropsFor(s, kind).filter(function (k) { return !CROPS[k].long; }); if (L.length) { var k = L[Math.floor(r() * L.length)]; items[k] = CROPS[k].gives * (2 + Math.floor(r() * 2)); } });
+    if (!Object.keys(items).length) return null; return (G.order = { until: s.day + GROCERY.orderDays, items: items, got: {} });
+  }
+  function orderPays(o) { return Object.keys(o.items).reduce(function (a, k) { return a + Math.ceil(o.items[k] * CROPS[k].price * 1.5); }, 0) + GROCERY.bonus; }
+  function gardenNight(s) {   // the day ends: watered plants grow, and frost ends the year. Says what's new, for the morning
+    var G = s.garden, news = [], wx = weather(s), rain = !!(wx && wx.id === 'rain'), ripe = [], feeds = pondFeeds(s); if (s.grocery.tip && !s.grocery.open) { s.grocery.open = s.day + 1; news.push('The grocery store is open! It’s at the shopping center, next to the hardware store.'); }
+    GARDEN_ORDER.forEach(function (kind) { if (G[kind]) G[kind].beds.forEach(function (b) { if (!b) return; var was = bedReady(b); if (b.w || rain) b.g += 2 + (feeds ? 1 : 0) + (b.c ? 1 : 0); b.w = false; if (!was && bedReady(b)) ripe.push(CROPS[b.k].name.toLowerCase()); }); });
+    if (ripe.length) news.push('Ready to pick in the garden: ' + ripe.filter(function (x, i) { return ripe.indexOf(x) === i; }).join(', ') + '.'); G.sold = {}; return news;
+  }
+  function gardenMorning(s) {   // after the day has turned: frost, warnings, and the grocer's order
+    var G = s.garden, news = [], d = dayOfYear(s), planted = GARDEN_ORDER.some(function (k) { return G[k] && G[k].beds.some(function (b) { return b; }); });
+    if (d === SEASONS[3].start && planted) { var n = 0; GARDEN_ORDER.forEach(function (k) { if (G[k]) G[k].beds = G[k].beds.map(function (b) { if (b) n++; return null; }); }); s.inv.mud += 1; news.push('A hard frost ended the garden for the year. The old plants went on the compost (+1 mud). The beds rest until spring.'); }
+    else if (planted && d === SEASONS[3].start - GROCERY.frostWarn) news.push('Frost is coming in ' + GROCERY.frostWarn + ' days. Pick what’s ripe in the garden before winter!');
+    if (G.order && s.day > G.order.until) { news.push('The grocer’s order ran out. There will be a new one.'); G.order = null; }
+    if (groceryOpen(s) && !G.order && (d % 7 === 1 || d === 1) && (G.veg || G.flowers)) { if (newOrder(s)) news.push('The grocer has a new order for Kreos’s garden.'); }
+    return news;
+  }
   // ---- places: Kreos is at one place at a time and walks between them on the map ----
   var PLACES = {
     pond: { name: 'the pond', title: 'Kreos’s Pond' },
@@ -432,6 +489,7 @@
     forest: { name: 'the woods', title: 'The Woods' },   // through the back gate of the pond, north of it; open from the first day
     cave: { name: 'the cave', title: 'The Cave' },   // in the woods; on the map once Kreos has found it
     village: { name: 'the Imagination Realm', title: 'The Imagination Realm' },   // only in the egg's dream
+    garden: { name: 'the garden', title: 'Kreos’s Garden' },   // beside the house, once the grocery store is open
     shops: { name: 'the shopping center', title: 'The Shopping Center' }   // beside the market: the hardware store
   };
   // ---- the cave in the woods: a small pretend dungeon (issues #60, #61) ----
@@ -749,7 +807,7 @@
   // the treasure the hand-drawn map leads to: buried by the pond's back gate, where the woods begin
   var TREASURE = { coins: 25, name: 'An old tin chest', text: 'Under the X by the back gate, Kreos dug up an old tin chest. Inside: 25 old coins and a brass compass. The compass needle doesn’t point north. It points at the back gate, into the woods.' };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', putStick: 'forest', enterCave: 'forest', enterDream: 'home', realmLore: 'village', realmStep: 'village', realmMeet: 'village', realmRun: 'village', realmTouch: 'village', realmJobTake: 'village', realmJobGive: 'village', realmShoes: 'village', realmForge: 'village', realmRetry: 'village', buyKit: 'village', wakeUp: ['village', 'cave'], wearKit: ['village', 'cave'], toggleCharm: ['village', 'cave'], leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: ['cave', 'village'], openChest: 'cave', takeEgg: 'cave', buyFantasy: ['cave', 'village'], trainPal: ['village'], setParty: ['village'], buildPal: ['cave', 'village'], palPart: ['cave', 'village'], pickBuddy: ['cave', 'village'], drinkPotion: ['cave', 'village'], buyGear: 'shops' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', putStick: 'forest', enterCave: 'forest', enterDream: 'home', realmLore: 'village', realmStep: 'village', realmMeet: 'village', realmRun: 'village', realmTouch: 'village', realmJobTake: 'village', realmJobGive: 'village', realmShoes: 'village', realmForge: 'village', realmRetry: 'village', buyKit: 'village', wakeUp: ['village', 'cave'], wearKit: ['village', 'cave'], toggleCharm: ['village', 'cave'], leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: ['cave', 'village'], openChest: 'cave', takeEgg: 'cave', buyFantasy: ['cave', 'village'], trainPal: ['village'], setParty: ['village'], buildPal: ['cave', 'village'], palPart: ['cave', 'village'], pickBuddy: ['cave', 'village'], drinkPotion: ['cave', 'village'], buyGear: 'shops', buySeeds: 'shops', sellCrop: 'shops', fillOrder: 'shops', buildGarden: 'garden', plantBed: 'garden', plantAll: 'garden', waterGarden: 'garden', feedGarden: 'garden', pickBed: 'garden', pickGarden: 'garden' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -812,6 +870,7 @@
       trees: [0, 1, 2].map(function () { return { planted: false, growth: 0, leaf: 0, fruit: 0, fert: false }; }),
       today: freshToday(), friends: {},
       milestones: {}, streak: 0, lastRescue: -99, completeSeen: false, introSeen: false, fishTalkSeen: false, winterTalkSeen: false, seasonTalks: {}, tricksSeen: {},
+      grocery: { total: 0, tip: 0, open: 0 }, garden: { veg: null, flowers: null, seeds: {}, crops: {}, sold: {}, order: null, orders: 0 },
       place: 'pond', market: { sold: {}, earned: 0, looked: {}, buzz: 0 }, notebook: { friends: {}, shoppers: {} }, upgrades: {}, delivery: { packs: 0, materials: 0 }, house: { owned: {}, placed: {}, fixed: {}, workshop: 0, junk: JUNK.map(function () { return false; }), kit: 0, setup: 0, find: null, dug: 0 }, toys: [], toyNext: 1, toySales: null,
       cave: freshCave(Math.floor(Math.random() * 4294967295)), fantasy: freshFantasy(), gear: { lantern: 0, flashlight: 0 }, woods: { at: -1, seen: {}, found: 0, stick: 0, down: null },
       dead: [], bucket: 0, litter: LITTER.map(function () { return false; }),   // dead fish still in the pond; dead fish Kreos has netted and not yet buried
@@ -834,7 +893,7 @@
   // Every coin in or out goes through pay(), so the log always adds up to the coins Kreos has. Days are
   // newest first: { day, start: coins when the day's first coin moved, items: { what: coins, + or - } }.
   var MONEY = { toys: 'Toys', eggs: 'Eggs', leaves: 'Mulberry leaves', berries: 'Mulberries', fish: 'Grown fish', visitors: 'Helping visitors', recycling: 'Recycling and tidying', milestones: 'Milestones',
-    stock: 'New fish', pellets: 'Pellets', ducks: 'Duck house', trees: 'Mulberry trees', upgrades: 'Pond upgrades', home: 'House items', materials: 'Building materials', repairs: 'House repairs', workshop: 'Workshop setup', parts: 'Toy parts', treasure: 'Treasure', gear: 'Hardware store', debug: 'Debug' };
+    stock: 'New fish', pellets: 'Pellets', ducks: 'Duck house', trees: 'Mulberry trees', upgrades: 'Pond upgrades', home: 'House items', materials: 'Building materials', repairs: 'House repairs', workshop: 'Workshop setup', parts: 'Toy parts', treasure: 'Treasure', gear: 'Hardware store', grocery: 'Grocery store', seeds: 'Seeds', garden: 'Garden beds', debug: 'Debug' };
   var MONEY_DAYS = 30;
   function pay(s, what, coins) {
     if (!coins) return;
@@ -1277,11 +1336,13 @@
       var rc = ok('Kreos walked through the woods to the cave.'); rc.steps = steps; return rc;
     }
     if (to !== 'pond' && to !== 'forest' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : to === 'garage' ? 'The garage' : to === 'shops' ? 'The shopping center' : 'The market') + ' opens once your pond is alive.');
+    if (to === 'garden' && !groceryOpen(s)) return no('There is only grass beside the house for now.');
     if ((to === 'market' || to === 'shops') && !marketOpen(s)) return no(marketClosedMsg(s).replace('The market is', to === 'shops' ? 'The shopping center is' : 'The market is'));
     if (s.place === 'cave') { s.cave.at = -1; s.cave.guard = false; }
     if (to === 'forest') { var Ws = woodsMap(s.cave.seed).start; s.woods.at = Ws; s.woods.seen[Ws] = true; }
     s.place = to; dropStick(s); var egged = eggHome(s); if (egged) { var re = ok(egged); re.egg = true; return re; }
-    return ok(to === 'pond' ? 'Kreos walked back to the pond.' : to === 'home' ? 'Kreos walked home.' : to === 'garage' ? 'Kreos went to the garage.' : to === 'forest' ? 'Kreos went through the back gate into the woods.' : to === 'shops' ? 'Kreos walked to the shopping center.' : 'Kreos walked to the market.');
+    if (to === 'market' && !s.grocery.tip && s.grocery.total >= GROCERY.goal) return groceryTip(s, ok('Kreos walked to the market.'));
+    return ok(to === 'garden' ? 'Kreos went out to the garden.' : to === 'pond' ? 'Kreos walked back to the pond.' : to === 'home' ? 'Kreos walked home.' : to === 'garage' ? 'Kreos went to the garage.' : to === 'forest' ? 'Kreos went through the back gate into the woods.' : to === 'shops' ? 'Kreos walked to the shopping center.' : 'Kreos walked to the market.');
   };
   // with the treasure map from the garage, Kreos digs at the X by the pond's back gate (once per farm)
   function treasureReady(s) { return s.house.find === 'map' && !s.house.dug; }
@@ -1415,7 +1476,7 @@
     var c = s.cave, f = caveFoe(s); if (!f) return no('Nothing to fight here.'); c.struck = 0;   // struck: how the creature hit back this turn, for the picture (1 a hit, 2 a big move)
     var M2 = MOVES[c.role], K = CREATURES[f], rr = typeof roll === 'number' && roll >= 0 && roll < 1 ? roll : 0.5, msg;
     var P = buddy(s), missed = false;
-    if (move === 'knights') { if (!onTrek(s)) return no('The Star Knights fight beside Kreos on the road to the tower.'); if (!partyOf(s).length) return no('No knights came along this time. Pick a team from the Quest tab.'); if (c.knighted) return no('The knights already charged this battle. Once per battle!'); }
+    if (move === 'knights') { if (!partyOf(s).length) return no('No knights came along this time. Pick a team from the Quest tab.'); if (c.knighted) return no('The knights already charged this battle. Once per battle!'); }
     else if (move === 'summon') {
       if (!P) return no('Kreos has no companion with him. The Sparkle Trader helps to build one.');
       if (!canSummon(s)) return no(P.name + ' already helped in this battle. ' + (palStyle(P.kind) === 'swift' ? 'Twice per battle!' : 'Once per battle!'));
@@ -1973,6 +2034,61 @@
     pay(s, 'gear', -G.cost); s.gear[id] = s.day; log(s, 'Bought a ' + G.name.toLowerCase() + ' at the hardware store.');
     return ok('Bought a ' + G.name.toLowerCase() + '! ' + G.text);
   };
+  // ---- the grocery store ----
+  function shopShut(s) { return !groceryOpen(s) ? 'The grocery store isn’t open yet.' : !marketOpen(s) ? marketClosedMsg(s).replace('The market is', 'The shopping center is') : ''; }
+  A.buySeeds = function (s, k, n) {
+    var C = CROPS[k], shut = shopShut(s); if (!C) return no('The grocer doesn’t have those seeds.'); if (shut) return no(shut); if (cropsFor(s).indexOf(k) < 0) return no('It’s the wrong time of year to plant ' + C.name.toLowerCase() + '.');
+    n = clamp(Math.floor(n) || 1, 1, 24); var cost = n * C.seed; if (s.coins < cost) return no('Seeds for ' + n + ' bed' + (n > 1 ? 's' : '') + ' cost ' + cost + ' coins.');
+    pay(s, 'seeds', -cost); s.garden.seeds[k] = Math.min(99, (s.garden.seeds[k] || 0) + n); return ok('Bought seeds for ' + n + ' bed' + (n > 1 ? 's' : '') + ' of ' + C.name.toLowerCase() + '.');
+  };
+  A.sellCrop = function (s, k, qty) {
+    var C = CROPS[k], G = s.garden, shut = shopShut(s); if (!C) return no('The grocer doesn’t buy that.'); if (shut) return no(shut); var have = G.crops[k] || 0; if (have < 1) return no('Nothing to sell. Pick some in the garden first.');
+    var n = Math.min(have, qty === 'all' ? have : Math.max(1, Math.floor(qty) || 1)), got = 0; for (var i = 0; i < n; i++) { got += cropPrice(s, k); G.sold[k] = (G.sold[k] || 0) + 1; } G.crops[k] = have - n; pay(s, 'grocery', got);
+    return ok('Sold ' + many(n, k) + ' to the grocer for ' + got + ' coins.' + (cropPrice(s, k) < C.price ? ' The shelf is filling up: the price is ' + cropPrice(s, k) + ' now.' : ''));
+  };
+  A.fillOrder = function (s) {
+    var G = s.garden, o = G.order, shut = shopShut(s); if (shut) return no(shut); if (!o) return no('The grocer has no order right now.'); var gave = [], left = [];
+    Object.keys(o.items).forEach(function (k) { var want = o.items[k] - (o.got[k] || 0), n = Math.min(want, G.crops[k] || 0); if (n > 0) { G.crops[k] -= n; o.got[k] = (o.got[k] || 0) + n; gave.push(many(n, k)); } if (want - n > 0) left.push(many(want - n, k)); });
+    if (!gave.length) return no('Nothing for the order yet. Still needed: ' + left.join(' and ') + '.'); if (left.length) return ok('Handed over ' + gave.join(' and ') + '. Still needed: ' + left.join(' and ') + '.');
+    var pays = orderPays(o); pay(s, 'grocery', pays); G.order = null; G.orders++; log(s, 'Filled the grocer’s order for ' + pays + ' coins.'); return ok('The order is filled! The grocer paid ' + pays + ' coins: half again as much as usual, and a bonus.');
+  };
+  // ---- the gardens beside the house ----
+  A.buildGarden = function (s, kind) {
+    var D = GARDENS[kind]; if (!D) return no('There’s no garden like that.'); if (!groceryOpen(s)) return no('There is only grass beside the house for now.'); if (s.garden[kind]) return no('Kreos has already built the ' + D.name.toLowerCase() + '.');
+    if (s.coins < D.coins || s.inv.materials < D.materials) return no('The ' + D.name.toLowerCase() + ' takes ' + D.materials + ' building materials and ' + D.coins + ' coins.'); pay(s, 'garden', -D.coins); s.inv.materials -= D.materials;
+    s.garden[kind] = { built: s.day, beds: [null, null, null, null, null, null] }; if (!s.garden.order) newOrder(s); log(s, 'Built the ' + D.name.toLowerCase() + ' beside the house.');
+    return ok('Built the ' + D.name.toLowerCase() + ': six beds, ready to plant!' + (season(s).id === 'winter' ? ' The ground is frozen, so planting waits for spring.' : ' The grocer sells the seeds.'));
+  };
+  function plantOk(s, kind, k) {
+    var C = CROPS[k], G = s.garden[kind]; if (!G) return 'Build the garden first.'; if (season(s).id === 'winter') return 'The ground is frozen. The beds rest until spring.'; if (!C || C.kind !== kind) return 'Pick some seeds to plant first.';
+    if (!(s.garden.seeds[k] > 0)) return 'No seeds left for ' + C.name.toLowerCase() + '. The grocer sells them.'; if (cropsFor(s).indexOf(k) < 0) return 'It’s the wrong time of year to plant ' + C.name.toLowerCase() + '. Keep the seeds for ' + C.sow.join(' or ') + '.'; return '';
+  }
+  A.plantBed = function (s, kind, i, k) {
+    var why = plantOk(s, kind, k); if (why) return no(why); var B0 = s.garden[kind].beds; if (!(i >= 0 && i < B0.length) || B0[i]) return no('Something is already growing there.');
+    s.garden.seeds[k]--; B0[i] = { k: k, g: 0, w: false, c: false }; return ok('Planted ' + CROPS[k].name.toLowerCase() + '. Water the bed every day to make it grow.');
+  };
+  A.plantAll = function (s, kind, k) {
+    var why = plantOk(s, kind, k), n = 0; if (why) return no(why); var B0 = s.garden[kind].beds; B0.forEach(function (b, i) { if (!b && s.garden.seeds[k] > 0) { s.garden.seeds[k]--; B0[i] = { k: k, g: 0, w: false, c: false }; n++; } });
+    return n ? ok('Planted ' + CROPS[k].name.toLowerCase() + ' in ' + n + ' bed' + (n > 1 ? 's' : '') + '. Water them every day.') : no('Every bed is full.');
+  };
+  function growing(s, kind) { return s.garden[kind] ? s.garden[kind].beds.filter(function (b) { return b && !bedReady(b); }) : []; }
+  A.waterGarden = function (s, kind) {
+    var L = growing(s, kind), dry = L.filter(function (b) { return !b.w; }), wx = weather(s); if (!L.length) return no('Nothing here needs water.'); if (wx && wx.id === 'rain') return no('It’s raining! The garden is getting plenty of water.'); if (!dry.length) return no('The beds are already watered today.');
+    dry.forEach(function (b) { b.w = true; }); return ok('Watered the ' + GARDENS[kind].name.toLowerCase() + ' with pond water.' + (pondFeeds(s) ? ' The pond is healthy, so the water feeds the plants too.' : ' If the pond were healthier, its water would feed the plants too.'));
+  };
+  A.feedGarden = function (s, kind) {
+    var L = growing(s, kind).filter(function (b) { return !b.c; }); if (!L.length) return no('Nothing here needs pond mud.'); if (s.inv.mud < 1) return no('Recover mud from the pond first.'); s.inv.mud--; L.forEach(function (b) { b.c = true; });
+    return ok('Spread pond mud around the plants. They’ll grow faster until they’re picked.');
+  };
+  function pick(s, kind, i) { var b = s.garden[kind].beds[i], C = CROPS[b.k]; s.garden.crops[b.k] = Math.min(999, (s.garden.crops[b.k] || 0) + C.gives); s.garden[kind].beds[i] = null; return b.k; }
+  A.pickBed = function (s, kind, i) {
+    var b = s.garden[kind] && s.garden[kind].beds[i]; if (!b) return no('Nothing is growing there.'); if (!bedReady(b)) return no('Not ripe yet: about ' + bedDays(s, b) + ' more day' + (bedDays(s, b) > 1 ? 's' : '') + ' with water.');
+    var k = pick(s, kind, i); return ok('Picked ' + many(CROPS[k].gives, k) + '. The grocer buys them.');
+  };
+  A.pickGarden = function (s, kind) {
+    var got = {}; if (!s.garden[kind]) return no('Build the garden first.'); s.garden[kind].beds.forEach(function (b, i) { if (bedReady(b)) { var k = pick(s, kind, i); got[k] = (got[k] || 0) + CROPS[k].gives; } }); var L = Object.keys(got);
+    return L.length ? ok('Picked ' + L.map(function (k) { return many(got[k], k); }).join(', ') + '. The grocer buys them.') : no('Nothing is ripe yet.');
+  };
   // ---- market and house ----
   A.sellGood = function (s, g, qty) {
     var G = GOODS[g]; if (!G) return no('The stall does not buy that.');
@@ -1984,8 +2100,8 @@
     for (var i = 0; i < n; i++) { got += price(s, g); s.market.sold[g] = (s.market.sold[g] || 0) + 1; }
     if (G.fish) { var f = s.fish[G.fish]; f.each.sort(function (a, b) { return b - a; }); f.each.splice(0, n * 2); f.n -= n * 2; f.mat = avgMat(f); if (f.sick > f.n) f.sick = f.n; }
     else s.inv[G.inv] -= n;
-    pay(s, G.fish ? 'fish' : g, got); s.market.earned += got;
-    return ok('Sold ' + n + ' ' + G.unit + (n > 1 ? 's' : '') + (G.fish ? ' of ' + G.name.toLowerCase() : '') + ' for ' + got + ' coins.' + (price(s, g) < G.base ? ' Shoppers have plenty now: the price dropped to ' + price(s, g) + '.' : ''));
+    pay(s, G.fish ? 'fish' : g, got); s.market.earned += got; countSales(s, got);
+    return groceryTip(s, ok('Sold ' + n + ' ' + G.unit + (n > 1 ? 's' : '') + (G.fish ? ' of ' + G.name.toLowerCase() : '') + ' for ' + got + ' coins.' + (price(s, g) < G.base ? ' Shoppers have plenty now: the price dropped to ' + price(s, g) + '.' : '')));
   };
   A.buyUpgrade = function (s, id) {
     var U = UPGRADES[id]; if (!U) return no('Unknown upgrade.');
@@ -2207,7 +2323,7 @@
         other ? other.name + ' liked it too, but bought ' + bought[other.name] + ' instead.' : 'Nobody who came by today was looking for a toy like this.';
       return { name: t.name, price: t.price, note: note };
     });
-    pay(s, 'toys', earned);
+    pay(s, 'toys', earned); countSales(s, earned);
     s.toySales = { day: s.day, shoppers: shoppers.map(function (sh) { return { name: sh.name, animal: sh.animal }; }), sold: sold, unsold: unsold, earned: earned };
     var m = 'Toy stall: ' + (sold.length ? 'sold ' + sold.map(function (x) { return x.name + ' to ' + x.buyer + ' for ' + x.price; }).join(', ') + ' (' + earned + ' coins).' : 'nothing sold today.') + (unsold.length ? ' ' + unsold.length + ' toy' + (unsold.length > 1 ? 's' : '') + ' still on the stall.' : '');
     log(s, m);
@@ -2388,6 +2504,7 @@
     if (s.market.earned) summary += ' Market sales today: ' + GOODS_ORDER.filter(function (g) { return s.market.sold[g]; }).map(function (g) { var q = s.market.sold[g], G = GOODS[g]; return g === 'eggs' ? q + ' egg' + (q > 1 ? 's' : '') : q + ' ' + G.unit + (q > 1 ? 's' : '') + ' of ' + G.name.toLowerCase(); }).join(', ') + ', for ' + s.market.earned + ' coins.';
     log(s, summary);
     var toyNews = sellToys(s);
+    var gnews = gardenNight(s);
     var openBefore = openRepairs(s).map(function (r) { return r.id; });
     var dreamt = !!(s.cave && s.cave.dream); if (dreamt) { s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.cave.dream = false; if (s.realm) { s.realm.foe = null; s.realm.retry = null; } s.place = 'home'; }   // morning: the dream is over and he's in bed
     var camp = s.gear && s.gear.sleepingbag && ((s.place === 'cave' && s.cave.at >= 0) || s.place === 'forest');   // with a sleeping bag, Kreos camps in the cave or the woods and wakes up there
@@ -2395,7 +2512,7 @@
     dropStick(s);
     if (camp && s.place === 'cave') s.cave.hp = maxHp(s);
     else if (s.cave) { s.cave.at = -1; s.cave.foeHp = 0; s.cave.guard = false; }
-    var news = [], egg2 = eggHome(s), idea = dreamt ? workOut(s) : ''; if (idea) news.push(idea); if (egg2) news.push(egg2); if (soft) news.push(soft); if (toyNews) news.push(toyNews);
+    var news = [], egg2 = eggHome(s), idea = dreamt ? workOut(s) : ''; if (idea) news.push(idea); if (egg2) news.push(egg2); if (soft) news.push(soft); if (toyNews) news.push(toyNews); gnews.concat(gardenMorning(s)).forEach(function (x) { log(s, x); news.push(x); });
     var se = season(s);
     if (dayOfYear(s) === se.start) { var ln = dayOfYear(s) === 1 ? 'Year ' + year(s) + ' begins. Spring is back.' : se.name + ' begins.'; log(s, ln); news.push(ln); }
     openRepairs(s).forEach(function (r) { if (openBefore.indexOf(r.id) < 0) { log(s, 'House trouble: ' + r.text); news.push('House trouble: ' + r.name + '. ' + r.text); } });
@@ -2459,6 +2576,8 @@
     }
     if (!s.house.owned.rug && !DECOR_ORDER.some(function (k) { return s.house.owned[k]; })) return 'The market is open! Tap Map to walk there, sell eggs and leaves, and buy something to make Kreos’s plain house feel like home.';
     if (openRepairs(s).length) return 'House trouble: ' + openRepairs(s)[0].name.toLowerCase() + '. Fix it on the Home tab.';
+    if (groceryOpen(s)) { var gd = s.garden, ripeNow = GARDEN_ORDER.some(function (k) { return gd[k] && gd[k].beds.some(bedReady); });
+      if (!gd.veg && !gd.flowers) return 'The grocery store wants local food! Tap Map, go to the garden beside the house, and build some beds.'; if (ripeNow) return 'Something is ripe in the garden. Pick it and take it to the grocery store.'; }
     if (!UPGRADE_ORDER.some(function (k) { return s.upgrades[k]; })) return 'Save up for a pond upgrade at the market. It does a chore for you every day.';
     if (!s.house.workshop && junkLeft(s)) return junkLeft(s) === JUNK.length ? 'The garage beside the house is full of old junk. Tap Map, go to the garage and clear it out. Who knows what’s in there?' : 'Keep clearing out the garage: tap the junk to pick it up (' + junkLeft(s) + ' left).';
     if (!s.house.workshop && s.house.kit) return 'Bring the rest of the workshop into the garage (' + (SETUP.length - s.house.setup) + ' to go).';
@@ -2502,7 +2621,13 @@
       s.lastRescue = clamp(Math.floor(obj.lastRescue), -99, 1e6);
       s.completeSeen = obj.completeSeen === true;
       if (obj.place === 'cave' && obj.cave && obj.cave.dream === true) obj.place = 'village';   // (a dream saved before the realm had its own map)
-      s.place = PLACES[obj.place] && (obj.place === 'pond' || obj.place === 'forest' || townOpen(s)) && obj.place !== 'cave' ? obj.place : obj.place === 'cave' ? 'forest' : 'pond';
+      // the grocery store and gardens. A farm from before 1.16 gets credit for the market sales still in its money log
+      var gr = obj.grocery, sale = 0; if (!gr) (Array.isArray(obj.money) ? obj.money : []).forEach(function (d) { if (d && d.items) GOODS_ORDER.concat(['fish', 'toys']).forEach(function (k) { if (!(GOODS[k] && GOODS[k].fish) && d.items[k] > 0) sale += Math.floor(d.items[k]); }); });
+      gr = gr || { total: sale }; s.grocery = { total: clamp(Math.floor(gr.total) || 0, 0, 1e7), tip: clamp(Math.floor(gr.tip) || 0, 0, 1e6), open: gr.tip ? clamp(Math.floor(gr.open) || 0, 0, 1e6) : 0 };
+      var ga = obj.garden || {}, cnt = function (from, to, hi) { CROP_ORDER.forEach(function (k) { var v = from && clamp(Math.floor(from[k]) || 0, 0, hi); if (v) to[k] = v; }); }; cnt(ga.seeds, s.garden.seeds, 99); cnt(ga.crops, s.garden.crops, 999); cnt(ga.sold, s.garden.sold, 1e4); s.garden.orders = clamp(Math.floor(ga.orders) || 0, 0, 1e6);
+      GARDEN_ORDER.forEach(function (kind) { var g0 = ga[kind]; if (!g0 || !s.grocery.open) return; s.garden[kind] = { built: clamp(Math.floor(g0.built) || 1, 1, 1e6), beds: [0, 1, 2, 3, 4, 5].map(function (i) { var b = Array.isArray(g0.beds) && g0.beds[i]; return b && CROPS[b.k] && CROPS[b.k].kind === kind ? { k: b.k, g: clamp(Math.floor(b.g) || 0, 0, 999), w: b.w === true, c: b.c === true } : null; }) }; });
+      if (ga.order && ga.order.items) { var oi = {}, og = {}; cnt(ga.order.items, oi, 99); cnt(ga.order.got, og, 99); if (Object.keys(oi).length) s.garden.order = { until: clamp(Math.floor(ga.order.until) || 0, 0, 1e6), items: oi, got: og }; }
+      s.place = PLACES[obj.place] && (obj.place !== 'garden' || s.grocery.open) && (obj.place === 'pond' || obj.place === 'forest' || townOpen(s)) && obj.place !== 'cave' ? obj.place : obj.place === 'cave' ? 'forest' : 'pond';
       var mk = obj.market || {}; s.market = { sold: {}, earned: clamp(Math.floor(mk.earned || 0), 0, 1e7), looked: {}, buzz: clamp(Math.floor(mk.buzz) || 0, 0, STALL.maxBuzz) };
       var nb = obj.notebook || {}; FRIENDS.forEach(function (f) { if (mk.looked && mk.looked[f.id] === true) s.market.looked[f.id] = true; if (nb.friends && nb.friends[f.id] === true) s.notebook.friends[f.id] = true; });
       SHOPPERS.forEach(function (x) { if (nb.shoppers && nb.shoppers[x.id] === true) s.notebook.shoppers[x.id] = true; });
@@ -2624,6 +2749,7 @@
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, winterGrassStore: winterGrassStore, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
     dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
+    GROCERY: GROCERY, GARDENS: GARDENS, GARDEN_ORDER: GARDEN_ORDER, CROPS: CROPS, CROP_ORDER: CROP_ORDER, groceryOpen: groceryOpen, cropsFor: cropsFor, cropPrice: cropPrice, many: many, pondFeeds: pondFeeds, bedReady: bedReady, bedDays: bedDays, orderPays: orderPays,
     JOBS: JOBS, JOB_ORDER: JOB_ORDER, FORGE_KIT: FORGE_KIT, jobState: jobState, jobProg: jobProg, smithHelps: smithHelps, forgePower: forgePower, forgeReady: forgeReady, findWanted: findWanted, tongsHint: tongsHint,
     TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, SLOTS: SLOTS, slotKind: slotKind, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmFoes: realmFoes, foeHp: foeHp, foeHit: foeHit, eggHere: eggHere, eggName: eggName, LORE: LORE, loreCount: loreCount, realmOpen: realmOpen, VAULTS: VAULTS, vaultOf: vaultOf, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, resist: resist, knightsMap: knightsMap, KNIGHT_HELP: KNIGHT_HELP, partyOf: partyOf, withKnight: withKnight, TREK: TREK, trekOf: trekOf, RELICS: RELICS, RELIC_ORDER: RELIC_ORDER, KNIGHT_NAMES: KNIGHT_NAMES, allKnightsHome: allKnightsHome, passOpen: passOpen, onTrek: onTrek, landHere: landHere, homeCharms: homeCharms, knightOrder: knightOrder, knightHome: knightHome, pathOf: pathOf, PATH_NAME: PATH_NAME, PATH_KIT: PATH_KIT, PATH_MINIS: PATH_MINIS, PATH_GATE: PATH_GATE, mapOf: mapOf, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, STYLES: STYLES, STYLE_OF: STYLE_OF, palStyle: palStyle, palHit: palHit, palText: palText, canSummon: canSummon, palLevel: palLevel, trainCost: trainCost, PAL_LV: PAL_LV, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
   };

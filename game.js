@@ -270,11 +270,47 @@ var BSET = null;
       drawCreature(x, k, wy ? 66 : 80, 106, 0, wy ? 0.42 : BIG[k] || 0.58, -1, 1, c.dataset.parts ? c.dataset.parts.split(',') : []); x.restore();
     });
   }
+  // the shop next door: how close it is to opening. Nobody says what it is until the tip
+  function shopBar() { var q = S.grocery, goal = M.GROCERY.goal, n = Math.min(goal, q.total); return '<div class="xpbar shopbar" role="progressbar" aria-label="Sold at the market" aria-valuemin="0" aria-valuemax="' + goal + '" aria-valuenow="' + n + '"><i style="width:' + Math.round(n / goal * 100) + '%"></i></div><p class="note"><b>' + n + ' of ' + goal + '</b> coins sold at the market</p>'; }
+  function shopNews() {
+    var q = S.grocery; if (q.open) return '<div class="card"><h3>Next door</h3><p>The grocery store is open! It sells seeds, and buys what Kreos grows. One more shop is coming soon.</p><div class="row"><button class="btn go" data-tab-go="grocery">Go into the grocery store</button></div></div>';
+    if (q.tip) return '<div class="card"><h3>Next door <small>opens tomorrow</small></h3><p>It’s going to be a grocery store! The shelves are going in right now.</p></div>';
+    return '<div class="card"><h3>Something new is coming <small>next door</small></h3><p>The sign in the window says: “We go where the good food is.” The more Kreos sells at the market, the sooner it opens.</p>' + shopBar() + '</div>';
+  }
+  function groceryNews() { dialog('Oulik has news', '“Kreos! Did you hear? A grocery store is opening at the shopping center tomorrow. The grocer has been watching your stall, and wants food and flowers grown right here. You have all that grass beside your house… You could plant a garden!”', [{ label: 'A garden!', go: true }], 'chars/oulik.png'); }
+  function cropName(k) { return M.CROPS[k].name; }
+  function groceryPanel() {
+    if (!M.groceryOpen(S)) return shopNews();
+    var G = S.garden, o = G.order, se = M.season(S), have = M.CROP_ORDER.filter(function (k) { return G.crops[k] > 0; }), sow = M.cropsFor(S), h = '<div class="card" id="sec-grocery"><h3>Grocery store <small>Coins ' + Math.floor(S.coins) + '</small></h3>';
+    if (o) { var ready = Object.keys(o.items).some(function (k) { return G.crops[k] > 0 && (o.got[k] || 0) < o.items[k]; });
+      h += '<div class="order"><p><b>The grocer’s order</b> <small>' + (o.until - S.day) + ' days left · pays ' + M.orderPays(o) + ' coins</small></p><ul class="list">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0; return '<li>' + (gt >= o.items[k] ? '✔ ' : '') + M.many(o.items[k], k) + ' <small>' + gt + ' handed over, ' + (G.crops[k] || 0) + ' in Kreos’s basket</small></li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '<span class="note">Grow these, and the grocer pays half again as much, plus a bonus.</span>') + '</div></div>'; }
+    else h += '<p class="note">' + (G.veg || G.flowers ? se.id === 'winter' ? 'No orders in winter. The grocer will have a new list in spring.' : 'The grocer will have a new order soon.' : '“Build a garden beside your house, and I’ll buy what you grow!” says the grocer.') + '</p>';
+    h += '<h4>Sell</h4>' + (have.length ? have.map(function (k) { return '<div class="shop-row"><p><b>' + cropName(k) + '</b><br>' + M.many(G.crops[k], k) + ' · <b>' + M.cropPrice(S, k) + '</b> coins each</p><div class="row">' + btn('Sell 1', 'sellCrop', [k, 1]) + btn('Sell all', 'sellCrop', [k, 'all'], 'go') + '</div></div>'; }).join('') + '<p class="note">Selling a lot of one thing in a day fills the shelf and lowers its price.</p>' : '<p>Nothing in the basket. Pick what’s ripe in the garden and bring it here.</p>') + '</div>';
+    return h + '<div class="card" id="sec-seeds"><h3>Seeds <small>for planting in ' + se.name.toLowerCase() + '</small></h3>' + (sow.length ? sow.map(function (k) { var C = M.CROPS[k], d = Math.ceil(C.need / (M.pondFeeds(S) ? 3 : 2)); return '<div class="shop-row"><p><b>' + C.name + '</b> <small>' + (C.kind === 'veg' ? 'vegetable' : 'flower') + (G.seeds[k] ? ' · Kreos has ' + G.seeds[k] : '') + '</small><br>About ' + d + ' days. Each bed gives ' + M.many(C.gives, k) + ', ' + C.price + ' coins each.</p><div class="row">' + btn('1 bed (' + C.seed + ')', 'buySeeds', [k, 1]) + btn('6 beds (' + C.seed * 6 + ')', 'buySeeds', [k, 6], 'go') + '</div></div>'; }).join('') : '<p>The ground is frozen, so there are no seeds on the shelf. They’ll be back in spring.</p>') + '</div>' +
+      '<div class="row links"><button class="btn" data-go="garden">Go to the garden</button><button class="btn" data-go="market">Go to the market</button></div>';
+  }
+  var SEED = { veg: null, flowers: null };   // which seeds are picked for planting
+  function seedFor(kind) { var L = M.cropsFor(S, kind).filter(function (k) { return S.garden.seeds[k] > 0; }); if (L.indexOf(SEED[kind]) < 0) SEED[kind] = L[0] || null; return SEED[kind]; }
+  function gardenPanel() {
+    var wx = M.weather(S), rain = wx && wx.id === 'rain', winter = M.season(S).id === 'winter', h = '<div class="card"><h3>Kreos’s garden <small>mud ' + Math.floor(S.inv.mud) + ' · materials ' + S.inv.materials + '</small></h3><p>' + (winter ? 'The ground is frozen. The beds rest until spring.' : (rain ? 'It’s raining, so the garden is watering itself. ' : 'Plants only grow on days they get water. ') + (M.pondFeeds(S) ? '<b>The pond is healthy</b>, so its water feeds the plants too: they grow half again as fast.' : 'Get the pond’s welfare up to ' + M.GROCERY.healthy + ', and its water will feed the plants too.')) + '</p></div>';
+    M.GARDEN_ORDER.forEach(function (kind) {
+      var D = M.GARDENS[kind], G = S.garden[kind]; if (!G) { h += '<div class="card" id="sec-' + kind + '"><h3>' + D.name + '</h3><p>' + D.text + '</p><div class="row">' + btn('Build it (' + D.materials + ' materials, ' + D.coins + ' {coin})', 'buildGarden', [kind], 'go') + '</div>' + (S.inv.materials < D.materials ? '<p class="note">The market’s home goods stall sells building materials.</p>' : '') + '</div>'; return; }
+      var sd = seedFor(kind), seeds = M.cropsFor(S, kind).filter(function (k) { return S.garden.seeds[k] > 0; }), empty = G.beds.some(function (b) { return !b; }), grow = G.beds.filter(function (b) { return b && !M.bedReady(b); }), ripe = G.beds.some(M.bedReady), dry = !rain && grow.some(function (b) { return !b.w; });
+      h += '<div class="card" id="sec-' + kind + '"><h3>' + D.name + '</h3>' + (winter ? '' : seeds.length ? '<div class="chips" role="group" aria-label="Seeds to plant">' + seeds.map(function (k) { return '<button class="chip" id="sd-' + k + '" data-seed="' + k + '" aria-pressed="' + (k === sd) + '">' + cropName(k) + ' <small>×' + S.garden.seeds[k] + '</small></button>'; }).join('') + '</div>' : empty ? '<p class="note">No seeds to plant. The grocery store sells them.</p>' : '') +
+        '<div class="beds">' + G.beds.map(function (b, i) { var r = M.bedReady(b), pc = b ? Math.min(100, Math.round(b.g / M.CROPS[b.k].need * 100)) : 0, lab = b ? cropName(b.k) : 'Empty'; return '<button class="bed' + (r ? ' ripe' : '') + '" id="bed-' + kind + i + '" data-bed="' + kind + ':' + i + '" aria-label="Bed ' + (i + 1) + ': ' + lab + (b ? r ? ', ripe' : ', about ' + M.bedDays(S, b) + ' days left' + (b.w || rain ? ', watered' : ', dry') : '') + '"><b>' + lab + '</b><small>' + (b ? r ? 'Pick me!' : M.bedDays(S, b) + (M.bedDays(S, b) === 1 ? ' day' : ' days') + (b.w || rain ? ' 💧' : '') + (b.c ? ' +mud' : '') : winter ? 'resting' : sd ? 'tap to plant' : '') + '</small>' + (b ? '<i style="width:' + pc + '%"></i>' : '') + '</button>'; }).join('') + '</div>' +
+        '<div class="row">' + (ripe ? btn('Pick what’s ripe', 'pickGarden', [kind], 'go') : '') + (dry ? btn('Water', 'waterGarden', [kind], ripe ? '' : 'go') : '') + (empty && sd ? btn('Plant every empty bed', 'plantAll', [kind, sd]) : '') + (grow.some(function (b) { return !b.c; }) ? btn('Add pond mud (1)', 'feedGarden', [kind]) : '') + '</div></div>'; });
+    var bask = M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }); if (bask.length) h += '<div class="card"><h3>In the basket</h3><p>' + bask.map(function (k) { return M.many(S.garden.crops[k], k); }).join(', ') + '.</p></div>';
+    return h + '<div class="row links"><button class="btn go" data-go="shops">Go to the shops</button><button class="btn" data-go="pond">Go to the pond</button><button class="btn" data-go="home">Go home</button></div>';
+  }
+  function bedTap(kind, i) {   // a bed, in the picture or in the list: plant it, water it or pick it
+    var G = S.garden[kind]; if (!G) return doAct('buildGarden', [kind]); var b = G.beds[i]; if (!b) { var k = seedFor(kind); return k ? doAct('plantBed', [kind, i, k]) : toast(M.season(S).id === 'winter' ? 'The ground is frozen. The beds rest until spring.' : 'No seeds to plant. The grocery store sells them.'); }
+    return M.bedReady(b) ? doAct('pickBed', [kind, i]) : !b.w ? doAct('waterGarden', [kind]) : toast(cropName(b.k) + ': about ' + M.bedDays(S, b) + ' more day' + (M.bedDays(S, b) > 1 ? 's' : '') + '.');
+  }
   function hardwarePanel() {
     var h = '<div class="card" id="sec-hardware"><h3>Hardware store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p>Nails, string, glue, paint, and lights for dark places.</p><ul class="list">';
     M.GEAR_ORDER.forEach(function (k) { var G = M.GEAR[k]; h += '<li><b>' + G.name + '</b> (' + G.cost + ' coins): ' + G.text + '</li>'; });
     h += '</ul><div class="row">' + M.GEAR_ORDER.map(function (k) { var G = M.GEAR[k]; return S.gear[k] ? '<button class="btn off" aria-disabled="true" data-why="Kreos already has one.">' + G.name + ': yours</button>' : btn('Buy the ' + G.name.toLowerCase() + ' (' + G.cost + ')', 'buyGear', [k], 'go'); }).join('') + '</div></div>';
-    return h + '<div class="card"><h3>More shops <small>coming soon</small></h3><p>Two more shops are getting ready to open next door.</p></div>' +
+    return h + shopNews() +
       '<div class="row links"><button class="btn" data-go="market">Go to the market</button></div>';
   }
   function deadCard() {
@@ -362,7 +398,7 @@ var BSET = null;
         (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
     h += (rows || '<p>Nothing to sell right now. Collect eggs, pick leaves and berries, or grow your fish.</p>') + (none.length ? '<p class="note">None ready: ' + none.join(', ') + '.</p>' : '') + '<p class="note">Selling a lot of one thing in a day lowers its price.</p>';
-    return h + (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>' +
+    return h + (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>' + (S.grocery.tip ? '' : '<div class="card"><h3>Something new is coming <small>at the shopping center</small></h3><p>Every sale brings it closer.</p>' + shopBar() + '</div>') +
       '<div class="row links"><button class="btn" data-music="dj">Ask DJ Efikas for a song</button></div>';
   }
   function suppliesPanel() {   // Cogi's stall: upgrades for the pond, and the standing pellet order
@@ -418,11 +454,11 @@ var BSET = null;
   }
   // ---------- places and the map (Year One) ----------
   // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
-  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'lore', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'guide'], village: ['village', 'trader', 'kit', 'smith', 'pals', 'bestiary', 'lore'] };
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'lore', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'grocery', 'guide'], garden: ['garden', 'guide'], village: ['village', 'trader', 'kit', 'smith', 'pals', 'bestiary', 'lore'] };
   function tabsAt() {
     if (MAP.open) return ['map', 'guide'];   // out on the map: nothing inside the place he left can be used
     var p = placeOf(), t = TABS[p === 'garage' && S.house.workshop ? 'workshop' : p];
-    return t.filter(function (id) { return id === 'lore' ? M.loreCount(S) > 0 : id === 'pals' ? M.makeBelieve(S) : id === 'trader' ? M.atTrader(S) && !(S.realm && S.realm.foe) : id === 'kit' || id === 'smith' ? M.realmNear(S) === id && !S.realm.foe : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
+    return t.filter(function (id) { return id === 'grocery' ? M.groceryOpen(S) : id === 'lore' ? M.loreCount(S) > 0 : id === 'pals' ? M.makeBelieve(S) : id === 'trader' ? M.atTrader(S) && !(S.realm && S.realm.foe) : id === 'kit' || id === 'smith' ? M.realmNear(S) === id && !S.realm.foe : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
   }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
@@ -455,12 +491,13 @@ var BSET = null;
     if (S.woods && S.woods.found) o += place('cave', MAPAT.cave[0], MAPAT.cave[1], 'Cave', '', true);
     o += place('home', MAPAT.home[0], MAPAT.home[1], 'Home', '', true);
     o += place('garage', MAPAT.garage[0], MAPAT.garage[1], 'Garage', '', true);
+    if (M.groceryOpen(S)) o += place('garden', MAPAT.garden[0], MAPAT.garden[1], 'Garden', '', true);
     o += place('shops', MAPAT.shops[0], MAPAT.shops[1], 'Shops' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '', true);
     o += place('market', 640, 425, 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
   // the place's name over the scene; on a narrow screen where it would wrap, just "Pond", "House" or "Market"
-  var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market', forest: 'Woods', cave: 'Cave', shops: 'Shops', village: 'Village' };
+  var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market', garden: 'Garden', forest: 'Woods', cave: 'Cave', shops: 'Shops', village: 'Village' };
   function fitTitle() {
     var h = $('place-title'), p = placeOf();
     h.textContent = p === 'village' && S.realm ? placeName() : M.PLACES[p].title; h.style.whiteSpace = '';
@@ -481,8 +518,8 @@ var BSET = null;
   // beside the open map: where he can go, instead of what he can do where he was
   function mapPanel() {
     var here = placeOf(), open = M.townOpen(S), shut = open && !M.marketOpen(S) ? ' (closed)' : '';
-    var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage'], ['market', 'The market' + shut], ['shops', 'The shops' + shut]] : []);
-    var IN = { home: 'Back inside the house', garage: 'Back inside the garage', cave: 'Back inside the cave', pond: 'Back to the pond', forest: 'Back to the woods', market: 'Back to the market', shops: 'Back to the shops' };
+    var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage']].concat(M.groceryOpen(S) ? [['garden', 'The garden']] : [], [['market', 'The market' + shut], ['shops', 'The shops' + shut]]) : []);
+    var IN = { home: 'Back inside the house', garage: 'Back inside the garage', cave: 'Back inside the cave', pond: 'Back to the pond', forest: 'Back to the woods', market: 'Back to the market', shops: 'Back to the shops', garden: 'Back to the garden' };
     return '<div class="card" id="sec-map"><h3>Out and about</h3><p>Kreos is outside. Where should he go?</p><div class="row"><button class="btn go" data-ui="closemap">' + IN[here] + '</button></div><div class="row">' +
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div></div>';
   }
@@ -730,7 +767,7 @@ var BSET = null;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { map: mapPanel, village: villagePanel, lore: lorePanel, kit: kitPanel, smith: smithPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { map: mapPanel, village: villagePanel, grocery: groceryPanel, garden: gardenPanel, lore: lorePanel, kit: kitPanel, smith: smithPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, guide: guidePanel }[tab]();
     var view = tab + (tab === 'guide' ? GUIDE : ''); if (view !== render.view) { $('panel').scrollTop = 0; render.view = view; }   // a new tab starts at the top
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     drawCards();
@@ -768,7 +805,7 @@ var BSET = null;
       if (placeOf() === 'village') { hkReset(); HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; HK.dir = 1; RW.key = null; RW.name = ''; RW.banner = -99; RW.fight = false; RW.map = false; RW.hot = null; CFX = { at: -99 }; LOOT = null; }
       if (placeOf() === 'cave') { CFX = { at: -99 }; HK.x = CIN.n[0]; HK.y = CIN.n[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.dir = 1; }
       save(); render('tab-' + tab); if (/^(cave|village|forest)$/.test(placeOf())) $('panel').focus({ preventScroll: true });   // so the arrow keys walk, and don't flip through the tabs
-      toast(r.msg); return;
+      toast(r.msg); if (r.tip) groceryNews(); return;
     }
     if (r.ok && name === 'caveMove') advance(HOUR / 6 / slowBy());
     if (r.ok && name === 'friendHelp' && !prefs.reducedMotion) { startHelper(args[0], r.msg); advance(HOUR); save(); render(); return; }
@@ -776,7 +813,7 @@ var BSET = null;
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|takeEgg|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion|buyKit|wearKit|toggleCharm|realm\w+|wakeUp)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
+      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         // hold back this job's result until Kreos gets to it, also when it's asked for while Kreos is finishing another
@@ -788,6 +825,8 @@ var BSET = null;
         toast(doing(name, args) + '…' + (JQ.length > 1 ? ' (next in line)' : ''));
       } else if (!JQ.length) reveal(null);
     }
+    if (r.ok && r.tip) groceryNews();
+    if (r.ok && /^(plantBed|pickBed|plantAll|waterGarden|feedGarden|pickGarden|buildGarden)$/.test(name)) gardenJob(name, args);
     if (r.ok && name === 'buildPal') PALNAME = '';
     if (r.ok && name === 'realmForge') { if (prefs.reducedMotion) RW.got = { at: performance.now() / 1000, what: 'forged', name: 'Starforged Armor!' }; else RW.forge = { at: performance.now() / 1000 }; RW.say = null; }
     if (r.ok && name === 'makeToy') { DRAFT.name = ''; DRAFT.extras = DRAFT.extras.filter(function (k) { return Math.floor(S.inv[M.TOY.extras[k].inv] || 0) >= 1; }); }
@@ -935,6 +974,9 @@ var BSET = null;
     tab = tabs[(i + tabs.length) % tabs.length]; render('tab-' + tab);
   });
   $('panel').addEventListener('click', function (e) {
+    var gb = e.target.closest('[data-bed]'); if (gb) { var gp = gb.dataset.bed.split(':'); bedTap(gp[0], +gp[1]); return; }
+    var gs = e.target.closest('[data-seed]'); if (gs) { SEED[M.CROPS[gs.dataset.seed].kind] = gs.dataset.seed; return render(gs.id); }
+    var gt = e.target.closest('[data-tab-go]'); if (gt) { tab = gt.dataset.tabGo; return render('tab-' + tab); }
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.getAttribute('aria-disabled') === 'true') return toast(b.dataset.why);
     if (b.dataset.draft) return pickPart(b.dataset.draft, b.dataset.val, b.id);
@@ -1157,7 +1199,7 @@ var BSET = null;
   }
   // Rain you can hear: soft noise from the Web Audio API on rainy days, loud outdoors, muffled indoors, none in
   // the cave. It goes with the music button, so turning the music off turns everything quiet.
-  var RAINS = null, RAIN_AT = { pond: 1, market: 1, forest: 1, shops: 1, home: 0.3, garage: 0.3 };
+  var RAINS = null, RAIN_AT = { pond: 1, market: 1, forest: 1, shops: 1, garden: 1, home: 0.3, garage: 0.3 };
   function rainSound() {
     var lvl = HEARD && prefs.music && rainingOut() ? RAIN_AT[placeOf()] || 0 : 0;
     if (!RAINS && !lvl) return;
@@ -1563,7 +1605,8 @@ var BSET = null;
     if (placeOf() === 'forest') return woodsTap(x, y);
     if (placeOf() === 'cave') return caveTap(x, y);
     if (placeOf() === 'village') return realmTap(x, y);
-    if (placeOf() === 'shops') { if (y > 120 && y < 420 && x > 60 && x < 330) { tab = 'hardware'; return render('tab-hardware'); } return; }
+    if (placeOf() === 'garden') return gardenTap(x, y);
+    if (placeOf() === 'shops') { if (y > 120 && y < 420 && x > 340 && x < 560) { if (M.groceryOpen(S)) { tab = 'grocery'; return render('tab-grocery'); } return toast(S.grocery.tip ? 'The grocery store opens tomorrow.' : 'Something new is coming. Every sale at the market brings it closer.'); } if (y > 120 && y < 420 && x > 60 && x < 330) { tab = 'hardware'; return render('tab-hardware'); } return; }
     if (onEgg(x, y)) return touchEgg();
     if (onMapBoard(x, y)) return toggleMap(true);
     var ms = marketSpot(x, y); if (ms) { tab = ms; return render('tab-' + tab); }   // tapping a stall opens its tab
@@ -3814,7 +3857,7 @@ var BSET = null;
   var TOWN_TREE = { planted: true, growth: 100, leaf: 100, fruit: 0, fert: true };
   function townTree(c, x, y, i, t) { if (PLANT[i] === undefined) PLANT[i] = -99; tree(c, x, y, TOWN_TREE, i, t); }
   function placeLayer(id, draw) {
-    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day : id === 'garage' ? !!S.house.workshop + '' + S.house.setup + isNight(S.time || 0) : M.marketDay(S)].join('|');
+    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day : id === 'garage' ? !!S.house.workshop + '' + S.house.setup + isNight(S.time || 0) : id === 'shops' ? S.grocery.tip + '/' + S.grocery.open + M.marketDay(S) : M.marketDay(S)].join('|');
     var hit = PLACE_CACHE[id]; if (hit && hit.key === key) return hit.cv;
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -6904,7 +6947,7 @@ var BSET = null;
   function battleMenu() {
     var P = M.buddy(S), F = S.fantasy; return [{ n: S.cave.role === 'magician' ? 'Magic' : 'Attack', go: function () { caveFightGo('attack'); }, on: true }, { n: 'Guard', go: function () { caveFightGo('guard'); }, on: true },
       { n: 'Summon', go: palTap, on: M.canSummon(S), no: P ? P.name + ' already helped in this battle.' : 'Kreos has no companion with him yet.' },
-      { n: 'Potion', go: function () { doAct('drinkPotion', []); }, on: F.potions > 0 && S.cave.hp < M.maxHp(S), no: F.potions ? 'Kreos’s hearts are already full.' : 'Kreos has no potions. The Sparkle Trader sells them.' }, { n: 'Run', go: realmRunGo, on: !S.realm.foe.boss, no: 'There’s no running from this one!' }].concat(M.onTrek(S) ? [{ n: 'Knights', go: function () { caveFightGo('knights'); }, on: !S.cave.knighted, no: 'The knights already charged this battle. Once per battle!' }] : []);
+      { n: 'Potion', go: function () { doAct('drinkPotion', []); }, on: F.potions > 0 && S.cave.hp < M.maxHp(S), no: F.potions ? 'Kreos’s hearts are already full.' : 'Kreos has no potions. The Sparkle Trader sells them.' }, { n: 'Run', go: realmRunGo, on: !S.realm.foe.boss, no: 'There’s no running from this one!' }].concat(M.partyOf(S).length > 0 ? [{ n: 'Knights', go: function () { caveFightGo('knights'); }, on: !S.cave.knighted, no: 'The knights already charged this battle. Once per battle!' }] : []);
   }
   function battleCell(i) { return [BW.x + 10 + (i % 3) * 106, BW.y + 12 + Math.floor(i / 3) * 34, 104, 32]; }
   function battleAt(x, y) { if (!battleOn()) return -1; for (var i = 0; i < battleMenu().length; i++) { var q = battleCell(i); if (x >= q[0] && x < q[0] + q[2] && y >= q[1] && y < q[1] + q[3]) return i; } return x > BW.x && x < SW.x + SW.w && y > BW.y && y < BW.y + BW.h ? 9 : -1; }
@@ -7063,7 +7106,7 @@ var BSET = null;
   }
   function shopRow(c, x, y, k) {   // the little picture on the map
     c.save(); c.translate(x, y); c.scale(k, k);
-    storefront(c, -170, -70, 110, 110, ['#e8edf2', '#8a96a2', '#d84a3a'], 'TOOLS', true, 81); storefront(c, -50, -70, 100, 110, ['#f3e2c2', '#b09070', '#3a8ad8'], '', false, 82); storefront(c, 60, -70, 100, 110, ['#e2f0dc', '#90a888', '#8c52ff'], '', false, 83);
+    storefront(c, -170, -70, 110, 110, ['#e8edf2', '#8a96a2', '#d84a3a'], 'TOOLS', true, 81); storefront(c, -50, -70, 100, 110, ['#f3e2c2', '#b09070', '#3a8ad8'], S.grocery.open ? 'FOOD' : '', !!S.grocery.open, 82); storefront(c, 60, -70, 100, 110, ['#e2f0dc', '#90a888', '#8c52ff'], '', false, 83);
     c.restore();
   }
   function shopsBack(c, g) {
@@ -7072,17 +7115,75 @@ var BSET = null;
     c.fillStyle = lin(c, 0, 400, 0, 560, '#e3cf9e', '#d2b884'); c.fillRect(0, 410, W, 150); cobbles(c, 85, 0, 410, W, 560);
     c.fillStyle = '#cfc6b4'; c.fillRect(0, 396, W, 16); c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(0, 410, W, 3);
     storefront(c, 70, 170, 250, 230, ['#e8edf2', '#8a96a2', '#d84a3a'], 'HARDWARE', true, 91);
-    storefront(c, 350, 190, 200, 210, ['#f3e2c2', '#b09070', '#3a8ad8'], '', false, 92);
+    storefront(c, 350, 190, 200, 210, S.grocery.open ? ['#f7ecd2', '#b09a70', '#3f9a4c'] : ['#f3e2c2', '#b09070', '#3a8ad8'], S.grocery.tip ? 'GROCERY' : '', !!S.grocery.open, 92);
+    if (S.grocery.open) produce(c, 364, 242, 88, 140);
     storefront(c, 580, 190, 190, 210, ['#e2f0dc', '#90a888', '#8c52ff'], '', false, 93);
     // in the hardware store's window: a lantern and a flashlight
     var wx = 84, wy = 222; c.fillStyle = '#3d4147'; c.fillRect(wx + 20, wy + 60, 26, 6); c.fillStyle = 'rgba(255,210,120,.9)'; c.beginPath(); c.ellipse(wx + 33, wy + 44, 11, 15, 0, 0, 7); c.fill(); c.strokeStyle = '#3d4147'; c.lineWidth = 3; c.strokeRect(wx + 21, wy + 28, 24, 32); c.beginPath(); c.arc(wx + 33, wy + 26, 9, Math.PI, 0); c.stroke();
     c.fillStyle = '#d63a3a'; c.fillRect(wx + 60, wy + 52, 34, 12); c.fillStyle = '#c9d0d8'; c.fillRect(wx + 94, wy + 49, 8, 18);
     recolor(g, LOOK);
   }
+  function produce(c, x, y, w, h) {   // the grocery store's window: crates of what grows round here
+    var r = rng(77); [[y + 44, ['#e0463c', '#c83028']], [y + 92, ['#f08a28', '#d86a10']], [y + 138, ['#5aa83c', '#3f8a2c']]].forEach(function (s, n) { c.fillStyle = '#8a5a2a'; c.fillRect(x + 2, s[0] - 12, w - 4, 14); c.fillStyle = '#b07c40'; c.fillRect(x + 2, s[0] - 12, w - 4, 3); for (var i = 0; i < 9; i++) { c.beginPath(); c.arc(x + 9 + i * (w - 18) / 8, s[0] - 15 - r() * 5, 6.4, 0, 7); c.fillStyle = s[1][i % 2]; c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x + 7 + i * (w - 18) / 8, s[0] - 18 - r() * 3, 1.8, 0, 7); c.fill(); } });
+  }
   function shopsScene(c, t, nowS) {
     var s = cv.width / W; LIGHTS = []; GLOWS = [];
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('shops', shopsBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    if (!S.grocery.open) {   // a paper sign in the window next door, with how close it is
+      var q = S.grocery, n = Math.min(1, q.total / M.GROCERY.goal); c.save(); c.translate(450, 262); c.fillStyle = '#fffdf4'; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.roundRect ? c.roundRect(-86, -30, 172, 62, 8) : c.rect(-86, -30, 172, 62); c.fill(); c.stroke(); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 14px "Avenir Next", system-ui, sans-serif'; c.fillText(q.tip ? 'OPENING TOMORROW' : 'SOMETHING NEW IS COMING', 0, -15, 158);
+      c.fillStyle = '#e6dcc4'; c.fillRect(-72, -3, 144, 13); c.fillStyle = '#3f9a4c'; c.fillRect(-72, -3, 144 * (q.tip ? 1 : n), 13); c.strokeRect(-72, -3, 144, 13); c.fillStyle = INK; c.font = '800 11.5px "Avenir Next", system-ui, sans-serif'; c.fillText(q.tip ? 'It’s a grocery store!' : Math.min(M.GROCERY.goal, q.total) + ' of ' + M.GROCERY.goal + ' sold at the market', 0, 21, 160); c.restore(); }
     drawKreos(c, 260, 470, t, 1.05, { wave: (t % 10) < 1.3 });
+  }
+  // ---------- the garden beside the house ----------
+  // Two sets of raised beds, vegetables on the left and flowers on the right. BEDS: the middle of each bed's soil
+  var GBED = { w: 104, h: 74 }, GK = { x: 400, y: 505, tx: 400, ty: 505, job: null, at: -99 };
+  function bedAt(kind, i) { return [(kind === 'veg' ? 92 : 486) + (i % 3) * 114, 316 + Math.floor(i / 3) * 104]; }
+  function gardenJob(name, args) { var kind = args[0], p = name === 'plantBed' || name === 'pickBed' ? bedAt(kind, args[1]) : [kind === 'veg' ? 206 : 600, 400]; GK.tx = Math.max(60, Math.min(740, p[0] + (p[0] < 400 ? 40 : -40))); GK.ty = p[1] + 66; GK.job = { name: name, kind: kind, i: args[1] }; GK.at = -1; }
+  function gardenTap(x, y) {
+    var hit = null; M.GARDEN_ORDER.forEach(function (kind) { for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); if (Math.abs(x - p[0]) < GBED.w / 2 && y > p[1] - 62 && y < p[1] + GBED.h / 2) hit = [kind, i]; } }); if (!hit) return;
+    if (!S.garden[hit[0]]) { var el = $('sec-' + hit[0]); if (el) el.scrollIntoView({ block: 'nearest' }); return toast('Kreos could build the ' + M.GARDENS[hit[0]].name.toLowerCase() + ' here.'); } bedTap(hit[0], hit[1]);
+  }
+  function gardenBack(c, g) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0); c.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+    fence(c, 14, 786, 96, 16); cottage(c, 40, 72, 178, 120, ['#f2e2c4', '#c9b08a', '#8a5434'], 61);
+    c.fillStyle = lin(c, 0, 210, 0, 560, '#e6d3a2', '#d6be8a'); c.beginPath(); c.moveTo(150, 196); c.quadraticCurveTo(200, 236, 382, 238); c.lineTo(382, 560); c.lineTo(420, 560); c.lineTo(420, 238); c.quadraticCurveTo(240, 214, 190, 192); c.closePath(); c.fill(); c.fillRect(0, 470, W, 66);
+    var r = rng(29); for (var i = 0; i < 34; i++) stone(c, r() * W, 474 + r() * 58, 3 + r() * 3, 2 + r() * 2, r, false);
+    recolor(g, LOOK);
+  }
+  function plantArt(c, k, u, x, y, j) {   // one plant. u: how grown, 0 to 1; x, y: where it stands
+    var G1 = '#4f9a3a', G2 = '#3a7d2c', G3 = '#7cc25a', a, i, s = 0.35 + 0.65 * u, dot = function (dx, dy, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x + dx, y + dy, r, 0, 7); c.fill(); }, leaf = function (dx, dy, rx, ry, rot, col) { c.fillStyle = col; c.beginPath(); c.ellipse(x + dx, y + dy, rx, ry, rot, 0, 7); c.fill(); }, stem = function (h, col, w) { c.strokeStyle = col || G2; c.lineWidth = w || 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 2, y - h / 2, x, y - h); c.stroke(); };
+    if (u < 0.22) { stem(6 + u * 20); leaf(-4, -7 - u * 16, 4.5, 2.4, 0.5, G3); leaf(4, -7 - u * 16, 4.5, 2.4, -0.5, G1); return; }
+    var daisy = function (dx, dy, r, col, mid, n) { for (i = 0; i < n; i++) { a = i / n * 6.283; leaf(dx + Math.cos(a) * r * 0.62, dy + Math.sin(a) * r * 0.62, r * 0.5, r * 0.26, a, col); } dot(dx, dy, r * 0.36, mid); };
+    if (k === 'lettuce') { for (i = 0; i < 7; i++) { a = i / 7 * 6.283; leaf(Math.cos(a) * 9 * s, -7 * s + Math.sin(a) * 5 * s, 9 * s, 6 * s, a, i % 2 ? G3 : '#93d468'); } dot(0, -8 * s, 6 * s, '#b8e88a'); }
+    else if (k === 'kale') { for (i = 0; i < 7; i++) { a = -2.7 + i * 0.38; c.strokeStyle = '#8fae78'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 18 * s, y + Math.sin(a) * 24 * s); c.stroke(); for (var q = 0; q < 4; q++) dot(Math.cos(a) * 18 * s + (q % 2 ? 4 : -3) * s, Math.sin(a) * 24 * s + (q > 1 ? 4 : -3) * s, 5 * s, i % 2 ? '#2f6b4a' : '#3d7f58'); } }
+    else if (k === 'carrots') { for (i = 0; i < 7; i++) { a = -2.5 + i * 0.32; c.strokeStyle = i % 2 ? G1 : G3; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * 6, y - 14 * s, x + Math.cos(a) * 16 * s, y + Math.sin(a) * 26 * s); c.stroke(); dot(Math.cos(a) * 16 * s, Math.sin(a) * 26 * s, 3 * s, G1); } if (u >= 1) leaf(0, 1, 7, 5, 0, '#f08a28'); }
+    else if (k === 'corn') { stem(58 * s, G1, 4); for (i = 0; i < 6; i++) leaf((i % 2 ? 11 : -11) * s, -(8 + i * 8) * s, 13 * s, 3.2 * s, i % 2 ? -0.6 : 0.6, i % 3 ? G1 : G3); if (u > 0.6) { c.strokeStyle = '#e8c860'; c.lineWidth = 1.6; for (i = -2; i < 3; i++) { c.beginPath(); c.moveTo(x, y - 56 * s); c.lineTo(x + i * 4, y - 68 * s); c.stroke(); } } if (u >= 1) { leaf(6, -30, 5, 11, 0.3, '#ffd84a'); leaf(9, -25, 4, 10, 0.5, G3); } }
+    else if (k === 'tomatoes') { c.fillStyle = '#a8763f'; c.fillRect(x - 1.5, y - 48 * s, 3, 48 * s); for (i = 0; i < 9; i++) dot(((i * 37) % 21 - 10) * s, -(8 + i * 4.4) * s, 7 * s, i % 2 ? G1 : G2); if (u > 0.55 && u < 1) [[-6, -14], [6, -24], [-3, -34]].forEach(function (p) { dot(p[0], p[1], 3.4, '#a8d060'); }); if (u >= 1) [[-8, -13], [7, -18], [-4, -27], [8, -34]].forEach(function (p) { dot(p[0], p[1], 5.6, '#e0382c'); dot(p[0] - 1.6, p[1] - 1.8, 1.5, 'rgba(255,255,255,.6)'); }); }
+    else if (k === 'pumpkins') { for (i = 0; i < 6; i++) leaf((i * 11 - 27) * s, -(5 + (i % 3) * 5) * s, 10 * s, 7 * s, i * 0.5, i % 2 ? G1 : G2); if (u > 0.45 && u < 0.75) daisy(4, -14, 7, '#ffc22e', '#f09018', 5); if (u >= 0.75) { var z = u >= 1 ? 1 : 0.55; [[-9, 8], [0, 11], [9, 8]].forEach(function (p) { leaf(p[0] * z, -8 * z, p[1] * z, 11 * z, 0, p[0] ? '#e87818' : '#f79030'); }); c.fillStyle = G2; c.fillRect(x - 2, y - 24 * z, 4, 7 * z); } }
+    else if (k === 'peas' || k === 'sweetpeas') { c.strokeStyle = '#c8a878'; c.lineWidth = 1.6; [[-10, 0], [10, 0]].forEach(function (p) { c.beginPath(); c.moveTo(x + p[0], y); c.lineTo(x, y - 50); c.stroke(); }); for (i = 0; i < 11 * s; i++) leaf(Math.sin(i * 1.7) * (10 - i * 0.6), -4 - i * 4.4, 5, 3.4, i, i % 2 ? G3 : G1); if (u > 0.6) for (i = 0; i < 5; i++) { var py = -10 - i * 8, px = Math.sin(i * 2.4) * 8; if (k === 'sweetpeas') { dot(px, py, 4.4, ['#ff8ac0', '#c88aff', '#ffd0e4'][(i + j) % 3]); dot(px + 1, py + 2, 2.2, '#fff'); } else if (u >= 1) leaf(px, py, 7, 2.6, 1.1, '#9ae05a'); else dot(px, py, 2.6, '#fff'); } }
+    else if (k === 'sunflowers') { stem(62 * s, G2, 3.4); for (i = 0; i < 4; i++) leaf((i % 2 ? 9 : -9) * s, -(12 + i * 11) * s, 10 * s, 5 * s, i % 2 ? -0.4 : 0.4, G1); if (u > 0.7) daisy(0, -64 * s, u >= 1 ? 17 : 9, '#ffc81e', '#6a3f1a', 14); }
+    else if (k === 'mums') { for (i = 0; i < 9; i++) dot(((i * 29) % 25 - 12) * s, -(5 + (i * 7) % 14) * s, 7 * s, i % 2 ? G1 : G2); if (u > 0.6) for (i = 0; i < 13; i++) daisy(((i * 29) % 31 - 15), -7 - (i * 11) % 24, u >= 1 ? 7.4 : 4.2, ['#b8324a', '#e0902a', '#f4c430'][j % 3], '#ffe48a', 9); }
+    else { var pal = { pansies: ['#7a48c8', '#f4c430', '#c84a8a'], zinnias: ['#f0503c', '#ff8a2a', '#ff5fa0'], asters: ['#8a6ae0', '#b08af0', '#6a54c8'] }[k] || ['#ff8ac0']; [[-9, 16], [0, 26], [10, 19]].forEach(function (p, n) { var ht = p[1] * s * (k === 'pansies' ? 0.75 : 1.25); c.strokeStyle = G2; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + p[0], y - ht); c.stroke(); leaf(p[0] * 0.6, -ht * 0.4, 6 * s, 3 * s, n, G1); if (u > 0.7) daisy(p[0], -ht, u >= 1 ? 8.5 : 4.5, pal[(n + j) % 3], '#ffe066', k === 'pansies' ? 5 : 11); else dot(p[0], -ht, 2.6, G3); }); }
+  }
+  function gardenBeds(c, t, small) {
+    var sn = LOOK ? LOOK.snow : 0, wx = M.weather(S), rain = wx && wx.id === 'rain';
+    M.GARDEN_ORDER.forEach(function (kind) { var G = S.garden[kind]; for (var i = 0; i < 6; i++) { var p = bedAt(kind, i), x = p[0] - GBED.w / 2, y = p[1] - GBED.h / 2, b = G && G.beds[i], wet = b && (b.w || rain);
+      if (!G) { if (small) continue; c.save(); c.setLineDash([9, 7]); c.strokeStyle = 'rgba(110,74,38,.55)'; c.lineWidth = 2.5; c.strokeRect(x + 5, y + 5, GBED.w - 10, GBED.h - 10); c.restore(); continue; }
+      c.fillStyle = 'rgba(30,60,10,.28)'; c.fillRect(x + 4, y + 8, GBED.w, GBED.h); c.fillStyle = '#7a4f28'; c.fillRect(x, y, GBED.w, GBED.h + 5); c.fillStyle = '#b8864e'; c.fillRect(x, y, GBED.w, GBED.h - 2); c.fillStyle = '#d0a064'; c.fillRect(x, y, GBED.w, 3); c.strokeStyle = SOFT; c.lineWidth = 1; c.strokeRect(x, y, GBED.w, GBED.h + 5);
+      c.fillStyle = wet ? '#4a2f1c' : '#7a5434'; c.fillRect(x + 7, y + 7, GBED.w - 14, GBED.h - 16); c.fillStyle = wet ? '#3a2414' : '#64432a'; for (var q = 0; q < 3; q++) c.fillRect(x + 9, y + 18 + q * 18, GBED.w - 18, 3); if (b && b.c) { c.fillStyle = 'rgba(60,70,50,.75)'; for (q = 0; q < 9; q++) { c.beginPath(); c.ellipse(x + 15 + q * 9.4, y + 14 + (q * 23) % 44, 5, 2.4, q, 0, 7); c.fill(); } }
+      if (sn > 0.25) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.95, sn * 1.1).toFixed(2) + ')'; c.beginPath(); c.roundRect ? c.roundRect(x + 5, y + 3, GBED.w - 10, GBED.h - 12, 9) : c.rect(x + 5, y + 3, GBED.w - 10, GBED.h - 12); c.fill(); c.fillStyle = 'rgba(150,180,220,.25)'; c.fillRect(x + 12, y + GBED.h - 18, GBED.w - 24, 4); }
+      if (b) { var u = Math.min(1, b.g / M.CROPS[b.k].need), sw = prefs.reducedMotion || small ? 0 : Math.sin(t * 1.4 + i + p[0]) * 0.03; [[-31, 2], [0, 13], [31, 4], [-16, 24], [17, 26]].forEach(function (o, j) { if (b.k === 'pumpkins' && j > 1) return; c.save(); c.translate(p[0] + (b.k === 'pumpkins' ? (j ? 24 : -22) : o[0]), p[1] + (b.k === 'pumpkins' ? 16 : o[1])); c.rotate(sw); plantArt(c, b.k, u, 0, 0, j + i); c.restore(); }); if (M.bedReady(b) && !small && !prefs.reducedMotion) sparkle(c, p[0] + 38, p[1] - 34, 9, 0.5 + 0.5 * Math.sin(t * 3 + i)); } } });
+  }
+  function gardenScene(c, t, nowS) {
+    var s = cv.width / W; LIGHTS = []; GLOWS = []; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garden', gardenBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
+    gardenBeds(c, t);
+    M.GARDEN_ORDER.forEach(function (kind) { var x = kind === 'veg' ? 206 : 600; c.save(); plank(c, x - 78, 196, 156, 26, '#fbf0d4', '#a3733e', rng(kind.length), false); c.fillStyle = INK; c.font = '900 14px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(M.GARDENS[kind].name.toUpperCase(), x, 209.5, 148); c.restore(); });
+    if (S.garden.flowers && !prefs.reducedMotion && S.garden.flowers.beds.some(M.bedReady) && !isNight(S.time || 0) && M.season(S).id !== 'winter') for (var i = 0; i < 3; i++) { var bx = 600 + Math.sin(t * 0.5 + i * 2.1) * 130, by = 300 + Math.sin(t * 0.8 + i * 1.7) * 55, f = Math.abs(Math.sin(t * 11 + i)); c.fillStyle = ['#ff9a2a', '#ffe066', '#9ad0ff'][i]; [[-1, 1], [1, 1]].forEach(function (w) { c.beginPath(); c.ellipse(bx + w[0] * 5 * f, by, 6 * f + 1, 7, w[0] * 0.4, 0, 7); c.fill(); }); c.fillStyle = INK; c.fillRect(bx - 1, by - 5, 2, 11); }   // butterflies, once something's in bloom
+    var dx = GK.tx - GK.x, dy = GK.ty - GK.y, d = Math.hypot(dx, dy), dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; if (prefs.reducedMotion) { GK.x = GK.tx; GK.y = GK.ty; d = 0; }
+    var walk = d > 3; if (walk) { var st = Math.min(d, 260 * dt); GK.x += dx / d * st; GK.y += dy / d * st; } else if (GK.job && GK.at < 0) GK.at = nowS;
+    var e = GK.job && GK.at > 0 ? nowS - GK.at : 9, busy = e < 1.3; if (GK.job && e >= 1.3 && GK.at > 0) GK.job = null;
+    drawKreos(c, GK.x, GK.y, t, 0.72, walk ? { walk: t * 9, flip: dx < 0 } : busy ? { work: true } : { wave: (t % 11) < 1.2 });
+    if (busy && GK.job.name === 'waterGarden' && !prefs.reducedMotion) for (i = 0; i < 26; i++) { var u = (e * 1.8 + i * 0.137) % 1, cx0 = (GK.job.kind === 'veg' ? 206 : 600) + (i * 53 % 320 - 160), cy0 = 268 + (i * 37 % 160); c.fillStyle = 'rgba(90,180,235,' + (0.8 * (1 - u)).toFixed(2) + ')'; c.beginPath(); c.arc(cx0, cy0 + u * 34, 2.6, 0, 7); c.fill(); }
   }
   // a frame while Kreos is at home or at the market: the place's scene, the weather, the time of day and lights
   function placeFrame(c, t, nowS, now) {
@@ -7091,12 +7192,12 @@ var BSET = null;
     INDOORS_DRAW = p === 'home' || p === 'garage'; FLAT = RPG(); if (CUT && !FLAT) CUT = null; POST.length = 0; var low = FLAT ? LOW.getContext('2d') : c;
     if (OVER && (p !== OVER.place || MAP.open)) overEnd();   // he went somewhere else from the map
     if (OVER) { overScene(low, t, nowS); if (FLAT) pixelate(c, 1); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
-    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(low, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else homeScene(c, t, nowS);
+    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(low, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else if (p === 'garden') gardenScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
-    if (p === 'market' || p === 'forest' || p === 'shops') weatherFx(c, t);
-    INDOORS = p !== 'market' && p !== 'forest' && p !== 'shops'; if (p !== 'cave' && p !== 'village') tint(c, lightTime(), t); INDOORS = false;   // the cave has its own dark
+    if (p === 'market' || p === 'forest' || p === 'shops' || p === 'garden') weatherFx(c, t);
+    INDOORS = p !== 'market' && p !== 'forest' && p !== 'shops' && p !== 'garden'; if (p !== 'cave' && p !== 'village') tint(c, lightTime(), t); INDOORS = false;   // the cave has its own dark
     if (p !== 'village') placeGlow(c);
     if (FLAT && RPG()) {
       var bk = battleOn() ? S.realm.foe.id : null; if (bk !== BSTART.key) { BSTART = { key: bk, at: bk ? nowS : -99 }; BCUR = 0; } var be = nowS - BSTART.at, burst = be < 0.55 && !prefs.reducedMotion;   // a battle starts: the picture breaks up into big blocks for a moment
@@ -7124,7 +7225,7 @@ var BSET = null;
     }
     if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,' + Math.min(1, sn).toFixed(2) + ')'; c.beginPath(); c.ellipse(x - 2 * k, y - (cover > 0.3 ? 36 : 34) * k, 8 * k, 2.6 * k, 0, 0, 7); c.fill(); }
   }
-  var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [640, 425], forest: [276, 118], shops: [724, 300], cave: [276, 74] };
+  var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [640, 425], forest: [276, 118], shops: [724, 300], garden: [658, 172], cave: [276, 74] };
   function woodsAt() { return S.woods && S.woods.found ? [136, 44] : MAPAT.forest; }   // once the cave is there in the middle of the woods, the woods' own name moves over to the left
   var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M690 404C708 380 716 364 720 350', 'M352 344C440 400 510 424 556 430'];
   function mapArt(mc) {
@@ -7155,12 +7256,13 @@ var BSET = null;
     c.save(); c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fillStyle = lin(c, 0, 405, 0, 495, '#e3cf9e', '#d2b884'); c.fill(); c.clip(); cobbles(c, 71, 550, 405, 740, 495); c.restore();
     if (sn > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.85, (sn - 0.12) * 1.5).toFixed(2) + ')'; c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fill(); }
     shopRow(c, 724, 300, 0.32);
+    if (M.groceryOpen(S)) { c.save(); c.translate(658, 176); c.scale(0.2, 0.2); c.translate(-400, -330); gardenBeds(c, 0, true); c.restore(); }
     STALLS.forEach(function (st, i) { c.save(); c.translate(576 + i * 52, 449); c.scale(0.22, 0.22); stallBack(c, 0, 0, 50 + i); stallFront(c, 0, 0, st.cols, '', 70 + i); c.restore(); });
     recolor(mc, LOOK);
     var spots = [], tr = rng(91); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.lineWidth = 64 * s;
     var paths = MAPATHS.map(function (d) { var P2 = new Path2D(); P2.addPath(new Path2D(d), new DOMMatrix([s, 0, 0, s, 0, 0])); return P2; });
     for (var n = 0; n < 70; n++) { var tx = 20 + tr() * 760, ty = 30 + tr() * 520;
-      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1 || Math.hypot((tx - 276) / 124, (ty - 84) / 76) < 1 || Math.hypot((tx - 724) / 70, (ty - 296) / 50) < 1 || (S.woods && S.woods.found && Math.hypot((tx - MAPAT.cave[0]) / 60, (ty - MAPAT.cave[1]) / 50) < 1)) continue;
+      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 648) / 86, (ty - 178) / 60) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1 || Math.hypot((tx - 276) / 124, (ty - 84) / 76) < 1 || Math.hypot((tx - 724) / 70, (ty - 296) / 50) < 1 || (S.woods && S.woods.found && Math.hypot((tx - MAPAT.cave[0]) / 60, (ty - MAPAT.cave[1]) / 50) < 1)) continue;
       if (paths.some(function (P2) { return c.isPointInStroke(P2, tx * s, ty * s); })) continue;
       if (tx < 200 && Math.abs(ty - (72 + tx * 0.95)) < 40) continue;
       spots.push([tx, ty]); }

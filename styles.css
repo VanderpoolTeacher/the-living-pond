@@ -378,3 +378,15 @@ body.rpg { --font: "Jersey 15", "Avenir Next", system-ui, sans-serif; --board: #
 .jobs ul { margin: 0; padding-left: 18px; }
 .jobs li { margin: 0 0 5px; }
 #sec-smith h4 { margin: 10px 0 2px; }
+
+/* the grocery store and the gardens */
+.shopbar { margin: 6px 0 2px; }
+.order { border: 2px dashed currentColor; border-radius: 10px; padding: 8px 10px; margin: 6px 0 10px; }
+.order p, .order ul { margin: 0 0 6px; }
+#sec-grocery h4 { margin: 10px 0 2px; }
+.beds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 8px 0; }
+.bed { position: relative; overflow: hidden; min-height: 54px; padding: 7px 6px 9px; border: 2.5px solid #000; border-radius: 10px; background: #f3e4c8; color: #18202b; font: inherit; font-size: 14px; text-align: center; cursor: pointer; }
+.bed b, .bed small { display: block; }
+.bed small { font-size: 12px; }
+.bed i { position: absolute; left: 0; bottom: 0; height: 5px; background: #3f9a4c; }
+.bed.ripe { background: #ffd23f; }
