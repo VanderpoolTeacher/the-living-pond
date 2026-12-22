@@ -725,7 +725,7 @@
   function forgeReady(s) { var H = smithOf(s); return !!s.realm && !!s.realm.told && (!s.fantasy.kit.forged || smithHelps(s) > H.made); }
   function findWanted(s, q) { var j = smithOf(s).jobs[q.job]; return !!j && !j.done && !(j.n & q.bit); }   // the tongs and the ore: only there while Kreos is looking for them
   function smithWin(s, f, rf) {   // a creature was beaten: does it help with a job?
-    var J = smithOf(s).jobs, out = ''; if (!rf) return out; if (J.kindling && !J.kindling.done && J.kindling.n < 4 && s.realm.map === 'world') { J.kindling.n++; out += ' Kreos gathered up some kindling (' + J.kindling.n + ' of 4).'; }
+    var J = smithOf(s).jobs, out = ''; if (!rf || s.realm.map === 'wastes') return out; if (J.kindling && !J.kindling.done && J.kindling.n < 4 && s.realm.map === 'world') { J.kindling.n++; out += ' Kreos gathered up some kindling (' + J.kindling.n + ' of 4).'; }
     if (J.buckles && !J.buckles.done && J.buckles.n < 3 && CREATURES[f].tough) { J.buckles.n++; out += ' That hide is just right for the blacksmith (' + J.buckles.n + ' of 3).'; } return out;
   }
   function tongsHint(s) { var w = realmMap(s.realm.seed, 'world'), T = w.things.filter(function (q) { return q.id === 'find_tongs'; })[0], F0 = w.towns[0]; if (!T) return 'by a spring'; var dx = T.x - F0.x - F0.w / 2, dy = T.y - F0.y - F0.h / 2, ns = Math.abs(dy) > Math.abs(dx) * 0.4 ? dy < 0 ? 'north' : 'south' : '', ew = Math.abs(dx) > Math.abs(dy) * 0.4 ? dx < 0 ? 'west' : 'east' : ''; return 'by a spring in the ' + LANDS[w.b[T.y * w.w + T.x]] + ', ' + ns + ew + ' of Foldover'; }

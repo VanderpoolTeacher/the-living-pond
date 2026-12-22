@@ -7177,7 +7177,8 @@ var BSET = null;
       : '<p>The Starforged Armor blocks <b>' + pct(now) + '</b> of every hit.' + (n < all ? ' Help some more, and it can be made stronger.' : ' “The best thing I ever made,” says the blacksmith.') + '</p>' + pips;
     return '<div class="card" id="sec-smith"><h3>The Blacksmith <small>✨ ' + F.coins + ' gold</small></h3>' + forge + '<h4>Around the forge</h4><div class="kitlist">' + list.map(row).join('') + '</div></div>';
   }
-  function jobBox() {   // the side quests Kreos has taken on, wherever he is in the realm
+  function jobBox() {   // the side quests Kreos has taken on, wherever he is in the realm. Not in the wastelands: the forge is far away
+    if (S.realm.map === 'wastes') return '';
     var L = M.JOB_ORDER.filter(function (k) { return /on|ready/.test(M.jobState(S, k)); }); if (!L.length) return S.fantasy.smith.met || M.smithHelps(S) ? '' : '<p class="note">The blacksmith by the well in Foldover is looking for someone to help out.</p>';
     return '<div class="jobs"><p><b>Side quests</b> <small>for the blacksmith in Foldover</small></p><ul>' + L.map(function (k) { return '<li><b>' + M.JOBS[k].name + '</b>' + jobCount(k) + '<br>' + (M.jobState(S, k) === 'ready' ? '✔ Done! Take it to the blacksmith in Foldover.' : jobTodo(k)) + '</li>'; }).join('') + '</ul></div>';
   }
