@@ -632,7 +632,7 @@ A knight in the band is gone from battles, except for one small boost in the reg
 ## Sound in the Imagination Realm (1.17)
 
 - All of it is made in `sound.js` with the Web Audio API: no recordings. It goes with the music button.
-- **The realm:** a cheerful flute, far away, fainter underground and in battles. It stops when Kreos walks into the wastelands.
+- **No music starts by itself in the realm (1.19).** Songs that faded in and out, or came round again, got annoying fast. Now there is only the wind in the wastelands and the storm. A song plays when somebody asks for it (tap a region's string, listen at the tower's shutters, or play it while writing it), and once each when the tower's door is found and when it opens.
 - **The wastelands:** only wind, and the storm the closer Kreos gets. Each string has its own plucked note (C D E G A). Winning a battle out there has no tune, only a puff.
 - **The tower,** once the storm is gone: a slow, sad lute tune that keeps stopping and starting over, louder the closer Kreos gets.
 - **Battles:** swings, spells, hits, guards, big moves, companions, the knights' charge, winning and losing.
@@ -678,3 +678,39 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - By ear: C G A G, the call Sir Hale's family used for supper. Then the student writes the rest, to call the whole village home.
 - Threadbare comes back as a quilt: patches of color with stitches between them, and patchwork roofs. The villagers vote on a new name, Homespun, remember the song they've been tapping, and three people who were lost find their way home. Kreos walks a fifth faster there.
 - Debug, in a dream: "wastes horn".
+
+## Inside the tower (1.19)
+
+- One room to a floor (`towerMap`, `ROUND`): a hall, five floors, and the room at the top, each on its own screen. Each room is an oval, seen from above at an angle. The stairs wrap around the inside of the wall and really climb: `towerTile` looks along the line of sight for the first step it hits, and Kreos is drawn higher as he goes up (`ROUND.lift`). The walls are the same dark, taped boxes as in the telescope's view, with tall arched windows. Every rug is a dragon curled around an egg, in the floor's color. Outside, night at the bottom turns into morning at the top. No creatures. The companion waits outside.
+- **Each floor is a listening lesson.** A knight can be heard through the shutters, and the student works out who it is (`CLIMB`, `towerHear`). The sound is also described in words, so it can be played without sound and builds words for tone color. A wrong guess costs nothing.
+- **Each floor teaches a page of dragon lore.** When the shutters open, light falls on a painting. The five pages lead to the sixth, at the top: the piece torn off "How to hatch…". An egg needs a song played *all the way to the end*, which is just what the lute player could never do.
+- Music paper on each floor tells the lute player's story: practicing until it was perfect, and never coming down.
+- **The student names the lute player** (`nameLute`, up to 14 letters, kept in the save). The knights, the ruler and the quest use the name from then on.
+- Debug, in a dream: "wastes tower" and "wastes top".
+
+## The barn crew: hammering and lemonade (1.19.1)
+
+- Slim and Kwaai hammer in short bursts with pauses in between, never the same way twice, and each knock is heard when the hammer lands. It follows the music button.
+- On dry days, a lemonade table stands by the garden path while the barn is being built. For 3 coins, once a day, Kreos carries a tray over (`A.lemonade`). They work faster for the rest of the day, and get two days of building done in one.
+
+## The hatching song (1.20)
+
+- Once named, the lute player goes down to Homespun, says sorry to the five knights, and the whole band is together there from then on.
+- **The song is the student's own.** It's Sir Rowan's tune, the one the lute player could never finish and the student did. That makes it a song "somebody helped you make", with an end.
+- **The lesson:** play back the first half by ear, then the second half, and then the whole tune, all the way to the end. No timing, and a wrong note only gets a hint. Then the whole band joins in once.
+- `A.learnSong` sets `realm.song`. Then Kreos can wake up and play it to the egg (see below).
+- Debug, in a dream: "wastes song".
+
+## On and off the tower's island (1.20)
+
+- Beating the Stormheart used to leave Kreos shut in: the way out through the storm couldn't be reached from inside. Now, once the storm is gone (`calmMap`), the bridge runs all the way, and a rowboat goes between the dock and the old causeway by Homespun.
+- Near the tower the camera tilts up, so the whole tower from the telescope can be seen, with its crown, its window and the five strings.
+- Once Dame Wren's fiddle has brought the lake back, the lake people finish the old causeway (`mended`), so Kreos can walk straight from Homespun to the tower.
+- The tower's look, inside and out, comes from the telescope scene: `towerSky` is that very sky, a little higher at each floor, and `towerRoom` paints the smooth drums, the spires and the stairs. Walking up to the tower plays the telescope's picture from the foot of it.
+
+## The egg hatches (1.20)
+
+- Once Kreos knows the hatching song, touching the egg at night offers "Hum the hatching song". The student plays their own finished tune, all the way to the end. The egg answers as they go.
+- It shakes, cracks and shines, and a baby dragon looks out. The student names it (`A.hatchEgg`, `A.nameDragon`, `fantasy.dragon`).
+- At night the dragon sleeps on the egg's cushion, and it's the way into the Imagination Realm now. By day it's up and about at home. Tap it to see what it's doing.
+- Debug: "hatching song", then go home at night.
