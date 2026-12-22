@@ -1692,7 +1692,7 @@
   }
   // he's gone quiet: he has moved out to the garage (or the barn) and Kreos hasn't found him there yet. Kreos hears something
   function dragonHeard(s) { var D = s.fantasy.dragon, p = D ? dragonPlace(s) : 'home'; return p !== 'home' && s.place !== p && !(D.met && D.met[p]) ? p : null; }
-  function dragonMet(s, at) { if (dragonHeard(s) === at) { var D = s.fantasy.dragon; D.met = D.met || {}; D.met[at] = true; } }
+  function dragonMet(s, at) { var D = s.fantasy.dragon; if (D && at !== 'home' && dragonPlace(s) === at) { D.met = D.met || {}; D.met[at] = true; } }
   function dragonSize(s) { var g = s.fantasy.dragon ? s.fantasy.dragon.good || 0 : 0, n = 0; SIZES.forEach(function (z, i) { if (g >= z.at) n = i; }); return n; }
   function dragonInches(s) { var g = s.fantasy.dragon ? s.fantasy.dragon.good || 0 : 0, n = dragonSize(s), a = SIZES[n], b = SIZES[n + 1]; return Math.round((b ? a.long + (b.long - a.long) * (g - a.at) / (b.at - a.at) : a.long) * 2) / 2; }   // exactly one ruler at first, and sixteen feet when he’s grown
   function caredToday(s) { var D = s.fantasy.dragon; return D && D.on === s.day ? D.did : {}; }
