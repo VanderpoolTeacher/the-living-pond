@@ -664,3 +664,10 @@ Each one is built in layers (a crack, a body, a ring, a tail) with a little grit
 ## Dialogue waits (1.18.2)
 
 In the realm a dialogue box only appears once Kreos stands still, and goes away once he has walked off.
+
+### Sir Rowan and Stumpwood (1.18.3)
+
+- The first tune. The one Sir Rowan can't get out of their head is the lute player's: five notes, A G E D E, and then it stops. The student plays it back by ear, and then **finishes it**: 16 steps, five notes (C D E G A), one at a time. The first half starts as the lute's tune, and the second half has to get at least two notes. Each note has the color of its string.
+- Stumpwood comes back as the Singing Wood: green and pink trees, fireflies and falling leaves. There, Kreos blocks 5% more (up to the usual limit of the armor).
+- Tunes run over two bars of the beat (`steps: 16`, `tune: true` in `BAND`). The horn and the fiddle can use the same screen.
+- Debug, in a dream: "wastes flute".

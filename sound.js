@@ -92,6 +92,7 @@
       tambourine: function (row, at, vol, to) {   // 0 shake, 1 ching, 2 roll: lots of little jingles, a hair apart
         var jing = function (t, v, d) { [6230, 7480, 8610, 9750].forEach(function (f, i) { tone(t + i * 0.006, f, f * 0.99, d * (1 - i * 0.12), 0.024 * v, 'sine', to, 0.003); }); hiss(t, d * 0.7, 0.09 * v, 'highpass', 6000, 7600, 0.8, to); };
         if (row === 0) jing(at, 1.7 * vol, 0.11); else if (row === 1) { hiss(at, 0.05, 0.22 * vol, 'bandpass', 1500, 900, 0.9, to); jing(at, 2 * vol, 0.32); } else for (var i = 0; i < 6; i++) jing(at + i * 0.04, (0.7 + i * 0.2) * vol, 0.08); },
+      pipe: function (row, at, vol, to, len) { blow(at, [523.25, 587.33, 659.25, 783.99, 880][row], len || 0.4, 0.26 * vol, to); },   // Sir Rowan's flute: C D E G A. len: seconds
       string: function (k, at, to) { pluck(at, NOTES[k], 0.75, to); pluck(at + 0.02, NOTES[k] * 2, 0.16, to); },
       fx: battle()
     };
