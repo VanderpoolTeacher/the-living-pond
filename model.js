@@ -1023,14 +1023,15 @@
   function marketOpen(s) { var h = marketHours(s), t = s.time || 0; return t >= h.open && t < h.close; }
   function timeLabel(tm) { var m = Math.round((5 * 60 + tm * 24 * 60) / 15) * 15, h = Math.floor(m / 60) % 24, mm = m % 60; return (h % 12 || 12) + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + (h < 12 ? ' AM' : ' PM'); }
   function marketClosedMsg(s) { var h = marketHours(s); return 'The market is closed. It’s open from 9 AM to ' + timeLabel(h.close) + ' today.'; }
-  // the hardware store and the grocery store keep their own hours: 9 AM to 7 PM, all year round
+  // the hardware store and the grocery store keep their own hours: 9 AM to 7 PM, all year round.
+  // Kreos can be out on the street at any time. When they're closed, he just can't go in
   var SHOPS_CLOSE = 14 / 24;
   function shopsOpen(s) { var t = s.time || 0; return t >= MARKET_OPENS && t < SHOPS_CLOSE; }
-  function shopsClosedMsg() { return 'The shops are closed. They’re open from 9 AM to ' + timeLabel(SHOPS_CLOSE) + '.'; }
+  function shopsClosedMsg() { return 'The shops are closed. They open at 9 in the morning, and close at ' + timeLabel(SHOPS_CLOSE) + '.'; }
   // at closing time Kreos packs up his stall and walks home
   function closeMarket(s) {
-    if (s.place === 'shops' ? shopsOpen(s) : s.place !== 'market' || marketOpen(s)) return null;
-    var m = s.place === 'shops' ? 'The shops closed at 7 o’clock, so Kreos walked home.' : 'The market closed for the night, so Kreos packed up his stall and walked home.';
+    if (s.place !== 'market' || marketOpen(s)) return null;
+    var m = 'The market closed for the night, so Kreos packed up his stall and walked home.';
     s.place = 'home'; log(s, m); return m;
   }
   function visitorLeaves(s) { return Math.min(VISITOR_LEAVES, daylight(s).set); }
@@ -1408,7 +1409,7 @@
     }
     if (to !== 'pond' && to !== 'forest' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : to === 'garage' ? 'The garage' : to === 'shops' ? 'The shopping center' : 'The market') + ' opens once your pond is alive.');
     if (to === 'garden' && !groceryOpen(s)) return no('There is only grass beside the house for now.');
-    if (to === 'market' && !marketOpen(s)) return no(marketClosedMsg(s)); if (to === 'shops' && !shopsOpen(s)) return no(shopsClosedMsg());
+    if (to === 'market' && !marketOpen(s)) return no(marketClosedMsg(s));
     if (s.place === 'cave') { s.cave.at = -1; s.cave.guard = false; }
     if (to === 'forest') { var Ws = woodsMap(s.cave.seed).start; s.woods.at = Ws; s.woods.seen[Ws] = true; }
     dragonMet(s, s.place); s.place = to; dragonMet(s, to); dropStick(s); var egged = eggHome(s); if (egged) { var re = ok(egged); re.egg = true; return re; }
@@ -3079,7 +3080,7 @@
 
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, visitorLeaves: visitorLeaves, daylight: daylight, FRIENDS_FROM: FRIENDS_FROM, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
-    PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, shopsOpen: shopsOpen, closeMarket: closeMarket, timeLabel: timeLabel,
+    PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, shopsOpen: shopsOpen, shopsClosedMsg: shopsClosedMsg, closeMarket: closeMarket, timeLabel: timeLabel,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');
       var here = s.place || 'pond', need = name === 'careDragon' ? dragonPlace(s) : AT[name] || (ANYWHERE[name] ? null : 'pond');

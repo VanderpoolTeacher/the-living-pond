@@ -562,8 +562,8 @@ test('winter visitors ask for one egg', function () {
 });
 
 test('the shops are open from 9 AM to 7 PM, whatever the season', function () {
-  [170, 355].forEach(function (d) { var s = at(d); s.place = 'home'; s.coins = 200; s.time = 0.1; assert.ok(!M.act(s, 'travel', 'shops').ok); s.time = 13.9 / 24; assert.ok(M.act(s, 'travel', 'shops').ok); s.time = 13.9 / 24; assert.strictEqual(M.closeMarket(s), null); s.time = 14 / 24;
-    assert.ok(/7 PM/.test(M.act(s, 'buyGear', 'lantern').msg)); assert.ok(/7 o’clock/.test(M.closeMarket(s))); assert.strictEqual(s.place, 'home'); assert.ok(!M.act(s, 'travel', 'shops').ok); });
+  [170, 355].forEach(function (d) { var s = at(d); s.place = 'home'; s.coins = 200; s.time = 0.1; assert.ok(M.act(s, 'travel', 'shops').ok, 'he can go there any time'); assert.ok(!M.act(s, 'buyGear', 'lantern').ok, 'but not in, before 9'); s.time = 14 / 24;
+    assert.ok(/7 PM/.test(M.act(s, 'buyGear', 'lantern').msg)); s.grocery.tip = s.grocery.open = 1; assert.ok(/7 PM/.test(M.act(s, 'buySeeds', 'carrots', 1).msg)); assert.strictEqual(M.closeMarket(s), null); assert.strictEqual(s.place, 'shops', 'nobody sends him home'); s.time = 13.9 / 24; assert.ok(M.act(s, 'buyGear', 'lantern').ok); s.time = 0.9; assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.place, 'shops'); });
   var e = at(170); e.time = 15 / 24; e.place = 'home'; assert.ok(M.act(e, 'travel', 'market').ok, 'the market stays open later in summer');
 });
 test('the market opens at 9 AM and closes 3 hours after sunset', function () {
@@ -959,7 +959,7 @@ test('running out of hearts in the cave sends Kreos back out to the woods', func
 
 test('the hardware store sells a lantern and a flashlight once the town is open', function () {
   var s = at(30, 'pond'); s.coins = 100;
-  assert.strictEqual(M.act(s, 'travel', 'shops').ok, false);   // the town isn't open in this test farm yet
+  var closedTown = M.newState(); assert.strictEqual(M.act(closedTown, 'travel', 'shops').ok, false);   // no town before the pond is alive
   s.milestones.living = 20; s.time = 0.3;
   assert.strictEqual(M.act(s, 'travel', 'shops').ok, true);
   assert.strictEqual(M.act(s, 'buyGear', 'lantern').ok, true); assert.strictEqual(s.coins, 100 - M.GEAR.lantern.cost);

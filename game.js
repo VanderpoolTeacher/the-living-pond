@@ -280,7 +280,7 @@ var BSET = null;
   function groceryNews() { dialog('Oulik has news', '“Kreos! Did you hear? A grocery store is opening at the shopping center tomorrow. The grocer has been watching your stall, and wants food and flowers grown right here. You have all that grass beside your house… You could plant a garden!”', [{ label: 'A garden!', go: true }], 'chars/oulik.png'); }
   function cropName(k) { return M.CROPS[k].name; }
   function groceryPanel() {
-    if (!M.groceryOpen(S)) return shopNews();
+    if (!M.groceryOpen(S)) return shopNews(); if (!M.shopsOpen(S)) return shutCard('Grocery store', 'sec-grocery') + '<div class="row links"><button class="btn" data-go="home">Go home</button></div>';
     var G = S.garden, o = G.order, se = M.season(S), have = M.CROP_ORDER.filter(function (k) { return G.crops[k] > 0; }), sow = M.cropsFor(S), h = '<div class="card" id="sec-grocery"><h3>Grocery store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p class="note">Open 9 AM to 7 PM.</p>';
     if (o) { var ready = Object.keys(o.items).some(function (k) { return G.crops[k] > 0 && (o.got[k] || 0) < o.items[k]; });
       h += '<div class="order"><p><b>The grocer’s order</b> <small>' + (o.until - S.day) + ' days left · pays ' + M.orderPays(o) + ' coins</small></p><ul class="list">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0; return '<li>' + (gt >= o.items[k] ? '✔ ' : '') + M.many(o.items[k], k) + ' <small>' + gt + ' handed over, ' + (G.crops[k] || 0) + ' in Kreos’s basket</small></li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '<span class="note">Grow these, and the grocer pays half again as much as the market, plus a bonus.</span>') + '</div></div>'; }
@@ -297,9 +297,9 @@ var BSET = null;
       var D = M.GARDENS[kind], G = S.garden[kind]; if (!G) { h += '<div class="card" id="sec-' + kind + '"><h3>' + D.name + '</h3><p>' + D.text + '</p><div class="row">' + btn('Build it (' + D.materials + ' materials, ' + D.coins + ' {coin})', 'buildGarden', [kind], 'go') + '</div>' + (S.inv.materials < D.materials ? '<p class="note">The market’s home goods stall sells building materials.</p>' : '') + '</div>'; return; }
       var sd = seedFor(kind), seeds = M.cropsFor(S, kind).filter(function (k) { return S.garden.seeds[k] > 0; }), empty = G.beds.some(function (b) { return !b; }), grow = G.beds.filter(function (b) { return b && !M.bedReady(b); }), ripe = G.beds.some(M.bedReady), dry = !rain && grow.some(function (b) { return !b.w; });
       h += '<div class="card" id="sec-' + kind + '"><h3>' + D.name + '</h3>' + (winter ? '' : seeds.length ? '<div class="chips" role="group" aria-label="Seeds to plant">' + seeds.map(function (k) { return '<button class="chip" id="sd-' + k + '" data-seed="' + k + '" aria-pressed="' + (k === sd) + '">' + cropName(k) + ' <small>×' + S.garden.seeds[k] + '</small></button>'; }).join('') + '</div>' : empty ? '<p class="note">No seeds to plant. The grocery store sells them.</p>' : '') +
-        '<div class="beds">' + G.beds.map(function (b, i) { var r = M.bedReady(b), pc = b ? Math.min(100, Math.round(b.g / M.CROPS[b.k].need * 100)) : 0, lab = b ? cropName(b.k) : 'Empty'; return '<button class="bed' + (r ? ' ripe' : '') + '" id="bed-' + kind + i + '" data-bed="' + kind + ':' + i + '" aria-label="Bed ' + (i + 1) + ': ' + lab + (b ? r ? ', ripe' : ', about ' + M.bedDays(S, b) + ' days left' + (b.w || rain ? ', watered' : ', dry') : '') + '"><b>' + lab + '</b><small>' + (b ? r ? 'Pick me!' : M.bedDays(S, b) + (M.bedDays(S, b) === 1 ? ' day' : ' days') + (b.w || rain ? ' 💧' : '') + (b.c ? ' +mud' : '') : winter ? 'resting' : sd ? 'tap to plant' : '') + '</small>' + (b ? '<i style="width:' + pc + '%"></i>' : '') + '</button>'; }).join('') + '</div>' +
+        '<div class="beds">' + G.beds.map(function (b, i) { var soon = notYet(kind, i), gone = waitingPick(kind, i), dryYet = stillDry(kind, i); if (soon) b = null; if (gone) b = gone; var r = !gone && M.bedReady(b), pc = b ? Math.min(100, Math.round(b.g / M.CROPS[b.k].need * 100)) : 0, lab = b ? cropName(b.k) : 'Empty'; return '<button class="bed' + (r ? ' ripe' : '') + '" id="bed-' + kind + i + '" data-bed="' + kind + ':' + i + '" aria-label="Bed ' + (i + 1) + ': ' + lab + (b ? r ? ', ripe' : ', about ' + M.bedDays(S, b) + ' days left' + (b.w && !dryYet || rain ? ', watered' : ', dry') : '') + '"><b>' + lab + '</b><small>' + (soon ? 'Kreos is coming' : gone ? 'picking…' : b ? r ? 'Pick me!' : M.bedDays(S, b) + (M.bedDays(S, b) === 1 ? ' day' : ' days') + (b.w && !dryYet || rain ? ' 💧' : '') + (b.c ? ' +mud' : '') : winter ? 'resting' : sd ? 'tap to plant' : '') + '</small>' + (b ? '<i style="width:' + pc + '%"></i>' : '') + '</button>'; }).join('') + '</div>' +
         '<div class="row">' + (ripe ? btn('Pick what’s ripe', 'pickGarden', [kind], 'go') : '') + (dry ? btn('Water', 'waterGarden', [kind], ripe ? '' : 'go') : '') + (empty && sd ? btn('Plant every empty bed', 'plantAll', [kind, sd]) : '') + (grow.some(function (b) { return !b.c; }) ? btn('Add pond mud (1)', 'feedGarden', [kind]) : '') + '</div></div>'; });
-    if (INBARN) h = (dragonHere() ? dragonCard() : '') + barnCard() + h; else h += barnCard(); var bask = M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }); if (bask.length) h += '<div class="card"><h3>In the basket</h3><p>' + bask.map(function (k) { return M.many(S.garden.crops[k], k); }).join(', ') + '.</p></div>';
+    if (INBARN) h = (dragonHere() ? dragonCard() : '') + barnCard() + h; else h += barnCard(); var cw = cropsWaiting(), inB = function (k) { return (S.garden.crops[k] || 0) - (cw[k] || 0); }, bask = M.CROP_ORDER.filter(function (k) { return inB(k) > 0; }); if (bask.length) h += '<div class="card"><h3>In the basket</h3><p>' + bask.map(function (k) { return M.many(inB(k), k); }).join(', ') + '.</p></div>';
     return h + '<div class="row links"><button class="btn go" data-go="market">Go to the market</button><button class="btn" data-go="shops">Go to the shops</button><button class="btn" data-go="pond">Go to the pond</button><button class="btn" data-go="home">Go home</button></div>';
   }
   function barnWords() { var b = S.garden.barn, st = M.barnStep(S), wx = M.weather(S), left = M.BARN.days - (b ? b.n : 0); return st === 4 ? 'The barn’s rain barrel waters the garden every day.' : (wx && /^(rain|snow)$/.test(wx.id) ? 'Slim and Kwaai are waiting for dry weather. ' : M.BARN.steps[st] + ' ') + 'About ' + left + ' more dry day' + (left === 1 ? '' : 's') + '.'; }
@@ -308,10 +308,12 @@ var BSET = null;
     return '<div class="card" id="sec-barn"><h3>The barn <small>' + (st === 4 ? 'finished' : 'being built') + '</small></h3><p>' + barnWords() + (st === 4 ? ' Whatever Kreos picks is kept on the shelves inside.' : '') + '</p>' + (st === 4 ? '<div class="row"><button class="btn go" data-ui="barn">' + (INBARN ? 'Go back outside' : 'Go inside') + '</button></div>' : '<div class="xpbar shopbar" role="progressbar" aria-label="How far along the barn is" aria-valuemin="0" aria-valuemax="' + B.days + '" aria-valuenow="' + b.n + '"><i style="width:' + Math.round(b.n / B.days * 100) + '%"></i></div>' + (!crewHere() ? '' : M.lemonadeToday(S) ? '<p>Slim and Kwaai have had their lemonade, so they’re working <b>twice as fast</b> today.</p>' : '<p>It’s thirsty work! With some lemonade, they get two days of building done in one.</p><div class="row">' + btn('Bring them lemonade (' + M.LEMONADE.coins + ' {coin})', 'lemonade', [], 'go') + '</div>')) + '</div>';
   }
   function bedTap(kind, i) {   // a bed, in the picture or in the list: plant it, water it or pick it
-    var G = S.garden[kind]; if (!G) return doAct('buildGarden', [kind]); var b = G.beds[i]; if (waitingPick(kind, i)) return toast('Kreos is on his way to pick that one.'); if (!b) { var k = seedFor(kind); return k ? doAct('plantBed', [kind, i, k]) : toast(M.season(S).id === 'winter' ? 'The ground is frozen. The beds rest until spring.' : 'No seeds to plant. The grocery store sells them.'); }
+    var G = S.garden[kind]; if (!G) return doAct('buildGarden', [kind]); var b = G.beds[i]; if (waitingPick(kind, i)) return toast('Kreos is on his way to pick that one.'); if (notYet(kind, i)) return toast('Kreos is on his way to plant that one.'); if (!b) { var k = seedFor(kind); return k ? doAct('plantBed', [kind, i, k]) : toast(M.season(S).id === 'winter' ? 'The ground is frozen. The beds rest until spring.' : 'No seeds to plant. The grocery store sells them.'); }
     return M.bedReady(b) ? doAct('pickBed', [kind, i]) : !b.w ? doAct('waterGarden', [kind]) : toast(cropName(b.k) + ': about ' + M.bedDays(S, b) + ' more day' + (M.bedDays(S, b) > 1 ? 's' : '') + '.');
   }
+  function shutCard(name, id) { return '<div class="card" id="' + id + '"><h3>' + name + ' <small>closed</small></h3><p>The door is locked and the lights are off. It opens at 9 in the morning.</p></div>'; }
   function hardwarePanel() {
+    if (!M.shopsOpen(S)) return shutCard('Hardware store', 'sec-hardware') + (S.grocery.open ? '' : shopNews()) + '<div class="row links"><button class="btn" data-go="home">Go home</button></div>';
     var h = '<div class="card" id="sec-hardware"><h3>Hardware store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p>Nails, string, glue, paint, ' + (M.groceryOpen(S) ? 'garden wagons, ' : '') + 'and lights for dark places. Open 9 AM to 7 PM.</p><ul class="list">';
     M.gearSold(S).forEach(function (k) { var G = M.GEAR[k]; h += '<li><b>' + G.name + '</b> (' + G.cost + ' coins): ' + G.text + '</li>'; });
     h += '</ul><div class="row">' + M.gearSold(S).map(function (k) { var G = M.GEAR[k]; return S.gear[k] ? '<button class="btn off" aria-disabled="true" data-why="Kreos already has one.">' + G.name + ': yours</button>' : btn('Buy the ' + G.name.toLowerCase() + ' (' + G.cost + ')', 'buyGear', [k], 'go'); }).join('') + '</div></div>';
@@ -871,9 +873,9 @@ var BSET = null;
       } else if (!JQ.length) reveal(null);
     }
     if (r.ok && name === 'lemonade') lemonadeRun(); if (r.ok && r.care) { lessonStart(r.lesson || null); dragonCared(r.lesson ? 'lesson' : r.fetch ? 'fetch' : r.care); }
-    if (r.ok && name === 'buyBarn') { GK.job = null; gkGo(250, 236); }
+    if (r.ok && name === 'buyBarn') { gkPause(); gkGo(250, 236); }
     if (r.ok && r.tip) groceryNews();
-    if (r.ok && /^(plantBed|pickBed|plantAll|waterGarden|feedGarden|pickGarden|buildGarden)$/.test(name)) gardenJob(name, args);
+    if (r.ok && /^(plantBed|pickBed|plantAll|waterGarden|feedGarden|pickGarden|buildGarden)$/.test(name)) { gardenJob(name, args); bedChanged(); }
     if (r.ok && name === 'buildPal') PALNAME = '';
     if (r.ok && name === 'drinkPotion') fxSound('potion');
     if (r.ok && name === 'realmForge') { if (prefs.reducedMotion) RW.got = { at: performance.now() / 1000, what: 'forged', name: 'Starforged Armor!' }; else RW.forge = { at: performance.now() / 1000 }; RW.say = null; }
@@ -1138,13 +1140,14 @@ var BSET = null;
       if (dreaming) { LOOT = null; hkReset(); tab = tabsAt()[0]; save(); render('tab-' + tab); toast('The sun came up, and Kreos woke from his dream.'); }
     }
     var closed = null;   // closing time: the stallholders walk off, then Kreos goes home
-    if (placeOf() === 'shops' && !M.shopsOpen(S) && M.townOpen(S)) closed = M.closeMarket(S);
+    var so = M.shopsOpen(S); if (SHOPSO !== null && SHOPSO !== so && placeOf() === 'shops') { toast(so ? 'The shops are open!' : 'The shops just closed for the night.'); render(); } SHOPSO = so;   // Kreos can stay out on the street
     if (placeOf() === 'market' && !M.marketOpen(S) && M.townOpen(S)) {
       if (prefs.reducedMotion || CLOSE.done) { closed = M.closeMarket(S); CLOSE.at = 0; CLOSE.done = false; }
       else if (!CLOSE.at) CLOSE.at = performance.now() / 1000;
     }
     if (closed) { toast(closed); MAP.open = false; tab = tabsAt()[0]; save(); render('tab-' + tab); }
   }
+  var SHOPSO = null;   // whether the shops were open a moment ago
   var VIS = { here: null, at: -99, out: -99, last: null };
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
   // time goes slower in the Imagination Realm: in the egg's dream, and in the cave as a warrior or a magician
@@ -1706,7 +1709,7 @@ var BSET = null;
     if (placeOf() === 'cave') return caveTap(x, y);
     if (placeOf() === 'village') return realmTap(x, y);
     if (placeOf() === 'garden') return gardenTap(x, y);
-    if (placeOf() === 'shops') { if (onMapBoard(x, y)) return toggleMap(true); if (y > 76 && y < 424 && x > 330 && x < 566) { if (M.groceryOpen(S)) { tab = 'grocery'; return render('tab-grocery'); } return toast(S.grocery.tip ? 'The grocery store opens tomorrow.' : 'Something new is coming. Every sale at the market brings it closer.'); } if (y > 76 && y < 424 && x > 20 && x < 316) { tab = 'hardware'; return render('tab-hardware'); } return; }
+    if (placeOf() === 'shops') { if (onMapBoard(x, y)) return toggleMap(true); if (y > 76 && y < 424 && x > 330 && x < 566) { if (M.groceryOpen(S)) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'grocery'; return render('tab-grocery'); } return toast(S.grocery.tip ? 'The grocery store opens tomorrow.' : 'Something new is coming. Every sale at the market brings it closer.'); } if (y > 76 && y < 424 && x > 20 && x < 316) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'hardware'; return render('tab-hardware'); } return; }
     if (onHeard(x, y)) return DRAGONEAR.box[4] === 'garage' ? throughGarageDoor() : goTo('garden');
     if (onEgg(x, y)) return touchEgg(); if (onDragon(x, y)) return dragonTap();
     if (onMapBoard(x, y)) return toggleMap(true);
@@ -3961,7 +3964,7 @@ var BSET = null;
   var TOWN_TREE = { planted: true, growth: 100, leaf: 100, fruit: 0, fert: true };
   function townTree(c, x, y, i, t) { if (PLANT[i] === undefined) PLANT[i] = -99; tree(c, x, y, TOWN_TREE, i, t); }
   function placeLayer(id, draw) {
-    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day : id === 'garage' ? !!S.house.workshop + '' + S.house.setup + isNight(S.time || 0) : id === 'garden' ? !!S.garden.barn : id === 'shops' ? S.grocery.tip + '/' + S.grocery.open + M.marketDay(S) : M.marketDay(S)].join('|');
+    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day + '/' + isNight(S.time || 0) + Math.round(dawnNow() * 12) : id === 'garage' ? !!S.house.workshop + '' + S.house.setup + isNight(S.time || 0) : id === 'garden' ? !!S.garden.barn : id === 'shops' ? S.grocery.tip + '/' + S.grocery.open + M.marketDay(S) : M.marketDay(S)].join('|');
     var hit = PLACE_CACHE[id]; if (hit && hit.key === key) return hit.cv;
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -4140,6 +4143,7 @@ var BSET = null;
   // the market's lights: lantern posts at the front of the square and strings of bulbs from post to post
   var POSTS = [[22, 520], [286, 540], [514, 540], [778, 520]];
   var STRINGS = [[[22, 404], [286, 424], 34], [[286, 424], [514, 424], 40], [[514, 424], [778, 404], 34], [[150, 152], [420, 150], 22], [[530, 150], [790, 152], 22]];
+  function lampLit() { return marketLit() || isNight(S.time || 0); }   // Kreos puts the living room lamp on as the sun goes down, and off when it comes up
   function marketLit() { var tm = S.time || 0; return tm >= M.daylight(S).set - 0.02 || tm < M.daylight(S).rise; }
   function lanternPost(c, x, y, lit) {
     c.fillStyle = 'rgba(30,40,20,.3)'; c.beginPath(); c.ellipse(x + 4, y + 2, 16, 4, 0, 0, 7); c.fill();
@@ -4473,7 +4477,7 @@ var BSET = null;
     if (P.shelf) items.push({ y: 330, d: function () { bookshelf(c, 676, 330); } });   // stands out on the floor, in front of the curtain
     if (P.plant) items.push({ y: 341, d: function () { plantPot(c, 512, 340, 1.0, t); } });
     if (P.records) items.push({ y: RECP.y, d: function () { homeRecordPlayer(c, t); } });
-    if (P.lamp) items.push({ y: 404, d: function () { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, isNight(S.time || 0)); } });
+    if (P.lamp) items.push({ y: 404, d: function () { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, lampLit()); } });
     if (rep.indexOf('roof') >= 0) items.push({ y: 406, d: function () {
       var dr = (t * 0.8) % 1; c.fillStyle = 'rgba(80,140,190,.25)'; c.beginPath(); c.ellipse(476, 2, 22, 6, 0, 0, 7); c.fill();
       c.fillStyle = '#5aa7d8'; c.beginPath(); c.ellipse(476, 6 + dr * 368, 2.2, 3.6, 0, 0, 7); c.fill();
@@ -4518,7 +4522,7 @@ var BSET = null;
     if (night) {   // bedtime: Kreos is tucked up in bed
       if (HK.phase !== 'idle' || HK.x !== HSPOT[0]) hkReset();
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('bedroom', bedroomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-      if (late) LIGHTS.push([560 + 33, 44 + ROOM_DY + 32, 46, 0.6 * (1 - Math.cos(moonPhase() * Math.PI * 2)) / 2 + 0.1]);   // moonlight in the window
+      if (dawnNow()) LIGHTS.push([560 + 65, 44 + ROOM_DY + 65, 150, 0.45 + 0.5 * dawnNow()]); else if (late) LIGHTS.push([560 + 33, 44 + ROOM_DY + 32, 46, 0.6 * (1 - Math.cos(moonPhase() * Math.PI * 2)) / 2 + 0.1]);   // moonlight in the window
       if (HATCH) return hatchScene(c, t, nowS, s); if (S.fantasy.dragon) { cushion(c, EGGAT[0], EGGAT[1]); shell(c, EGGAT[0] + 3, EGGAT[1] - 3, 0.8, false); shell(c, EGGAT[0] - 17, EGGAT[1] - 6, 0.55, true); } else if (S.fantasy.egg) dragonEgg(c, EGGAT[0], EGGAT[1], t);
       nightstand(c); bed(c); var awake = SONGUI && SONGUI.egg || waking() && nowS - WAKE > 0.9; drawKreos(c, 384, awake ? 372 : 352, t, 1.05, awake ? {} : { sleep: true }); quilt(c); if (!awake) zzz(c, { x: 408, y: 334, k: 1.05 }, nowS); if (S.fantasy.dragon) dogBed(c, t, nowS);   // rising from his head on the pillow
       return;
@@ -4528,7 +4532,7 @@ var BSET = null;
     weatherOut(c, t, HW.x, HW.y + ROOM_DY, HW.w, HW.h); weatherOut(c, t, KW_WIN.x + KITCHEN_DX, KW_WIN.y + ROOM_DY, KW_WIN.w, KW_WIN.h);
     roomFront(c, t);
     if (night) { var kx = 640, ky = 474, kk = 1.1; /* asleep on the rug */ drawKreos(c, kx, ky, t, kk, { sleep: true }); zzz(c, { x: kx, y: ky, k: kk }, nowS); }
-    if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
+    if (P.lamp && lampLit()) LIGHTS.push([W - 750, 290, 330, 0.9]);   // the room is drawn flipped, but the light isn't
   }
   // ---------- the garage: full of junk at first, then a toy workshop (design sections 8 and 49) ----------
   // Back wall, left to right: the door to the house, the toy shelf, the pegboard over the workbench, and the big door to
@@ -4903,13 +4907,21 @@ var BSET = null;
     if (!isNight(S.time || 0)) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,240,200,.08)'; c.beginPath(); c.moveTo(590, FY); c.lineTo(740, FY); c.lineTo(690, H); c.lineTo(470, H); c.closePath(); c.fill(); c.restore(); }
   }
   // Kreos's bedroom, shown at night: a bed with a quilt, a nightstand with a lamp, a window on the night sky
+  function dawnNow() { var tm = S.time || 0; return tm < 0.25 ? Math.max(0.2, Math.min(1, 0.2 + 0.8 * tm / Math.max(0.05, sun().rise))) : 0; }   // 0: not morning. Then from the first light to the sun coming up
+  function dawnSky(c, x, y, w, h, p) {   // the sun coming up over the hills, in the bedroom window
+    var g = c.createLinearGradient(0, y, 0, y + h * 0.8), i; g.addColorStop(0, mix('#4a5596', '#8fc4ec', p)); g.addColorStop(0.45, mix('#a674a8', '#f7c9c0', p)); g.addColorStop(0.8, mix('#f08a6a', '#ffd98a', p)); g.addColorStop(1, mix('#ffb45a', '#fff0b8', p)); c.fillStyle = g; c.fillRect(x, y, w, h);
+    if (p < 0.6) { var st = rng(7); c.fillStyle = 'rgba(255,255,230,' + (0.8 * (1 - p / 0.6)).toFixed(2) + ')'; for (i = 0; i < 6; i++) { c.beginPath(); c.arc(x + st() * w, y + st() * h * 0.3, 1.1, 0, 7); c.fill(); } }
+    var sx = x + w * 0.27, sy = y + h * (0.86 - 0.34 * p), gl = c.createRadialGradient(sx, sy, 4, sx, sy, 62); gl.addColorStop(0, 'rgba(255,240,180,.95)'); gl.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = gl; c.fillRect(x, y, w, h); c.fillStyle = '#fff3c0'; c.beginPath(); c.arc(sx, sy, 14, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,214,190,.75)'; [[0.62, 0.2, 24], [0.8, 0.27, 17], [0.3, 0.32, 15]].forEach(function (q) { c.beginPath(); c.ellipse(x + w * q[0], y + h * q[1], q[2], 3.4, 0, 0, 7); c.fill(); });
+    var sn = LOOK && LOOK.snow > 0.3; c.fillStyle = mix(sn ? '#8f93b8' : '#4f5a78', sn ? '#dfe4f0' : '#8fb487', p); c.beginPath(); c.ellipse(x + w * 0.25, y + h * 0.92, w * 0.62, h * 0.2, 0, 0, 7); c.fill(); c.fillStyle = mix(sn ? '#a4a8c8' : '#3c5a4c', sn ? '#f2f5fb' : '#6fae52', p); c.beginPath(); c.ellipse(x + w * 0.85, y + h * 0.99, w * 0.72, h * 0.22, 0, 0, 7); c.fill();
+  }
   function bedroomBack(c) {
     var r = rng(93), P = S.house.placed;
     roomShell(c, true, false);
     c.save(); c.translate(0, ROOM_DY);
     var wx = 560, wy = 44, ww = 130, wh = 130;
     c.fillStyle = 'rgba(80,55,25,.18)'; c.fillRect(wx + 6, wy + 8, ww + 10, wh + 10);
-    c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); outside(c, wx, wy, ww, wh); moon(c, wx + 33, wy + 32, 17); c.restore();
+    c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); var dn = dawnNow(); if (dn) dawnSky(c, wx, wy, ww, wh, dn); else { outside(c, wx, wy, ww, wh); if (isNight(S.time || 0)) moon(c, wx + 33, wy + 32, 17); } c.restore();
     plank(c, wx - 10, wy - 10, ww + 20, 10, '#f3ead8', '#d4c3a2', r, false); plank(c, wx - 10, wy + wh, ww + 20, 10, '#f3ead8', '#d4c3a2', r, false);
     plank(c, wx - 10, wy, 10, wh, '#f3ead8', '#d4c3a2', r, true); plank(c, wx + ww, wy, 10, wh, '#f3ead8', '#d4c3a2', r, true);
     plank(c, wx + ww / 2 - 3, wy, 6, wh, '#f3ead8', '#d4c3a2', r, true); plank(c, wx, wy + wh / 2 - 3, ww, 6, '#f3ead8', '#d4c3a2', r, false);
@@ -5126,7 +5138,13 @@ var BSET = null;
   }
   // a flying lesson: Kreos shows him (until 1.5), he has a go (until 4.6), and then they're pleased about it. t: which trick, q: how well it goes, 0 to 2
   var LESSON = null, LGO = 1.5, LEND = 4.6, THROW = 1.2;
-  function lessonStart(L) { LESSON = L; if (!L) return; var g = M.TRICKS[L.t].id === 'grab'; L.id = M.TRICKS[L.t].id; L.miss = g ? 5 - L.q : 0; LGO = g ? 0.4 : 1.5; LEND = g ? LGO + (L.miss + 1) * THROW : 4.6; CARELEN.lesson = LEND + 2; }
+  // every lesson starts with the ball: Kreos throws it up, and he misses 3 to 5 times before he catches it. The first trick is the ball and nothing else; after that, the day's trick follows it
+  var LPART = [], LAT = 0;
+  function lessonStart(L) {
+    LESSON = L; LPART = []; if (!L) return; L.id = M.TRICKS[L.t].id; var only = L.id === 'grab', ball = only ? L : { t: 0, q: 2, id: 'grab' }; ball.miss = only ? 5 - L.q : 3 + S.day % 3;
+    var th = only ? 1.2 : 1, end = 0.4 + (ball.miss + 1) * th; LPART.push({ L: ball, go: 0.4, end: end, th: th, at: 0 }); if (!only) { L.after = true; LPART.push({ L: L, go: 1.5, end: 4.6, th: th, at: end + 1.1 }); } var Z = LPART[LPART.length - 1]; CARELEN.lesson = Z.at + Z.end + 2; lessonPart(0);
+  }
+  function lessonPart(e) { var P = LPART[0], n = 0; if (!P) return e; if (LPART[1] && e >= LPART[1].at) { P = LPART[1]; n = 1; } LESSON = P.L; LGO = P.go; LEND = P.end; THROW = P.th; LAT = n; return e - P.at; }   // which part of the lesson it is now, and how far into it
   function grabAt(D, e, hand) {   // the ball goes up, he jumps, and misses (each time in a new way) until the last one. hand: where Kreos throws it from
     var n = Math.max(0, Math.min(LESSON.miss, Math.floor((e - LGO) / THROW))), v = (e - LGO) / THROW - n, hit = n === LESSON.miss, big = D.k * (0.75 + D.u * 0.4), hi = 84 * big, H = dragonHead(D), dir = D.right ? 1 : -1, way = hit ? [0.55, hi, 0, 0] : [[0.55, 18, 0, 0], [0.3, hi * 0.8, 0, 0], [0.55, hi, -46 * dir, 0], [0.82, hi * 0.8, 0, 0], [0.55, hi * 0.8, -18 * dir, 1]][n % 5];
     var j = (v - way[0]) / 0.4 + 0.5, o = { n: n, v: v, hit: hit, lift: j > 0 && j < 1 ? way[1] * Math.sin(j * Math.PI) : 0, x: D.x + (j > 0 && j < 1 ? way[2] * Math.sin(j * Math.PI) : 0), rot: way[3] && j > 0 && j < 1 ? -dir * j * 6.283 : 0 }, got = [H[0] + dir * D.k * (8 + D.u * 7), H[1] + D.k * (4 + D.u * 5)], G = [got[0], got[1] - hi], u;
@@ -5161,14 +5179,15 @@ var BSET = null;
       if (e > LGO && e < LEND) { if (B.v > 0.12) careRing('t' + B.n, 'whiff'); if (!B.hit && B.v > 0.78) careRing('b' + B.n, 'blip'); } careBall(c, at[0], at[1], 9.5 * k, e < LEND && !(B.hit && B.v > 0.55) ? e * 6 * dg : 0.4);
       if (B.hit && B.v > 0.55 || e >= LEND) { careRing('end', 'win'); var ge = e - (LEND - THROW * 0.45); for (var gi = 0; gi < 9; gi++) { var gu = (ge * 0.9 + gi * 0.12) % 1; sparkle(c, at[0] + Math.cos(gi * 2.4) * (14 + gu * 70), at[1] + Math.sin(gi * 2.4) * (10 + gu * 50), 9 * (1 - gu) + 2, 1 - gu); } } return;
     }
+    if (LESSON.after) careBall(c, kx - (D.x > kx ? 1 : -1) * 34 * k, ky - 8, 9.5 * k, 0.4);   // put down for now
     var LE = lessonRun(D, e), q = LESSON.q, i, u; for (i = 0; i < 3; i++) if (e > LGO + 0.1 + i * 0.9 && e < LEND) careRing('w' + i, 'whiff');
     var air = e > LGO && e < LEND && LE.lift < 26 && (LESSON.id === 'flap' || LESSON.id === 'hover'), land = e > LEND - 0.5 && e < LEND + 0.5 && LESSON.id !== 'hoop'; if (air || land) for (i = 0; i < 10; i++) { u = (e * 1.5 + i * 0.1) % 1; c.fillStyle = 'rgba(214,204,182,' + (0.6 * (1 - u)).toFixed(2) + ')'; c.beginPath(); c.arc(LE.x + (i % 2 ? 1 : -1) * (18 + u * 70) * D.k * 0.8, D.y - 3 - u * 16 * (1 + i % 3 * 0.5), 3 + u * 9, 0, 7); c.fill(); }
     if (e < LEND) return; if (q === 2) { careRing('end', 'win'); for (i = 0; i < 9; i++) { u = ((e - LEND) * 0.9 + i * 0.12) % 1; sparkle(c, (kx + D.x) / 2 + Math.cos(i * 2.4) * (34 + u * 90), ky - 90 * k + Math.sin(i * 2.4) * (16 + u * 54), 9 * (1 - u) + 2, 1 - u); } } else careRing('end', q ? 'friend' : 'blip');
     if (q === 0) { var H = dragonHead(D); for (i = 0; i < 4; i++) { var a = e * 4 + i * 1.571; sparkle(c, H[0] + Math.cos(a) * 24, H[1] - 26 * D.k * 0.8 + Math.sin(a) * 7, 6, 1); } }
   }
   function drawStick(c, x, y, k, rot, big) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k * big, k * big); c.lineCap = 'round'; [['rgba(60,35,15,.75)', 7], ['#a8743c', 4.6], ['#c99a63', 1.6]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.beginPath(); c.moveTo(-19, 1); c.lineTo(19, -1); c.moveTo(5, 0); c.lineTo(12, -8); c.stroke(); }); c.beginPath(); c.ellipse(14, -10, 4, 2.4, -0.7, 0, 7); c.fillStyle = '#6cb84a'; c.fill(); c.restore(); }
-  function careNow(nowS) { var e = nowS - DRAGONAT; return DRAGONDID && CARELEN[DRAGONDID] && e < CARELEN[DRAGONDID] ? { what: DRAGONDID, e: e } : null; }
-  function careRing(k, name, a) { if (!DRAGONRUNG[k]) { DRAGONRUNG[k] = true; fxSound(name, 0, a); } }
+  function careNow(nowS) { var e = nowS - DRAGONAT; return DRAGONDID && CARELEN[DRAGONDID] && e < CARELEN[DRAGONDID] ? { what: DRAGONDID, e: DRAGONDID === 'lesson' ? lessonPart(e) : e } : null; }
+  function careRing(k, name, a) { if (DRAGONDID === 'lesson') k = LAT + k; if (!DRAGONRUNG[k]) { DRAGONRUNG[k] = true; fxSound(name, 0, a); } }
   function carePose(C, dir) {   // how Kreos stands and holds his arms. dir: which side the dragon is on
     var e = C.e, up = -0.85, down = Math.PI - 1.25; if (prefs.reducedMotion) return { arms: [down, 0.1], flip: dir, hop: 0 };
     if (C.what === 'play') { var n = Math.floor(e / CAREBALL), u = e - n * CAREBALL; if (n >= 2 && u > 0.62) { var h = Math.abs(Math.sin((e - 3.62) * 6)); return { arms: [Math.PI + 0.95 - h * 0.25, -0.95 + h * 0.25], flip: dir, hop: h * 15, lean: Math.sin(e * 6) * 0.07 }; } var a = u < 0.14 ? 0.7 - u / 0.14 * 1.5 : u < 0.7 ? -0.8 + (u - 0.14) * 0.6 : -0.45 + Math.sin((u - 0.7) * 4) * 0.2; return { arms: [down + (u < 0.3 ? 0.4 : 0.1), a], flip: dir, hop: u < 0.3 ? Math.sin(u / 0.3 * Math.PI) * 7 : u > 1.2 ? Math.sin((u - 1.2) / 0.3 * Math.PI) * 6 : 0, lean: u < 0.3 ? 0.08 : 0 }; }
@@ -5200,7 +5219,7 @@ var BSET = null;
   }
   function dragonByDay(c, t, nowS) {
     var FE = DRAGONDID === 'fetch' && nowS - DRAGONAT < CARELEN.fetch && !prefs.reducedMotion ? fetchRun(dragonSpot(), nowS - DRAGONAT) : null;
-    var LE = DRAGONDID === 'lesson' && LESSON && nowS - DRAGONAT < CARELEN.lesson && !prefs.reducedMotion ? lessonRun(dragonSpot(), nowS - DRAGONAT) : null, D0 = dragonSpot();
+    var LE = DRAGONDID === 'lesson' && LESSON && nowS - DRAGONAT < CARELEN.lesson && !prefs.reducedMotion ? lessonRun(dragonSpot(), lessonPart(nowS - DRAGONAT)) : null, D0 = dragonSpot();
     var D = FE ? FE.D : LE ? Object.assign({}, D0, { x: LE.x, right: LE.right }) : D0, x = D.x, y = D.y, k = D.k, e = nowS - DRAGONAT, sing = nowS - DSONG.at < DSONG.len, busy = e < (CARELEN[DRAGONDID] || 2.6) || sing, i, rm = prefs.reducedMotion, dx = 0, right = D.right, hop = busy && !rm && D.m >= 0 ? Math.abs(Math.sin(t * 5)) * 4 * (1 - D.u * 0.6) : 0, hd = dragonHead(D), hx = hd[0] - x, hy = hd[1] - y, mid = D.m < 0 ? -28 * k : -k * (18 + D.u * 24), wide = k * (26 + D.u * 26);
     c.save(); c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(x + dx, y + 1, D.m < 0 ? 26 * k : k * (26 + D.u * 34), k * (6 + D.u * 3), 0, 0, 7); c.fill(); c.restore();
     if (LE && D.m >= 0) { c.save(); lessonHoop(c, D, LE, false); var cy = k * (18 + D.u * 24); c.translate(x, y - LE.lift - cy); c.rotate(LE.rot); drake(c, 0, cy, t, k, D.m, { flip: !right, run: LE.run, up: LE.up, fly: LE.fly }); c.restore(); c.save(); lessonHoop(c, D, LE, true); c.restore(); }
@@ -5367,13 +5386,13 @@ var BSET = null;
     // the hanging lamp
     var lx2 = tx + tw / 2, ly = 190; c.strokeStyle = '#3b2a1a'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(lx2, 0); c.lineTo(lx2, ly); c.stroke();
     c.beginPath(); c.moveTo(lx2 - 8, ly); c.lineTo(lx2 + 8, ly); c.lineTo(lx2 + 26, ly + 22); c.lineTo(lx2 - 26, ly + 22); c.closePath(); c.fillStyle = lin(c, lx2 - 26, 0, lx2 + 26, 0, '#3fa58f', '#24806c'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
-    c.fillStyle = isNight(S.time || 0) ? '#fff3b0' : '#f3e6c0'; c.beginPath(); c.ellipse(lx2, ly + 22, 24, 4, 0, 0, 7); c.fill();
-    if (isNight(S.time || 0)) LIGHTS.push([lx2, ly + 30, 170, 0.8]);
+    c.fillStyle = lampLit() ? '#fff3b0' : '#f3e6c0'; c.beginPath(); c.ellipse(lx2, ly + 22, 24, 4, 0, 0, 7); c.fill();
+    if (lampLit()) { var TM = c.getTransform(), ks = cv.width / W; LIGHTS.push([(TM.a * lx2 + TM.e) / ks, (TM.d * (ly + 30) + TM.f) / ks, 210, 0.8]); }   // the room is drawn flipped, but the light isn't
   }
 
   // lights after dark: lamps and lanterns make warm pools through the night tint; lit windows at the market
   function placeGlow(c) {
-    var tm = S.time || 0, dark = placeOf() === 'market' ? marketLit() : placeOf() === 'shops' ? tm > 0.6 : isNight(tm);
+    var tm = S.time || 0, dark = placeOf() === 'market' ? marketLit() : placeOf() === 'shops' ? tm > 0.6 : placeOf() === 'home' ? lampLit() : isNight(tm);
     if (!dark) return;
     c.save(); c.globalCompositeOperation = 'lighter';
     if (placeOf() === 'market') GLOWS.forEach(function (gw) { c.fillStyle = 'rgba(255,190,90,.45)'; c.fillRect(gw[0], gw[1], gw[2], gw[3]); });
@@ -8068,12 +8087,15 @@ var BSET = null;
     if (!S.grocery.open) {   // a paper sign in the window next door, with how close it is
       var q = S.grocery, n = Math.min(1, q.total / M.GROCERY.goal); c.save(); c.translate(441, 254); c.fillStyle = '#fffdf4'; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.roundRect ? c.roundRect(-86, -30, 172, 62, 8) : c.rect(-86, -30, 172, 62); c.fill(); c.stroke(); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 14px "Avenir Next", system-ui, sans-serif'; c.fillText(q.tip ? 'OPENING TOMORROW' : 'SOMETHING NEW IS COMING', 0, -15, 158);
       c.fillStyle = '#e6dcc4'; c.fillRect(-72, -3, 144, 13); c.fillStyle = '#3f9a4c'; c.fillRect(-72, -3, 144 * (q.tip ? 1 : n), 13); c.strokeRect(-72, -3, 144, 13); c.fillStyle = INK; c.font = '800 11.5px "Avenir Next", system-ui, sans-serif'; c.fillText(q.tip ? 'It’s a grocery store!' : Math.min(M.GROCERY.goal, q.total) + ' of ' + M.GROCERY.goal + ' sold at the market', 0, 21, 160); c.restore(); }
-    var late = (S.time || 0) > 0.6; [324, 574].forEach(function (x) { streetLamp(c, x, 418, late); if (late) LIGHTS.push([x, 294, 120, 1]); }); if (late) { LIGHTS.push([135, 326, 110, 0.7]); LIGHTS.push([259, 330, 60, 0.6]); if (S.grocery.open) LIGHTS.push([420, 330, 100, 0.7]); }
+    var shut = !M.shopsOpen(S); if (shut) [[62, 288, 146, 74, 236, 298, 46]].concat(S.grocery.open ? [[360, 296, 104, 68, 492, 300, 44]] : []).forEach(function (q) {   // lights off, and the signs on the doors turned round
+      c.fillStyle = 'rgba(22,32,54,.62)'; c.fillRect(q[0], q[1], q[2], q[3]); c.fillRect(q[4] + 7, q[5] + 8, q[6] - 14, 50); var sx = q[4] + q[6] / 2; c.fillStyle = '#23405e'; c.fillRect(sx - 22, q[5] + 23, 44, 16); c.strokeStyle = '#fffdf4'; c.lineWidth = 1.4; c.strokeRect(sx - 22, q[5] + 23, 44, 16); c.fillStyle = '#fffdf4'; c.font = '900 10px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CLOSED', sx, q[5] + 31.5, 40);
+    });
+    var late = (S.time || 0) > 0.6; [324, 574].forEach(function (x) { streetLamp(c, x, 418, late); if (late) LIGHTS.push([x, 294, 120, 1]); }); if (late && !shut) { LIGHTS.push([135, 326, 110, 0.7]); LIGHTS.push([259, 330, 60, 0.6]); if (S.grocery.open) LIGHTS.push([420, 330, 100, 0.7]); }
     drawKreos(c, 322, 506, t, 1.05, { wave: (t % 10) < 1.3 });
   }
   // ---------- the garden beside the house ----------
   // Two sets of raised beds, vegetables on the left and flowers on the right. BEDS: the middle of each bed's soil
-  var GBED = { w: 104, h: 74 }, GK = { x: 400, y: 505, path: [], dir: 1, job: null, at: -99 }, GDNBOX = [22, 126, 778, 546];
+  var GBED = { w: 104, h: 74 }, GK = { x: 400, y: 505, path: [], dir: 1, job: null, at: -99, queue: [] }, GDNBOX = [22, 126, 778, 546];
   // walking about: tap the ground, or use the arrow keys. Round the beds and the barn, never over them
   function gardenObst() {
     var o = []; M.GARDEN_ORDER.forEach(function (kind) { if (S.garden[kind]) for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); o.push({ r: [p[0] - 54 + KFOOT.x, p[1] - 40 + KFOOT.y, p[0] + 54 - KFOOT.x, p[1] + 43 - KFOOT.y] }); } });
@@ -8081,7 +8103,7 @@ var BSET = null;
   }
   function gkGo(x, y) { GK.path = prefs.reducedMotion ? [] : findPath([GK.x, GK.y], [x, y], gardenObst(), GDNBOX); if (prefs.reducedMotion) { var q = findPath([GK.x, GK.y], [x, y], gardenObst(), GDNBOX).pop(); if (q) { GK.x = q[0]; GK.y = q[1]; } } }
   function gardenKeys(dt) {
-    var dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0); if ((!dx && !dy) || MAP.open || !$('dialog').hidden) return false; GK.job = null; GK.path = [];
+    var dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0); if ((!dx && !dy) || MAP.open || !$('dialog').hidden) return false; gkPause(); GK.path = [];
     var L = Math.hypot(dx, dy), nx = GK.x + dx / L * 125 * dt, ny = GK.y + dy / L * 125 * dt, o = gardenObst(), stuck = o.some(function (q) { return hits(GK.x, GK.y, q); }), ok = function (x, y) { return x >= GDNBOX[0] && x <= GDNBOX[2] && y >= GDNBOX[1] && y <= GDNBOX[3] && (stuck || !o.some(function (q) { return hits(x, y, q); })); };
     if (dx) GK.dir = dx; if (ok(nx, ny)) { GK.x = nx; GK.y = ny; } else if (ok(nx, GK.y)) GK.x = nx; else if (ok(GK.x, ny)) GK.y = ny; return true;
   }
@@ -8105,17 +8127,28 @@ var BSET = null;
     if (rows[1].length) { R.push(rows[0].length ? { x: far, y: lane[0] } : { x: mid, y: lane[1] }, { x: far, y: lane[1] }); rows[1].forEach(function (i) { R.push({ x: bedAt(kind, i)[0] + dir * 38, y: lane[1], bed: i, dir: -dir }); }); }
     R.push({ x: mid, y: rows[1].length ? lane[1] : lane[0] }, { x: mid, y: CANBY[1] + 8 }, { x: CANBY[0], y: CANBY[1], put: true }, { x: mid, y: CANBY[1] + 8 }, { x: mid, y: 356 }); return R;
   }
-  function stillDry(kind, i) { var J = GK.job; return !!J && J.route && J.kind === kind && J.todo.indexOf(i) >= 0; }   // the soil turns dark as Kreos gets to each bed
+  // Kreos's garden work waits in line (GK.queue). Walking off, or starting something else, puts what he was doing aside, and he goes back to it. A bed only changes when he has been to it
+  function gkWork(J) { return !!J && !!(J.seeds || J.todo); }
+  function gkAll() { return (gkWork(GK.job) ? [GK.job] : []).concat(GK.queue); }
+  function gkPause() { var J = GK.job; GK.job = null; if (gkWork(J)) GK.queue.unshift(J); }
+  function gkStart(J) { if (J.seeds) J = { name: 'plant', seeds: J.seeds, route: seedRoute(J.seeds), dir: J.dir || GK.dir }; else J = { name: 'waterGarden', kind: J.kind, todo: J.todo, route: waterRoute(J.kind, J.todo) }; GK.job = J; GK.at = -1; GK.path = []; }
+  function gkAdd(J) { if (GK.job && GK.job.route || GK.queue.length) { var Q = J.todo && gkAll().filter(function (q) { return q !== GK.job && q.todo && q.kind === J.kind; })[0]; if (Q) Q.todo = Q.todo.concat(J.todo.filter(function (i) { return Q.todo.indexOf(i) < 0; })); else GK.queue.push(J); } else gkStart(J); }
+  function gkNext(nowS, still) { if (GK.day !== S.day) { GK.day = S.day; if (gkWork(GK.job)) GK.job = null; GK.queue = []; } if (GK.job || !GK.queue.length || !still) { GK.idle = nowS; return; } if (nowS - (GK.idle || 0) > 0.4) gkStart(GK.queue.shift()); }
+  function bedChanged() { if (tab === 'garden' && placeOf() === 'garden') render(); }   // the buttons beside the picture keep step with him
+  function cropsWaiting() { var w = {}; gkAll().forEach(function (J) { (J.seeds || []).forEach(function (q) { var P = q.charAt(0) === '-' && PICKED[q.slice(1)]; if (P) w[P.k] = (w[P.k] || 0) + M.CROPS[P.k].gives; }); }); return w; }
+  function stillDry(kind, i) { return gkAll().some(function (J) { return J.todo && J.kind === kind && J.todo.indexOf(i) >= 0; }); }   // the soil turns dark as Kreos gets to each bed
   // planting: Kreos goes from bed to bed, and each bed's crops come up when he has planted it. Beds asked for along the way join the line
   // picking works the same way: what he picked stays in its bed (PICKED) until he gets there and picks it. In the line, '-veg3' is a bed to pick and 'veg3' is one to plant
   var SPROUT = {}, PICKED = {};
   function plantJob(kind, picking) {
-    var had = GK.had && GK.had[kind] || [], old = GK.snap && GK.snap[kind] || [], J = GK.job && GK.job.seeds ? GK.job : null, L = J ? J.seeds.slice() : []; S.garden[kind].beds.forEach(function (b, i) { if (picking) { if (!b && old[i] && L.indexOf('-' + kind + i) < 0) { L.push('-' + kind + i); PICKED[kind + i] = old[i]; } } else if (b && !had[i] && L.indexOf(kind + i) < 0) L.push(kind + i); }); if (!L.length) return false; GK.had = GK.had || {}; GK.had[kind] = S.garden[kind].beds.map(Boolean); GK.snap = GK.snap || {}; GK.snap[kind] = S.garden[kind].beds.slice();
-    var R = [], at = [GK.x, GK.y]; L.forEach(function (key) { var i = +key.slice(-1), k = key.slice(0, -1).replace('-', ''), p = bedAt(k, i), d = at[0] <= p[0] ? 1 : -1, to = [p[0] - d * 38, i < 3 ? 366 : 470]; findPath(at, to, gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: to[0], y: to[1], seed: key, dir: d }); at = to; });
-    GK.job = { name: 'plant', seeds: L, route: R, dir: J && J.dir || GK.dir }; GK.at = -1; GK.path = []; return true;
+    var had = GK.had && GK.had[kind] || [], old = GK.snap && GK.snap[kind] || [], J = gkAll().filter(function (q) { return q.seeds; })[0], L = J ? J.seeds.slice() : [], n0 = L.length; S.garden[kind].beds.forEach(function (b, i) { if (picking) { if (!b && old[i] && L.indexOf('-' + kind + i) < 0) { L.push('-' + kind + i); PICKED[kind + i] = old[i]; } } else if (b && !had[i] && L.indexOf(kind + i) < 0) L.push(kind + i); }); if (!L.length) return false; GK.had = GK.had || {}; GK.had[kind] = S.garden[kind].beds.map(Boolean); GK.snap = GK.snap || {}; GK.snap[kind] = S.garden[kind].beds.slice();
+    if (L.length === n0) return true; if (!J) gkAdd({ seeds: L }); else if (J === GK.job) { var more = L.slice(n0), e = J.route[J.route.length - 1]; J.seeds = L; J.route = J.route.concat(seedRoute(more, e && [e.x, e.y])); } else J.seeds = L; return true;
   }
-  function notYet(kind, i) { var J = GK.job; return !!J && !!J.seeds && J.seeds.indexOf(kind + i) >= 0; }   // asked for, but Kreos hasn't got there
-  function waitingPick(kind, i) { var J = GK.job; return !!J && !!J.seeds && J.seeds.indexOf('-' + kind + i) >= 0 ? PICKED[kind + i] : null; }   // picked, but Kreos hasn't got there
+  function seedRoute(L, from) {   // from bed to bed
+    var R = [], at = from || [GK.x, GK.y]; L.forEach(function (key) { var i = +key.slice(-1), k = key.slice(0, -1).replace('-', ''), p = bedAt(k, i), d = at[0] <= p[0] ? 1 : -1, to = [p[0] - d * 38, i < 3 ? 366 : 470]; findPath(at, to, gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: to[0], y: to[1], seed: key, dir: d }); at = to; }); return R;
+  }
+  function notYet(kind, i) { return gkAll().some(function (J) { return J.seeds && J.seeds.indexOf(kind + i) >= 0; }); }   // asked for, but Kreos hasn't got there
+  function waitingPick(kind, i) { return gkAll().some(function (J) { return J.seeds && J.seeds.indexOf('-' + kind + i) >= 0; }) ? PICKED[kind + i] : null; }   // picked, but Kreos hasn't got there
   function pickedFor(kind, i) { var J = GK.job; return J && J.route && J.route[0] && J.route[0].seed === '-' + kind + i && J.pour !== undefined ? performance.now() / 1000 - J.pour : 0; }
   function pickBasket(c, x, y, k, n) { c.save(); c.translate(x, y); if (k) for (var i = 0; i < n; i++) { c.beginPath(); c.arc(-8 + i % 4 * 5.4, -11 - Math.floor(i / 4) * 4, 4, 0, 7); c.fillStyle = CRATECOL[k][i % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.6; c.stroke(); } c.beginPath(); c.moveTo(-14, -11); c.lineTo(14, -11); c.lineTo(10, 1); c.lineTo(-10, 1); c.closePath(); c.fillStyle = '#c08a4c'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.1; c.stroke(); c.strokeStyle = 'rgba(80,45,15,.45)'; c.beginPath(); c.moveTo(-13, -7); c.lineTo(13, -7); c.moveTo(-12, -3); c.lineTo(12, -3); c.stroke(); c.restore(); }
   // the garden wagon: it rolls along behind him, over the ground he has just walked, so it never cuts across a bed
@@ -8127,7 +8160,7 @@ var BSET = null;
     WAGON.roll += Math.hypot(WAGON.x - ox, WAGON.y - oy); if (Math.abs(GK.x - WAGON.x) > 8) WAGON.dir = GK.x > WAGON.x ? 1 : -1;
   }
   function wagonLoad() {   // what's in it: everything he has picked and hasn't sold, but not what he's still on his way to
-    var wait = {}; if (GK.job && GK.job.seeds) GK.job.seeds.forEach(function (q) { var P = q.charAt(0) === '-' && PICKED[q.slice(1)]; if (P) wait[P.k] = (wait[P.k] || 0) + M.CROPS[P.k].gives; }); return M.CROP_ORDER.filter(function (k) { return (S.garden.crops[k] || 0) - (wait[k] || 0) > 0; }).slice(0, 4);
+    var wait = cropsWaiting(); return M.CROP_ORDER.filter(function (k) { return (S.garden.crops[k] || 0) - (wait[k] || 0) > 0; }).slice(0, 4);
   }
   function drawWagon(c) {
     var x = WAGON.x, y = WAGON.y, d = WAGON.dir, L = wagonLoad(), i; c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round'; c.fillStyle = 'rgba(30,50,20,.24)'; c.beginPath(); c.ellipse(0, 2, 33, 6, 0, 0, 7); c.fill();
@@ -8139,33 +8172,33 @@ var BSET = null;
   function gardenPick(c, t, nowS, q) {   // at the bed: the plants come out one by one, and the crop goes into the basket
     var J = GK.job, wg = !!S.gear.wagon, e = (nowS - J.pour) * (wg ? 2.2 : 1), key = q.seed.slice(1), k = (PICKED[key] || {}).k, i = +key.slice(-1), P = bedAt(key.slice(0, -1), i), bx = wg ? WAGON.x : GK.x - q.dir * 26, by = wg ? WAGON.y - 14 : GK.y + 3, n = 0; J.full = k; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
     for (var j = 0; j < 5; j++) { var u = (e - 0.1 - j * 0.14) / 0.42; if (u >= 1) n++; if (u <= 0 || u >= 1 || !k) continue; var x0 = P[0] - 30 + j * 15, y0 = P[1] - 6; c.beginPath(); c.arc(x0 + (bx - x0) * u, y0 + (by - 12 - y0) * u - Math.sin(u * 3.14) * 40, 5, 0, 7); c.fillStyle = CRATECOL[k][j % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke(); } if (!wg) pickBasket(c, bx, by, k, n);
-    if (e > 1.2) { J.seeds = J.seeds.filter(function (z) { return z !== q.seed; }); delete PICKED[key]; delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } }
+    if (e > 1.2) { J.seeds = J.seeds.filter(function (z) { return z !== q.seed; }); delete PICKED[key]; delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } bedChanged(); }
   }
   function gardenPlant(c, t, nowS, dt) {   // one frame of it
     var J = GK.job, q = J.route[0], dx = q.x - GK.x, dy = q.y - GK.y, d = Math.hypot(dx, dy), fast = wagonPick(); if (d > 2) { var st = Math.min(d, (fast ? 260 : 150) * dt); GK.x += dx / d * st; GK.y += dy / d * st; if (Math.abs(dx) > 2) J.dir = dx < 0 ? -1 : 1; drawKreos(c, GK.x, GK.y, t, 0.72, { walk: t * (fast ? 10 : 6.5), flip: J.dir }); return; }
     if (q.seed === undefined) { J.route.shift(); drawKreos(c, GK.x, GK.y, t, 0.72, { flip: J.dir }); return; }
     if (J.pour === undefined) J.pour = nowS; J.dir = q.dir; if (q.seed.charAt(0) === '-') return gardenPick(c, t, nowS, q); var e = nowS - J.pour; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
     for (var i = 0; i < 10; i++) { var u = e * 1.9 - i * 0.07; if (u < 0 || u > 1) continue; c.fillStyle = i % 2 ? '#f0d8a0' : '#c89a5a'; c.beginPath(); c.ellipse(GK.x + q.dir * (22 + u * (10 + i % 5 * 9)), GK.y - 44 - Math.sin(u * 3.14) * 14 + u * 14, 2.6, 1.7, i, 0, 7); c.fill(); }   // seeds
-    if (e > 0.75) { J.seeds = J.seeds.filter(function (k) { return k !== q.seed; }); if (!SPROUT[q.seed] || SPROUT[q.seed] < J.pour) SPROUT[q.seed] = nowS; } if (e > 1.05) { delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } }
+     if (e > 1.05) { J.seeds = J.seeds.filter(function (k) { return k !== q.seed; }); SPROUT[q.seed] = nowS; bedChanged(); delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } }
   }
   function gardenJob(name, args) {
     if (/^(plant|pick)/.test(name) && !prefs.reducedMotion && plantJob(args[0], /^pick/.test(name))) return;
     var kind = args[0], p = name === 'plantBed' || name === 'pickBed' ? bedAt(kind, args[1]) : [kind === 'veg' ? 206 : 600, 400], was = GK.was && GK.was[kind];
-    if (name === 'waterGarden' && was && !prefs.reducedMotion) { var todo = [0, 1, 2, 3, 4, 5].filter(function (i) { var b = S.garden[kind].beds[i]; return b && b.w && !was[i]; }); if (todo.length) { GK.job = { name: name, kind: kind, todo: todo, route: waterRoute(kind, todo) }; GK.at = -1; GK.path = []; return; } }
-    gkGo(Math.max(60, Math.min(740, p[0] + (p[0] < 400 ? 40 : -40))), p[1] < 380 ? 370 : 476); GK.job = { name: name, kind: kind, i: args[1] }; GK.at = -1; }
+    if (name === 'waterGarden' && was && !prefs.reducedMotion) { var todo = [0, 1, 2, 3, 4, 5].filter(function (i) { var b = S.garden[kind].beds[i]; return b && b.w && !was[i]; }); if (todo.length) { gkAdd({ kind: kind, todo: todo }); return; } }
+    gkPause(); gkGo(Math.max(60, Math.min(740, p[0] + (p[0] < 400 ? 40 : -40))), p[1] < 380 ? 370 : 476); GK.job = { name: name, kind: kind, i: args[1] }; GK.at = -1; }
   function gardenWater(c, t, nowS, dt) {   // one frame of it
     var J = GK.job, q = J.route[0], dx = q.x - GK.x, dy = q.y - GK.y, d = Math.hypot(dx, dy), can = J.can;
     if (d > 2) { var st = Math.min(d, 150 * dt); GK.x += dx / d * st; GK.y += dy / d * st; var f = Math.abs(dx) > 2 ? (dx < 0 ? -1 : 1) : J.dir || 1; J.dir = f; drawKreos(c, GK.x, GK.y, t, 0.72, { walk: t * 6.5, flip: f, can: can ? 0 : undefined }); return; }
     if (q.bed === undefined) { if (q.take) J.can = true; if (q.put) J.can = false; J.route.shift(); if (!J.route.length) { GK.job = null; GK.dir = J.dir || 1; } drawKreos(c, GK.x, GK.y, t, 0.72, { flip: J.dir, can: J.can ? 0 : undefined }); return; }
     if (J.pour === undefined) J.pour = nowS; var e = nowS - J.pour, tip = Math.min(1, e / 0.18) * Math.min(1, Math.max(0, (0.95 - e) / 0.15)); J.dir = q.dir; drawKreos(c, GK.x, GK.y, t, 0.72, { flip: q.dir, can: tip });
     if (e > 0.16 && e < 0.9) for (var i = 0; i < 18; i++) { var u = (e * 2.6 + i * 0.171) % 1; c.fillStyle = 'rgba(90,180,235,' + (0.95 - u * 0.5).toFixed(2) + ')'; c.beginPath(); c.arc(GK.x + q.dir * (47 + (i % 6) * 2 + u * (4 + i % 4 * 3)), GK.y - 40 + (i % 3) * 2 + u * u * 30, 2.1, 0, 7); c.fill(); }
-    if (e > 0.45) J.todo = J.todo.filter(function (i) { return i !== q.bed; }); if (e > 0.95) { delete J.pour; J.route.shift(); }
+    if (e > 0.95) { J.todo = J.todo.filter(function (i) { return i !== q.bed; }); bedChanged(); delete J.pour; J.route.shift(); }
   }
   function gardenTap(x, y) {
     if (INBARN) return onDragon(x, y) ? dragonTap() : barnTap(x, y); if (M.barnStep(S) === 4 && x > 30 && x < 290 && y > 28 && y < 192) return toBarn();
     if (crewHere() && Math.abs(x - LEMAT[0]) < 32 && y > LEMAT[1] - 52 && y < LEMAT[1] + 10) { if (M.lemonadeToday(S)) return toast(GK.job && GK.job.lem ? 'On the way!' : 'Slim and Kwaai have had their lemonade today.'); return doAct('lemonade', []); }
     if (S.garden.barn && x > 30 && x < 330 && y > 40 && y < 212) { var bc = $('sec-barn'); if (bc) bc.scrollIntoView({ block: 'nearest' }); return toast(barnWords()); }
-    var hit = null; M.GARDEN_ORDER.forEach(function (kind) { for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); if (Math.abs(x - p[0]) < GBED.w / 2 && y > p[1] - 38 && y < p[1] + GBED.h / 2 + 4) hit = [kind, i]; } }); if (!hit) { GK.job = null; return gkGo(x, y); }
+    var hit = null; M.GARDEN_ORDER.forEach(function (kind) { for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); if (Math.abs(x - p[0]) < GBED.w / 2 && y > p[1] - 38 && y < p[1] + GBED.h / 2 + 4) hit = [kind, i]; } }); if (!hit) { gkPause(); return gkGo(x, y); }
     if (!S.garden[hit[0]]) { var el = $('sec-' + hit[0]); if (el) el.scrollIntoView({ block: 'nearest' }); return toast('Kreos could build the ' + M.GARDENS[hit[0]].name.toLowerCase() + ' here.'); } bedTap(hit[0], hit[1]);
   }
   function gardenBack(c, g) {
@@ -8229,6 +8262,7 @@ var BSET = null;
     if (!M.lemonadeToday(S) && !prefs.reducedMotion) sparkle(c, x + 16, y - 48, 7, 0.5 + 0.5 * Math.sin(performance.now() / 400));
   }
   function lemonadeRun() {   // to the table, to Slim, to Kwaai, and back a step
+    gkPause();
     GK.path = []; if (prefs.reducedMotion) { GK.job = null; fxSound('clink'); toast('“Just what we needed!” said Slim and Kwaai.'); return; } var R = [], at = [GK.x, GK.y], go = function (x, y, more) { findPath(at, [x, y], gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); var e = R[R.length - 1]; at = e ? [e.x, e.y] : at; R.push(Object.assign({ x: at[0], y: at[1] }, more)); };
     go(LEMAT[0], LEMAT[1] + 22, { take: true }); go(244, 236, { give: 1, dir: -1 }); go(112, 236, { give: 0, dir: -1 }); GK.job = { name: 'lemonade', lem: true, route: R, had: [false, false] };
   }
@@ -8251,8 +8285,8 @@ var BSET = null;
   }
   // inside the barn: hay up in the loft, tools on the wall, and shelves where the real harvest is kept
   var INBARN = false, BARNDOOR = [306, 150, 494, 356], BARNK = { x: 300, y: 500, path: [] }, CRATECOL = { peas: ['#8fd06a', '#6cb84a'], lettuce: ['#b4e07a', '#86c050'], carrots: ['#f59a3a', '#e8841e'], tomatoes: ['#e0463c', '#c83028'], corn: ['#ffdf5a', '#f0c030'], pumpkins: ['#f08a28', '#d86a10'], kale: ['#4f9a5a', '#3a7d4a'], pansies: ['#8a6ae0', '#ffd23f'], sweetpeas: ['#ff9ad0', '#d8a0ff'], sunflowers: ['#ffd23f', '#e8a020'], zinnias: ['#ff6a5a', '#ff9ad0'], mums: ['#e8a040', '#c85a30'], asters: ['#a88ae8', '#7a6ad0'] };
-  function barnIn(on) { INBARN = on; GK.job = null; GK.path = []; BARNK.path = []; BARNK.x = 330; BARNK.y = 440; if (!on) { GK.x = 132; GK.y = 214; } fxSound('whiff'); if (on) BARNK.path = [[300, 500]]; render(); $('say').textContent = on ? 'Kreos went into the barn.' : 'Kreos went back out to the garden.'; }
-  function toBarn() { if (prefs.reducedMotion) return barnIn(true); GK.job = null; gkGo(132, 206); GK.job = { barn: true }; GK.at = -99; if (!GK.path.length) barnIn(true); }   // GK.at: forget the last job's clock, or this walk looks finished before it starts
+  function barnIn(on) { INBARN = on; gkPause(); GK.path = []; BARNK.path = []; BARNK.x = 330; BARNK.y = 440; if (!on) { GK.x = 132; GK.y = 214; } fxSound('whiff'); if (on) BARNK.path = [[300, 500]]; render(); $('say').textContent = on ? 'Kreos went into the barn.' : 'Kreos went back out to the garden.'; }
+  function toBarn() { if (prefs.reducedMotion) return barnIn(true); gkPause(); gkGo(132, 206); GK.job = { barn: true }; GK.at = -99; if (!GK.path.length) barnIn(true); }   // GK.at: forget the last job's clock, or this walk looks finished before it starts
   function barnTap(x, y) {
     if (x > BARNDOOR[0] - 14 && x < BARNDOOR[2] + 14 && y > BARNDOOR[1] && y < BARNDOOR[3] + 12) return barnIn(false);
     if (x < 268 && y > 190 && y < 372) { var L = M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }); return toast(L.length ? 'On the shelves: ' + L.map(function (k) { return M.many(S.garden.crops[k], k); }).join(', ') + '.' : 'The shelves are empty. Whatever Kreos picks is kept here.'); }
@@ -8289,7 +8323,7 @@ var BSET = null;
 var wag = !!S.gear.wagon; if (wag) { wagonStep(); if (WAGON.y <= GK.y) drawWagon(c); } gardenKreos(c, t, nowS); if (wag && WAGON.y > GK.y) drawWagon(c); gardenBeds(c, t, false, function (y) { return y > GK.y; });
   }
   function gardenKreos(c, t, nowS) {
-    var dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; var keyed = gardenKeys(dt); if (S.garden.veg || S.garden.flowers) { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }
+    var dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; var keyed = gardenKeys(dt); gkNext(nowS, !keyed && !GK.path.length); if (S.garden.veg || S.garden.flowers) { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }
     if (GK.job && GK.job.barn && !GK.path.length) return barnIn(true);
     if (GK.job && GK.job.lem) return lemonadeStep(c, t, nowS, dt);
     if (GK.job && GK.job.seeds) return gardenPlant(c, t, nowS, dt);
