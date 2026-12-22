@@ -1023,10 +1023,14 @@
   function marketOpen(s) { var h = marketHours(s), t = s.time || 0; return t >= h.open && t < h.close; }
   function timeLabel(tm) { var m = Math.round((5 * 60 + tm * 24 * 60) / 15) * 15, h = Math.floor(m / 60) % 24, mm = m % 60; return (h % 12 || 12) + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + (h < 12 ? ' AM' : ' PM'); }
   function marketClosedMsg(s) { var h = marketHours(s); return 'The market is closed. It’s open from 9 AM to ' + timeLabel(h.close) + ' today.'; }
+  // the hardware store and the grocery store keep their own hours: 9 AM to 7 PM, all year round
+  var SHOPS_CLOSE = 14 / 24;
+  function shopsOpen(s) { var t = s.time || 0; return t >= MARKET_OPENS && t < SHOPS_CLOSE; }
+  function shopsClosedMsg() { return 'The shops are closed. They’re open from 9 AM to ' + timeLabel(SHOPS_CLOSE) + '.'; }
   // at closing time Kreos packs up his stall and walks home
   function closeMarket(s) {
-    if ((s.place !== 'market' && s.place !== 'shops') || marketOpen(s)) return null;
-    var m = s.place === 'shops' ? 'The shopping center closed for the night, so Kreos walked home.' : 'The market closed for the night, so Kreos packed up his stall and walked home.';
+    if (s.place === 'shops' ? shopsOpen(s) : s.place !== 'market' || marketOpen(s)) return null;
+    var m = s.place === 'shops' ? 'The shops closed at 7 o’clock, so Kreos walked home.' : 'The market closed for the night, so Kreos packed up his stall and walked home.';
     s.place = 'home'; log(s, m); return m;
   }
   function visitorLeaves(s) { return Math.min(VISITOR_LEAVES, daylight(s).set); }
@@ -1404,7 +1408,7 @@
     }
     if (to !== 'pond' && to !== 'forest' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : to === 'garage' ? 'The garage' : to === 'shops' ? 'The shopping center' : 'The market') + ' opens once your pond is alive.');
     if (to === 'garden' && !groceryOpen(s)) return no('There is only grass beside the house for now.');
-    if ((to === 'market' || to === 'shops') && !marketOpen(s)) return no(marketClosedMsg(s).replace('The market is', to === 'shops' ? 'The shopping center is' : 'The market is'));
+    if (to === 'market' && !marketOpen(s)) return no(marketClosedMsg(s)); if (to === 'shops' && !shopsOpen(s)) return no(shopsClosedMsg());
     if (s.place === 'cave') { s.cave.at = -1; s.cave.guard = false; }
     if (to === 'forest') { var Ws = woodsMap(s.cave.seed).start; s.woods.at = Ws; s.woods.seen[Ws] = true; }
     dragonMet(s, s.place); s.place = to; dragonMet(s, to); dropStick(s); var egged = eggHome(s); if (egged) { var re = ok(egged); re.egg = true; return re; }
@@ -2340,7 +2344,7 @@
   A.buyGear = function (s, id) {
     var G = GEAR[id]; if (!G) return no('The hardware store doesn’t sell that.');
     if (!townOpen(s)) return no('The shopping center opens once your pond is alive.');
-    if (!marketOpen(s)) return no(marketClosedMsg(s).replace('The market is', 'The shopping center is'));
+    if (!shopsOpen(s)) return no(shopsClosedMsg());
     if (G.garden && !groceryOpen(s)) return no('Kreos has no garden to pull a wagon around yet.');
     if (s.gear[id]) return no('Kreos already has a ' + G.name.toLowerCase() + '.');
     if (s.coins < G.cost) return no('A ' + G.name.toLowerCase() + ' costs ' + G.cost + ' coins.');
@@ -2348,7 +2352,7 @@
     return ok('Bought a ' + G.name.toLowerCase() + '! ' + G.text);
   };
   // ---- the grocery store ----
-  function shopShut(s) { return !groceryOpen(s) ? 'The grocery store isn’t open yet.' : !marketOpen(s) ? marketClosedMsg(s).replace('The market is', 'The shopping center is') : ''; }
+  function shopShut(s) { return !groceryOpen(s) ? 'The grocery store isn’t open yet.' : !shopsOpen(s) ? shopsClosedMsg() : ''; }
   A.buySeeds = function (s, k, n) {
     var C = CROPS[k], shut = shopShut(s); if (!C) return no('The grocer doesn’t have those seeds.'); if (shut) return no(shut); if (cropsFor(s).indexOf(k) < 0) return no('It’s the wrong time of year to plant ' + C.name.toLowerCase() + '.');
     n = clamp(Math.floor(n) || 1, 1, 24); var cost = n * C.seed; if (s.coins < cost) return no('Seeds for ' + n + ' bed' + (n > 1 ? 's' : '') + ' cost ' + cost + ' coins.');
@@ -3075,7 +3079,7 @@
 
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, visitorLeaves: visitorLeaves, daylight: daylight, FRIENDS_FROM: FRIENDS_FROM, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
-    PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, closeMarket: closeMarket, timeLabel: timeLabel,
+    PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, shopsOpen: shopsOpen, closeMarket: closeMarket, timeLabel: timeLabel,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');
       var here = s.place || 'pond', need = name === 'careDragon' ? dragonPlace(s) : AT[name] || (ANYWHERE[name] ? null : 'pond');

@@ -561,6 +561,11 @@ test('winter visitors ask for one egg', function () {
   assert.ok(found);
 });
 
+test('the shops are open from 9 AM to 7 PM, whatever the season', function () {
+  [170, 355].forEach(function (d) { var s = at(d); s.place = 'home'; s.coins = 200; s.time = 0.1; assert.ok(!M.act(s, 'travel', 'shops').ok); s.time = 13.9 / 24; assert.ok(M.act(s, 'travel', 'shops').ok); s.time = 13.9 / 24; assert.strictEqual(M.closeMarket(s), null); s.time = 14 / 24;
+    assert.ok(/7 PM/.test(M.act(s, 'buyGear', 'lantern').msg)); assert.ok(/7 o’clock/.test(M.closeMarket(s))); assert.strictEqual(s.place, 'home'); assert.ok(!M.act(s, 'travel', 'shops').ok); });
+  var e = at(170); e.time = 15 / 24; e.place = 'home'; assert.ok(M.act(e, 'travel', 'market').ok, 'the market stays open later in summer');
+});
 test('the market opens at 9 AM and closes 3 hours after sunset', function () {
   var s = at(200); s.time = 0.3; var h = M.marketHours(s), set = M.daylight(s).set;
   assert.ok(Math.abs(h.close - (set + 3 / 24)) < 1e-9);

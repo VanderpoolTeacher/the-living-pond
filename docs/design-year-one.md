@@ -196,7 +196,7 @@ The house, the market and the map are painted on the scene canvas in the same co
 - [x] The place title shortens to "Pond", "House" or "Market" when it would wrap on a small screen
 
 ### 39. Market hours, lights and evening
-The market keeps shop from 9 AM until 3 hours after sunset, so it closes earlier in winter.
+The market keeps shop from 9 AM until 3 hours after sunset, so it closes earlier in winter. The hardware store and the grocery store are open from 9 AM to 7 PM all year (`shopsOpen`).
 **Done when:**
 - [x] Travel and selling are refused while it is closed, with the hours; the map shows "Market (closed)"
 - [x] String lights, lantern posts and lit shop windows come on at sunset; a sign on Kreos's counter shows closing time

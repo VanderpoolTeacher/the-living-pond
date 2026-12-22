@@ -281,7 +281,7 @@ var BSET = null;
   function cropName(k) { return M.CROPS[k].name; }
   function groceryPanel() {
     if (!M.groceryOpen(S)) return shopNews();
-    var G = S.garden, o = G.order, se = M.season(S), have = M.CROP_ORDER.filter(function (k) { return G.crops[k] > 0; }), sow = M.cropsFor(S), h = '<div class="card" id="sec-grocery"><h3>Grocery store <small>Coins ' + Math.floor(S.coins) + '</small></h3>';
+    var G = S.garden, o = G.order, se = M.season(S), have = M.CROP_ORDER.filter(function (k) { return G.crops[k] > 0; }), sow = M.cropsFor(S), h = '<div class="card" id="sec-grocery"><h3>Grocery store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p class="note">Open 9 AM to 7 PM.</p>';
     if (o) { var ready = Object.keys(o.items).some(function (k) { return G.crops[k] > 0 && (o.got[k] || 0) < o.items[k]; });
       h += '<div class="order"><p><b>The grocer’s order</b> <small>' + (o.until - S.day) + ' days left · pays ' + M.orderPays(o) + ' coins</small></p><ul class="list">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0; return '<li>' + (gt >= o.items[k] ? '✔ ' : '') + M.many(o.items[k], k) + ' <small>' + gt + ' handed over, ' + (G.crops[k] || 0) + ' in Kreos’s basket</small></li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '<span class="note">Grow these, and the grocer pays half again as much as the market, plus a bonus.</span>') + '</div></div>'; }
     else h += '<p class="note">' + (G.veg || G.flowers ? se.id === 'winter' ? 'No orders in winter. The grocer will have a new list in spring.' : 'The grocer will have a new order soon.' : '“Build a garden beside your house, and I’ll have orders for you!” says the grocer.') + '</p>';
@@ -312,7 +312,7 @@ var BSET = null;
     return M.bedReady(b) ? doAct('pickBed', [kind, i]) : !b.w ? doAct('waterGarden', [kind]) : toast(cropName(b.k) + ': about ' + M.bedDays(S, b) + ' more day' + (M.bedDays(S, b) > 1 ? 's' : '') + '.');
   }
   function hardwarePanel() {
-    var h = '<div class="card" id="sec-hardware"><h3>Hardware store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p>Nails, string, glue, paint, ' + (M.groceryOpen(S) ? 'garden wagons, ' : '') + 'and lights for dark places.</p><ul class="list">';
+    var h = '<div class="card" id="sec-hardware"><h3>Hardware store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p>Nails, string, glue, paint, ' + (M.groceryOpen(S) ? 'garden wagons, ' : '') + 'and lights for dark places. Open 9 AM to 7 PM.</p><ul class="list">';
     M.gearSold(S).forEach(function (k) { var G = M.GEAR[k]; h += '<li><b>' + G.name + '</b> (' + G.cost + ' coins): ' + G.text + '</li>'; });
     h += '</ul><div class="row">' + M.gearSold(S).map(function (k) { var G = M.GEAR[k]; return S.gear[k] ? '<button class="btn off" aria-disabled="true" data-why="Kreos already has one.">' + G.name + ': yours</button>' : btn('Buy the ' + G.name.toLowerCase() + ' (' + G.cost + ')', 'buyGear', [k], 'go'); }).join('') + '</div></div>';
     return h + shopNews() +
@@ -476,7 +476,7 @@ var BSET = null;
   var MAPLIGHTS = [[432, 186, 46], [650, 292, 50], [716, 292, 50], [780, 292, 50], [566, 462, 66], [660, 462, 66], [754, 462, 66]], MAPSKY = { at: 0, open: null };
   function mapSky(now) {
     if (now - MAPSKY.at < 250) return; MAPSKY.at = now;
-    var open = M.marketOpen(S); if (MAPSKY.open !== null && MAPSKY.open !== open) { $('map').dataset.on = ''; placeView(); } MAPSKY.open = open;   // the market opened or closed
+    var open = M.marketOpen(S) + '/' + M.shopsOpen(S); if (MAPSKY.open !== null && MAPSKY.open !== open) { $('map').dataset.on = ''; placeView(); } MAPSKY.open = open;   // the market opened or closed
     var r = $('map-sky'), K = skyColor(skyTime(lightTime())), lum = (K[0] + K[1] + K[2]) / 765; if (!r) return;
     r.setAttribute('fill', 'rgb(' + K.join(',') + ')'); $('map-lights').setAttribute('opacity', Math.max(0, Math.min(1, (0.8 - lum) / 0.3)).toFixed(2));
   }
@@ -501,7 +501,7 @@ var BSET = null;
     o += place('home', MAPAT.home[0], MAPAT.home[1], 'Home', '', true);
     o += place('garage', MAPAT.garage[0], MAPAT.garage[1], 'Garage', '', true);
     if (M.groceryOpen(S)) o += place('garden', MAPAT.garden[0], MAPAT.garden[1], 'Garden', '', true);
-    o += place('shops', MAPAT.shops[0], MAPAT.shops[1], 'Shops' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '', true);
+    o += place('shops', MAPAT.shops[0], MAPAT.shops[1], 'Shops' + (open && !M.shopsOpen(S) ? ' (closed)' : ''), '', true);
     o += place('market', MAPAT.market[0], MAPAT.market[1], 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
@@ -519,7 +519,7 @@ var BSET = null;
     pv.hidden = true; pv.innerHTML = '';   // the house and the market are drawn on the scene canvas now, like the pond
     document.body.classList.toggle('rpg', RPG()); if (RPG() && document.fonts && !placeView.font) { placeView.font = true; document.fonts.load('700 20px "Jersey 15"'); }
     var mp = $('map'); mp.hidden = !MAP.open; $('map-btn').setAttribute('aria-expanded', MAP.open ? 'true' : 'false');
-    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; if (LOOK) { MAPSKY.at = -1e9; MAPSKY.open = M.marketOpen(S); mapSky(0); } }
+    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; if (LOOK) { MAPSKY.at = -1e9; MAPSKY.open = M.marketOpen(S) + '/' + M.shopsOpen(S); mapSky(0); } }
     if (!MAP.open) { mp.dataset.on = ''; mp.innerHTML = ''; }
     var allowed = tabsAt();
     document.querySelectorAll('.tabs button').forEach(function (b) { b.hidden = allowed.indexOf(b.dataset.tab) < 0; });
@@ -527,7 +527,7 @@ var BSET = null;
   // beside the open map: where he can go, instead of what he can do where he was
   function mapPanel() {
     var here = placeOf(), open = M.townOpen(S), shut = open && !M.marketOpen(S) ? ' (closed)' : '';
-    var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage']].concat(M.groceryOpen(S) ? [['garden', 'The garden']] : [], [['market', 'The market' + shut], ['shops', 'The shops' + shut]]) : []);
+    var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage']].concat(M.groceryOpen(S) ? [['garden', 'The garden']] : [], [['market', 'The market' + shut], ['shops', 'The shops' + (open && !M.shopsOpen(S) ? ' (closed)' : '')]]) : []);
     var IN = { home: 'Back inside the house', garage: 'Back inside the garage', cave: 'Back inside the cave', pond: 'Back to the pond', forest: 'Back to the woods', market: 'Back to the market', shops: 'Back to the shops', garden: 'Back to the garden' };
     return '<div class="card" id="sec-map"><h3>Out and about</h3><p>Kreos is outside. Where should he go?</p><div class="row"><button class="btn go" data-ui="closemap">' + IN[here] + '</button></div><div class="row">' +
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div></div>';
@@ -1138,7 +1138,7 @@ var BSET = null;
       if (dreaming) { LOOT = null; hkReset(); tab = tabsAt()[0]; save(); render('tab-' + tab); toast('The sun came up, and Kreos woke from his dream.'); }
     }
     var closed = null;   // closing time: the stallholders walk off, then Kreos goes home
-    if (placeOf() === 'shops' && !M.marketOpen(S) && M.townOpen(S)) closed = M.closeMarket(S);
+    if (placeOf() === 'shops' && !M.shopsOpen(S) && M.townOpen(S)) closed = M.closeMarket(S);
     if (placeOf() === 'market' && !M.marketOpen(S) && M.townOpen(S)) {
       if (prefs.reducedMotion || CLOSE.done) { closed = M.closeMarket(S); CLOSE.at = 0; CLOSE.done = false; }
       else if (!CLOSE.at) CLOSE.at = performance.now() / 1000;
