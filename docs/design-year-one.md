@@ -588,3 +588,39 @@ The egg's dream is now a world of its own. It's made at random the first time Kr
 - The last page says "How to hatch…" and is torn off. How hatching works is still to be decided (issue #73).
 - The dream world is called **the Imagination Realm** everywhere players see it (1.13.1). Coins in the woods cave are still "fantasy coins".
 - Tapping the small map in the corner opens the big one; tapping again closes it (1.13.1).
+
+## The wastelands and the lute player (1.17 and on)
+
+**The story.** The strings in the sky are lute strings. Somebody lives alone at the top of the tower, and has played one sad song for so long that it drained the land and moved the knights like puppets. The lute player never knew. There is no villain. Kreos brings the land back by making music in it.
+
+**The lute player has forgotten their own name,** because nobody has said it in years. The student names them, after the first song they play together. The name stays in the student's own save. Until then they are only "the lute player".
+
+**The Star Knights become the band,** one instrument each, as the land is repaired:
+
+| Player | Instrument | Joins at |
+|---|---|---|
+| Kreos | Lute | The tower |
+| Sir Bram | Drum | The Faded Meadow |
+| Sir Rowan | Wooden flute | Stumpwood |
+| Sir Hale | Horn | Threadbare |
+| Dame Sefa | Tambourine | The Dust Flats |
+| Dame Wren | Fiddle | The Dark Lake |
+
+All five join the band, even if the player leaves them off the battle team. In each region the student writes a short part, the knight plays it, and color, water and people come back. Each part stays in the song. Five notes that always sound good together, shown as colors and shapes too, and nobody has to keep perfect time.
+
+**Versions**
+
+- **1.17, the crossing (built):** the passage opens, and the whole gray land up to the tower door.
+- **1.18, the tower:** climb it, meet the lute player, learn to play, choose the name, and repair the meadow.
+- **1.19, the song spreads:** Stumpwood, Threadbare and the Dust Flats.
+- **1.20, the finale:** the Dark Lake, and a concert with everyone Kreos brought back.
+
+**What 1.17 has**
+
+- **The passage** by the realm's eastern edge opens with the Starforged Armor and 4 of the blacksmith's 7 jobs (`passageNeeds`). Until then the quest line, the diggers, Inchworth and the passage itself all say what is still missing.
+- **The map** (`wastesMap`, 192 by 128, the biggest in the game) is made at random the first time in, and kept: the diggers' camp, the five regions, and the storm in the lake. Six camps to rest at, 16 chests, ten new creatures and six new bosses.
+- **Five strings** come down from the sky, one in each region, each with a guardian. Beat it, touch the string, and Kreos feels one note; the color comes back for a moment. Hum all five to the storm and it opens. The Stormheart waits inside, in front of the tower.
+- **Clues:** the five instruments lie about where nobody plays them, and make no sound. A knight who came along has something to say about each. Everyone in Threadbare taps the same rhythm and can't say why.
+- **At the tower** somebody is playing, far above. The door stays shut until 1.18.
+- Balanced by simulating fights: guarding big moves wins; only attacking loses to the last bosses more often than not.
+- Debug, in a dream: "wastes" goes straight there, "wastes notes" to the storm with all five notes.
