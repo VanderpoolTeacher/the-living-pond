@@ -731,7 +731,7 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 The barn can be entered once it's finished (the shelves show the real harvest), the street of shops is redrawn, and there are sounds for drifting off to the realm and for waking.
 
-1.21.2: his days move as he grows: baby in the house, little in the garage (once it's cleared), young and grown in the barn (once it's built). `dragonPlace(s)` decides. He still comes in to his dog bed at night. Kreos has his own part in playing, feeding and brushing (`carePose`, `careProps`). Names on the farm map show only on hover or keyboard focus, and the shops have a "You are here" board.
+1.21.2: his days move as he grows: baby in the house, little in the garage (once it's cleared), young and grown in the barn (once it's built). `dragonPlace(s)` decides. He still comes in to his dog bed at night. Kreos has his own part in playing, feeding and brushing (`carePose`, `careProps`). Nothing says where he has gone: at home Kreos says "Hey! I hear something in the garage" (or out in the barn) until he goes to look (`dragonHeard`, saved in `dragon.met`). Going in and out of the rooms dips to dark, so nobody from the next room shows in this one. Names on the farm map show only on hover or keyboard focus, and the shops have a "You are here" board.
 
 ## Who buys what, and Kreos's books (1.22)
 

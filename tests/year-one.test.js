@@ -1533,6 +1533,9 @@ test('looking after the dragon: good days add up, he grows slowly, and a missed 
   // his days: the house, then the garage once it's cleared, then the barn once it's built
   s.house.junk = s.house.junk.map(function () { return false; }); assert.strictEqual(M.dragonPlace(s), 'home', 'the garage is full of junk'); s.house.junk = s.house.junk.map(function () { return true; }); assert.strictEqual(M.dragonPlace(s), 'garage'); s.place = 'home'; assert.ok(!M.act(s, 'careDragon', 'play').ok); s.place = 'garage'; assert.ok(M.act(s, 'careDragon', 'play').ok);
   s.fantasy.dragon.good = M.SIZES[2].at; assert.strictEqual(M.dragonPlace(s), 'garage', 'no barn yet'); s.garden.barn = { start: 1, n: 12, done: 1, lem: 0 }; assert.strictEqual(M.dragonPlace(s), 'garden'); s.place = 'garden'; assert.ok(M.act(s, 'careDragon', 'brush').ok);
+  // each time he moves, Kreos hears something until he goes and looks
+  s.fantasy.dragon.good = M.SIZES[1].at; s.place = 'home'; delete s.fantasy.dragon.met; assert.strictEqual(M.dragonHeard(s), 'garage'); assert.ok(M.act(s, 'travel', 'garage').ok); assert.strictEqual(M.dragonHeard(s), null); s = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(M.dragonHeard(s), null, 'saved');
+  s.garden.barn = { start: 1, n: 12, done: 1, lem: 0 }; s.fantasy.dragon.good = M.SIZES[2].at; assert.strictEqual(M.dragonHeard(s), 'garden', 'and again for the barn');
   s.fantasy.dragon.good = 500; assert.strictEqual(M.dragonInches(s), 192); assert.strictEqual(M.dragonSize(s), 3);
 });
 test('the books: every coin is written down, the statement adds up, and accounts and crops are kept apart', function () {

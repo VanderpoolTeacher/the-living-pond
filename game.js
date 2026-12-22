@@ -562,6 +562,7 @@ var BSET = null;
   function dragonCard() {   // looking after him: what he's had today, how long he is, and how far to the next size
     var D = S.fantasy.dragon, n = M.dragonName(S), late = isNight(S.time || 0), did = M.caredToday(S), k = M.CARE_ORDER.filter(function (q) { return did[q]; }).length, z = M.dragonSize(S), nx = M.SIZES[z + 1], g = D.good || 0, a = M.SIZES[z].at, meal = M.dragonMeal(S);
     return '<div class="card" id="sec-dragon"><h3>' + esc(cap1(n)) + ' <small>' + M.SIZES[z].name.replace(/, nearly.*/, '') + ' · ' + dragonLen() + ' long</small></h3>' + (!D.name ? '<div class="row"><button class="btn go" data-ui="namedragon">Give him a name</button></div>' : late ? '<p>' + esc(n) + ' is asleep in his bed, humming.</p><div class="row"><button class="btn go" data-ui="egg">Dream with ' + esc(n) + '</button></div>'
+      : M.dragonHeard(S) ? '<p>Where did ' + esc(n) + ' go? He isn’t in the house this morning.</p><div class="row"><button class="btn go" data-go="' + M.dragonPlace(S) + '">Go and look</button></div>'
       : !dragonHere() ? '<p>' + (M.dragonPlace(S) === 'garden' ? 'He’s out in the barn today, being enormous.' : 'He’s in the garage today. There’s more room for his tail.') + '</p><div class="row"><button class="btn go" data-go="' + M.dragonPlace(S) + '">' + (M.dragonPlace(S) === 'garden' ? 'Go to the garden' : 'Go to the garage') + '</button></div>'
       : '<div class="row">' + M.CARE_ORDER.map(function (q) { return did[q] ? '<button class="btn off" aria-disabled="true">✓ ' + { feed: 'Fed', play: 'Played', brush: 'Brushed' }[q] + '</button>' : btn(M.CARE[q] + (q === 'feed' ? meal ? ' (' + M.CROPS[meal].name.toLowerCase() + ')' : ' (' + M.DRAGON.snack + ' {coin})' : ''), 'careDragon', [q], 'go'); }).join('') + '</div><p class="note">' + (k >= M.DRAGON.need ? 'A good day! Something about him looks a little different…' : 'Do any two of these to give him a good day.') + '</p>') +
       (nx ? '<div class="bar" role="progressbar" aria-label="Something is on its way" aria-valuemin="0" aria-valuemax="' + (nx.at - a) + '" aria-valuenow="' + (g - a) + '"><i style="width:' + Math.round((g - a) / (nx.at - a) * 100) + '%"></i></div><p class="note">I wonder what will happen…</p>' + dragonRoom(z) : '<p>He’s all grown up, and his wings are strong. Inchworth will want to know!</p>' + dragonRoom(z)) + '</div>';
@@ -1678,7 +1679,7 @@ var BSET = null;
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = onEgg(x, y) || onDragon(x, y) || (battleAt(x, y) >= 0 && battleAt(x, y) < 4) || onHero(x, y) || onPal(x, y) || onRealm(x, y) || onStick(x, y) || onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = onHeard(x, y) || onEgg(x, y) || onDragon(x, y) || (battleAt(x, y) >= 0 && battleAt(x, y) < 4) || onHero(x, y) || onPal(x, y) || onRealm(x, y) || onStick(x, y) || onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
@@ -1696,6 +1697,7 @@ var BSET = null;
     if (placeOf() === 'village') return realmTap(x, y);
     if (placeOf() === 'garden') return gardenTap(x, y);
     if (placeOf() === 'shops') { if (onMapBoard(x, y)) return toggleMap(true); if (y > 76 && y < 424 && x > 330 && x < 566) { if (M.groceryOpen(S)) { tab = 'grocery'; return render('tab-grocery'); } return toast(S.grocery.tip ? 'The grocery store opens tomorrow.' : 'Something new is coming. Every sale at the market brings it closer.'); } if (y > 76 && y < 424 && x > 20 && x < 316) { tab = 'hardware'; return render('tab-hardware'); } return; }
+    if (onHeard(x, y)) return DRAGONEAR.box[4] === 'garage' ? throughGarageDoor() : goTo('garden');
     if (onEgg(x, y)) return touchEgg(); if (onDragon(x, y)) return dragonTap();
     if (onMapBoard(x, y)) return toggleMap(true);
     var ms = marketSpot(x, y); if (ms) { tab = ms; return render('tab-' + tab); }   // tapping a stall opens its tab
@@ -4458,9 +4460,10 @@ var BSET = null;
       barrel(c, 458, 380, 36, 26, r);
     } });
     items.push({ y: 460, d: function () { diningTable(c); } });
-    if (dragonHere()) items.push({ y: dragonSpot().y, d: function () { dragonByDay(c, t, performance.now() / 1000); } });
+    var dragonIn = placeOf() === 'home' && dragonHere();   // Kreos can walk out of the door halfway through a frame: whoever is in the garage mustn't be drawn in here
+    if (dragonIn) items.push({ y: dragonSpot().y, d: function () { dragonByDay(c, t, performance.now() / 1000); } });
     if (!(READING && P.chair)) items.push({ y: HK.y, d: function () { homeKreos(c, t); } });
-    var careC = dragonHere() && !READING && HK.phase !== 'walk' ? careNow(performance.now() / 1000) : null; if (careC) items.push({ y: 900, d: function () { careProps(c, careC, HK.x, HK.y, hkScale(HK.y)); } });   // reading in the armchair, he's drawn with the chair
+    var careC = dragonIn && !READING && HK.phase !== 'walk' ? careNow(performance.now() / 1000) : null; if (careC) items.push({ y: 900, d: function () { careProps(c, careC, HK.x, HK.y, hkScale(HK.y)); } });   // reading in the armchair, he's drawn with the chair
     if (P.chair) items.push({ y: 456, d: function () {
       var ax = 556, ay = 326;
       c.fillStyle = 'rgba(40,25,10,.3)'; c.beginPath(); c.ellipse(ax + 72, ay + 128, 86, 12, 0, 0, 7); c.fill();
@@ -4836,7 +4839,7 @@ var BSET = null;
       if (S.house.junk[7] && !inPlace('toolbox') && bringing() !== KIT.toolbox) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(224, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 222, 330); } });   // the toolbox waits by the wall for its workbench
     }
     if (boomboxOut()) items.push({ y: BOOM.y, d: function () { boombox(c, BOOM.x, BOOM.y, 1, t, musicSpot() === 'garage' && playingHere()); } });
-    if (dragonHere()) { items.push({ y: dragonSpot().y, d: function () { dragonByDay(c, t, nowS); } }); var careG = !GJ && HK.phase !== 'walk' ? careNow(nowS) : null; if (careG) items.push({ y: 900, d: function () { careProps(c, careG, HK.x, HK.y, hkScale(HK.y)); } }); }
+    if (placeOf() === 'garage' && dragonHere()) { items.push({ y: dragonSpot().y, d: function () { dragonByDay(c, t, nowS); } }); var careG = !GJ && HK.phase !== 'walk' ? careNow(nowS) : null; if (careG) items.push({ y: 900, d: function () { careProps(c, careG, HK.x, HK.y, hkScale(HK.y)); } }); }
     items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
     if (!ws && left) {   // dim and dusty, brighter with every piece that goes
       var f = left / M.JUNK.length; c.fillStyle = 'rgba(46,38,30,' + (0.06 + 0.2 * f).toFixed(3) + ')'; c.fillRect(0, 0, W, H);
@@ -5085,6 +5088,17 @@ var BSET = null;
     var g = placeOf() === 'garage'; if (READING || HK.carry || g && GJ || Math.hypot(HK.x - x, HK.y - y) < 24) return go(); HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : hkObstacles(), g ? GBOX : HBOX), function () { HK.free = false; go(); });
   }
   var DRAGONRUNG = {};
+  // the first time the dragon isn't in the house: Kreos hears him, and says so, until he goes and looks
+  var DRAGONEAR = { at: 0, box: null };
+  function heardBubble(c, nowS) {
+    var w = placeOf() === 'home' && !isNight(S.time || 0) && !waking() && !SLEEP.start && !HATCH ? M.dragonHeard(S) : null; DRAGONEAR.box = null; if (!w) { DRAGONEAR.at = 0; return; }
+    if (HK.phase !== 'idle' || READING || HK.carry) { DRAGONEAR.at = nowS - 0.7; return; }   // only while he's standing still
+    if (!DRAGONEAR.at) DRAGONEAR.at = nowS; var e = nowS - DRAGONEAR.at - 1.2, L = ['Hey! I hear something', w === 'garage' ? 'in the garage.' : 'out in the barn.']; if (e < 0) return; if (DRAGONEAR.said !== w) { DRAGONEAR.said = w; $('say').textContent = 'Kreos: ' + L.join(' '); }
+    var k = prefs.reducedMotion ? 1 : Math.min(1, e / 0.22), pop = k < 1 ? 0.6 + 0.48 * k : 1, hx = W - HK.x, hy = HK.y - 126 * hkScale(HK.y), bw = 236, bh = 66, x = Math.max(12, Math.min(W - bw - 12, hx - bw / 2)), y = Math.max(8, hy - bh - 16), tx = Math.max(x + 26, Math.min(x + bw - 26, hx)), r = 18;   // the living room is drawn flipped, but words can't be
+    c.save(); c.globalAlpha = k; c.translate(hx, hy); c.scale(pop, pop); c.translate(-hx, -hy); c.lineJoin = 'round'; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + bw, y, x + bw, y + bh, r); c.arcTo(x + bw, y + bh, x, y + bh, r); c.lineTo(tx + 11, y + bh); c.lineTo(hx, y + bh + 15); c.lineTo(tx - 11, y + bh); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + bw, y, r); c.closePath();
+    c.shadowColor = 'rgba(40,20,5,.35)'; c.shadowBlur = 10; c.shadowOffsetY = 3; c.fillStyle = '#fffdf6'; c.fill(); c.shadowColor = 'transparent'; c.strokeStyle = '#1a1208'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#1a1208'; c.font = '800 18px "Avenir Next", Montserrat, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(L[0], x + bw / 2, y + 23); c.fillText(L[1], x + bw / 2, y + 45); c.restore(); DRAGONEAR.box = [x, y, bw, bh, w];
+  }
+  function onHeard(x, y) { var b = DRAGONEAR.box; x = roomX(x); return !!b && placeOf() === 'home' && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]; }   // tapping the bubble sends him to look
   function fetchToday() { if (prefs.reducedMotion || --FETCHWAIT > 0 && Math.random() > 0.3) return false; FETCHWAIT = 3; return true; }   // now and then it's fetch instead of catch: never more than three games apart
   function fetchRun(D, e) {   // where the dragon is while he fetches: off across the floor, and back with something in his mouth
     var out = D.x > kreosAt().x ? 1 : -1, ends = [118 + D.u * 20, 682 - D.u * 20], end = ends[out > 0 ? 1 : 0]; if (Math.abs(end - D.x) < 150) { out = -out; end = ends[out > 0 ? 1 : 0]; } var sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, go = e > 0.5 && e < 2.1, back = e > 2.5 && e < 4.1, v = e < 2.5 ? sm((e - 0.5) / 1.6) : 1 - sm((e - 2.5) / 1.6);
@@ -8172,7 +8186,7 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
       var bk = battleOn() ? S.realm.foe.id : null; if (bk !== BSTART.key) { BSTART = { key: bk, at: bk ? nowS : -99 }; BCUR = 0; } var be = nowS - BSTART.at, burst = be < 0.55 && !prefs.reducedMotion;   // a battle starts: the picture breaks up into big blocks for a moment
       pixelate(c, burst ? 1 + Math.sin(be / 0.55 * Math.PI) * 9 : 1); if (burst) { c.fillStyle = 'rgba(255,255,255,' + (0.35 * Math.abs(Math.sin(be * 17))).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
     }
-    sceneFade(c);
+    heardBubble(c, nowS); sceneFade(c);
     if (HATCH) hatchWords(c, nowS);
     dreamSwirl(c, nowS);
     stepSleep(c);
@@ -8258,7 +8272,7 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
   function sceneChange() {
     var key = whichScene();
     if (SCN.key !== null && key !== SCN.key && !prefs.reducedMotion) {
-      SCN.img.width = cv.width; SCN.img.height = cv.height; SCN.img.getContext('2d').drawImage(cv, 0, 0); SCN.at = performance.now() / 1000;
+      SCN.img.width = cv.width; SCN.img.height = cv.height; SCN.img.getContext('2d').drawImage(cv, 0, 0); SCN.at = performance.now() / 1000; SCN.dip = /home|garage/.test(key + SCN.key);
     }
     if (key !== SCN.key) { MKT.lit = null; CLOSE.at = 0; CLOSE.done = false; SHOP = {}; FB = null; FBAT = performance.now() / 1000; }   // a fresh look at the market each time you arrive
     if (key !== SCN.key && placeOf() !== 'garage') garageStop();
@@ -8267,6 +8281,8 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
   function sceneFade(c) {
     var e = performance.now() / 1000 - SCN.at; if (e >= SCN.len || SCN.img.width !== cv.width) return;
     var u = e / SCN.len, a = 1 - u * u * (3 - 2 * u);
+    // in and out of the rooms, the old one goes dark before the new one appears: a blend would show whoever is in the garage standing in the house
+    if (SCN.dip) { u = e / 0.9; if (u >= 1) return; var dk = u < 0.45 ? u / 0.45 : 1 - (u - 0.45) / 0.55; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (u < 0.45) c.drawImage(SCN.img, 0, 0); c.fillStyle = 'rgba(20,14,10,' + (dk * dk * (3 - 2 * dk)).toFixed(3) + ')'; c.fillRect(0, 0, cv.width, cv.height); c.restore(); return; }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.drawImage(SCN.img, 0, 0); c.restore();
   }
   function frame(now) {
