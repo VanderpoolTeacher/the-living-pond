@@ -6390,7 +6390,8 @@ var BSET = null;
   function stampAt(c, s, x, y) { c.drawImage(s, x, y, s.width * PX, s.height * PX); }   // x, y: top left, in scene units
   var GROUND = [['#3f9f6a', '#3b9964', '#78cc8a'], ['#236b59', '#206553', '#46a078'], ['#e4bd78', '#dfb66e', '#c4954a'], ['#d6e2f0', '#cdd9ea', '#ffffff'], ['#5f7f55', '#59784f', '#93b068'], ['#82ae50', '#7ba749', '#b0d672']];
   function chunk(cx, cy) {
-    var id = cx + ',' + cy; if (RW.chunks[id]) return RW.chunks[id]; var m = rmap(), k = document.createElement('canvas'), c = k.getContext('2d'), map = S.realm.map; k.width = 320; k.height = 224;
+    var m = rmap(); if (RW.chunksOf !== m) { RW.chunks = {}; RW.chunksOf = m; }   // painted for another place: start over
+    var id = cx + ',' + cy; if (RW.chunks[id]) return RW.chunks[id]; var k = document.createElement('canvas'), c = k.getContext('2d'), map = S.realm.map; k.width = 320; k.height = 224;
     var at = function (x, y) { return x < 0 || y < 0 || x >= m.w || y >= m.h ? -1 : m.t[y * m.w + x]; }, land = function (x, y) { return m.b[Math.max(0, Math.min(m.h - 1, y)) * m.w + Math.max(0, Math.min(m.w - 1, x))]; };
     for (var j = 0; j < 14; j++) for (var i = 0; i < 20; i++) { var x = cx * 20 + i, y = cy * 14 + j, t = at(x, y), X = i * 16, Y = j * 16, r = rng(x * 7919 + y * 104729 + 5), v = r(); if (t < 0) { pr(c, '#0c0820', X, Y, 16, 16); continue; }
       if (UNDER[map]) dungeonTile(c, m, at, x, y, t, X, Y, r, map); else if (map === 'castle') castleTile(c, at, x, y, t, X, Y); else worldTile(c, at, land, x, y, t, X, Y, r, v); }
