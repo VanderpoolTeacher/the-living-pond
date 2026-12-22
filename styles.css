@@ -368,3 +368,13 @@ body.rpg { --font: "Jersey 15", "Avenir Next", system-ui, sans-serif; --board: #
 .team p { width: 100%; margin: 0 0 2px; }
 .team .chip { display: flex; flex-direction: column; align-items: flex-start; border-radius: 10px; text-align: left; }
 .team .chip small { font-weight: 500; font-size: 11px; }
+
+/* the blacksmith's side quests */
+.pips { display: flex; align-items: center; gap: 4px; margin: 6px 0; }
+.pips i { width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 4px; opacity: .55; }
+.pips i.on { background: #ff9a3a; opacity: 1; }
+.jobs { margin: 8px 0; }
+.jobs p { margin: 0 0 4px; }
+.jobs ul { margin: 0; padding-left: 18px; }
+.jobs li { margin: 0 0 5px; }
+#sec-smith h4 { margin: 10px 0 2px; }

@@ -1282,7 +1282,7 @@ test('every knights’ path can be walked from the stair to the knight, whatever
 });
 test('bigger villages: homes, a stable and two empty lots each, and no walking into a lot', function () {
   var m = M.realmMap(dreamer(3).realm.seed, 'world');
-  m.towns.forEach(function (T, n) { var H = m.houses.filter(function (q) { return q.town === n; }); assert.strictEqual(H.filter(function (q) { return q.kind === 'lot'; }).length, 2); assert.strictEqual(H.filter(function (q) { return q.kind === 'stable'; }).length, 1); assert.ok(H.filter(function (q) { return q.kind === 'home' && !q.who; }).length >= 2); });
+  m.towns.forEach(function (T, n) { var H = m.houses.filter(function (q) { return q.town === n; }); assert.strictEqual(H.filter(function (q) { return q.kind === 'lot'; }).length, n ? 2 : 1, 'the blacksmith took one of Foldover’s'); if (!n) assert.strictEqual(H.filter(function (q) { return q.who === 'smith'; }).length, 1); assert.strictEqual(H.filter(function (q) { return q.kind === 'stable'; }).length, 1); assert.ok(H.filter(function (q) { return q.kind === 'home' && !q.who; }).length >= 2); });
   m.houses.filter(function (q) { return q.kind === 'lot'; }).forEach(function (q) { for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 5; xx++) assert.ok(!M.realmOpen(m, q.x + xx + 0.5, q.y - yy + 0.5)); });
 });
 test('companions grow: experience from battles they help win, training at a village stable, and up to level 5', function () {
@@ -1384,6 +1384,32 @@ test('the road to the tower: every way out is a passage with a signpost near it,
   for (var sd = 1; sd < 30; sd++) ['stargate', 'heights', 'deeps', 'farside'].forEach(function (k) { var m = M.realmMap(sd * 7717, k), ways = m.things.filter(function (t) { return /^(trailback|trailexit|route)$/.test(t.type); }), signs = m.things.filter(function (t) { return t.type === 'sign'; });
     assert.ok(M.realmOpen(m, m.start.x, m.start.y), k + ' start'); assert.strictEqual(signs.length, ways.length, k + ' ' + sd); signs.forEach(function (t) { assert.ok(t.text); });
     ways.forEach(function (t) { assert.ok(M.realmOpen(m, t.x + 0.5, t.dir === 's' ? t.y - 0.7 : t.y + 1.7), k + ' ' + sd + ': ' + t.id); }); });
+});
+test('companions: every kind has a way of helping in battle, and each one works', function () {
+  Object.keys(M.CREATURES).forEach(function (k) { assert.ok(M.STYLES[M.STYLE_OF[k]], k + ' has no style'); });
+  var go = function (kind, hp) { var s = dreamer(3), F = s.fantasy; F.xp = M.xpFor(8); F.pals = [{ kind: kind, xp: 0, name: 'Zip', parts: [], day: 1 }]; F.buddy = 0; var f = M.realmFoes(s).filter(function (q) { return !q.boss; })[0]; s.realm.x = f.x; s.realm.y = f.y; assert.ok(M.act(s, 'realmMeet', f.id).ok); s.cave.foeHp = 200; s.cave.hp = hp || 5; var r = M.act(s, 'caveFight', 'summon', 0.5); assert.ok(r.ok, r.msg); return s; }, hit = function (s) { return M.act(s, 'caveFight', 'attack', 0.5); }, s, a;
+  s = go('golem'); assert.strictEqual(200 - s.cave.foeHp, Math.ceil(M.CREATURES.golem.pal.power * 1.5));
+  s = go('gargoyle'); hit(s); assert.strictEqual(s.cave.hp, 5, 'the protector took it'); hit(s); assert.ok(s.cave.hp < 5);
+  s = go('sprite', 3); assert.strictEqual(s.cave.hp, 5); s = go('spinner'); hit(s); assert.strictEqual(s.cave.hp, 5, 'frozen'); hit(s); assert.ok(s.cave.hp < 5);
+  s = go('ghost'); assert.ok(s.cave.dizzy); s = go('bat'); assert.ok(M.act(s, 'caveFight', 'summon', 0.5).ok, 'twice'); assert.strictEqual(M.act(s, 'caveFight', 'summon', 0.5).ok, false);
+  s = go('cactus'); a = s.cave.foeHp; M.act(s, 'caveFight', 'guard', 0.5); assert.strictEqual(a - s.cave.foeHp, 2);
+  s = go('slime'); s.cave.foeHp = 1; a = s.fantasy.coins; hit(s); assert.ok(s.fantasy.coins - a >= 9);
+});
+test('the passage to the wastelands: by the east edge on every map, reachable, and still blocked', function () {
+  for (var sd = 1; sd < 60; sd++) { var m = M.realmMap(sd * 7919, 'world'), W = m.wastes; assert.ok(W, 'seed ' + sd); assert.ok(W.x > m.w - 41, 'seed ' + sd + ' x ' + W.x); assert.ok(M.realmOpen(m, W.x + 0.5, W.y + 1.5)); assert.ok(m.things.some(function (q) { return q.id === 'find_tongs' && M.realmOpen(m, q.x + 0.5, q.y + 0.5); }), 'tongs ' + sd);
+    var d = M.realmMap(sd * 7919, 'd1'); assert.strictEqual(d.things.filter(function (q) { return q.type === 'find' && M.realmOpen(d, q.x + 0.5, q.y + 0.5); }).length, 3, 'ore ' + sd); }
+});
+test('the blacksmith: side quests from the start, and the more Kreos helps, the stronger the armor', function () {
+  var s = dreamer(1), R = s.realm, F = s.fantasy, w = M.realmMap(R.seed, 'world'), H = w.houses.filter(function (q) { return q.who === 'smith'; })[0], forge = function () { R.map = 'world'; R.x = H.x + 2.5; R.y = H.y + 1.6; }, give = function (k) { forge(); var r = M.act(s, 'realmJobGive', k); assert.ok(r.ok, k + ': ' + r.msg); };
+  assert.strictEqual(H.town, 0, 'in Foldover'); assert.strictEqual(M.jobState(s, 'kindling'), 'new'); assert.strictEqual(M.jobState(s, 'spark'), 'later'); forge(); assert.strictEqual(M.act(s, 'realmForge').ok, false, 'not before Inchworth asks');
+  ['kindling', 'shoes', 'tongs', 'ore'].forEach(function (k) { var r = M.act(s, 'realmJobTake', k); assert.ok(r.ok, k + ': ' + r.msg); }); assert.strictEqual(M.act(s, 'realmJobGive', 'kindling').ok, false);
+  for (var i = 0; i < 4; i++) { var f = M.realmFoes(s).filter(function (q) { return R.beaten[q.id] !== R.trip; })[i]; R.x = f.x; R.y = f.y; assert.ok(M.act(s, 'realmMeet', f.id).ok); s.cave.foeHp = 1; s.cave.hp = 9; M.act(s, 'caveFight', 'attack', 0.5); assert.ok(!R.foe); } give('kindling');
+  [1, 2].forEach(function (n) { var T = w.towns[n]; R.x = T.gate[0]; R.y = T.gate[1]; assert.ok(M.act(s, 'realmShoes').ok, T.name); assert.strictEqual(M.act(s, 'realmShoes').ok, false, 'once each'); }); give('shoes');
+  var tg = w.things.filter(function (q) { return q.id === 'find_tongs'; })[0]; R.x = tg.x + 0.5; R.y = tg.y + 0.5; assert.ok(M.act(s, 'realmTouch', 'find_tongs').ok); assert.strictEqual(M.act(s, 'realmTouch', 'find_tongs').ok, false); give('tongs');
+  R.map = 'd1'; M.realmHere(s).things.filter(function (q) { return q.type === 'find'; }).forEach(function (q) { R.x = q.x + 0.5; R.y = q.y + 0.5; assert.ok(M.act(s, 'realmTouch', q.id).ok); }); give('ore'); assert.strictEqual(M.smithHelps(s), 4);
+  R.told = 1; forge(); assert.ok(M.act(s, 'realmForge').ok); assert.strictEqual(F.wear.armor, 'forged'); assert.strictEqual(M.resist(s), 0.7); assert.strictEqual(M.act(s, 'realmForge').ok, false, 'nothing to add yet');
+  R.key = 1; R.beaten.v0boss = 1; assert.ok(M.act(s, 'realmJobTake', 'spark').ok); give('spark'); assert.strictEqual(M.resist(s), 0.7, 'not until it’s hammered again'); assert.ok(M.act(s, 'realmForge').ok); assert.strictEqual(M.resist(s), 0.75);
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.fantasy.smith, F.smith); assert.strictEqual(v.fantasy.wear.armor, 'forged'); assert.strictEqual(M.resist(v), 0.75);
 });
 test('the Star Knights team: all, some or none; each one helps in a way of their own', function () {
   var s = dreamer(6), R = s.realm; assert.strictEqual(M.act(s, 'setParty', 0).ok, false, 'not until all five are home');
