@@ -285,7 +285,7 @@ var BSET = null;
     if (o) { var ready = Object.keys(o.items).some(function (k) { return G.crops[k] > 0 && (o.got[k] || 0) < o.items[k]; });
       h += '<div class="order"><p><b>The grocer’s order</b> <small>' + (o.until - S.day) + ' days left · pays ' + M.orderPays(o) + ' coins</small></p><ul class="list">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0; return '<li>' + (gt >= o.items[k] ? '✔ ' : '') + M.many(o.items[k], k) + ' <small>' + gt + ' handed over, ' + (G.crops[k] || 0) + ' in Kreos’s basket</small></li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '<span class="note">Grow these, and the grocer pays half again as much, plus a bonus.</span>') + '</div></div>'; }
     else h += '<p class="note">' + (G.veg || G.flowers ? se.id === 'winter' ? 'No orders in winter. The grocer will have a new list in spring.' : 'The grocer will have a new order soon.' : '“Build a garden beside your house, and I’ll buy what you grow!” says the grocer.') + '</p>';
-    h += '<h4>Sell</h4>' + (have.length ? have.map(function (k) { return '<div class="shop-row"><p><b>' + cropName(k) + '</b><br>' + M.many(G.crops[k], k) + ' · <b>' + M.cropPrice(S, k) + '</b> coins each' + (o && (o.got[k] || 0) < (o.items[k] || 0) ? '<br><small>The order gets the first ' + (o.items[k] - (o.got[k] || 0)) + '.</small>' : '') + '</p><div class="row">' + btn('Sell 1', 'sellCrop', [k, 1]) + btn('Sell all', 'sellCrop', [k, 'all'], 'go') + '</div></div>'; }).join('') + '<p class="note">Selling a lot of one thing in a day fills the shelf and lowers its price.</p>' : '<p>Nothing in the basket. Pick what’s ripe in the garden and bring it here.</p>') + '</div>';
+    h += '<h4>Sell what Kreos grew</h4><p class="note">Kreos is the farmer. The grocer buys his harvest and sells it to the whole town.</p>' + (have.length ? have.map(function (k) { return '<div class="shop-row"><p><b>' + cropName(k) + '</b><br>' + M.many(G.crops[k], k) + ' · <b>' + M.cropPrice(S, k) + '</b> coins each' + (o && (o.got[k] || 0) < (o.items[k] || 0) ? '<br><small>The order gets the first ' + (o.items[k] - (o.got[k] || 0)) + '.</small>' : '') + '</p><div class="row">' + btn('Sell 1', 'sellCrop', [k, 1]) + btn('Sell all', 'sellCrop', [k, 'all'], 'go') + '</div></div>'; }).join('') + '<p class="note">Selling a lot of one thing in a day fills the shelf and lowers its price.</p>' : '<p>Nothing in the basket. Pick what’s ripe in the garden and bring it here.</p>') + '</div>';
     return h + '<div class="card" id="sec-seeds"><h3>Seeds <small>for planting in ' + se.name.toLowerCase() + '</small></h3>' + (sow.length ? sow.map(function (k) { var C = M.CROPS[k], d = Math.ceil(C.need / (M.pondFeeds(S) ? 3 : 2)); return '<div class="shop-row"><p><b>' + C.name + '</b> <small>' + (C.kind === 'veg' ? 'vegetable' : 'flower') + (G.seeds[k] ? ' · Kreos has ' + G.seeds[k] : '') + '</small><br>About ' + d + ' days. Each bed gives ' + M.many(C.gives, k) + ', ' + C.price + ' coins each.</p><div class="row">' + btn('1 bed (' + C.seed + ')', 'buySeeds', [k, 1]) + btn('6 beds (' + C.seed * 6 + ')', 'buySeeds', [k, 6], 'go') + '</div></div>'; }).join('') : '<p>The ground is frozen, so there are no seeds on the shelf. They’ll be back in spring.</p>') + '</div>' +
       '<div class="row links"><button class="btn" data-go="garden">Go to the garden</button><button class="btn" data-go="market">Go to the market</button></div>';
   }
@@ -308,7 +308,7 @@ var BSET = null;
     return '<div class="card" id="sec-barn"><h3>The barn <small>' + (st === 4 ? 'finished' : 'being built') + '</small></h3><p>' + barnWords() + (st === 4 ? ' Whatever Kreos picks is kept on the shelves inside.' : '') + '</p>' + (st === 4 ? '<div class="row"><button class="btn go" data-ui="barn">' + (INBARN ? 'Go back outside' : 'Go inside') + '</button></div>' : '<div class="xpbar shopbar" role="progressbar" aria-label="How far along the barn is" aria-valuemin="0" aria-valuemax="' + B.days + '" aria-valuenow="' + b.n + '"><i style="width:' + Math.round(b.n / B.days * 100) + '%"></i></div>' + (!crewHere() ? '' : M.lemonadeToday(S) ? '<p>Slim and Kwaai have had their lemonade, so they’re working <b>twice as fast</b> today.</p>' : '<p>It’s thirsty work! With some lemonade, they get two days of building done in one.</p><div class="row">' + btn('Bring them lemonade (' + M.LEMONADE.coins + ' {coin})', 'lemonade', [], 'go') + '</div>')) + '</div>';
   }
   function bedTap(kind, i) {   // a bed, in the picture or in the list: plant it, water it or pick it
-    var G = S.garden[kind]; if (!G) return doAct('buildGarden', [kind]); var b = G.beds[i]; if (!b) { var k = seedFor(kind); return k ? doAct('plantBed', [kind, i, k]) : toast(M.season(S).id === 'winter' ? 'The ground is frozen. The beds rest until spring.' : 'No seeds to plant. The grocery store sells them.'); }
+    var G = S.garden[kind]; if (!G) return doAct('buildGarden', [kind]); var b = G.beds[i]; if (waitingPick(kind, i)) return toast('Kreos is on his way to pick that one.'); if (!b) { var k = seedFor(kind); return k ? doAct('plantBed', [kind, i, k]) : toast(M.season(S).id === 'winter' ? 'The ground is frozen. The beds rest until spring.' : 'No seeds to plant. The grocery store sells them.'); }
     return M.bedReady(b) ? doAct('pickBed', [kind, i]) : !b.w ? doAct('waterGarden', [kind]) : toast(cropName(b.k) + ': about ' + M.bedDays(S, b) + ' more day' + (M.bedDays(S, b) > 1 ? 's' : '') + '.');
   }
   function hardwarePanel() {
@@ -469,7 +469,7 @@ var BSET = null;
   function placeOf() { return S.place || 'pond'; }
   // the map has the same light as the world outside: dawn, day, dusk and night, changing while it's open. The
   // labels stay bright. After dark the house, the shops and the market glow.
-  var MAPLIGHTS = [[432, 186, 46], [694, 296, 34], [736, 296, 34], [602, 440, 40], [646, 440, 40], [692, 440, 40]], MAPSKY = { at: 0, open: null };
+  var MAPLIGHTS = [[432, 186, 46], [650, 292, 50], [716, 292, 50], [780, 292, 50], [566, 462, 66], [660, 462, 66], [754, 462, 66]], MAPSKY = { at: 0, open: null };
   function mapSky(now) {
     if (now - MAPSKY.at < 250) return; MAPSKY.at = now;
     var open = M.marketOpen(S); if (MAPSKY.open !== null && MAPSKY.open !== open) { $('map').dataset.on = ''; placeView(); } MAPSKY.open = open;   // the market opened or closed
@@ -484,7 +484,7 @@ var BSET = null;
       '<defs><radialGradient id="map-glow"><stop offset="0" stop-color="#ffdf8a" stop-opacity=".95"/><stop offset=".45" stop-color="#ffb84d" stop-opacity=".4"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs>' +
       '<g id="map-lights" opacity="0" fill="url(#map-glow)" style="mix-blend-mode:screen;pointer-events:none">' + MAPLIGHTS.map(function (l) { return '<ellipse cx="' + l[0] + '" cy="' + l[1] + '" rx="' + l[2] + '" ry="' + l[2] * 0.72 + '"/>'; }).join('') + '</g>';
     function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
-      var R = small ? 58 : 92, pw = Math.max(small ? 60 : 80, label.length * 5.8);   // wide enough for "(closed)"
+      var R = id === 'shops' ? 84 : id === 'market' ? 112 : small ? 58 : 92, pw = Math.max(small ? 60 : 80, label.length * 5.8);   // wide enough for "(closed)"
       var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !open, atCave = here === 'forest' && S.woods.found && M.woodsTile(S).cave, me = id === 'cave' ? here === id || atCave : here === id && !(id === 'forest' && atCave);   // one pin only
       return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>' + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
@@ -498,7 +498,7 @@ var BSET = null;
     o += place('garage', MAPAT.garage[0], MAPAT.garage[1], 'Garage', '', true);
     if (M.groceryOpen(S)) o += place('garden', MAPAT.garden[0], MAPAT.garden[1], 'Garden', '', true);
     o += place('shops', MAPAT.shops[0], MAPAT.shops[1], 'Shops' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '', true);
-    o += place('market', 640, 425, 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
+    o += place('market', MAPAT.market[0], MAPAT.market[1], 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
   // the place's name over the scene; on a narrow screen where it would wrap, just "Pond", "House" or "Market"
@@ -529,7 +529,7 @@ var BSET = null;
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div></div>';
   }
   function toggleMap(open) {
-    if (S.cave.dream) { if (!S.realm.foe && !OVER) { RW.map = open !== false && !RW.map; KEYS = {}; RW.path = []; } return; }   // the realm has its own map
+    if (S.cave.dream) { if (!S.realm.foe && !OVER) { RW.map = open !== false && !RW.map; RW.atlas = null; KEYS = {}; RW.path = []; } return; }   // the realm has its own map
     if (open !== MAP.open) { if (open) MAP.tab = tab; MAP.open = open; tab = open ? 'map' : MAP.tab || tab; render(); } else placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); if (g) g.focus(); } else $('map-btn').focus(); }
   function goTo(id) {
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
@@ -803,6 +803,7 @@ var BSET = null;
     return placeOf() === 'pond' && name !== 'setFeed' && !!spotFor(name, args) && (isNight(S.time || 0) || KW.mode === 'away' || KW.leaving);
   }
   function doAct(name, args, now) {   // now: Kreos has already done the work for it in the garage
+    if (name === 'careDragon' && args[0] === 'play' && !M.caredToday(S).play && fetchToday()) args = ['play', 'fetch'];
     if (!now && placeOf() === 'garage' && GARAGE_DOING[name]) return garageDo(name, args);
     // the ducks-on-the-pond checkbox works right away, even while Kreos is busy: the ducks go by themselves
     if (name === 'duckAccess') {
@@ -839,7 +840,7 @@ var BSET = null;
         toast(doing(name, args) + '…' + (JQ.length > 1 ? ' (next in line)' : ''));
       } else if (!JQ.length) reveal(null);
     }
-    if (r.ok && name === 'lemonade') lemonadeRun(); if (r.ok && r.care) dragonCared(r.care);
+    if (r.ok && name === 'lemonade') lemonadeRun(); if (r.ok && r.care) dragonCared(r.fetch ? 'fetch' : r.care);
     if (r.ok && name === 'buyBarn') { GK.job = null; gkGo(250, 236); }
     if (r.ok && r.tip) groceryNews();
     if (r.ok && /^(plantBed|pickBed|plantAll|waterGarden|feedGarden|pickGarden|buildGarden)$/.test(name)) gardenJob(name, args);
@@ -1007,7 +1008,7 @@ var BSET = null;
     if (b.dataset.ui === 'egg') return touchEgg(); if (b.dataset.ui === 'namedragon') return dragonNaming();
     if (b.dataset.ui === 'barn') return INBARN ? barnIn(false) : toBarn();
     if (b.dataset.ui === 'hero') return heroMenu();
-    if (b.dataset.ui === 'realmmap') return toggleMap(true); if (b.dataset.ui === 'realmrun') return realmRunGo(); if (b.dataset.ui === 'realmtalk') return realmTalk(RW.people[+b.dataset.who]);
+    if (b.dataset.ui === 'realmmap' || b.dataset.ui === 'realmatlas') { var whole = b.dataset.ui === 'realmatlas', change = RW.map && !!RW.whole !== whole; RW.whole = whole; if (!change) toggleMap(true); return; } if (b.dataset.ui === 'realmrun') return realmRunGo(); if (b.dataset.ui === 'realmtalk') return realmTalk(RW.people[+b.dataset.who]);
     if (b.dataset.stack) { if (PICK.kind === b.dataset.stack) PICK.at++; else { PICK.kind = b.dataset.stack; PICK.at = 0; } return render(b.id); }   // tapping the same stack again flips to the next card
     if (b.dataset.bset) { BSET = +b.dataset.bset; BOOK = null; PICK.kind = null; return render(b.id); }
     if (b.dataset.book) { BOOK = b.dataset.book; return render(b.id); }
@@ -1100,7 +1101,7 @@ var BSET = null;
     var news = M.flow(S, dt);
     if (news.length) { pondNews(news.join(' ')); save(); render(); }
     else if (S.flags.filling && Math.floor(S.pond.water / 5) !== lastPct) { lastPct = Math.floor(S.pond.water / 5); render(); }
-    S.time = (S.time || 0) + dt;
+    S.time = (S.time || 0) + dt; if (S.time >= 0.999 && S.cave.dream && (S.realm && S.realm.foe || CUT || BLOOM || RW.forge || RW.say || inBattle(performance.now() / 1000))) S.time = 0.999;   // sunrise waits until the battle, the scene or the talk is over
     if (S.time >= 1) {
       S.time = 0.999; var dreaming = S.cave.dream; endDay();
       if (dreaming) { LOOT = null; hkReset(); tab = tabsAt()[0]; save(); render('tab-' + tab); toast('The sun came up, and Kreos woke from his dream.'); }
@@ -1142,6 +1143,8 @@ var BSET = null;
     if (txt !== clockText) { clockText = txt; $('r-time').textContent = txt; $('r-time').setAttribute('aria-label', phaseName(S.time) + ', ' + txt); }
   }
   document.addEventListener('visibilitychange', function () { clockLast = performance.now(); if (document.hidden) save(); });
+  document.addEventListener('keydown', function (e) { if (/^Arrow/.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) document.body.classList.add('keysonly'); }, true);
+  document.addEventListener('mousemove', function (e) { if (e.movementX || e.movementY) document.body.classList.remove('keysonly'); }, true); document.addEventListener('pointerdown', function () { document.body.classList.remove('keysonly'); }, true);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !$('dialog').hidden) { var b = $('dialog-actions').querySelector('button'); b && b.click(); }
   });
@@ -1571,7 +1574,7 @@ var BSET = null;
     if (P.shelf) o.push({ r: [662, 296, 774, 334] });
     if (P.lamp) o.push({ e: [752, 404, 18, 6] });
     if (P.records) o.push({ r: [552, 326, 670, 352] });
-    if (P.chair) o.push({ r: [552, 396, 704, 456] }); if (dragonHere()) { var ds = dragonSpot(); o.push({ e: [ds.x, ds.y, 30 + ds.u * 62, 9 + ds.u * 4] }); }
+    if (P.chair) o.push({ r: [552, 396, 704, 456] });
     if (M.openRepairs(S).some(function (r) { return r.id === 'roof'; })) o.push({ r: [456, 380, 496, 406] });   // the bucket under the leak
     return o;
   }
@@ -4476,7 +4479,7 @@ var BSET = null;
       nightstand(c); bed(c); var awake = SONGUI && SONGUI.egg || waking() && nowS - WAKE > 0.9; drawKreos(c, 384, awake ? 372 : 352, t, 1.05, awake ? {} : { sleep: true }); quilt(c); if (!awake) zzz(c, { x: 408, y: 334, k: 1.05 }, nowS); if (S.fantasy.dragon) dogBed(c, t, nowS);   // rising from his head on the pillow
       return;
     }
-    hkStep();
+    hkStep(); dragonFollow(nowS);
     c.setTransform(1, 0, 0, 1, 0, 0); var layer = placeLayer('home', roomBack); c.setTransform(-1, 0, 0, 1, cv.width, 0); c.drawImage(layer, 0, 0); c.setTransform(-s, 0, 0, s, cv.width, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     weatherOut(c, t, HW.x, HW.y + ROOM_DY, HW.w, HW.h); weatherOut(c, t, KW_WIN.x + KITCHEN_DX, KW_WIN.y + ROOM_DY, KW_WIN.w, KW_WIN.h);
     roomFront(c, t);
@@ -4542,7 +4545,7 @@ var BSET = null;
       }));
     });
   }
-  function garageObstacles() { var ds = dragonHere() ? dragonSpot() : null; return (ds ? [{ e: [ds.x, ds.y, 30 + ds.u * 62, 9 + ds.u * 4] }] : []).concat(inPlace('bench') ? [{ r: [222 + GDX, 300, 474 + GDX, 358] }] : []).concat(inPlace('paint1') ? [{ r: [24 + GDX, 300, (inPlace('paint2') ? 182 : 106) + GDX, 350] }] : []); }
+  function garageObstacles() { return [].concat(inPlace('bench') ? [{ r: [222 + GDX, 300, 474 + GDX, 358] }] : []).concat(inPlace('paint1') ? [{ r: [24 + GDX, 300, (inPlace('paint2') ? 182 : 106) + GDX, 350] }] : []); }
   function junkHidden(i) { return S.house.junk[i] || (GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'carry'); }
   function junkAt(x, y) {
     if (placeOf() !== 'garage' || S.house.workshop) return -1;
@@ -4794,7 +4797,7 @@ var BSET = null;
     if (isNight(S.time || 0) && !GJ && !SLEEP.start && !MAP.open) {   // nightfall: Kreos finishes the job in hand and walks home to bed
       GQ = []; var go = M.act(S, 'travel', 'home'); if (go.ok) { hkReset(); toast('Kreos walked home and went to bed.'); tab = 'home'; save(); render('tab-home'); }
     }
-    hkStep(); garageStep();
+    hkStep(); garageStep(); dragonFollow(nowS);
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     weatherOut(c, t, GDOOR.x, GDOOR.y + 31, GDOOR.w, GDOOR.h - 31);   // below the rolled-up door
     if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114 + GDX, SHELF_Y + 2, 1.05, nowS - FINDTAP);
@@ -4991,7 +4994,7 @@ var BSET = null;
       c.save(); c.strokeStyle = back ? 'rgba(31,30,90,.35)' : 'rgba(31,30,90,.5)'; c.lineWidth = L(1, 1.5); [A, B, C].forEach(function (q) { c.beginPath(); c.moveTo(W[0], W[1]); c.quadraticCurveTo((W[0] + q[0]) / 2 + 1.5 * s, (W[1] + q[1]) / 2, q[0], q[1]); c.stroke(); }); c.restore();
       var arm = tube([sx, sy, H[0], H[1], H[0], H[1], W[0], W[1]], L(2.6, 5), L(1.6, 2.6)); shape([arm], back ? far : deep); c.beginPath(); c.moveTo(W[0] - 1.5 * s * 0.6, W[1]); c.lineTo(W[0] + 2.2 * s * 0.8, W[1] - 4 * s * 0.8); c.lineTo(W[0] + 2 * s * 0.8, W[1] + 1); c.closePath(); c.fillStyle = gold; c.fill(); c.stroke();
     }
-    function legAt(px, col, front) { if (o.fly) { var q = tube([px, by + ry * 0.4, px - L(2, 6), by + ry * 1.2, px - L(5, 18), by + ry * 1.25, px - L(8, 27), by + ry * (front ? 1.15 : 0.95)], L(4.4, 9), L(3, 4.4)); shape([q], col); return; } var kx = front ? 1.5 : -2.5, q2 = tube([px, by + ry * 0.35, px + L(1, front ? 5 : 9), by + ry, px + L(-1, kx * 2), -leg * 0.4, px, -L(3, 4.4)], L(5, front ? 8 : 11), L(3.6, 4.8)); shape([q2, [[px + L(2, 3.4), -L(2.6, 3.6), L(5.4, 8.4), L(2.9, 4)]]], col); c.fillStyle = '#fff4dc'; [-1, 0, 1].forEach(function (j) { c.beginPath(); c.arc(px + L(3.6, 6) + j * L(2.2, 3.4), -L(1.2, 1.6), L(1, 1.7), 0, TAU); c.fill(); }); }
+    function legAt(px, col, front) { var ph = o.run === undefined ? null : o.run + (front ? 0 : 3.1) + (col === far ? 1.9 : 0), sx = ph === null ? 0 : Math.sin(ph) * L(5, 15), up1 = ph === null ? 0 : Math.max(0, Math.cos(ph)) * L(4, 9); if (o.fly) { var q = tube([px, by + ry * 0.4, px - L(2, 6), by + ry * 1.2, px - L(5, 18), by + ry * 1.25, px - L(8, 27), by + ry * (front ? 1.15 : 0.95)], L(4.4, 9), L(3, 4.4)); shape([q], col); return; } var kx = front ? 1.5 : -2.5, q2 = tube([px, by + ry * 0.35, px + L(1, front ? 5 : 9), by + ry, px + L(-1, kx * 2), -leg * 0.4 - up1 * 0.5, px + sx, -L(3, 4.4) - up1], L(5, front ? 8 : 11), L(3.6, 4.8)); px += sx; shape([q2, [[px + L(2, 3.4), -L(2.6, 3.6) - up1, L(5.4, 8.4), L(2.9, 4)]]], col); c.fillStyle = '#fff4dc'; [-1, 0, 1].forEach(function (j) { c.beginPath(); c.arc(px + L(3.6, 6) + j * L(2.2, 3.4), -L(1.2, 1.6) - up1, L(1, 1.7), 0, TAU); c.fill(); }); }
     var nx = rx * 0.62, ny = by - ry * 0.45, hx = nx + L(9, 27) + (o.fly ? L(4, 16) : 0), hy = ny - L(15, 46) + br * L(0.4, 1.2) + (o.fly ? L(2, 24) : 0);
     var tail = tube([-rx * 0.6, by + 2, -rx - L(8, 30), by + ry * 0.9, -rx - L(16, 40), o.fly ? by + 4 : -L(1, 3), -rx - L(20, 66), (o.fly ? by - 6 : -L(8, 22)) + br * 2], L(7.5, 13), L(2, 2.6));
     wingAt(rx * (o.rider ? 0.08 : 0.3) + 4, by - ry * 0.6, wingD, true); legAt(rx * 0.62 + L(3, 6), far, true); legAt(-rx * 0.42 + L(3, 7), far, false);
@@ -5021,8 +5024,26 @@ var BSET = null;
   function dragonK() { var g = S.fantasy.dragon.good || 0, n = M.dragonSize(S), a = M.SIZES[n].at, b = M.SIZES[n + 1]; return DRAGONK[n] + (b ? (DRAGONK[n + 1] - DRAGONK[n]) * (g - a) / (b.at - a) * 0.7 : 0); }   // a little bigger with every good day
   function dragonLen() { var q = M.dragonInches(S), f = Math.floor(q / 12), i = q - f * 12, h = i % 1 ? '½' : ''; return f + (f === 1 ? ' foot' : ' feet') + (i ? ', ' + (Math.floor(i) || (h ? '' : 0)) + h + (i === 1 ? ' inch' : ' inches') : ''); }
   function dragonM() { var g = S.fantasy.dragon.good || 0; return g < M.SIZES[1].at ? -1 : 0.06 + 0.94 * Math.pow(Math.min(1, (g - 15) / 75), 0.72); }   // below 0: still a hatchling
+  // By day he goes wherever Kreos goes: he waits until Kreos is a few steps away, then trots after him and stands at his side again
+  var DFOL = { key: '', x: 0, y: 0, dir: 1, path: [], moving: false, last: 0, next: 0, hold: 0 };
+  function kreosAt() { return INBARN ? BARNK : HK; }
+  function dragonGap(u) { return 94 + u * 84; }   // how far from Kreos he stands: further off as he gets longer
+  function dragonFloor(u) { return INBARN ? [70 + u * 70, 424, 730 - u * 100, 540] : [60 + u * 80, 372, 740 - u * 80, 540]; }
+  function dragonSide(u) {   // the place at Kreos's side: the side he's on already if there's room, or else the other one
+    var K = kreosAt(), B = dragonFloor(u), g = dragonGap(u), side = DFOL.x < K.x ? -1 : 1, x = K.x + side * g, y = Math.max(B[1], Math.min(B[3], K.y + u * 14)), O = INBARN ? [] : placeOf() === 'garage' ? garageObstacles() : hkObstacles(), bad = function (q) { return q < B[0] || q > B[2] || O.some(function (o) { return hits(q, y, o); }); };
+    if (bad(x) && !bad(K.x - side * g)) x = K.x - side * g; return [Math.max(B[0], Math.min(B[2], x)), y];
+  }
+  function dragonFollow(nowS) {   // once a frame, before anybody is drawn
+    if (!dragonHere()) { DFOL.key = ''; return; } var u = Math.max(0, dragonM()), K = kreosAt(), key = placeOf() + INBARN, dt = Math.min(0.05, nowS - (DFOL.last || nowS)); DFOL.last = nowS;
+    if (DFOL.key !== key) { DFOL.key = key; DFOL.x = K.x + (INBARN ? 1 : -1) * 10; DFOL.path = []; DFOL.moving = false; var S0 = dragonSide(u); DFOL.x = S0[0]; DFOL.y = S0[1]; DFOL.dir = K.x > DFOL.x ? 1 : -1; return; }
+    if (careNow(nowS) || nowS < DFOL.hold || nowS - DSONG.at < DSONG.len) { DFOL.path = []; DFOL.moving = false; if (Math.abs(K.x - DFOL.x) > 8) DFOL.dir = K.x > DFOL.x ? 1 : -1; return; }
+    var T = dragonSide(u), off = Math.hypot(T[0] - DFOL.x, T[1] - DFOL.y), kw = INBARN ? BARNK.path.length > 0 : HK.phase === 'walk'; if (prefs.reducedMotion) { if (!kw) { DFOL.x = T[0]; DFOL.y = T[1]; } DFOL.dir = K.x > DFOL.x ? 1 : -1; DFOL.moving = false; return; }
+    if (nowS >= DFOL.next && off > (DFOL.moving ? 12 : kw ? 70 : 16)) { DFOL.next = nowS + 0.4; var B = dragonFloor(u); DFOL.path = findPath([DFOL.x, DFOL.y], T, INBARN ? [] : placeOf() === 'garage' ? garageObstacles() : hkObstacles(), B); }
+    var left = (off > 200 ? 215 : 165) * dt; DFOL.moving = DFOL.path.length > 0; while (left > 0 && DFOL.path.length) { var q = DFOL.path[0], dx = q[0] - DFOL.x, dy = q[1] - DFOL.y, d = Math.hypot(dx, dy); if (Math.abs(dx) > 2) DFOL.dir = dx > 0 ? 1 : -1; if (d <= left) { DFOL.x = q[0]; DFOL.y = q[1]; left -= d; DFOL.path.shift(); } else { DFOL.x += dx / d * left; DFOL.y += dy / d * left; left = 0; } }
+    if (!DFOL.path.length) { DFOL.moving = false; if (Math.abs(K.x - DFOL.x) > 8) DFOL.dir = K.x > DFOL.x ? 1 : -1; }
+  }
   function dragonSpot() {   // where he is by day, how big he's drawn, and which way he's looking
-    var m = dragonM(), u = Math.max(0, m); if (INBARN) return { x: 396 + u * 84, y: 504 + u * 14, m: m, k: m < 0 ? dragonK() : 1.45 + u * 0.35, right: false, u: u }; var x = 436 - u * 84; return { x: x, y: 508 + u * 16, m: m, k: m < 0 ? dragonK() : 1.45 - u * 0.05, right: HK.x > x, u: u };
+    if (!DFOL.key) dragonFollow(performance.now() / 1000); var m = dragonM(), u = Math.max(0, m), far = INBARN ? 1 : hkScale(DFOL.y) / hkScale(HSPOT[1]); return { x: DFOL.x, y: DFOL.y, m: m, k: (m < 0 ? dragonK() : INBARN ? 1.45 + u * 0.35 : 1.45 - u * 0.05) * far, right: DFOL.dir > 0, u: u, run: DFOL.moving };
   }
   function dragonHere() { return !!S.fantasy.dragon && placeOf() === M.dragonPlace(S) && (placeOf() !== 'garden' || INBARN); }   // by day
   function dragonHead(D) { return D.m < 0 ? [D.x, D.y - 40 * D.k] : [D.x + (D.right ? 1 : -1) * D.k * (22 + D.u * 40), D.y - D.k * (36 + D.u * 74)]; }
@@ -5036,18 +5057,25 @@ var BSET = null;
     DRAGONN = (DRAGONN + 1) % DRAGONSAYS.length; toast(DRAGONSAYS[DRAGONN].replace('{n}', cap1(M.dragonName(S))).replace('{len}', dragonLen()));
   }
   // looking after him takes two: Kreos goes and stands next to him, and then they play ball, or he holds out a snack, or he gets the brush going
-  var CARELEN = { play: 5.2, feed: 3, brush: 3.4 }, CAREBALL = 1.5;   // how long each one takes, and how long the ball takes there and back
+  var FETCHWAIT = 2, CARELEN = { play: 5.2, fetch: 6.2, feed: 3, brush: 3.4 }, CAREBALL = 1.5;   // how long each one takes, and how long the ball takes there and back
   function dragonCared(what) {
-    var D = dragonSpot(), x = D.x + (INBARN ? -1 : 1) * (94 + D.u * 84), y = INBARN ? 500 : HSPOT[1], go = function () { DRAGONAT = performance.now() / 1000; DRAGONDID = what; DRAGONRUNG = {}; if (what !== 'play') fxSound('friend', what === 'feed' ? 1.3 : 0.2); };
-    DRAGONDID = null; DRAGONAT = -99; if (prefs.reducedMotion) return go(); if (INBARN) { if (Math.hypot(BARNK.x - x, BARNK.y - y) < 24) return go(); BARNK.path = [[x, y]]; BARNK.then = go; return; }
+    var D = dragonSpot(), K = kreosAt(), side = K.x > D.x ? 1 : -1, x = D.x + side * dragonGap(D.u), y = Math.max(INBARN ? 424 : 372, D.y - D.u * 14), go = function () { DFOL.hold = 0; DRAGONAT = performance.now() / 1000; DRAGONDID = what; DRAGONRUNG = {}; if (what !== 'play' && what !== 'fetch') fxSound('friend', what === 'feed' ? 1.3 : 0.2); };
+    if (x < 50 || x > 750) x = D.x - side * dragonGap(D.u); DRAGONDID = null; DRAGONAT = -99; if (prefs.reducedMotion || Math.abs(Math.abs(K.x - D.x) - dragonGap(D.u)) < 40 && Math.abs(K.y - y) < 26) return go(); DFOL.hold = performance.now() / 1000 + 5; DFOL.path = []; if (INBARN) { if (Math.hypot(BARNK.x - x, BARNK.y - y) < 24) return go(); BARNK.path = [[x, y]]; BARNK.then = go; return; }
     var g = placeOf() === 'garage'; if (READING || HK.carry || g && GJ || Math.hypot(HK.x - x, HK.y - y) < 24) return go(); HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : hkObstacles(), g ? GBOX : HBOX), function () { HK.free = false; go(); });
   }
   var DRAGONRUNG = {};
+  function fetchToday() { if (prefs.reducedMotion || --FETCHWAIT > 0 && Math.random() > 0.3) return false; FETCHWAIT = 3; return true; }   // now and then it's fetch instead of catch: never more than three games apart
+  function fetchRun(D, e) {   // where the dragon is while he fetches: off across the floor, and back with something in his mouth
+    var out = D.x > kreosAt().x ? 1 : -1, ends = [118 + D.u * 20, 682 - D.u * 20], end = ends[out > 0 ? 1 : 0]; if (Math.abs(end - D.x) < 150) { out = -out; end = ends[out > 0 ? 1 : 0]; } var sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, go = e > 0.5 && e < 2.1, back = e > 2.5 && e < 4.1, v = e < 2.5 ? sm((e - 0.5) / 1.6) : 1 - sm((e - 2.5) / 1.6);
+    return { out: out, end: end, D: Object.assign({}, D, { x: D.x + (end - D.x) * v, right: e > 0.5 && e < 2.5 ? out > 0 : back ? out < 0 : D.right }), run: go || back ? e * 17 : undefined };
+  }
+  function drawStick(c, x, y, k, rot, big) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k * big, k * big); c.lineCap = 'round'; [['rgba(60,35,15,.75)', 7], ['#a8743c', 4.6], ['#c99a63', 1.6]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.beginPath(); c.moveTo(-19, 1); c.lineTo(19, -1); c.moveTo(5, 0); c.lineTo(12, -8); c.stroke(); }); c.beginPath(); c.ellipse(14, -10, 4, 2.4, -0.7, 0, 7); c.fillStyle = '#6cb84a'; c.fill(); c.restore(); }
   function careNow(nowS) { var e = nowS - DRAGONAT; return DRAGONDID && CARELEN[DRAGONDID] && e < CARELEN[DRAGONDID] ? { what: DRAGONDID, e: e } : null; }
   function careRing(k, name, a) { if (!DRAGONRUNG[k]) { DRAGONRUNG[k] = true; fxSound(name, 0, a); } }
   function carePose(C, dir) {   // how Kreos stands and holds his arms. dir: which side the dragon is on
     var e = C.e, up = -0.85, down = Math.PI - 1.25; if (prefs.reducedMotion) return { arms: [down, 0.1], flip: dir, hop: 0 };
     if (C.what === 'play') { var n = Math.floor(e / CAREBALL), u = e - n * CAREBALL; if (n >= 2 && u > 0.62) { var h = Math.abs(Math.sin((e - 3.62) * 6)); return { arms: [Math.PI + 0.95 - h * 0.25, -0.95 + h * 0.25], flip: dir, hop: h * 15, lean: Math.sin(e * 6) * 0.07 }; } var a = u < 0.14 ? 0.7 - u / 0.14 * 1.5 : u < 0.7 ? -0.8 + (u - 0.14) * 0.6 : -0.45 + Math.sin((u - 0.7) * 4) * 0.2; return { arms: [down + (u < 0.3 ? 0.4 : 0.1), a], flip: dir, hop: u < 0.3 ? Math.sin(u / 0.3 * Math.PI) * 7 : u > 1.2 ? Math.sin((u - 1.2) / 0.3 * Math.PI) * 6 : 0, lean: u < 0.3 ? 0.08 : 0 }; }
+    if (C.what === 'fetch') { if (e > 4.75) { var fh = Math.abs(Math.sin((e - 4.75) * 6)); return { arms: [Math.PI + 0.8 - fh * 0.3, -0.95 + fh * 0.2], flip: dir, hop: fh * 14, lean: Math.sin(e * 6) * 0.06 }; } if (e > 4) return { arms: [down, 0.15 - (e - 4) * 0.3], flip: dir, hop: 0, lean: 0.08 }; return { arms: [e < 0.3 ? down + 0.4 : Math.PI - 0.5 + Math.sin(e * 9) * 0.12, e < 0.14 ? 0.8 - e / 0.14 * 1.7 : e < 0.5 ? -0.9 + (e - 0.14) * 1.2 : -0.45], flip: dir, hop: e < 0.3 ? Math.sin(e / 0.3 * Math.PI) * 9 : 0, lean: e < 0.3 ? 0.1 : 0.04 }; }
     if (C.what === 'feed') return { arms: [down, e < 1.5 ? 0.12 - Math.min(1, e / 0.4) * 0.2 : -0.1 + Math.sin(e * 9) * 0.16], flip: dir, hop: 0, lean: 0.07 };
     return { arms: [down, 0.12 + Math.sin(e * 8.5) * 0.42], flip: dir, hop: Math.abs(Math.sin(e * 8.5)) * 1.5, lean: 0.07 + Math.sin(e * 8.5) * 0.03 };
   }
@@ -5057,6 +5085,9 @@ var BSET = null;
       var n = Math.floor(e / CAREBALL), u = e - n * CAREBALL, nose = [H[0], H[1] - 20 * D.k * (1 - D.u * 0.4)]; if (u < 0.14) { bx = hx; by = hy; } else if (u < 0.62) { careRing('t' + n, 'whiff'); v = (u - 0.14) / 0.48; bx = hx + (nose[0] - hx) * v; by = hy + (nose[1] - hy) * v - Math.sin(v * Math.PI) * 62; } else if (n >= 2) { careRing('end', 'win'); bx = nose[0]; by = nose[1] - Math.abs(Math.sin((e - 3.62) * 6)) * 26; } else if (u < 1.25) { careRing('b' + n, 'blip'); v = (u - 0.62) / 0.63; bx = nose[0] + (hx - nose[0]) * v; by = nose[1] + (hy - nose[1]) * v - Math.sin(v * Math.PI) * 74; } else { bx = hx; by = hy; }
       var br = 9.5 * k; c.save(); c.translate(bx, by - br * 0.5); c.rotate(e * 5 * dir); c.beginPath(); c.arc(0, 0, br, 0, 7); c.fillStyle = '#e8483c'; c.fill(); c.save(); c.clip(); c.fillStyle = '#fff4dc'; c.fillRect(-br, -br * 0.28, br * 2, br * 0.56); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, 0, br * 0.42, 0, 7); c.fill(); c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.3; c.beginPath(); c.arc(0, 0, br, 0, 7); c.stroke(); c.restore();
       if (n >= 2 && u > 0.62) for (var i = 0; i < 8; i++) { var su = ((e - 3.62) * 0.9 + i * 0.125) % 1; sparkle(c, (kx + D.x) / 2 + Math.cos(i * 2.4) * (30 + su * 80), ky - 90 * k + Math.sin(i * 2.4) * (14 + su * 50), 8 * (1 - su) + 2, 1 - su); }
+    } else if (C.what === 'fetch') {   // he always brings back a bigger one
+      var FR = fetchRun(D, e), fd = FR.D, M2 = dragonHead(fd), mx = M2[0] + (D.m < 0 ? 0 : (fd.right ? 1 : -1) * D.k * (10 + D.u * 7)), my = M2[1] + D.k * (D.m < 0 ? 13 : 11 + D.u * 11), lx = FR.end + FR.out * 26 * D.k, ly = D.y - 5; if (e >= 0.14) careRing('f0', 'whiff');
+      if (e < 0.14) drawStick(c, hx, hy, k, 0.3, 1); else if (e < 1.05) { v = (e - 0.14) / 0.91; drawStick(c, hx + (lx - hx) * v, hy + (ly - hy) * v - Math.sin(v * Math.PI) * 120, k, e * 15, 1); } else if (e < 2.3) { careRing('f1', 'blip'); drawStick(c, lx, ly, k, 0.1, 1); } else if (e < 4.3) { careRing('f2', 'friend'); drawStick(c, mx, my, k, Math.sin(e * 17) * 0.1, 1.55); } else if (e < 4.75) { v = (e - 4.3) / 0.45; drawStick(c, mx + (hx - mx) * v, my + (hy - my) * v - Math.sin(v * Math.PI) * 26, k, v * 1.2, 1.55); } else { careRing('f3', 'win'); drawStick(c, hx, hy, k, 0.35, 1.55); for (var fi = 0; fi < 7; fi++) { var fu = ((e - 4.75) * 0.9 + fi * 0.14) % 1; sparkle(c, (kx + D.x) / 2 + Math.cos(fi * 2.4) * (30 + fu * 80), ky - 90 * k + Math.sin(fi * 2.4) * (14 + fu * 50), 8 * (1 - fu) + 2, 1 - fu); } }
     } else if (C.what === 'feed' && e < 1.35) { v = Math.max(0, Math.min(1, (e - 0.95) / 0.4)); if (v >= 0.9) careRing('munch', 'munch'); bx = hx + (H[0] - hx) * v; by = hy + (H[1] - hy) * v - Math.sin(v * Math.PI) * 24; c.save(); c.translate(bx, by); c.scale(k * dir, k); c.rotate(-0.5 + v * 3); c.beginPath(); c.moveTo(-3, -5); c.quadraticCurveTo(4, -6, 15, 0); c.quadraticCurveTo(4, 6, -3, 5); c.closePath(); c.fillStyle = '#f59a3a'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.1; c.stroke(); c.strokeStyle = '#4f9a3a'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-3, 0); c.lineTo(-10, -5); c.moveTo(-3, 0); c.lineTo(-12, 0); c.moveTo(-3, 0); c.lineTo(-10, 5); c.stroke(); c.restore(); }
     else if (C.what === 'brush') { c.save(); c.translate(hx, hy); c.scale(k * dir, k); c.rotate(a * 0.7); c.fillStyle = '#fff4dc'; for (var q = 0; q < 6; q++) c.fillRect(2 + q * 3.6, 3, 2, 7); c.fillStyle = '#b8763a'; c.beginPath(); c.rect(-5, -3.5, 30, 7); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.1; c.stroke(); c.restore(); }
   }
@@ -5065,9 +5096,10 @@ var BSET = null;
     c.beginPath(); c.moveTo(x - w, y - 8 * bk); c.bezierCurveTo(x - w * 0.95, y + 17 * bk, x + w * 0.95, y + 17 * bk, x + w, y - 8 * bk); c.bezierCurveTo(x + w * 0.8, y + 3 * bk, x - w * 0.8, y + 3 * bk, x - w, y - 8 * bk); c.closePath(); c.fillStyle = '#9a62c0'; c.fill(); c.stroke(); if (n) { c.fillStyle = '#fff4dc'; c.font = '900 ' + Math.round(10 * bk) + 'px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n.toUpperCase(), x, y + 5.5 * bk, w * 1.3); } c.restore(); LIGHTS.push([x, y - 14, 70 * bk, 0.5]); zzz(c, { x: x + 26 * k, y: y - 24 * k, k: 0.7 }, nowS + 1.3);
   }
   function dragonByDay(c, t, nowS) {
-    var D = dragonSpot(), x = D.x, y = D.y, k = D.k, e = nowS - DRAGONAT, sing = nowS - DSONG.at < DSONG.len, busy = e < (CARELEN[DRAGONDID] || 2.6) || sing, i, rm = prefs.reducedMotion, dx = 0, right = D.right, hop = busy && !rm && D.m >= 0 ? Math.abs(Math.sin(t * 5)) * 4 * (1 - D.u * 0.6) : 0, hd = dragonHead(D), hx = hd[0] - x, hy = hd[1] - y, mid = D.m < 0 ? -28 * k : -k * (18 + D.u * 24), wide = k * (26 + D.u * 26);
+    var FE = DRAGONDID === 'fetch' && nowS - DRAGONAT < CARELEN.fetch && !prefs.reducedMotion ? fetchRun(dragonSpot(), nowS - DRAGONAT) : null;
+    var D = FE ? FE.D : dragonSpot(), x = D.x, y = D.y, k = D.k, e = nowS - DRAGONAT, sing = nowS - DSONG.at < DSONG.len, busy = e < (CARELEN[DRAGONDID] || 2.6) || sing, i, rm = prefs.reducedMotion, dx = 0, right = D.right, hop = busy && !rm && D.m >= 0 ? Math.abs(Math.sin(t * 5)) * 4 * (1 - D.u * 0.6) : 0, hd = dragonHead(D), hx = hd[0] - x, hy = hd[1] - y, mid = D.m < 0 ? -28 * k : -k * (18 + D.u * 24), wide = k * (26 + D.u * 26);
     c.save(); c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(x + dx, y + 1, D.m < 0 ? 26 * k : k * (26 + D.u * 34), k * (6 + D.u * 3), 0, 0, 7); c.fill(); c.restore();
-    if (D.m < 0) babyDragon(c, x + dx, y, t, k, busy ? 'happy' : 'sit', !right); else drake(c, x + dx, y - hop, rm ? 0 : t, k, D.m, { flip: !right, up: busy ? 0.4 + (rm ? 0 : Math.sin(t * 9) * 0.25) : 0.08 + (rm ? 0 : Math.sin(t * 1.1) * 0.04) });
+    if (D.m < 0) babyDragon(c, x + dx, y, t, k, busy || D.run ? 'happy' : 'sit', !right); else drake(c, x + dx, y - hop, rm ? 0 : t, k, D.m, { flip: !right, run: FE ? FE.run : D.run && !rm ? t * 14 : undefined, up: busy ? 0.4 + (rm ? 0 : Math.sin(t * 9) * 0.25) : 0.08 + (rm ? 0 : Math.sin(t * 1.1) * 0.04) });
     if (sing) { var L = M.songNotes(S.realm); L.forEach(function (q) { var u = (nowS - DSONG.at - 0.15 - q[1] * 0.29) / 1.5; if (u < 0 || u > 1) return; c.save(); c.globalAlpha = 1 - u; c.fillStyle = PADSETS.stumpwood[q[0]][1]; c.strokeStyle = SOFT; c.lineWidth = 0.8; c.font = '900 24px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.translate(x + hx + Math.sin(u * 6 + q[1]) * 14, y + hy - 22 - u * 60 - q[0] * 3); if (placeOf() === 'home') c.scale(-1, 1); c.fillText('♪', 0, 0); c.strokeText('♪', 0, 0); c.restore(); }); }   // (the living room is drawn flipped)
     if (e > 1.35 && e < 2.8 && DRAGONDID === 'feed') for (i = 0; i < 9; i++) { var u = (e * 1.4 + i * 0.13) % 1; c.fillStyle = i % 2 ? '#f59a3a' : '#6cc24a'; c.fillRect(x + hx * 1.3 + (i - 4) * 4 + Math.sin(i) * u * 12, y + hy + 10 + u * 28 * k, 3.4, 3.4); }
     if (e < 3.2 && DRAGONDID === 'brush') for (i = 0; i < 12; i++) { var su = (e * 0.8 + i * 0.09) % 1; sparkle(c, x + Math.cos(i * 2.4) * wide, y + mid + Math.sin(i * 2.4) * wide * 0.7, 9 * (1 - su) + 2, 1 - su); }
@@ -5494,7 +5526,7 @@ var BSET = null;
     if (RPG() && !typing && !OVER && !DREAM && $('dialog').hidden && $('hero').hidden && !S.realm.foe) {   // Enter or Space talks and opens; M is the map
       if (e.key === 'm' || e.key === 'M' || (e.key === 'Escape' && RW.map)) { e.preventDefault(); return toggleMap(!RW.map); }
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); return RW.map ? toggleMap(false) : realmUse(); }
-      if (RW.map) return;
+      if (RW.map) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); RW.whole = e.key === 'ArrowRight'; } return; }
     }
     if (!k || typing || (placeOf() !== 'forest' && placeOf() !== 'cave' && placeOf() !== 'village' && placeOf() !== 'garden') || !$('dialog').hidden || !$('hero').hidden || MAP.open) return;
     if (e.target.closest && e.target.closest('.tabs')) return;   // arrows still move between tabs
@@ -5616,7 +5648,7 @@ var BSET = null;
 
   // ---------- the cave: one room at a time, in bedazzled cardboard (issues #60, #61) ----------
   function teamBox() {   // once all five are home: tap a knight to bring them along, or tap again to leave them at the castle
-    if (!M.allKnightsHome(S.realm)) return ''; var team = M.partyOf(S);
+    if (!M.allKnightsHome(S.realm) || [0, 1, 2, 3, 4].every(function (n) { return M.inBand(S.realm, n); })) return ''; var team = M.partyOf(S);   // (nobody left to bring along once all five are in the band)
     return '<div class="team"><p><b>Star Knights</b> <small>' + (team.length ? team.length + ' coming along' : 'none coming along') + (S.realm.map === 'wastes' ? '. Out here, the team stays together.' : '. Take all, some or none.') + '</small></p>' +
       M.KNIGHT_HELP.map(function (k, n) { if (M.inBand(S.realm, n)) return '<p class="inband">♪ <b>' + esc(k.name) + '</b><small>' + (S.realm.lute ? 'with the band, in Homespun' : 'in the band, playing in ' + M.wasteThe(M.bandRegion(n))) + '</small></p>'; var on = team.indexOf(n) >= 0; return '<button class="chip' + (on ? ' on' : '') + '" data-party="' + n + '" aria-pressed="' + on + '">' + (on ? '✔ ' : '') + esc(k.name) + '<small>' + esc(k.short) + '</small></button>'; }).join('') + '</div>';
   }
@@ -6770,7 +6802,7 @@ var BSET = null;
   }
   function realmTap(x, y) {
     if (CUT) return cutNext();
-    var nowS = performance.now() / 1000; if (RW.map) { RW.map = false; return; }
+    var nowS = performance.now() / 1000; if (RW.map) { if (y < 58 && x > MAPTAB[0]) { RW.whole = x > MAPTAB[1]; return; } RW.map = false; return; }
     if (inBattle(nowS)) { var bi = battleAt(x, y); if (bi >= 0) return battlePick(bi); if (onPal(x, y)) return palTap(); if (onHero(x, y) && !S.realm.foe) return; if (!S.realm.foe) { LOOT = null; CFX.at = -99; } else if (Math.hypot(x - CFOE[0], y - CFOE[1] + 60) < 110) caveFightGo('attack'); return; }
     if (onMini(x, y)) return toggleMap(true);
     if (RW.say && RW.say.box && x > RW.say.box[0] && x < RW.say.box[0] + RW.say.box[2] && y > RW.say.box[1] && y < RW.say.box[1] + RW.say.box[3]) return sayNext();
@@ -6790,9 +6822,15 @@ var BSET = null;
   function onMini(x, y) { return RPG() && !S.realm.foe && !RW.map && !OVER && S.realm.map !== 'castle' && S.realm.map !== 'tower' && S.realm.map !== 'isle' && x > miniX() - 8 && x < miniX() + 124 && y > H - 104; }   // the small map: tap it for the big one
   function onRealm(x, y) { return onMini(x, y) || RPG() && !S.realm.foe && !RW.map && RW.cam && !!realmAt((x + RW.cam[0]) / TL, (y + RW.cam[1]) / TL); }
   // one step: Kreos (arrow keys or the way he was sent), then the creatures
+  // on the tower's curved stairs, or right at the foot of them, the up key climbs and the down key goes down, all the way round: no steering needed
+  function stairStep(m, dy, sp) {
+    var T = M.ROUND, f = M.towerFloor(RW.y), oy = M.floorRow(f), q = T.at(f, RW.x, RW.y - oy), an = q.an, back = an < 0 ? an + 360 : an, wide = q.d > T.ring - 0.12, right = f < 6 && (wide && an <= T.from && an >= T.to - 4 || dy < 0 && q.d > 0.55 && an > T.from && an < 68), left = !right && f > 0 && (wide && back >= 134 && back <= 210 || q.d > 0.55 && back > (dy > 0 ? 112 : 102) && back < 134); if (!right && !left) return false;
+    var a = (right ? an : back) / 57.2958, step = sp / Math.hypot(T.rx * 0.86 * Math.sin(a), T.ry * 0.86 * Math.cos(a)), a1 = a + dy * step, d1 = q.d + Math.max(-sp * 0.16, Math.min(sp * 0.16, (left && dy < 0 && back < 136 ? 0.6 : 0.86) - q.d)), x = T.x + T.rx * d1 * Math.cos(a1), y = oy + T.y + T.ry * d1 * Math.sin(a1); if (!M.realmOpen(m, x, y)) return false; RW.x = x; RW.y = y;
+    var deg = a1 * 57.2958; if (right ? dy < 0 && deg < T.to + 10 : dy > 0 && deg > 188) { KEYS = {}; realmTouch((right ? 'towerup' : 'towerdown') + f); RW.stepped = true; } return true;
+  }
   function realmStep(dt, nowS) {
     var m = rmap(), dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0), t = m.t[Math.floor(RW.y) * m.w + Math.floor(RW.x)], sp = 4.6 * (t === 5 ? M.vaultOf(S.realm.map) ? M.vaultOf(S.realm.map).pace : M.withKnight(S, 2) ? 1 : 0.55 : t === 1 || t === 6 ? 1.3 : 1) * (M.kit(S, 'speed') ? 1.35 : 1) * (M.songHere(S) === 'threadbare' ? 1.2 : 1) * (M.homeCharms(S).length ? 1.3 : 1) * (S.realm.map === 'isle' ? ISLEK : 1) * dt, ox = RW.x, oy = RW.y, keyed = dx || dy; RW.moving = false;
-    if (keyed) { RW.path = []; RW.then = null; var L = Math.hypot(dx, dy); realmMove(dx / L * sp, dy / L * sp); }
+    if (keyed) { RW.path = []; RW.then = null; var L = Math.hypot(dx, dy); if (!(S.realm.map === 'tower' && dy && stairStep(m, dy, sp))) realmMove(dx / L * sp, dy / L * sp); if (RW.key !== S.realm.seed + S.realm.map + '/' + S.realm.trip || !keyed || RW.stepped) { RW.stepped = false; return; } }
     else if (RW.path.length) { var left = sp; while (left > 0 && RW.path.length) { var p = RW.path[0], d = Math.hypot(p[0] - RW.x, p[1] - RW.y); if (d <= left) { RW.x = p[0]; RW.y = p[1]; left -= d; RW.path.shift(); } else { dx = p[0] - RW.x; RW.x += (p[0] - RW.x) / d * left; RW.y += (p[1] - RW.y) / d * left; left = 0; } } if (!RW.path.length && RW.then) { var go = RW.then; RW.then = null; go(); if (realmStill() || RW.key !== S.realm.seed + S.realm.map + '/' + S.realm.trip) return; } }
     if (Math.hypot(RW.x - ox, RW.y - oy) > 0.001) { RW.moving = true; if (Math.abs(RW.x - ox) > 0.01 * Math.abs(RW.y - oy) + 0.002) HK.dir = RW.x > ox ? 1 : -1; }
     // walking into things
@@ -7064,6 +7102,15 @@ var BSET = null;
     if (p < 0.9 && Math.abs(r - 0.62) < w) return r < 0.62 - w * 0.35 ? '#ffe9b0' : Math.floor(p * 26) % 2 ? light : mix(col, '#ffffff', 0.14);                         // its belly, and its scales
     if (p > 0.05 && p < 0.8 && r > 0.62 && r < 0.62 + w + 0.1 * (1 - p) + 0.02 && p * 17 % 1 < 0.5) return '#ffd23f'; return mix(col, '#1a1038', r > 0.93 ? 0.45 : 0.66); // the spikes down its back
   }
+  // whatever hangs on the tower's wall bends with it. A picture painted flat is laid along the wall one column at a time: narrower where the wall
+  // turns away from us, and lower toward the sides. X0: where its middle goes; y: its top, at the middle; wide: how much of the wall it takes up
+  function onWall(c, flat, X0, y, wide) {
+    var T = M.ROUND, cx = T.x * 16, rx = T.rx * 16, ry = T.ry * 16, q0 = Math.asin((X0 - cx) / rx), half = flat.width * wide / 2 / rx, x0 = Math.floor(cx + rx * Math.sin(Math.max(-1.5, q0 - half))), x1 = Math.ceil(cx + rx * Math.sin(Math.min(1.5, q0 + half)));
+    for (var x = x0; x < x1; x++) { var q = Math.asin((x + 0.5 - cx) / rx), u = Math.floor(((q - q0) * rx / wide) + flat.width / 2); if (u < 0 || u >= flat.width) continue; c.drawImage(flat, u, 0, 1, flat.height, x, Math.round(y + ry * (Math.cos(q0) - Math.cos(q))), 1, flat.height); }
+  }
+  function wallSpr(key, flat, X0, up, wide) {   // the same, as a picture of its own that stands where the flat one stood. up: a little higher on the wall
+    var w = flat.width + 16, h = flat.height + 40, s = spr(key, w, h, function (c) { c.save(); c.translate(w / 2 - X0, 0); onWall(c, flat, X0, 20 - up, wide); c.restore(); }); s.drop = 20; return s;
+  }
   // a room in the tower, 320 by 224, painted once: an oval floor, the smooth round wall of the telescope's tower with its stripe of light, spires
   // on the rim, and the stairs wrapping around the inside. The stairs have real height: for each dot, look along the line of sight for the
   // first step it hits
@@ -7085,13 +7132,13 @@ var BSET = null;
       }
       [34, 66, 254, 286].forEach(function (X) { var top = Math.round(cy - Math.sqrt(1 - Math.pow((X - cx) / (rx * 1.06), 2)) * ry - WH - 4); for (i = 0; i < 26; i++) { var tw = 1 + Math.floor(i / 6); pr(c, K, X - tw - 1, top - 22 + i, tw * 2 + 3, 1); pr(c, '#574a7c', X - tw, top - 22 + i, tw, 1); pr(c, '#372c5a', X, top - 22 + i, tw + 1, 1); } pr(c, '#f0c8ff', X - 1, top - 24, 3, 3); });   // the crown
       if (f < 6) { var ax = Math.round(cx + rx * 0.87 * Math.cos((T.to + 1) / 57.2958)), ay = Math.round(cy - ry * 0.87 - RI + 3); for (i = 0; i < 32; i++) { var aw = i < 10 ? Math.round(Math.sqrt(1 - Math.pow(1 - i / 10, 2)) * 11) : 11; pr(c, '#8a7ac0', ax - aw - 2, ay - 32 + i, aw * 2 + 4, 1); } for (i = 2; i < 32; i++) { aw = i < 11 ? Math.round(Math.sqrt(1 - Math.pow(1 - (i - 1) / 10, 2)) * 9) : 9; pr(c, K, ax - aw, ay - 32 + i, aw * 2, 1); } pr(c, 'rgba(255,214,120,.25)', ax - 6, ay - 10, 12, 10); }   // the way up
-      else { glow(c, cx, 44, 60, 0.55); pr(c, K, cx - 24, 22, 48, 44); pr(c, '#e8a0ff', cx - 22, 24, 44, 40); pr(c, '#ffe8ff', cx - 14, 30, 28, 28); pr(c, K, cx - 1, 24, 3, 40); pr(c, K, cx - 22, 43, 44, 2); r = rng(77); for (i = 0; i < 26; i++) { var pa = r() * 6.28, pd = 0.45 + r() * 0.4; if (Math.cos(pa) < -0.3 && Math.sin(pa) > -0.45) continue; pr(c, 'rgba(12,8,32,.35)', cx + Math.cos(pa) * rx * pd, cy + Math.sin(pa) * ry * pd + 1, 9, 6); pr(c, '#f4ecd8', cx + Math.cos(pa) * rx * pd, cy + Math.sin(pa) * ry * pd, 8, 6); pr(c, '#b8a888', cx + Math.cos(pa) * rx * pd + 1, cy + Math.sin(pa) * ry * pd + 2, 6, 1); } }   // the great window, and paper everywhere
+      else { glow(c, cx, 44, 60, 0.55); onWall(c, spr('greatwindow', 48, 44, function (c) { pr(c, K, 0, 0, 48, 44); pr(c, '#e8a0ff', 2, 2, 44, 40); pr(c, '#ffe8ff', 10, 8, 28, 28); pr(c, K, 23, 2, 3, 40); pr(c, K, 2, 21, 44, 2); }), cx, 21, 1.05); r = rng(77); for (i = 0; i < 26; i++) { var pa = r() * 6.28, pd = 0.45 + r() * 0.4; if (Math.cos(pa) < -0.3 && Math.sin(pa) > -0.45) continue; pr(c, 'rgba(12,8,32,.35)', cx + Math.cos(pa) * rx * pd, cy + Math.sin(pa) * ry * pd + 1, 9, 6); pr(c, '#f4ecd8', cx + Math.cos(pa) * rx * pd, cy + Math.sin(pa) * ry * pd, 8, 6); pr(c, '#b8a888', cx + Math.cos(pa) * rx * pd + 1, cy + Math.sin(pa) * ry * pd + 2, 6, 1); } }   // the great window, and paper everywhere
     });
   }
   function glow(c, x, y, r, k) { var g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, 'rgba(236,170,255,' + k + ')'); g.addColorStop(1, 'rgba(236,140,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
   // the light from a window: a glow round it, and a beam across the floor
   function towerLight(c, f, t) {
-    var k = prefs.reducedMotion ? 1 : 0.92 + 0.08 * Math.sin(t * 1.3), top = f === 6, x = top ? 160 : 72, y = top ? 44 : 70; c.save(); c.scale(PX, PX); glow(c, x, y, top ? 70 : 46, 0.42 * k); c.fillStyle = 'rgba(255,192,255,' + (0.2 * k).toFixed(3) + ')'; c.beginPath(); if (top) { c.moveTo(142, 78); c.lineTo(178, 78); c.lineTo(200, 176); c.lineTo(120, 176); } else { c.moveTo(66, 98); c.lineTo(82, 98); c.lineTo(140, 184); c.lineTo(108, 190); } c.closePath(); c.fill(); c.restore();
+    var k = prefs.reducedMotion ? 1 : 0.92 + 0.08 * Math.sin(t * 1.3), top = f === 6, x = top ? 160 : 72, y = top ? 44 : 70; c.save(); c.scale(PX, PX); glow(c, x, y, top ? 70 : 46, 0.42 * k); c.fillStyle = 'rgba(255,192,255,' + (0.2 * k).toFixed(3) + ')'; c.beginPath(); if (top) { c.moveTo(142, 78); c.lineTo(178, 78); c.lineTo(200, 176); c.lineTo(120, 176); } else { c.moveTo(63, 99); c.lineTo(82, 88); c.lineTo(140, 184); c.lineTo(108, 190); } c.closePath(); c.fill(); c.restore();
   }
   // the paintings, one for each floor's piece of lore, 26 by 18
   function muralArt(c, n, x, y) {
@@ -7167,10 +7214,10 @@ var BSET = null;
     if (q.type === 'towerout') return spr('towerout', 38, 20, function (c) { pr(c, '#1a1230', 0, 0, 38, 20); pr(c, '#8ab4ff', 2, 2, 34, 18); pr(c, '#dcecff', 6, 6, 26, 14); pr(c, '#ffd23f', 0, 0, 38, 2); });
     if (q.type === 'towerup' || q.type === 'towerdown') return null;
     if (q.type === 'lutebars') return spr('lutebars', 40, 24, function (c) { ['#ff5a5a', '#ffd23f', '#5cdc7a', '#4fb8ff', '#c08aff'].forEach(function (k, i) { pr(c, mix(k, '#1a1230', 0.5), 0, 3 + i * 4, 40, 3); pr(c, k, 0, 4 + i * 4, 40, 1); }); pr(c, '#1a1230', 0, 0, 4, 24); pr(c, '#ffd23f', 1, 0, 2, 24); pr(c, '#1a1230', 36, 0, 4, 24); pr(c, '#ffd23f', 37, 0, 2, 24); });
-    if (q.type === 'listen') { var lit = S.realm.climb >= q.n, lr = M.CLIMB[q.n - 1].region; return spr('listen' + q.n + lit, 26, 52, function (c) {   // a tall arched window. Shuttered, until Kreos knows who's playing
+    if (q.type === 'listen') { var lit = S.realm.climb >= q.n, lr = M.CLIMB[q.n - 1].region; return wallSpr('wlisten' + q.n + lit, spr('listen' + q.n + lit, 26, 52, function (c) {   // a tall arched window. Shuttered, until Kreos knows who's playing
       var w = function (y, W2) { return y < W2 ? Math.round(Math.sqrt(1 - Math.pow(1 - (y + 0.5) / W2, 2)) * W2) : W2; }, g = M.WASTES[lr].color, y, ww; for (y = 0; y < 50; y++) { ww = w(y, 12); pr(c, '#0c0820', 13 - ww, y, ww * 2, 1); }
-      for (y = 0; y < 46; y++) { ww = w(y, 10); pr(c, lit ? mix(mix('#e8a0ff', g, y > 32 ? 0.45 : 0), '#ffffff', Math.max(0, 0.6 - Math.abs(y / 46 - 0.5))) : Math.floor(y / 4) % 2 ? '#3a2e60' : '#4a3c7c', 13 - ww, y + 2, ww * 2, 1); } pr(c, '#0c0820', 12, 2, 2, 46); if (lit) pr(c, '#0c0820', 3, 22, 20, 2); else { pr(c, g, 12, 4, 2, 44); [16, 36].forEach(function (Y) { pr(c, '#0c0820', 3, Y, 20, 3); pr(c, '#7868a8', 3, Y, 20, 1); }); } pr(c, '#0c0820', 0, 48, 26, 4); pr(c, '#8a7ac0', 1, 49, 24, 2); }); }
-    if (q.type === 'mural') { var seen = S.realm.climb >= q.n; return spr('mural' + q.n + seen, 34, 40, function (c) { pr(c, '#0c0820', 0, 0, 34, 27); pr(c, seen ? '#ffd23f' : '#3c3064', 1, 1, 32, 25); pr(c, '#0c0820', 3, 3, 28, 21); if (seen) muralArt(c, q.n, 4, 5); else { pr(c, '#2a2048', 4, 4, 26, 19); pr(c, '#352a5a', 9, 9, 9, 5); pr(c, '#352a5a', 18, 14, 7, 4); } }); }
+      for (y = 0; y < 46; y++) { ww = w(y, 10); pr(c, lit ? mix(mix('#e8a0ff', g, y > 32 ? 0.45 : 0), '#ffffff', Math.max(0, 0.6 - Math.abs(y / 46 - 0.5))) : Math.floor(y / 4) % 2 ? '#3a2e60' : '#4a3c7c', 13 - ww, y + 2, ww * 2, 1); } pr(c, '#0c0820', 12, 2, 2, 46); if (lit) pr(c, '#0c0820', 3, 22, 20, 2); else { pr(c, g, 12, 4, 2, 44); [16, 36].forEach(function (Y) { pr(c, '#0c0820', 3, Y, 20, 3); pr(c, '#7868a8', 3, Y, 20, 1); }); } pr(c, '#0c0820', 0, 48, 26, 4); pr(c, '#8a7ac0', 1, 49, 24, 2); }), (q.x + 0.5) * 16, 5, 1.3); }
+    if (q.type === 'mural') { var seen = S.realm.climb >= q.n; return wallSpr('wmural' + q.n + seen, spr('mural' + q.n + seen, 34, 40, function (c) { pr(c, '#0c0820', 0, 0, 34, 27); pr(c, seen ? '#ffd23f' : '#3c3064', 1, 1, 32, 25); pr(c, '#0c0820', 3, 3, 28, 21); if (seen) muralArt(c, q.n, 4, 5); else { pr(c, '#2a2048', 4, 4, 26, 19); pr(c, '#352a5a', 9, 9, 9, 5); pr(c, '#352a5a', 18, 14, 7, 4); } }), (q.x + 0.5) * 16, 0, 1.12); }
     if (q.type === 'sign' && q.paper) return spr('paper', 24, 16, function (c) { [[1, 5, -1], [9, 2, 0], [6, 7, 1]].forEach(function (p) { pr(c, '#1a1230', p[0], p[1], 14, 9); pr(c, '#fbf4e0', p[0] + 1, p[1] + 1, 12, 7); [2, 4, 6].forEach(function (l) { pr(c, '#b8a888', p[0] + 2, p[1] + l, 10, 1); }); pr(c, '#1a1230', p[0] + 4, p[1] + 3, 2, 2); pr(c, '#1a1230', p[0] + 8, p[1] + 2, 2, 2); }); });
     if (q.type === 'docklamp') return spr('docklamp', 26, 40, function (c) { plump(c, 'rgba(255,214,120,.22)', 2, 3, 22, 22); plump(c, 'rgba(255,214,120,.28)', 5, 6, 16, 16); pr(c, '#1a1230', 11, 6, 5, 33); pr(c, '#8a5a34', 12, 7, 3, 31); pr(c, '#1a1230', 8, 7, 11, 14); pr(c, '#5a4a6a', 9, 8, 9, 2); pr(c, '#ffd23f', 9, 10, 9, 8); pr(c, '#fff6c8', 11, 12, 5, 5); pr(c, '#5a4a6a', 9, 18, 9, 2); pr(c, '#1a1230', 12, 4, 3, 3); });
     if (q.type === 'towerdoor') { var dop = !!S.realm.door; return spr('towerdoor' + (dop ? 'o' : ''), 34, 44, function (c) { if (dop) { plump(c, '#0c0820', 0, 0, 34, 50); plump(c, '#ffd23f', 1, 1, 32, 48); pr(c, '#0c0820', 4, 6, 26, 38); [['#fff2c0', 6, 30], ['#ffdca0', 9, 24], ['#fff8e0', 12, 18]].forEach(function (g) { pr(c, g[0], 17 - (g[2] >> 1), g[1] + 2, g[2], 36 - g[1] + 6); }); for (var st = 0; st < 5; st++) { pr(c, '#b88a5a', 8 + st, 40 - st * 5, 18 - st * 2, 4); pr(c, '#f4d8a0', 8 + st, 40 - st * 5, 18 - st * 2, 1); } return; } plump(c, '#0c0820', 0, 0, 34, 50); plump(c, '#5c4c8c', 1, 1, 32, 48); pr(c, '#0c0820', 4, 6, 26, 38); pr(c, '#3a2a58', 5, 7, 24, 37); [9, 15, 21].forEach(function (x) { pr(c, '#4c3a70', x, 7, 4, 37); }); pr(c, '#ffd8ff', 5, 42, 24, 2); [[11, 16], [14, 14], [17, 13], [20, 14], [23, 16]].forEach(function (p, i) { pr(c, M.WASTES[M.WASTE_ORDER[i]].color, p[0] - 1, p[1], 2, 14); }); }); }
@@ -7281,7 +7328,7 @@ var BSET = null;
     if (RW.forge) { var fe = nowS - RW.forge.at; if (fe > 2.2) { RW.forge = null; RW.got = { at: nowS, what: 'forged', name: 'Starforged Armor!' }; } else { var beat = fe % 0.7, hit = Math.max(0, 1 - beat / 0.35); put(999, function () { c.save(); c.fillStyle = 'rgba(255,170,60,' + (0.16 * hit).toFixed(2) + ')'; c.fillRect(0, 0, W, H); for (var i = 0; i < 16; i++) { var an = -Math.PI * (0.1 + 0.8 * ((i * 37 % 16) / 16)), d = beat * (90 + i * 13 % 60); c.fillStyle = i % 3 ? '#ffd23f' : '#fff6c8'; c.globalAlpha = Math.max(0, 1 - beat / 0.6); c.fillRect(HK.x + Math.cos(an) * d, HK.y - 30 + Math.sin(an) * d + beat * beat * 160, PX * 2, PX * 2); } c.restore(); }); } }
     m.towns.forEach(function (T) { var X = T.well[0] * TL - cx, Y = (T.well[1] - 0.3) * TL - cy; if (X > -60 && X < W + 60 && Y > -60 && Y < H + 60) put(T.well[1], function () { waterJet(c, Math.round(X / PX), Math.round(Y / PX), t); }); });
     if (m.castle) { var cs = castleSpr(), CX = (m.castle.x + 0.5) * TL - cx, CY = (m.castle.y + 1) * TL - cy; if (CX > -300 && CX < W + 300 && CY > -20 && CY < H + 500) put(m.castle.y + 0.95, function () { stampAt(c, cs, CX - 108 * PX, CY - 189 * PX); }); }
-    m.things.forEach(function (q) { if (q.x < x0 - 1 || q.x > x1 || q.y < y0 - 1 || q.y > y1 + 1) return; var X = (q.x + 0.5) * TL - cx, Y = (q.y + 1) * TL - cy; if (q.type === 'spring') return put(q.y + 0.9, function () { waterJet(c, Math.round(X / PX), Math.round((Y - 16) / PX), t); sparkle(c, X + 24, Y - 46, 8, prefs.reducedMotion ? 0.8 : 0.5 + 0.5 * Math.sin(t * 3)); }); var sp = q.type === 'towerdoor' && map === 'isle' || q.type === 'islegate' ? null : thingSpr(q); if (!sp) return; if (q.type === 'towerout') X += TL / 2; put(q.y + 0.94, function () { stampAt(c, sp, X - sp.width * PX / 2, Y - sp.height * PX + (q.type === 'cave' || q.type === 'door' ? PX : 0)); if ((q.type === 'door' && S.realm.key && !S.realm.opened['prize' + q.n]) || (q.type === 'treasure' && !S.realm.opened[q.id]) || (q.type === 'chest' && !S.realm.opened[q.id]) || q.type === 'find') sparkle(c, X + 18, Y - sp.height * PX + 10, 9, prefs.reducedMotion ? 0.8 : Math.max(0, Math.sin(t * 2.4 + q.x))); }); });
+    m.things.forEach(function (q) { if (q.x < x0 - 1 || q.x > x1 || q.y < y0 - 1 || q.y > y1 + 1) return; var X = (q.x + 0.5) * TL - cx, Y = (q.y + 1) * TL - cy; if (q.type === 'spring') return put(q.y + 0.9, function () { waterJet(c, Math.round(X / PX), Math.round((Y - 16) / PX), t); sparkle(c, X + 24, Y - 46, 8, prefs.reducedMotion ? 0.8 : 0.5 + 0.5 * Math.sin(t * 3)); }); var sp = q.type === 'towerdoor' && map === 'isle' || q.type === 'islegate' ? null : thingSpr(q); if (!sp) return; if (q.type === 'towerout') X += TL / 2; if (sp.drop) Y += sp.drop * PX; put(q.y + 0.94, function () { stampAt(c, sp, X - sp.width * PX / 2, Y - sp.height * PX + (q.type === 'cave' || q.type === 'door' ? PX : 0)); if ((q.type === 'door' && S.realm.key && !S.realm.opened['prize' + q.n]) || (q.type === 'treasure' && !S.realm.opened[q.id]) || (q.type === 'chest' && !S.realm.opened[q.id]) || q.type === 'find') sparkle(c, X + 18, Y - sp.height * PX + 10, 9, prefs.reducedMotion ? 0.8 : Math.max(0, Math.sin(t * 2.4 + q.x))); }); });
     RW.people.forEach(function (p, i) { if (BLOOM && !p.band && !bloomed(p.x, p.y)) return; var X = p.x * TL - cx, Y = p.y * TL - cy; if (X < -40 || X > W + 40 || Y < -20 || Y > H + 80) return; if (dancing() && !prefs.reducedMotion) { Y -= Math.round(Math.abs(Math.sin(t * 6.28 + i * 0.7)) * 4) * PX; put(p.y + 0.01, function () { for (var nq = 0; nq < 2; nq++) { var nu = (t * 0.45 + i * 0.21 + nq * 0.5) % 1; c.globalAlpha = 1 - nu; c.font = '700 26px ' + PIX; c.fillStyle = PADSETS.stumpwood[(i + nq) % 5][1]; c.textAlign = 'center'; c.fillText('♪', X + Math.sin(nu * 6 + i) * 16, Y - 60 - nu * 80); } c.globalAlpha = 1; }); }
       put(p.y, function () { sized(sizeAt(p.x, p.y), X, Y, function () { person(c, p, X, Y, t, i); }); if (!RW.say && !loreOf(p) && Math.hypot(p.x - RW.x, p.y - RW.y) < 2) { c.save(); c.scale(PX, PX); var bx = Math.round(X / PX), by = Math.round(Y / PX) - 36 - (prefs.reducedMotion ? 0 : Math.floor(t * 3) % 2); pr(c, '#1a1230', bx - 7, by - 1, 14, 9); pr(c, '#fff', bx - 6, by, 12, 7); [-4, -1, 2].forEach(function (d) { pr(c, '#1a1230', bx + d, by + 3, 2, 2); }); pr(c, '#fff', bx - 1, by + 7, 2, 3); c.restore(); }
       else if (!RW.say && loreOf(p)) { c.save(); c.scale(PX, PX); var lx = Math.round(X / PX), ly = Math.round(Y / PX) - (p.ruler ? 44 : 37) - (prefs.reducedMotion ? 0 : Math.floor(t * 2) % 2); pr(c, '#1a1230', lx - 8, ly - 1, 16, 11); pr(c, '#c23a44', lx - 7, ly, 14, 9); pr(c, '#fff8e0', lx - 6, ly, 5, 8); pr(c, '#fff8e0', lx + 1, ly, 5, 8); pr(c, '#b8a888', lx - 5, ly + 2, 3, 1); pr(c, '#b8a888', lx + 2, ly + 2, 3, 1); pr(c, '#b8a888', lx - 5, ly + 4, 3, 1); pr(c, '#b8a888', lx + 2, ly + 4, 3, 1); c.restore(); } }); });   // a book: this one has dragon lore to tell
@@ -7360,8 +7407,32 @@ var BSET = null;
   function realmMini(c) {   // a small map in the lower right corner
     if (RW.map || S.realm.map === 'castle' || S.realm.map === 'tower' || S.realm.map === 'isle') return; var w = 116, h = 84, x = miniX(), y = H - h - 12, k = 2.5, m = rmap(), sx = m.w < w / k ? (m.w - w / k) / 2 : Math.max(0, Math.min(m.w - w / k, RW.x - w / k / 2)), sy = m.h < h / k ? (m.h - h / k) / 2 : Math.max(0, Math.min(m.h - h / k, RW.y - h / k / 2)); c.fillStyle = '#05041a'; c.fillRect(x - 5, y - 5, w + 10, h + 10); c.fillStyle = '#fff'; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = '#14104a'; c.fillRect(x, y, w, h); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x - sx * k, y - sy * k, m.w * k, m.h * k); c.imageSmoothingEnabled = true; mapMarks(c, x - sx * k, y - sy * k, k, true); c.fillStyle = '#ff3131'; c.fillRect(x + (RW.x - sx) * k - 3, y + (RW.y - sy) * k - 3, 6, 6); c.restore();
   }
+  var MAPTAB = [W - 326, W - 180];   // the two buttons at the top: this place, or the whole realm
+  function mapTabs(c) {
+    [['This place', MAPTAB[0], 138], ['Whole realm', MAPTAB[1], 146]].forEach(function (q, i) { var on = !!RW.whole === !!i; c.fillStyle = '#fff'; c.fillRect(q[1], 22, q[2], 32); c.fillStyle = on ? '#ffe066' : '#1c2a8a'; c.fillRect(q[1] + 3, 25, q[2] - 6, 26); c.fillStyle = on ? '#14104a' : '#fff'; c.font = '700 17px ' + PIX; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q[0], q[1] + q[2] / 2, 39); }); c.fillStyle = '#c4ccff'; c.font = '400 16px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 34, H - 35); c.textAlign = 'left';
+  }
+  // every part of the realm on one page, and the ways between them. A part he hasn't been to is a question mark
+  var ATLAS = { world: { x: 36, y: 262, k: 2.4, name: 'The Realm' }, stargate: { x: 36, y: 118, k: 2, name: 'Star Gate' }, heights: { x: 146, y: 82, k: 1.5, name: 'High Pass' }, deeps: { x: 146, y: 172, k: 1.05, name: 'Deep Road' }, farside: { x: 322, y: 120, k: 2, name: 'Telescope' }, wastes: { x: 402, y: 274, k: 1.7, name: 'The Wastelands' }, tower: { x: 546, y: 82, w: 216, h: 151, name: 'The Tower' } };
+  function atlasKnown(k) { var R = S.realm; return k === 'tower' ? !!R.looked : k === 'world' || R.map === k || R.seen[k].indexOf('1') >= 0; }
+  function atlasPic(k) {   // drawn once each time the map is opened
+    var A = RW.atlas || (RW.atlas = {}); if (A[k]) return A[k]; if (k === 'tower') { var v = document.createElement('canvas'), q = v.getContext('2d'); v.width = 640; v.height = 448; q.drawImage(islePicture(performance.now() / 1000), 0, 0); q.drawImage(isleGround(M.played(S.realm, 'darklake')), 0, 0, 640, 448); return (A[k] = v); }
+    var R = S.realm, was = R.map, img = RW.mapImg; try { R.map = k; RW.mapImg = null; A[k] = mapPic(); } finally { R.map = was; RW.mapImg = img; } return A[k];
+  }
+  function realmAtlas(c, t) {
+    var R = S.realm, wm = M.realmMap(R.seed, 'world'), at = function (k, x, y) { var A = ATLAS[k]; return [A.x + x * A.k, A.y + y * A.k]; }, dim = { stargate: [40, 30], heights: [96, 48], deeps: [112, 64], farside: [40, 26], world: [128, 96], wastes: [192, 128] }, thing = function (f) { return wm.things.filter(f)[0] || { x: 64, y: 48 }; }; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('The Imagination Realm', 36, 38); mapTabs(c);
+    var pass = wm.pass || { x: 45, y: 74 }, wst = wm.wastes || { x: 122, y: 12 }, link = function (a, L) { if (!L) return; c.strokeStyle = '#ffe8b0'; c.lineWidth = 4; c.setLineDash([7, 6]); c.beginPath(); c.moveTo(a[0], a[1]); L.forEach(function (q) { c.lineTo(q[0], q[1]); }); c.stroke(); c.setLineDash([]); };
+    if (atlasKnown('stargate')) { link([76, 178], [[76, 262]]); link([116, 134], [[146, 118]]); link([116, 164], [[146, 200]]); if (atlasKnown('farside')) { link([290, 118], [[322, 136]]); link([264, 206], [[340, 206], [340, 172]]); } } if (atlasKnown('wastes')) { link([343, 292], [[402, 350]]); if (atlasKnown('tower')) link(at('wastes', 160, 52), [[at('wastes', 160, 52)[0], 233]]); }
+    Object.keys(ATLAS).forEach(function (k) {
+      var A = ATLAS[k], w = A.w || dim[k][0] * A.k, h = A.h || dim[k][1] * A.k, ok = atlasKnown(k); c.fillStyle = '#05041a'; c.fillRect(A.x - 5, A.y - 5, w + 10, h + 10); c.fillStyle = ok ? '#fff' : '#6a70b8'; c.fillRect(A.x - 3, A.y - 3, w + 6, h + 6); c.fillStyle = '#14104a'; c.fillRect(A.x, A.y, w, h); if (ok) { c.imageSmoothingEnabled = false; c.drawImage(atlasPic(k), A.x, A.y, w, h); c.imageSmoothingEnabled = true; } else pixWords(c, '?', A.x + w / 2, A.y + h / 2 + 8, 30, '#8a90d8', 'center'); pixWords(c, ok ? A.name : '???', A.x + w / 2, A.y - 8, 15, ok ? '#ffe066' : '#8a90d8', 'center');
+    });
+    wm.towns.forEach(function (T) { if (R.seen.world[Math.floor((T.y + 8) / M.REALM.block) * (wm.w / M.REALM.block) + Math.floor((T.x + 8) / M.REALM.block)] === '1') { var q = at('world', T.x + T.w / 2, T.y); pixWords(c, T.name, q[0], q[1], 14, '#fff', 'center'); } }); if (wm.castle && (R.royal || R.told || M.allKnightsHome(R))) { var cq = at('world', wm.castle.x, wm.castle.y - 5); pixWords(c, 'Castle', cq[0], cq[1], 14, '#ffe066', 'center'); }
+    if (atlasKnown('wastes')) M.WASTE_ORDER.forEach(function (r) { if (!M.played(R, r)) return; var z = { meadow: [44, 105], stumpwood: [50, 15], threadbare: [118, 41], dustflats: [96, 115], darklake: [181, 89] }[r], q = at('wastes', z[0], z[1]); pixWords(c, '♪', q[0], q[1], 20, M.WASTES[r].color, 'center'); });
+    var me, n = +R.map[1]; if (ATLAS[R.map] && R.map !== 'tower') me = at(R.map, RW.x, RW.y); else if (R.map === 'tower' || R.map === 'isle') me = [654, 190]; else { var d = R.map === 'castle' ? wm.castle : /^[vk]\d$/.test(R.map) ? thing(function (q) { return q.type === 'door' && q.n === n; }) : thing(function (q) { return q.type === 'cave'; }); me = at('world', d.x, d.y); }
+    if (Math.floor(t * 3) % 2 || prefs.reducedMotion) { c.fillStyle = '#fff'; c.fillRect(me[0] - 7, me[1] - 7, 14, 14); } c.fillStyle = '#ff3131'; c.fillRect(me[0] - 5, me[1] - 5, 10, 10); c.fillStyle = '#fff'; c.fillRect(35, H - 43, 14, 14); c.fillStyle = '#ff3131'; c.fillRect(36, H - 42, 12, 12); c.fillStyle = '#fff'; c.font = '400 16px ' + PIX; c.textAlign = 'left'; c.fillText('Kreos', 55, H - 35); c.restore();
+  }
   function realmBig(c, t) {
-    var m = rmap(), k = Math.min(756 / m.w, 452 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 56 + (452 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The Imagination Realm' : S.realm.map === 'wastes' ? 'The Wastelands' : RW.name, 36, 38); c.fillStyle = '#c4ccff'; c.font = '400 17px ' + PIX; c.textAlign = 'right'; c.fillText('Tap to close', W - 36, 38); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
+    if (RW.whole) return realmAtlas(c, t);
+    var m = rmap(), k = Math.min(756 / m.w, 440 / m.h), w = m.w * k, h = m.h * k, x = (W - w) / 2, y = 62 + (440 - h) / 2; c.save(); c.globalAlpha = 1; pixWindow(c, 14, 10, W - 28, H - 20); c.fillStyle = '#ffe066'; c.font = '700 24px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.realm.map === 'world' ? 'The Imagination Realm' : S.realm.map === 'wastes' ? 'The Wastelands' : RW.name, 36, 38); mapTabs(c); c.imageSmoothingEnabled = false; c.drawImage(mapPic(), x, y, w, h); c.imageSmoothingEnabled = true; mapMarks(c, x, y, k);
     if (S.realm.map === 'world') m.towns.forEach(function (T) { if (mapSeen({ x: T.x + 8, y: T.y + 8 })) pixWords(c, T.name, x + (T.x + T.w / 2) * k, y + T.y * k - 4, 16, '#fff', 'center'); }); if (m.castle && mapSeen(m.castle)) pixWords(c, 'Castle', x + m.castle.x * k, y + (m.castle.y - 7) * k, 16, '#ffe066', 'center'); if (S.realm.map === 'world') m.things.forEach(function (q) { if (q.type === 'wastes' && mapSeen(q)) pixWords(c, S.realm.told ? 'To the wastelands' + (M.passageOpen(S) ? '' : ' (closed)') : 'Old passage', x + (q.x + 0.5) * k - 12, y + (q.y - 1.2) * k, 14, '#e8b8a0', 'center'); if (q.type === 'pass' && (mapSeen(q) || M.allKnightsHome(S.realm))) pixWords(c, 'Old pass', x + (q.x + 0.5) * k, y + (q.y - 1.2) * k, 14, '#c8ccd8', 'center'); if (q.type === 'door' && mapSeen(q)) pixWords(c, M.VAULTS[q.n].name.replace('The ', ''), x + (q.x + 0.5) * k, y + (q.y - 1.2) * k, 14, '#ff9ac0', 'center'); });   // each star door with its dungeon's name
     if (S.realm.map === 'wastes') m.things.forEach(function (q) { if (q.type === 'string' && mapSeen(q)) pixWords(c, S.realm.notes[q.region] ? '♪' : 'String', x + (q.x + 0.5) * k, y + (q.y - 1.6) * k, 14, S.realm.notes[q.region] ? M.WASTES[q.region].color : '#f0d8ff', 'center'); if (q.type === 'towerdoor' && mapSeen(q)) pixWords(c, 'The tower', x + (q.x + 0.5) * k, y + (q.y - 1.6) * k, 14, '#ffd8ff', 'center'); });
     if (S.realm.map === 'wastes' && mapSeen({ x: 94, y: 62 })) pixWords(c, M.played(S.realm, 'threadbare') ? 'Homespun' : 'Threadbare', x + 94 * k, y + 50 * k, 15, '#fff', 'center');
@@ -7409,7 +7480,7 @@ var BSET = null;
   var CUT = null, TOWX = 620, BARESKY = false;
   // the tower's island: the telescope's own picture, live, with a place along the bottom for Kreos to walk. The clouds are redrawn a few times a
   // second, which is plenty for clouds
-  var ISLECAM = { x: 620, y: -12, z: 0.47, r: 330 }, ISLEK = 0.58, ISLEPIC = null;
+  var ISLECAM = { x: 620, y: -33, z: 0.42, r: 330 }, ISLEK = 0.58, ISLEPIC = null;
   function islePicture(now) {
     if (!ISLEPIC) { ISLEPIC = document.createElement('canvas'); ISLEPIC.width = 640; ISLEPIC.height = 448; ISLEPIC.at = -9; } if (now - ISLEPIC.at < (prefs.reducedMotion ? 3 : 0.12)) return ISLEPIC; ISLEPIC.at = now;
     var was = CUT, n = POST.length, p = Object.assign({ len: 999, say: ' ', lit: true, again: true }, ISLECAM); CUT = { parts: [p], i: 0, at: now - 500, t0: now - 500, from: p, cam: null }; cutScene(ISLEPIC.getContext('2d'), now, now); CUT = was; POST.length = n; return ISLEPIC;
@@ -7517,11 +7588,14 @@ var BSET = null;
     storm(c, cam, L, wide, 0, 0, 5, 0.35, tt, 0.85); storm(c, cam, L, wide, 0, -120, 7, 0.45, tt, 0.9); storm(c, cam, L, wide, 1, -262, 13, 0.6, tt, 1); storm(c, cam, L, wide, 1, -70, 16, 0.7, tt, 0.95);
     var puffs = function (front) { for (var n = 0; n < 11; n++) { var an = n / 11 * 6.283 + tt * 0.16, near = Math.sin(an) > 0; if (near !== front) continue; c.globalAlpha = front ? 0.92 : 0.75; c.drawImage(puffSpr(n % 3), Math.round(TOWX + Math.cos(an) * (104 + n % 3 * 12) - 42), Math.round(-62 + Math.sin(an) * 15 + n % 2 * 7 - 15)); } c.globalAlpha = 1; };   // storm clouds circling the tower
     // the strings: tied to the crown, up and out of sight, with light running along them
-    var TX = TOWX, top = -216; for (i = 0; i < 26; i++) { var a = [-31, -15, -1, 13, 27][i % 5], off = (i - 12.5) * 13, sx = TX + a, sy = top + [30, 12, 2, 14, 34][i % 5]; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + off * 0.25, sy - 170, sx + off, sy - 430); c.lineWidth = Math.max(1, 0.8 / cam.z); c.strokeStyle = 'rgba(232,176,255,' + (0.4 + 0.25 * Math.sin(tt * 1.5 + i)).toFixed(2) + ')'; c.stroke();
-      for (var b = 0; b < 2; b++) { var q = ((still ? 0.37 : tt * 0.16) + i * 0.137 + b * 0.5) % 1, m1 = 1 - q, px = m1 * m1 * sx + 2 * m1 * q * (sx + off * 0.25) + q * q * (sx + off), py = m1 * m1 * sy + 2 * m1 * q * (sy - 170) + q * q * (sy - 430), z = cam.z < 0.8 ? 4 : 2; pr(c, '#fff4ff', px - z / 2, py - z / 2, z, z); } }
+    var TX = TOWX, top = -216, tips = M.WASTE_ORDER.map(function (k) { return M.played(S.realm, k) ? M.WASTES[k].color : null; }); for (i = 0; i < 26; i++) { var tc = tips[i % 5], a = [-31, -15, -1, 13, 27][i % 5], off = (i - 12.5) * 13, sx = TX + a, sy = top + [30, 12, 2, 14, 34][i % 5]; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + off * 0.25, sy - 170, sx + off, sy - 430); c.lineWidth = Math.max(1, (tc ? 1.3 : 0.8) / cam.z); c.globalAlpha = tc ? 0.75 + 0.25 * Math.sin(tt * 1.5 + i) : 0.4 + 0.25 * Math.sin(tt * 1.5 + i); c.strokeStyle = tc || '#e8b0ff'; c.stroke(); c.globalAlpha = 1;
+      for (var b = 0; b < 2; b++) { var q = ((still ? 0.37 : tt * 0.16) + i * 0.137 + b * 0.5) % 1, m1 = 1 - q, px = m1 * m1 * sx + 2 * m1 * q * (sx + off * 0.25) + q * q * (sx + off), py = m1 * m1 * sy + 2 * m1 * q * (sy - 170) + q * q * (sy - 430), z = cam.z < 0.8 ? 4 : 2; pr(c, tc ? mix(tc, '#ffffff', 0.55) : '#fff4ff', px - z / 2, py - z / 2, z, z); } }
     var gl = c.createRadialGradient(TX, top + 30, 4, TX, top + 30, 190); gl.addColorStop(0, 'rgba(236,170,255,.42)'); gl.addColorStop(1, 'rgba(236,170,255,0)'); c.fillStyle = gl; c.fillRect(TX - 200, top - 170, 400, 400); puffs(false);
     var lit = P.lit && (P.again || CUT.i > 5 || still || e > 1.7); if (!BARESKY) c.drawImage(towerSpr(lit), TX - 65, top, 130, 384);
     if (lit && !BARESKY) { var on = P.again || CUT.i > 5 || still ? 1 : Math.min(1, (e - 1.7) / 0.5), lg = c.createRadialGradient(TX, top + 73, 2, TX, top + 73, 80); lg.addColorStop(0, 'rgba(255,220,255,' + (0.75 * on).toFixed(2) + ')'); lg.addColorStop(1, 'rgba(232,140,255,0)'); c.fillStyle = lg; c.fillRect(TX - 80, top - 7, 160, 160); }
+    if (!BARESKY) tips.forEach(function (col, n) {   // the five points, one for each instrument: a point takes on its color when its instrument is playing
+      if (!col) return; var X = TX + [-31, -15, -1, 13, 27][n], Y = top + [30, 12, 2, 14, 34][n], R0 = 30 + 4 * Math.sin(tt * 2 + n * 1.3), tg = c.createRadialGradient(X, Y, 1, X, Y, R0); c.globalAlpha = 0.85; tg.addColorStop(0, col); tg.addColorStop(1, col + '00'); c.fillStyle = tg; c.fillRect(X - R0, Y - R0, R0 * 2, R0 * 2); c.globalAlpha = 1; pr(c, col, X - 3, Y - 5, 6, 10); pr(c, col, X - 5, Y - 3, 10, 6); pr(c, mix(col, '#ffffff', 0.7), X - 2, Y - 3, 4, 6);
+    });
     if (!BARESKY) puffs(true); storm(c, cam, L, wide, 2, -345, 34, 1.15, tt, 0.96); storm(c, cam, L, wide, 2, -10, 44, 1.3, tt, 0.4); for (i = 0; i < 9; i++) { x = ((i * 151 + tt * (5 + i % 3 * 2)) % 700) + TOWX - 350; y = SHORE - 6 + (i * 29) % 34; c.fillStyle = 'rgba(232,170,200,.16)'; c.fillRect(Math.round(x), y, 80, 3); c.fillRect(Math.round(x) + 12, y - 2, 46, 2); c.fillRect(Math.round(x) + 20, y + 3, 50, 2); }   // mist on the lake
     for (i = 0; i < 12; i++) { y = SHORE + 12 + i * 7; c.fillStyle = 'rgba(240,180,255,' + (0.3 + 0.2 * Math.sin(tt * 2 + i * 1.7)).toFixed(2) + ')'; c.fillRect(TOWX - 9 + Math.round(Math.sin(tt * 1.3 + i) * 5), y, 14 - (i % 3) * 3, 1); }   // and the strings' light, broken up on the water
     for (i = 0; i < 7; i++) { x = ((i * 23 + tt * 11) % 900) + 180; y = -30 + (i * 31) % 40 + Math.sin(tt * 0.7 + i) * 4; var wg = Math.floor(tt * 4 + i) % 2; pr(c, '#1c1238', x, y, 2, 1); pr(c, '#1c1238', x - 3, y - (wg ? 2 : 0), 3, 1); pr(c, '#1c1238', x + 2, y - (wg ? 2 : 0), 3, 1); }   // birds, keeping their distance
@@ -7637,7 +7711,7 @@ var BSET = null;
     var F = S.fantasy, P = M.buddy(S), R = S.realm, top = '<div class="card" id="sec-village"><h3>Kreos the ' + S.cave.role + ' <small>level ' + M.level(S) + '</small></h3><p class="fantasy-line">✨ <b>' + F.coins + '</b> gold · 🧪 <b>' + F.potions + '</b> potion' + (F.potions === 1 ? '' : 's') + (M.homeCharms(S).length ? ' · <b class="home-boost">' + M.homeCharms(S).map(charmIcon).join('') + '<span class="sr">' + M.homeCharms(S).map(function (k) { return M.KIT[k].name; }).join(', ') + '</span> at home here</b>' : '') + (P ? ' · <b>' + esc(P.name) + '</b> is with Kreos' : '') + (R.key ? ' · 🗝️ <b>Magic Key</b>' : '') + '</p>', f = M.caveFoe(S), hurt = F.potions && S.cave.hp < M.maxHp(S) ? btn('Drink a potion (' + F.potions + ' left)', 'drinkPotion', []) : '';
     if (f) { var K = M.CREATURES[f], mv = M.MOVES[S.cave.role], miss = M.missChance(S); return top + (S.cave.wind ? '<p><b>It’s winding up for a big move. Guard!</b></p>' : S.cave.dizzy ? '<p><b>It’s dizzy! The next hit will be a strong one.</b></p>' : '') + '<p><b>' + K.name + '</b><span class="sr">, ' + S.cave.foeHp + ' of ' + M.foeHp(S, f) + ' hearts left. Kreos has ' + S.cave.hp + ' of ' + M.maxHp(S) + '.</span><br>' + esc(K.text.charAt(0).toUpperCase() + K.text.slice(1)) + '.' + (K.weak ? ' <small>' + (K.weak === S.cave.role ? 'Weak to ' + S.cave.role + 's!' : 'Tough against ' + S.cave.role + 's.') + '</small>' : '') + '</p>' + (miss ? '<p>It’s dark. About ' + Math.round(miss * 10) + ' in 10 ' + (S.cave.role === 'warrior' ? 'swings' : 'spells') + ' will miss.</p>' : '') + '<div class="row">' + btn(mv.attack.name, 'caveFight', ['attack'], 'go') + btn(mv.guard.name, 'caveFight', ['guard'], S.cave.wind ? 'go' : '') + (P && !S.cave.summoned ? btn('Summon ' + P.name + ' (' + M.palPower(P) + ')', 'caveFight', ['summon'], 'summon') : '') + hurt + (R.foe.boss ? '' : '<button class="btn" data-ui="realmrun">Run</button>') + '</div></div>'; }
     return top + '<p>Tap where Kreos should go, or use the arrow keys. Tap people to talk to them. Roads are quick, and hills are slow.</p>' +
-      '<div class="row"><button class="btn go" data-ui="realmmap">Map</button>' + HEROBTN + hurt + '</div>' + jobBox() + teamBox() + '<div class="row links">' + btn('Wake up', 'wakeUp', []) + '</div></div>';
+      '<div class="row"><button class="btn go" data-ui="realmmap">Map</button><button class="btn" data-ui="realmatlas">Whole realm</button>' + HEROBTN + hurt + '</div>' + jobBox() + teamBox() + '<div class="row links">' + btn('Wake up', 'wakeUp', []) + '</div></div>';
   }
   // the dragon lore he has gathered so far, and who might know the rest
   function lorePanel() {
@@ -7879,22 +7953,31 @@ var BSET = null;
   }
   function stillDry(kind, i) { var J = GK.job; return !!J && J.route && J.kind === kind && J.todo.indexOf(i) >= 0; }   // the soil turns dark as Kreos gets to each bed
   // planting: Kreos goes from bed to bed, and each bed's crops come up when he has planted it. Beds asked for along the way join the line
-  var SPROUT = {};
-  function plantJob(kind) {
-    var had = GK.had && GK.had[kind] || [], J = GK.job && GK.job.seeds ? GK.job : null, L = J ? J.seeds.slice() : []; S.garden[kind].beds.forEach(function (b, i) { if (b && !had[i] && L.indexOf(kind + i) < 0) L.push(kind + i); }); if (!L.length) return false; GK.had = GK.had || {}; GK.had[kind] = S.garden[kind].beds.map(Boolean);
-    var R = [], at = [GK.x, GK.y]; L.forEach(function (key) { var i = +key.slice(-1), k = key.slice(0, -1), p = bedAt(k, i), d = at[0] <= p[0] ? 1 : -1, to = [p[0] - d * 38, i < 3 ? 366 : 470]; findPath(at, to, gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: to[0], y: to[1], seed: key, dir: d }); at = to; });
-    GK.job = { name: 'plant', seeds: L, route: R, dir: GK.dir }; GK.at = -1; GK.path = []; return true;
+  // picking works the same way: what he picked stays in its bed (PICKED) until he gets there and picks it. In the line, '-veg3' is a bed to pick and 'veg3' is one to plant
+  var SPROUT = {}, PICKED = {};
+  function plantJob(kind, picking) {
+    var had = GK.had && GK.had[kind] || [], old = GK.snap && GK.snap[kind] || [], J = GK.job && GK.job.seeds ? GK.job : null, L = J ? J.seeds.slice() : []; S.garden[kind].beds.forEach(function (b, i) { if (picking) { if (!b && old[i] && L.indexOf('-' + kind + i) < 0) { L.push('-' + kind + i); PICKED[kind + i] = old[i]; } } else if (b && !had[i] && L.indexOf(kind + i) < 0) L.push(kind + i); }); if (!L.length) return false; GK.had = GK.had || {}; GK.had[kind] = S.garden[kind].beds.map(Boolean); GK.snap = GK.snap || {}; GK.snap[kind] = S.garden[kind].beds.slice();
+    var R = [], at = [GK.x, GK.y]; L.forEach(function (key) { var i = +key.slice(-1), k = key.slice(0, -1).replace('-', ''), p = bedAt(k, i), d = at[0] <= p[0] ? 1 : -1, to = [p[0] - d * 38, i < 3 ? 366 : 470]; findPath(at, to, gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: to[0], y: to[1], seed: key, dir: d }); at = to; });
+    GK.job = { name: 'plant', seeds: L, route: R, dir: J && J.dir || GK.dir }; GK.at = -1; GK.path = []; return true;
   }
   function notYet(kind, i) { var J = GK.job; return !!J && !!J.seeds && J.seeds.indexOf(kind + i) >= 0; }   // asked for, but Kreos hasn't got there
+  function waitingPick(kind, i) { var J = GK.job; return !!J && !!J.seeds && J.seeds.indexOf('-' + kind + i) >= 0 ? PICKED[kind + i] : null; }   // picked, but Kreos hasn't got there
+  function pickedFor(kind, i) { var J = GK.job; return J && J.route && J.route[0] && J.route[0].seed === '-' + kind + i && J.pour !== undefined ? performance.now() / 1000 - J.pour : 0; }
+  function pickBasket(c, x, y, k, n) { c.save(); c.translate(x, y); if (k) for (var i = 0; i < n; i++) { c.beginPath(); c.arc(-8 + i % 4 * 5.4, -11 - Math.floor(i / 4) * 4, 4, 0, 7); c.fillStyle = CRATECOL[k][i % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.6; c.stroke(); } c.beginPath(); c.moveTo(-14, -11); c.lineTo(14, -11); c.lineTo(10, 1); c.lineTo(-10, 1); c.closePath(); c.fillStyle = '#c08a4c'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.1; c.stroke(); c.strokeStyle = 'rgba(80,45,15,.45)'; c.beginPath(); c.moveTo(-13, -7); c.lineTo(13, -7); c.moveTo(-12, -3); c.lineTo(12, -3); c.stroke(); c.restore(); }
+  function gardenPick(c, t, nowS, q) {   // at the bed: the plants come out one by one, and the crop goes into the basket
+    var J = GK.job, e = nowS - J.pour, key = q.seed.slice(1), k = (PICKED[key] || {}).k, i = +key.slice(-1), P = bedAt(key.slice(0, -1), i), bx = GK.x - q.dir * 26, by = GK.y + 3, n = 0; J.full = k; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
+    for (var j = 0; j < 5; j++) { var u = (e - 0.1 - j * 0.14) / 0.42; if (u >= 1) n++; if (u <= 0 || u >= 1 || !k) continue; var x0 = P[0] - 30 + j * 15, y0 = P[1] - 6; c.beginPath(); c.arc(x0 + (bx - x0) * u, y0 + (by - 12 - y0) * u - Math.sin(u * 3.14) * 40, 5, 0, 7); c.fillStyle = CRATECOL[k][j % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke(); } pickBasket(c, bx, by, k, n);
+    if (e > 1.2) { J.seeds = J.seeds.filter(function (z) { return z !== q.seed; }); delete PICKED[key]; delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } }
+  }
   function gardenPlant(c, t, nowS, dt) {   // one frame of it
     var J = GK.job, q = J.route[0], dx = q.x - GK.x, dy = q.y - GK.y, d = Math.hypot(dx, dy); if (d > 2) { var st = Math.min(d, 150 * dt); GK.x += dx / d * st; GK.y += dy / d * st; if (Math.abs(dx) > 2) J.dir = dx < 0 ? -1 : 1; drawKreos(c, GK.x, GK.y, t, 0.72, { walk: t * 6.5, flip: J.dir }); return; }
     if (q.seed === undefined) { J.route.shift(); drawKreos(c, GK.x, GK.y, t, 0.72, { flip: J.dir }); return; }
-    if (J.pour === undefined) J.pour = nowS; var e = nowS - J.pour; J.dir = q.dir; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
+    if (J.pour === undefined) J.pour = nowS; J.dir = q.dir; if (q.seed.charAt(0) === '-') return gardenPick(c, t, nowS, q); var e = nowS - J.pour; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
     for (var i = 0; i < 10; i++) { var u = e * 1.9 - i * 0.07; if (u < 0 || u > 1) continue; c.fillStyle = i % 2 ? '#f0d8a0' : '#c89a5a'; c.beginPath(); c.ellipse(GK.x + q.dir * (22 + u * (10 + i % 5 * 9)), GK.y - 44 - Math.sin(u * 3.14) * 14 + u * 14, 2.6, 1.7, i, 0, 7); c.fill(); }   // seeds
     if (e > 0.75) { J.seeds = J.seeds.filter(function (k) { return k !== q.seed; }); if (!SPROUT[q.seed] || SPROUT[q.seed] < J.pour) SPROUT[q.seed] = nowS; } if (e > 1.05) { delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } }
   }
   function gardenJob(name, args) {
-    if (/^plant/.test(name) && !prefs.reducedMotion && plantJob(args[0])) return;
+    if (/^(plant|pick)/.test(name) && !prefs.reducedMotion && plantJob(args[0], /^pick/.test(name))) return;
     var kind = args[0], p = name === 'plantBed' || name === 'pickBed' ? bedAt(kind, args[1]) : [kind === 'veg' ? 206 : 600, 400], was = GK.was && GK.was[kind];
     if (name === 'waterGarden' && was && !prefs.reducedMotion) { var todo = [0, 1, 2, 3, 4, 5].filter(function (i) { var b = S.garden[kind].beds[i]; return b && b.w && !was[i]; }); if (todo.length) { GK.job = { name: name, kind: kind, todo: todo, route: waterRoute(kind, todo) }; GK.at = -1; GK.path = []; return; } }
     gkGo(Math.max(60, Math.min(740, p[0] + (p[0] < 400 ? 40 : -40))), p[1] < 380 ? 370 : 476); GK.job = { name: name, kind: kind, i: args[1] }; GK.at = -1; }
@@ -7937,12 +8020,12 @@ var BSET = null;
   }
   function gardenBeds(c, t, small, which) {   // which: only the beds behind Kreos, or only the ones in front of him
     var sn = LOOK ? LOOK.snow : 0, wx = M.weather(S), rain = wx && wx.id === 'rain';
-    M.GARDEN_ORDER.forEach(function (kind) { var G = S.garden[kind]; for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); if (which && !which(p[1] + 30)) continue; var x = p[0] - GBED.w / 2, y = p[1] - GBED.h / 2, b = G && (small || !notYet(kind, i)) && G.beds[i], up = b && !small && SPROUT[kind + i] ? performance.now() / 1000 - SPROUT[kind + i] : 9, wet = b && (b.w && !(!small && stillDry(kind, i)) || rain);
+    M.GARDEN_ORDER.forEach(function (kind) { var G = S.garden[kind]; for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); if (which && !which(p[1] + 30)) continue; var x = p[0] - GBED.w / 2, y = p[1] - GBED.h / 2, gone = G && !small ? waitingPick(kind, i) : null, out = gone ? pickedFor(kind, i) : 0, b = gone || G && (small || !notYet(kind, i)) && G.beds[i], up = b && !small && SPROUT[kind + i] ? performance.now() / 1000 - SPROUT[kind + i] : 9, wet = b && (b.w && !(!small && stillDry(kind, i)) || rain);
       if (!G) { if (small) continue; c.save(); c.setLineDash([9, 7]); c.strokeStyle = 'rgba(110,74,38,.55)'; c.lineWidth = 2.5; c.strokeRect(x + 5, y + 5, GBED.w - 10, GBED.h - 10); c.restore(); continue; }
       c.fillStyle = 'rgba(30,60,10,.28)'; c.fillRect(x + 4, y + 8, GBED.w, GBED.h); c.fillStyle = '#7a4f28'; c.fillRect(x, y, GBED.w, GBED.h + 5); c.fillStyle = '#b8864e'; c.fillRect(x, y, GBED.w, GBED.h - 2); c.fillStyle = '#d0a064'; c.fillRect(x, y, GBED.w, 3); c.strokeStyle = SOFT; c.lineWidth = 1; c.strokeRect(x, y, GBED.w, GBED.h + 5);
       c.fillStyle = wet ? '#4a2f1c' : '#7a5434'; c.fillRect(x + 7, y + 7, GBED.w - 14, GBED.h - 16); c.fillStyle = wet ? '#3a2414' : '#64432a'; for (var q = 0; q < 3; q++) c.fillRect(x + 9, y + 18 + q * 18, GBED.w - 18, 3); if (b && b.c) { c.fillStyle = 'rgba(60,70,50,.75)'; for (q = 0; q < 9; q++) { c.beginPath(); c.ellipse(x + 15 + q * 9.4, y + 14 + (q * 23) % 44, 5, 2.4, q, 0, 7); c.fill(); } }
       if (sn > 0.25) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.95, sn * 1.1).toFixed(2) + ')'; c.beginPath(); c.roundRect ? c.roundRect(x + 5, y + 3, GBED.w - 10, GBED.h - 12, 9) : c.rect(x + 5, y + 3, GBED.w - 10, GBED.h - 12); c.fill(); c.fillStyle = 'rgba(150,180,220,.25)'; c.fillRect(x + 12, y + GBED.h - 18, GBED.w - 24, 4); }
-      if (b) { var u = Math.min(1, b.g / M.CROPS[b.k].need), sw = prefs.reducedMotion || small ? 0 : Math.sin(t * 1.4 + i + p[0]) * 0.03; [[-31, 2], [0, 13], [31, 4], [-16, 24], [17, 26]].forEach(function (o, j) { if (b.k === 'pumpkins' && j > 1) return; c.save(); c.translate(p[0] + (b.k === 'pumpkins' ? (j ? 24 : -22) : o[0]), p[1] + (b.k === 'pumpkins' ? 16 : o[1])); c.rotate(sw); if (up < 1.4) { var pu = Math.max(0, Math.min(1, (up - j * 0.11) / 0.3)), pk = pu < 1 ? pu * (1.6 - 0.6 * pu) : 1; if (pk <= 0.02) return c.restore(); c.scale(pk, pk); } plantArt(c, b.k, u, 0, 0, j + i); c.restore(); }); if (M.bedReady(b) && !small && !prefs.reducedMotion) sparkle(c, p[0] + 38, p[1] - 34, 9, 0.5 + 0.5 * Math.sin(t * 3 + i)); } } });
+      if (b) { var u = Math.min(1, b.g / M.CROPS[b.k].need), sw = prefs.reducedMotion || small ? 0 : Math.sin(t * 1.4 + i + p[0]) * 0.03; [[-31, 2], [0, 13], [31, 4], [-16, 24], [17, 26]].forEach(function (o, j) { if (b.k === 'pumpkins' && j > 1) return; c.save(); c.translate(p[0] + (b.k === 'pumpkins' ? (j ? 24 : -22) : o[0]), p[1] + (b.k === 'pumpkins' ? 16 : o[1])); c.rotate(sw); if (up < 1.4) { var pu = Math.max(0, Math.min(1, (up - j * 0.11) / 0.3)), pk = pu < 1 ? pu * (1.6 - 0.6 * pu) : 1; if (pk <= 0.02) return c.restore(); c.scale(pk, pk); } if (out) { var left = 1 - Math.max(0, Math.min(1, (out - 0.1 - j * 0.14) / 0.16)); if (left <= 0.03) return c.restore(); c.scale(left, left); } plantArt(c, b.k, u, 0, 0, j + i); c.restore(); }); if (M.bedReady(b) && !small && !out && !prefs.reducedMotion) sparkle(c, p[0] + 38, p[1] - 34, 9, 0.5 + 0.5 * Math.sin(t * 3 + i)); } } });
   }
   // the barn, at any point of being built. st: M.barnStep. x: its left side, y: the ground
   function barnArt(c, x, y, st) {
@@ -8023,12 +8106,12 @@ var BSET = null;
     var sw = prefs.reducedMotion ? 0 : Math.sin(t * 0.9) * 0.05; c.save(); c.translate(540, 34); c.rotate(sw); c.strokeStyle = '#3c3228'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 54); c.stroke(); c.fillStyle = 'rgba(255,214,120,.28)'; c.beginPath(); c.arc(0, 74, 34, 0, 7); c.fill(); c.fillStyle = '#3c4048'; c.fillRect(-10, 54, 20, 5); c.fillRect(-12, 86, 24, 6); c.fillStyle = '#ffe9a0'; c.fillRect(-9, 59, 18, 27); c.strokeStyle = '#3c4048'; c.strokeRect(-9, 59, 18, 27); c.restore();
     if (!prefs.reducedMotion) for (i = 0; i < 16; i++) { var mu = (t * 0.03 + i * 0.173) % 1; c.fillStyle = 'rgba(255,240,190,' + (0.5 * Math.sin(mu * 3.14)).toFixed(2) + ')'; c.beginPath(); c.arc(260 + (i * 67) % 280 + Math.sin(t * 0.4 + i) * 12, 200 + mu * 280, 1.6, 0, 7); c.fill(); }   // dust in the light
     var dt = Math.min(0.05, nowS - (BARNK.last || nowS)), q = BARNK.path[0], walk = !!q; BARNK.last = nowS; if (q) { var dx = q[0] - BARNK.x, dy = q[1] - BARNK.y, d = Math.hypot(dx, dy), v = 150 * dt; if (prefs.reducedMotion || d <= v) { BARNK.x = q[0]; BARNK.y = q[1]; BARNK.path = []; if (BARNK.then) { var bt = BARNK.then; BARNK.then = null; bt(); } } else { BARNK.x += dx / d * v; BARNK.y += dy / d * v; BARNK.dir = dx < 0 ? -1 : 1; } }
-    var C = !walk && dragonHere() ? careNow(nowS) : null, kr = function () { if (C) { var cp = carePose(C, dragonSpot().x > BARNK.x ? 1 : -1); return drawKreos(c, BARNK.x, BARNK.y - cp.hop, t, 1.05, cp); } drawKreos(c, BARNK.x, BARNK.y, t, 1.05, walk ? { walk: t * 6.5, flip: BARNK.dir } : {}); }; if (!dragonHere()) return kr(); if (BARNK.y > dragonSpot().y) { dragonByDay(c, t, nowS); kr(); } else { kr(); dragonByDay(c, t, nowS); } if (C) careProps(c, C, BARNK.x, BARNK.y, 1.05);
+    dragonFollow(nowS); var C = !walk && dragonHere() ? careNow(nowS) : null, kr = function () { if (C) { var cp = carePose(C, dragonSpot().x > BARNK.x ? 1 : -1); return drawKreos(c, BARNK.x, BARNK.y - cp.hop, t, 1.05, cp); } drawKreos(c, BARNK.x, BARNK.y, t, 1.05, walk ? { walk: t * 6.5, flip: BARNK.dir } : {}); }; if (!dragonHere()) return kr(); if (BARNK.y > dragonSpot().y) { dragonByDay(c, t, nowS); kr(); } else { kr(); dragonByDay(c, t, nowS); } if (C) careProps(c, C, BARNK.x, BARNK.y, 1.05);
   }
   function gardenScene(c, t, nowS) {
     if (INBARN && M.barnStep(S) === 4) return barnInside(c, t, nowS); INBARN = false;
     var s = cv.width / W; LIGHTS = []; GLOWS = []; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garden', gardenBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    barnSite(c, t); gardenBeds(c, t, false, function (y) { return y <= GK.y; }); GK.was = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.was[k] = S.garden[k].beds.map(function (b) { return !!b && b.w; }); }); GK.had = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.had[k] = S.garden[k].beds.map(Boolean); });
+    barnSite(c, t); gardenBeds(c, t, false, function (y) { return y <= GK.y; }); GK.was = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.was[k] = S.garden[k].beds.map(function (b) { return !!b && b.w; }); }); GK.snap = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.snap[k] = S.garden[k].beds.slice(); }); GK.had = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.had[k] = S.garden[k].beds.map(Boolean); });
     M.GARDEN_ORDER.forEach(function (kind) { var x = kind === 'veg' ? 206 : 600; c.save(); plank(c, x - 78, 196, 156, 26, '#fbf0d4', '#a3733e', rng(kind.length), false); c.fillStyle = INK; c.font = '900 14px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(M.GARDENS[kind].name.toUpperCase(), x, 209.5, 148); c.restore(); });
     if (S.garden.flowers && !prefs.reducedMotion && S.garden.flowers.beds.some(M.bedReady) && !isNight(S.time || 0) && M.season(S).id !== 'winter') for (var i = 0; i < 3; i++) { var bx = 600 + Math.sin(t * 0.5 + i * 2.1) * 130, by = 300 + Math.sin(t * 0.8 + i * 1.7) * 55, f = Math.abs(Math.sin(t * 11 + i)); c.fillStyle = ['#ff9a2a', '#ffe066', '#9ad0ff'][i]; [[-1, 1], [1, 1]].forEach(function (w) { c.beginPath(); c.ellipse(bx + w[0] * 5 * f, by, 6 * f + 1, 7, w[0] * 0.4, 0, 7); c.fill(); }); c.fillStyle = INK; c.fillRect(bx - 1, by - 5, 2, 11); }   // butterflies, once something's in bloom
 gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y; });
@@ -8086,9 +8169,9 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
     }
     if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,' + Math.min(1, sn).toFixed(2) + ')'; c.beginPath(); c.ellipse(x - 2 * k, y - (cover > 0.3 ? 36 : 34) * k, 8 * k, 2.6 * k, 0, 0, 7); c.fill(); }
   }
-  var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [640, 425], forest: [276, 118], shops: [724, 300], garden: [658, 172], cave: [276, 74] };
+  var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [660, 465], forest: [276, 118], shops: [716, 285], garden: [658, 172], cave: [276, 74] };
   function woodsAt() { return S.woods && S.woods.found ? [136, 44] : MAPAT.forest; }   // once the cave is there in the middle of the woods, the woods' own name moves over to the left
-  var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 618 380', 'M690 404C708 380 716 364 720 350', 'M352 344C440 400 510 424 556 430'];
+  var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 630 412', 'M690 408C704 384 712 364 716 336', 'M584 340C640 332 740 332 830 334', 'M352 344C440 400 510 424 556 430'];
   function mapArt(mc) {
     var s = mc.width / W, c = mc.getContext('2d'), sn = LOOK ? LOOK.snow : 0;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ground(true), 0, 0, mc.width, mc.height); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -8096,8 +8179,9 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
     c.strokeStyle = '#d9c48c'; c.lineWidth = 28; c.stroke(new Path2D(sp)); c.strokeStyle = frz > 0.5 ? '#dcebf5' : '#3a9fcf'; c.lineWidth = 18; c.stroke(new Path2D(sp));
     if (frz <= 0.5) { c.strokeStyle = 'rgba(200,240,255,.55)'; c.lineWidth = 3; c.setLineDash([10, 14]); c.stroke(new Path2D(sp)); c.setLineDash([]); }
     MAPATHS.forEach(function (d) {
-      var p = new Path2D(d); c.strokeStyle = 'rgba(120,90,40,.35)'; c.lineWidth = 26; c.stroke(p); c.strokeStyle = '#e2cc94'; c.lineWidth = 21; c.stroke(p); c.strokeStyle = 'rgba(255,245,215,.6)'; c.lineWidth = 7; c.stroke(p);
+      c.strokeStyle = 'rgba(120,90,40,.35)'; c.lineWidth = 26; c.stroke(new Path2D(d));
     });
+    [['#e2cc94', 21], ['#f2e4bd', 7]].forEach(function (q) { MAPATHS.forEach(function (d) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.stroke(new Path2D(d)); }); });   // all the edges first, so the roads run into each other
     var pr = rng(17); [[384, 236], [410, 222], [540, 300], [580, 342], [420, 386], [480, 412], [520, 424]].forEach(function (p) { stone(c, p[0] + (pr() - 0.5) * 10, p[1] + (pr() - 0.5) * 8, 3, 2, pr, false); });
     // the pond, with the same wandering shoreline as the real one
     var shore = function (k, dx, dy, fill) { c.save(); c.translate(240 + dx, 306 + dy); c.scale(0.424, 0.43); c.translate(-POND.x, -POND.y); c.beginPath(); shorePath(c, k, POND.y, 0); c.restore(); c.fillStyle = fill; c.fill(); };
@@ -8114,16 +8198,19 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
     cottage(c, 400, 156, 64, 42, ['#f2e2c4', '#c9b08a', '#8a5434'], 61);
     var fr = rng(63); for (var f = 0; f < 5; f++) plank(c, 386 + f * 18, 206, 4, 12, '#e2b882', '#8e5f30', fr, true); plank(c, 384, 210, 80, 3, '#d8ad75', '#9c6c3a', fr, false);
     if (S.woods && S.woods.found) { c.save(); c.translate(MAPAT.cave[0], MAPAT.cave[1] + 4); c.scale(0.42, 0.42); c.translate(-CAVE.x, -CAVE.y); caveMouth0(c); c.restore(); }   // the cave, once Kreos has found it
-    c.save(); c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fillStyle = lin(c, 0, 405, 0, 495, '#e3cf9e', '#d2b884'); c.fill(); c.clip(); cobbles(c, 71, 550, 405, 740, 495); c.restore();
-    if (sn > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.85, (sn - 0.12) * 1.5).toFixed(2) + ')'; c.beginPath(); c.ellipse(646, 449, 92, 44, 0, 0, 7); c.fill(); }
-    shopRow(c, 724, 300, 0.32);
+    c.save(); c.beginPath(); c.ellipse(660, 476, 172, 72, 0, 0, 7); c.fillStyle = lin(c, 0, 404, 0, 548, '#e3cf9e', '#d2b884'); c.fill(); c.clip(); cobbles(c, 71, 480, 400, 810, 552); c.restore();
+    if (sn > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.85, (sn - 0.12) * 1.5).toFixed(2) + ')'; c.beginPath(); c.ellipse(660, 476, 172, 72, 0, 0, 7); c.fill(); }
+    // the street in front of the shops, the same as when you're standing on it: a sidewalk, a curb, then cobbles
+    var street = new Path2D(); street.roundRect(574, 311, 270, 47, 9); c.save(); c.fillStyle = 'rgba(60,45,20,.28)'; c.translate(0, 3); c.fill(street); c.translate(0, -3); c.clip(street); c.fillStyle = lin(c, 0, 322, 0, 358, '#e3cf9e', '#cdb27c'); c.fillRect(574, 311, 270, 47); c.save(); c.translate(574, 325); c.scale(0.62, 0.62); cobbles(c, 85, 0, 0, 440, 58); c.restore();
+    if (sn > 0.12) { c.fillStyle = 'rgba(248,251,255,' + Math.min(0.85, (sn - 0.12) * 1.5).toFixed(2) + ')'; c.fillRect(574, 322, 270, 36); } c.fillStyle = lin(c, 0, 311, 0, 322, '#ddd5c5', '#c6bca8'); c.fillRect(574, 311, 270, 11); c.fillStyle = '#a89d88'; c.fillRect(574, 321, 270, 3.4); c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(574, 324.4, 270, 1.6); c.strokeStyle = 'rgba(90,75,50,.3)'; c.lineWidth = 0.8; for (var sq = 594; sq < 840; sq += 30) { c.beginPath(); c.moveTo(sq, 311); c.lineTo(sq - 2, 321); c.stroke(); } c.restore();
+    shopRow(c, 716, 290, 0.64);   // (the frame cuts off the end of the row, and that's fine)
     if (M.groceryOpen(S)) { c.save(); c.translate(658, 176); c.scale(0.2, 0.2); c.translate(-400, -330); gardenBeds(c, 0, true); c.restore(); if (M.barnStep(S) >= 0) { c.save(); c.translate(652, 152); c.scale(0.52, 0.52); c.translate(-132, -180); barnArt(c, 44, 180, M.barnStep(S)); c.restore(); } }   // the barn is bigger than the house, so it's drawn bigger
-    STALLS.forEach(function (st, i) { c.save(); c.translate(576 + i * 52, 449); c.scale(0.22, 0.22); stallBack(c, 0, 0, 50 + i); stallFront(c, 0, 0, st.cols, '', 70 + i); c.restore(); });
+    STALLS.forEach(function (st, i) { c.save(); c.translate(538 + i * 94, 480); c.scale(0.4, 0.4); stallBack(c, 0, 0, 50 + i); stallFront(c, 0, 0, st.cols, '', 70 + i); c.restore(); });
     recolor(mc, LOOK);
     var spots = [], tr = rng(91); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.lineWidth = 64 * s;
     var paths = MAPATHS.map(function (d) { var P2 = new Path2D(); P2.addPath(new Path2D(d), new DOMMatrix([s, 0, 0, s, 0, 0])); return P2; });
     for (var n = 0; n < 70; n++) { var tx = 20 + tr() * 760, ty = 30 + tr() * 520;
-      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 648) / 86, (ty - 178) / 60) < 1 || Math.hypot((tx - 646) / 120, (ty - 445) / 80) < 1 || Math.hypot((tx - 276) / 124, (ty - 84) / 76) < 1 || Math.hypot((tx - 724) / 70, (ty - 296) / 50) < 1 || (S.woods && S.woods.found && Math.hypot((tx - MAPAT.cave[0]) / 60, (ty - MAPAT.cave[1]) / 50) < 1)) continue;
+      if (Math.hypot((tx - 240) / 160, (ty - 306) / 110) < 1 || Math.hypot((tx - 520) / 168, (ty - 180) / 84) < 1 || Math.hypot((tx - 648) / 86, (ty - 178) / 60) < 1 || Math.hypot((tx - 660) / 200, (ty - 472) / 116) < 1 || Math.hypot((tx - 276) / 124, (ty - 84) / 76) < 1 || Math.hypot((tx - 716) / 136, (ty - 280) / 84) < 1 || (S.woods && S.woods.found && Math.hypot((tx - MAPAT.cave[0]) / 60, (ty - MAPAT.cave[1]) / 50) < 1)) continue;
       if (paths.some(function (P2) { return c.isPointInStroke(P2, tx * s, ty * s); })) continue;
       if (tx < 200 && Math.abs(ty - (72 + tx * 0.95)) < 40) continue;
       spots.push([tx, ty]); }
@@ -8132,8 +8219,10 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
     if (S.woods && S.woods.found) [[176, 60], [196, 40], [214, 66], [188, 88], [210, 98], [228, 46], [166, 92], [228, 112], [252, 30], [276, 26], [300, 30], [324, 46], [340, 68], [326, 112], [346, 98], [362, 48], [372, 76], [358, 116], [384, 34], [212, 24], [340, 24], [150, 74], [236, 24], [316, 22]].forEach(function (p) { spots.push([p[0], p[1], 1]); });   // trees close in all round the cave
     c.restore(); spots.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (p, i) { if (p[2] && i % 2) pineTree(c, p[0], p[1], 0.36 + (i % 3) * 0.05, i); else mapTree(c, p[0], p[1], 0.9 + (i % 3) * 0.15, i); });
     var at = placeOf() === 'forest' ? S.woods.found && M.woodsTile(S).cave ? MAPAT.cave : woodsAt() : MAPAT[placeOf()];
-    if (M.townOpen(S) && M.marketOpen(S)) { drawFriend(c, 'cogi', 634, 445, 0, 0.3, { flip: -1 }); drawFriend(c, 'oulik', 686, 445, 0, 0.3, {}); }
-    drawKreos(c, at[0] + (placeOf() === 'pond' ? 70 : -34), at[1] + (placeOf() === 'pond' ? 66 : 34), 0, 0.5, {});
+    if (M.townOpen(S) && M.marketOpen(S)) [['cogi', 1, -1], ['oulik', 2, 1]].forEach(function (f) {   // in their stalls: behind the counter, under the awning
+      var st = STALLS[f[1]], x = 538 + f[1] * 94; drawFriend(c, f[0], x + 41, 491, 0, 0.5, { flip: f[2] }); c.save(); c.translate(x, 480); c.scale(0.4, 0.4); stallFront(c, 0, 0, st.cols, '', 70 + f[1]); c.restore();
+    });
+    var off = { pond: [70, 66], market: [-60, 64], shops: [-92, 48] }[placeOf()] || [-34, 34]; drawKreos(c, at[0] + off[0], at[1] + off[1], 0, 0.5, {});
   }
   function mapImage() { var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = Math.round(cv.width * H / W); mapArt(mc); return mc.toDataURL('image/jpeg', 0.9); }
 
