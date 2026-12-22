@@ -87,6 +87,7 @@
       // each one plays a bit of tune, and says how long it takes
       flute: function (at, to) { var L = newTune(), t = at; L.forEach(function (q) { blow(t, hz(q[0]), q[1] * 0.36 * 0.92, 0.17, to); t += q[1] * 0.36; }); return t - at; },
       lute: function (at, to) { var n = STOPS[tries++ % STOPS.length], t = at; LUTE.slice(0, n).forEach(function (q, i) { pluck(t, hz(q[0]), 0.5, to); if (i % 4 === 0) pluck(t + 0.03, hz(q[0]) / 2, 0.22, to); t += q[1] * 0.46; }); return t - at; },
+      hum: function (row, at, vol, to, len) { var f = NOTES[['meadow', 'stumpwood', 'threadbare', 'dustflats', 'darklake'][row]] / 2, n = len || 0.5; tone(at, f * 0.98, f, n, 0.3 * vol, 'triangle', to, 0.07); tone(at, f * 2, f * 2, n * 0.8, 0.05 * vol, 'sine', to, 0.07); },   // Kreos humming, very softly
       strum: function (row, at, vol, to) { var f = NOTES[['meadow', 'stumpwood', 'threadbare', 'dustflats', 'darklake'][row]]; pluck(at, f, 0.75 * vol, to); pluck(at + 0.02, f / 2, 0.25 * vol, to); },   // one note on the lute: C D E G A
       wind: function (to) {   // blows until it's stopped. set(strength, storm): both 0 to 1
         var s = ac.createBufferSource(), n = ac.sampleRate * 6, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), x = 0, i, w, fade = ac.sampleRate; for (i = 0; i < n; i++) { x = 0.985 * x + (Math.random() * 2 - 1) * 0.12; d[i] = x; } for (i = 0; i < fade; i++) { w = i / fade; d[n - fade + i] = d[n - fade + i] * Math.sqrt(1 - w) + d[i] * Math.sqrt(w); }   // so the loop has no click in it

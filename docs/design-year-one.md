@@ -698,7 +698,7 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - Once named, the lute player goes down to Homespun, says sorry to the five knights, and the whole band is together there from then on.
 - **The song is the student's own.** It's Sir Rowan's tune, the one the lute player could never finish and the student did. That makes it a song "somebody helped you make", with an end.
 - **The lesson:** play back the first half by ear, then the second half, and then the whole tune, all the way to the end. No timing, and a wrong note only gets a hint. Then the whole band joins in once.
-- `A.learnSong` sets `realm.song`. Next: Kreos plays (or hums) it to the egg on the dresser, and it hatches. Not built yet.
+- `A.learnSong` sets `realm.song`. Then Kreos can wake up and play it to the egg (see below).
 - Debug, in a dream: "wastes song".
 
 ## On and off the tower's island (1.20)
@@ -706,4 +706,11 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - Beating the Stormheart used to leave Kreos shut in: the way out through the storm couldn't be reached from inside. Now, once the storm is gone (`calmMap`), the bridge runs all the way, and a rowboat goes between the dock and the old causeway by Homespun.
 - Near the tower the camera tilts up, so the whole tower from the telescope can be seen, with its crown, its window and the five strings.
 - Once Dame Wren's fiddle has brought the lake back, the lake people finish the old causeway (`mended`), so Kreos can walk straight from Homespun to the tower.
-- The look of the tower inside is still being chosen, from sketches made with the telescope's own artwork.
+- The tower's look, inside and out, comes from the telescope scene: `towerSky` is that very sky, a little higher at each floor, and `towerRoom` paints the smooth drums, the spires and the stairs. Walking up to the tower plays the telescope's picture from the foot of it.
+
+## The egg hatches (1.20)
+
+- Once Kreos knows the hatching song, touching the egg at night offers "Hum the hatching song". The student plays their own finished tune, all the way to the end. The egg answers as they go.
+- It shakes, cracks and shines, and a baby dragon looks out. The student names it (`A.hatchEgg`, `A.nameDragon`, `fantasy.dragon`).
+- At night the dragon sleeps on the egg's cushion, and it's the way into the Imagination Realm now. By day it's up and about at home. Tap it to see what it's doing.
+- Debug: "hatching song", then go home at night.
