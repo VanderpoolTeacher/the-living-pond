@@ -413,3 +413,7 @@ body.rpg { --font: "Jersey 15", "Avenir Next", system-ui, sans-serif; --board: #
 .cell.ghost { border-style: dashed; border-color: #ffe066; border-width: 3px; } .cell.rub[aria-pressed="true"] { filter: saturate(.55) brightness(.85); } .sings b { color: #8affb0; }
 .lute-name { flex: 1 1 100%; text-align: center; font-size: 22px; margin-bottom: 6px; }
 .songdots i { font-size: 15px; } .songdots i.next { border-color: #fff; box-shadow: 0 0 0 3px #ffe066; }
+/* the map is a picture: a place's name shows when it's pointed at or reached with the keyboard */
+.map .mp .name { opacity: 0; pointer-events: none; transition: opacity .12s; }
+.map .mp:hover .name, .map.keys .mp:focus .name { opacity: 1; }
+@media (hover: none) { .map .mp:hover .name { opacity: 0; } }
