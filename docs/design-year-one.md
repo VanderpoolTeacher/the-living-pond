@@ -650,3 +650,17 @@ Every charm has a 12 by 12 dot picture (`CHARMS` in game.js), used in Kreos's ge
 - **In the wastelands the team stays together:** knights can join there, but nobody can be left behind.
 - `BAND_READY` in model.js lists the regions whose music is built. The other four follow the same pattern.
 - Debug, in a dream: "wastes band" goes to the drum with all five knights.
+
+### Dame Sefa and the Dust Flats (1.18.2)
+
+- The tambourine sounds like rain, and rain is what the flats were missing. Dame Sefa's part brings the rain back: gold sand, shallow pools, cactus and palms, and three people who are very surprised by puddles. In the flats, creatures leave 3 more gold.
+- Drum or tambourine, either can come first. While writing one, the student can hear the other along with it. All parts run on one clock: the closest player is the loudest, and the others can be heard from far away.
+- Debug, in a dream: "wastes tambourine".
+
+## Battle sounds (1.18.2)
+
+Each one is built in layers (a crack, a body, a ring, a tail) with a little grit and a stone-hall echo. Every creature has a voice of its own, worked out from its name and size: it says hello at the start and again when it strikes. Bosses get a gong and drums. In the gray wastelands, winning still has no tune.
+
+## Dialogue waits (1.18.2)
+
+In the realm a dialogue box only appears once Kreos stands still, and goes away once he has walked off.
