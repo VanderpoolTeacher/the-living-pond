@@ -1499,6 +1499,11 @@ test('lemonade for the builders: once a day, and two days of work in one', funct
   while (!M.barnWorking(s)) { M.nextDay(s); s.place = 'garden'; } s.coins = 2; assert.ok(!M.act(s, 'lemonade').ok, 'lemons cost money'); s.coins = 10; assert.ok(M.act(s, 'lemonade').ok); assert.strictEqual(s.coins, 10 - M.LEMONADE.coins); assert.ok(!M.act(s, 'lemonade').ok, 'once a day'); assert.ok(M.lemonadeToday(s));
   assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.garden.barn.lem, s.day); var n = s.garden.barn.n; M.nextDay(s); assert.strictEqual(s.garden.barn.n, n + 2); assert.ok(!M.lemonadeToday(s));
 });
+test('the hatching song: the lute player goes down to Homespun, and Kreos learns the tune the student finished', function () {
+  var s = dreamer(13); assert.ok(M.debugJump(s, 'wastes top').ok); var R = s.realm; assert.ok(!M.act(s, 'learnSong').ok); assert.ok(M.act(s, 'nameLute', 'Wick').ok); assert.ok(!M.act(s, 'learnSong').ok, 'not up here'); assert.ok(M.act(s, 'luteDown').ok); assert.ok(!M.act(s, 'luteDown').ok);
+  M.debugJump(s, 'wastes song'); var L = M.songNotes(R); assert.strictEqual(L.length, M.partHits(R.band.stumpwood.part)); L.forEach(function (q, i) { assert.ok(!i || q[1] > L[i - 1][1], 'in order'); }); assert.ok(L.some(function (q) { return q[1] < 8; }) && L.some(function (q) { return q[1] >= 8; }), 'two halves');
+  var r = M.act(s, 'learnSong'); assert.ok(r.ok && r.first, r.msg); assert.ok(!M.act(s, 'learnSong').first); var v = M.validate(JSON.parse(JSON.stringify(s))).state.realm; assert.deepStrictEqual([v.song, v.lute], [R.song, R.lute]);
+});
 test('no name is used twice at the top of game.js (it froze the pond once)', function () {
   var seen = {}, twice = []; require('fs').readFileSync(require('path').join(__dirname, '../game.js'), 'utf8').split('\n').forEach(function (l) {
     var f = /^  function (\w+)\(/.exec(l), v = /^  var (.*)/.exec(l), add = function (n) { if (seen[n]) twice.push(n); seen[n] = 1; }; if (f) add(f[1]); if (!v) return;

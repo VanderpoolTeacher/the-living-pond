@@ -412,3 +412,4 @@ body.rpg { --font: "Jersey 15", "Avenir Next", system-ui, sans-serif; --board: #
 @media (prefers-reduced-motion: no-preference) { .pair.now i.on { animation: hum .16s linear 8 alternate; } } @keyframes hum { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
 .cell.ghost { border-style: dashed; border-color: #ffe066; border-width: 3px; } .cell.rub[aria-pressed="true"] { filter: saturate(.55) brightness(.85); } .sings b { color: #8affb0; }
 .lute-name { flex: 1 1 100%; text-align: center; font-size: 22px; margin-bottom: 6px; }
+.songdots i { font-size: 15px; } .songdots i.next { border-color: #fff; box-shadow: 0 0 0 3px #ffe066; }
