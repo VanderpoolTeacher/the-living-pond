@@ -1663,13 +1663,23 @@
   function tline(m, a, b, wd, v, keep) { var n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) || 1; for (var i = 0; i <= n; i++) { var x = Math.round(a[0] + (b[0] - a[0]) * i / n), y = Math.round(a[1] + (b[1] - a[1]) * i / n); for (var dy = -wd; dy <= wd; dy++) for (var dx = -wd; dx <= wd; dx++) { var X = x + dx, Y = y + dy; if (X > 0 && Y > 0 && X < m.w - 1 && Y < m.h - 1 && (!keep || !keep(m.t[Y * m.w + X]))) m.t[Y * m.w + X] = v; } } }
   function trect(m, x, y, w, h, v) { for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (x + i > 0 && y + j > 0 && x + i < m.w - 1 && y + j < m.h - 1) m.t[(y + j) * m.w + x + i] = v; }
   function edges(m) { var w = m.w; for (var i = 0; i < m.t.length; i++) if (m.t[i] === 12) { var x = i % w, y = Math.floor(i / w); if ([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(function (d) { var t = m.t[(y + d[1]) * w + x + d[0]]; return t === 10 || t === 5 || t === 6; })) m.t[i] = 11; } }
+  // ways out you walk through. gapOut: the trail runs off the south edge, between two rocks (call it before edges). signBy: a signpost
+  // close to it, only ever where nothing gets blocked off. archIn: where Kreos stands when he comes in through one
+  function gapOut(m, id, type, x, v, more) { var w = m.w, y = m.h - 1; for (var j = m.h - 5; j <= y; j++) for (var i = -1; i <= 1; i++) { var k = j * w + x + i; if (m.t[k] === 11 || m.t[k] === 12) m.t[k] = v; if (j === y) m.solid[k] = 1; } return tthing(m, id, type, x, y, Object.assign({ dir: 's' }, more)); }
+  function archIn(T) { return T.dir === 's' ? { x: T.x + 0.5, y: T.y - 0.7 } : { x: T.x + 0.5, y: T.y + 1.7 }; }
+  function signBy(m, id, X, Y, text, about) {
+    var w = m.w, sx = Math.floor(m.start.x), sy = Math.floor(m.start.y), f0 = flood(m, sx, sy), n0 = f0.reduce(function (a, b) { return a + b; }, 0), c = [], x, y;
+    for (y = Math.max(1, Y - 6); y <= Math.min(m.h - 2, Y + 6); y++) for (x = Math.max(1, X - 6); x <= Math.min(w - 2, X + 6); x++) if (f0[y * w + x] && Math.hypot(x + 0.5 - m.start.x, y + 0.5 - m.start.y) > 1.6 && !m.things.some(function (T) { return (T.dir === 's' && Math.abs(T.x - x) < 2) || (T.dir !== 's' && T.x === x && y > T.y && y < T.y + 4) || Math.hypot(T.x - x, T.y - y) < 1.5; })) c.push([Math.hypot(x - X, y - Y), x, y]);
+    c.sort(function (a, b) { return a[0] - b[0]; });
+    for (var i = 0; i < c.length; i++) { var k = c[i][2] * w + c[i][1]; m.solid[k] = 1; var n1 = flood(m, sx, sy).reduce(function (a, b) { return a + b; }, 0); if (n1 === n0 - 1) { m.things.push({ id: id, type: 'sign', x: c[i][1], y: c[i][2], text: text, about: about || null }); return; } delete m.solid[k]; }
+  }
   function tthing(m, id, type, x, y, more) { var T = { id: id, type: type, x: x, y: y }; Object.keys(more || {}).forEach(function (q) { T[q] = more[q]; }); m.things.push(T); m.solid[y * m.w + x] = 1; return T; }
   function stargateMap() {   // fixed, like the castle: a green valley, the five seals before the gate, and the two ways on
     var w = 40, h = 30, m = newMap('stargate', w, h, 12); trect(m, 4, 14, 32, 14, 10); tline(m, [20, 28], [20, 15], 1, 5); trect(m, 12, 6, 17, 8, 5);
-    tline(m, [13, 6], [6, 2], 1, 5); tline(m, [27, 6], [34, 2], 1, 5); edges(m);
+    tline(m, [13, 6], [6, 2], 1, 5); tline(m, [27, 6], [34, 2], 1, 5); gapOut(m, 'back', 'trailback', 20, 5, { to: 'castle' }); edges(m);
     for (var n = 0; n < 5; n++) tthing(m, 'seal' + n, 'seal', 13 + n * 3 + (n > 1 ? 1 : 0), 8, { n: n });
-    tthing(m, 'over', 'route', 6, 2, { to: 'heights' }); tthing(m, 'under', 'route', 34, 2, { to: 'deeps' }); tthing(m, 'back', 'trailback', 20, h - 2, { to: 'castle' }); tthing(m, 'camp0', 'camp', 9, 20);
-    m.start = { x: 20.5, y: h - 3.4 }; m.land = 'mountains'; return m;
+    tthing(m, 'over', 'route', 6, 2, { to: 'heights' }); tthing(m, 'under', 'route', 34, 2, { to: 'deeps' }); tthing(m, 'camp0', 'camp', 9, 20);
+    m.start = { x: 20.5, y: h - 3.4 }; signBy(m, 'sign_back', 23, h - 4, 'South: the old pass, and home to Castle Inchworth.'); signBy(m, 'sign_over', 12, 10, 'UP: the High Pass. Snow, wind, and a very long way down.'); signBy(m, 'sign_under', 28, 10, 'DOWN: the Deep Road, and the old dwarven kingdom. Mind your head.'); m.land = 'mountains'; return m;
   }
   function heightsMap(seed) {   // over the mountain: switchbacks up, the summit and its old watchtower, switchbacks down; two chasms with rope bridges
     var r = seeded(seed), w = 96, h = 48, m = newMap('heights', w, h, 12), pts = [[4, h - 4]], y = h - 4, x, dir = 1, i;
@@ -1679,9 +1689,8 @@
     for (i = 0; i < w * h; i++) if (m.t[i] === 10 && Math.floor(i / w) < 17) m.t[i] = 5;   // snow up high (slow going)
     trect(m, 43, 3, 11, 6, 10);   // the summit, round the old watchtower
     [[22, 26], [70, 66]].forEach(function (c) { for (var yy = 1; yy < h - 1; yy++) { var xx = Math.round(c[0] + (c[1] - c[0]) * (1 - yy / h)); for (var k = -1; k <= 1; k++) { var t = m.t[yy * w + xx + k]; m.t[yy * w + xx + k] = t === 10 || t === 5 ? 6 : 13; } } });   // chasms, and bridges where the trail crosses
-    edges(m);
-    tthing(m, 'back', 'trailback', 4, h - 3, { to: 'stargate' }); m.start = { x: 6.5, y: h - 3.4 }; tthing(m, 'exit', 'trailexit', 91, h - 3, { to: 'farside' });
-    tthing(m, 'relic_spyglass', 'relic', 46, 4, { relic: 'spyglass' }); tthing(m, 'camp0', 'camp', pts[2][0], pts[2][1] - 2); tthing(m, 'camp1', 'camp', pts[pts.length - 3][0], pts[pts.length - 3][1] - 2);
+    gapOut(m, 'back', 'trailback', 4, 10, { to: 'stargate' }); gapOut(m, 'exit', 'trailexit', 91, 10, { to: 'farside' }); edges(m); m.start = { x: 4.5, y: h - 3.4 };
+    tthing(m, 'relic_spyglass', 'relic', 46, 4, { relic: 'spyglass' }); tthing(m, 'camp0', 'camp', pts[2][0], pts[2][1] - 2); tthing(m, 'camp1', 'camp', pts[pts.length - 3][0], pts[pts.length - 3][1] - 2); signBy(m, 'sign_back', 7, h - 4, 'This way down: the Star Gate.'); signBy(m, 'sign_exit', 88, h - 4, 'This way down: the far side of the mountains.', 'exit');
     var trail = []; for (i = 0; i < w * h; i++) if ((m.t[i] === 10 || m.t[i] === 5) && !m.solid[i]) trail.push(i);
     ['cliffgoat', 'galehawk', 'cliffgoat', 'snowsprite', 'rockslide', 'galehawk', 'snowsprite', 'rockslide', 'cliffgoat', 'galehawk'].forEach(function (k, j) { var q = trail[Math.floor((j + 0.5) / 10 * trail.length)]; m.foes.push({ id: 'heights' + j, kind: k, x: q % w + 0.5, y: Math.floor(q / w) + 0.5 }); });
     m.foes.push({ id: 'heightsboss', kind: 'summitroc', x: 48.5, y: 7.5, boss: true }); m.land = 'mountains'; return m;
@@ -1700,10 +1709,11 @@
     join(halls[0], halls[4]); join(halls[0], halls[5]); join(halls[4], halls[1]); join(halls[5], halls[2]); join(halls[1], halls[3]); join(halls[2], halls[3]);
     for (y = 1; y < h - 1; y++) for (var kk = -2; kk <= 2; kk++) { x = 86 + Math.round(Math.sin(y / 7) * 2) + kk; var t0 = m.t[y * w + x]; m.t[y * w + x] = t0 === 5 ? 6 : t0 === 6 ? 6 : 13; }   // the great chasm: only the two roads cross it, on bridges
     for (i = 0; i < 3; i++) m.t[12 * w + 74 + i * 4] = 15;   // the forges' fires
+    for (y = 0; y <= 2; y++) for (x = 0; x <= 7; x++) m.t[y * w + x] = 12; for (y = 3; y <= 4; y++) for (x = 2; x <= 4; x++) m.t[y * w + x] = 10;
     edges(m);
-    tthing(m, 'back', 'trailback', 3, 3, { to: 'stargate' }); m.start = { x: 3.5, y: 5.6 }; tthing(m, 'exit', 'trailexit', 106, 31, { to: 'farside' });
+    tthing(m, 'back', 'trailback', 3, 2, { to: 'stargate' }); m.start = { x: 3.5, y: 5.6 }; tthing(m, 'exit', 'trailexit', 103, 23, { to: 'farside' });
     [['lantern', 74, 10], ['hammer', 80, 14], ['book', 74, 46], ['crown', 58, 51], ['dmap', 104, 26]].forEach(function (q) { tthing(m, 'relic_' + q[0], 'relic', q[1], q[2], { relic: q[0] }); });
-    tthing(m, 'camp0', 'camp', 20, 22); tthing(m, 'camp1', 'camp', 56, 28);
+    tthing(m, 'camp0', 'camp', 20, 22); tthing(m, 'camp1', 'camp', 56, 28); signBy(m, 'sign_back', 6, 5, 'Up and out: the Star Gate.'); signBy(m, 'sign_exit', 100, 24, 'THE FAR GATE. Beyond it: daylight, and the far side of the mountains.', 'exit');
     halls.forEach(function (H) { [[2, 2], [H.w - 3, 2], [2, H.h - 3], [H.w - 3, H.h - 3]].forEach(function (d) { var k2 = (H.y + d[1]) * w + H.x + d[0]; if (m.t[k2] === 6 && !m.solid[k2] && !m.things.some(function (q) { return Math.abs(q.x - H.x - d[0]) < 2 && Math.abs(q.y - H.y - d[1]) < 2; })) m.t[k2] = 4; }); }); m.halls = halls;   // a carved standing stone in each corner of the halls
     var reach = {}, Q = [Math.floor(m.start.y) * w + Math.floor(m.start.x)]; reach[Q[0]] = 1; while (Q.length) { var q0 = Q.shift(); [1, -1, w, -w].forEach(function (d) { var n2 = q0 + d; if (!reach[n2] && realmOpen(m, n2 % w + 0.5, Math.floor(n2 / w) + 0.5)) { reach[n2] = 1; Q.push(n2); } }); }
     [['glowworm', 10, 12], ['rockgnawer', 18, 30], ['glowworm', 28, 42], ['rockgnawer', 34, 18], ['dripling', 22, 50], ['dripling', 14, 36], ['stonesentinel', 58, 31], ['forgeimp', 77, 13], ['stonesentinel', 60, 10], ['forgeimp', 80, 50], ['stonesentinel', 60, 53], ['runeflitter', 66, 32], ['runeflitter', 96, 30]].forEach(function (q, j) {
@@ -1711,9 +1721,9 @@
     m.foes.push({ id: 'deepsboss', kind: 'hollowking', x: 100.5, y: 32.5, boss: true }); m.land = 'mountains'; return m;
   }
   function farsideMap() {   // the far side: a quiet meadow below the mountains, a lookout, and the tower far off. The end of the road, for now
-    var w = 40, h = 26, m = newMap('farside', w, h, 12); trect(m, 3, 6, 34, 18, 10); tline(m, [4, 22], [36, 22], 1, 5); tline(m, [20, 22], [20, 8], 1, 5); edges(m);
-    tthing(m, 'from_heights', 'trailback', 4, 23, { to: 'heights' }); tthing(m, 'from_deeps', 'trailback', 36, 23, { to: 'deeps' }); tthing(m, 'lookout', 'lookout', 20, 6); tthing(m, 'home', 'trailback', 30, 8, { to: 'castle' }); tthing(m, 'camp0', 'camp', 12, 14);
-    m.start = { x: 20.5, y: 20.6 }; m.land = 'plains'; return m;
+    var w = 40, h = 26, m = newMap('farside', w, h, 12); trect(m, 3, 6, 34, 18, 10); tline(m, [4, 22], [36, 22], 1, 5); tline(m, [20, 22], [20, 8], 1, 5); [8, 20, 32].forEach(function (x) { tline(m, [x, 22], [x, h - 2], 1, 5); });
+    gapOut(m, 'from_heights', 'trailback', 8, 5, { to: 'heights' }); gapOut(m, 'home', 'trailback', 20, 5, { to: 'castle' }); gapOut(m, 'from_deeps', 'trailback', 32, 5, { to: 'deeps' }); edges(m); tthing(m, 'lookout', 'lookout', 20, 6); tthing(m, 'camp0', 'camp', 12, 14);
+    m.start = { x: 20.5, y: 20.6 }; signBy(m, 'sign_heights', 11, 20, 'The High Pass: back over the mountains.'); signBy(m, 'sign_home', 23, 20, 'The old road home, to Castle Inchworth.'); signBy(m, 'sign_deeps', 29, 20, 'The Deep Road: back under the mountains.'); m.land = 'plains'; return m;
   }
   var CAMP_TALK = ['“Five of us together again,” said Sir Rowan. “It feels like the old days.”', '“My feet are cold,” said Dame Sefa. “I miss the desert.”', '“The dwarves built all this,” said Sir Hale. “Where did they go?”', '“I keep thinking about those strings,” said Dame Wren. “Who could reach so far?”', '“The tower,” said Sir Bram, looking out. “I saw it in my dreams.”', '“Kreos, you rest. We’ll keep watch,” said the knights.'];
   var PATH_MINIS = { k0: ['thornhound', 'lanternmoth', 'squire', 'mossback'], k1: ['scarab', 'jackal', 'cobra', 'sphinxcat'], k2: ['frostwolf', 'iciclebat', 'snowowl', 'mammoth'], k3: ['bogfrog', 'mireeel', 'heron', 'lilycroc'], k4: ['mole', 'badger', 'goldbeetle', 'rockhare'] },
@@ -1813,7 +1823,7 @@
     }
     if (T.type === 'pass') { var home = [0, 1, 2, 3, 4].filter(function (n) { return knightHome(R, n); }).length; if (!allKnightsHome(R)) return no('Rubble blocks an old mountain pass. Workers are clearing it, one rock at a time. “We’ll be done by the time the Star Knights are all home,” says the foreman. (' + home + ' of 5 home.)');
       var first = !R.seals[0] && !R.crossed && !R.kseed.heights; toPlace(s, 'stargate', realmMap(R.seed, 'stargate').start); return ok(first ? 'The workers cheered as they went by. Inchworth waved them off. Kreos and the five Star Knights set out for the mountains, and the tower beyond.' : 'Kreos and the Star Knights took the mountain road.'); }
-    if (T.type === 'trailback') { var to = T.to, dest = to === 'castle' ? (function () { var P0 = realmMap(R.seed, 'world').pass; return { x: P0.x + 0.5, y: P0.y + 1.6 }; })() : to === 'stargate' ? (function () { var G = realmMap(R.seed, 'stargate').things.filter(function (q) { return q.id === (R.map === 'heights' ? 'over' : 'under'); })[0]; return { x: G.x + (G.x < 20 ? 1.5 : -0.5), y: G.y + 1.6 }; })() : (function () { var X = mapOf(R, to).things.filter(function (q) { return q.id === 'exit'; })[0]; return { x: X.x - 0.5, y: X.y - 0.4 }; })();
+    if (T.type === 'trailback') { var to = T.to, dest = to === 'castle' ? (function () { var P0 = realmMap(R.seed, 'world').pass; return { x: P0.x + 0.5, y: P0.y + 1.6 }; })() : to === 'stargate' ? (function () { var G = realmMap(R.seed, 'stargate').things.filter(function (q) { return q.id === (R.map === 'heights' ? 'over' : 'under'); })[0]; return { x: G.x + (G.x < 20 ? 1.5 : -0.5), y: G.y + 1.6 }; })() : (function () { var X = mapOf(R, to).things.filter(function (q) { return q.id === 'exit'; })[0]; return archIn(X); })();
       toPlace(s, to === 'castle' ? 'world' : to, dest); return ok(to === 'castle' ? 'Back down through the old pass, into the mountains.' : 'Back the way they came, to ' + (TREK[to] || {}).name + '.'); }
     if (T.type === 'seal') { if (R.seals[T.n]) return ok('The ' + ['first', 'second', 'third', 'fourth', 'fifth'][T.n] + ' seal is already open, shining gold.');
       R.seals[T.n] = s.day; var left = [0, 1, 2, 3, 4].filter(function (n) { return !R.seals[n]; }).length;
@@ -1821,7 +1831,7 @@
     if (T.type === 'route') { if (!passOpen(R)) return no('The way is shut. The five seals must be opened first: one for each knight.'); var to2 = T.to, firstIn = !(R.kseed && R.kseed[to2]); if (firstIn) { R.kseed = R.kseed || {}; R.kseed[to2] = 1 + Math.floor(Math.random() * 4294967294); }
       toPlace(s, to2, mapOf(R, to2).start); return ok(to2 === 'heights' ? (firstIn ? 'Up they went, onto the High Pass. The wind was cold and the trail was steep.' : 'Up onto the High Pass.') : (firstIn ? 'Down they went, into the Deep Road. Somewhere ahead, water dripped in the dark.' : 'Down into the Deep Road.')); }
     if (T.type === 'trailexit') { if (!R.beaten[R.map + 'boss']) return no('The way on is blocked. ' + (R.map === 'heights' ? 'The Summit Roc' : 'The Hollow King') + ' must be beaten first.'); var firstX = !R.crossed; R.crossed = R.crossed || s.day;
-      var fs = realmMap(R.seed, 'farside').things.filter(function (q) { return q.id === (R.map === 'heights' ? 'from_heights' : 'from_deeps'); })[0]; toPlace(s, 'farside', { x: fs.x + (fs.x < 20 ? 1.5 : -0.5), y: fs.y - 0.4 });
+      var fs = realmMap(R.seed, 'farside').things.filter(function (q) { return q.id === (R.map === 'heights' ? 'from_heights' : 'from_deeps'); })[0]; toPlace(s, 'farside', archIn(fs));
       return ok(firstX ? 'Out into the light on the far side of the mountains! Far off across the plain stood a tower, thin and dark against the sky.' : 'Out onto the far side.'); }
     if (T.type === 'relic') { if (R.relics[T.relic]) return ok(RELICS[T.relic].name + ': ' + RELICS[T.relic].text); R.relics[T.relic] = s.day; F.coins += 30; var got = RELIC_ORDER.filter(function (k) { return R.relics[k]; }).length;
       r = ok('A dwarven relic: the ' + RELICS[T.relic].name.toLowerCase() + '! ' + RELICS[T.relic].text + ' (+30 fantasy coins. Relics found: ' + got + ' of ' + RELIC_ORDER.length + '.)'); r.loot = true; return r; }

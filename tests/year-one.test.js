@@ -1380,6 +1380,11 @@ test('every part of the High Pass and the Deep Road can be walked to, whatever t
     m.things.forEach(function (t) { assert.ok([[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].some(function (d) { return seen[[t.x + d[0], t.y + d[1]]]; }), k + ' ' + sd + ': ' + t.id); });
     m.foes.forEach(function (f) { assert.ok(seen[[Math.floor(f.x), Math.floor(f.y)]], k + ' ' + sd + ': ' + f.id); }); });
 });
+test('the road to the tower: every way out is a passage with a signpost near it, and arriving never lands Kreos in a wall', function () {
+  for (var sd = 1; sd < 30; sd++) ['stargate', 'heights', 'deeps', 'farside'].forEach(function (k) { var m = M.realmMap(sd * 7717, k), ways = m.things.filter(function (t) { return /^(trailback|trailexit|route)$/.test(t.type); }), signs = m.things.filter(function (t) { return t.type === 'sign'; });
+    assert.ok(M.realmOpen(m, m.start.x, m.start.y), k + ' start'); assert.strictEqual(signs.length, ways.length, k + ' ' + sd); signs.forEach(function (t) { assert.ok(t.text); });
+    ways.forEach(function (t) { assert.ok(M.realmOpen(m, t.x + 0.5, t.dir === 's' ? t.y - 0.7 : t.y + 1.7), k + ' ' + sd + ': ' + t.id); }); });
+});
 test('the Star Knights team: all, some or none; each one helps in a way of their own', function () {
   var s = dreamer(6), R = s.realm; assert.strictEqual(M.act(s, 'setParty', 0).ok, false, 'not until all five are home');
   [0, 1, 2, 3, 4].forEach(function (n) { R.beaten['k' + n + 'knight'] = 1; }); R.kfreed = [0, 1, 2, 3, 4]; R.allHome = true;
