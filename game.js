@@ -273,19 +273,19 @@ var BSET = null;
   // the shop next door: how close it is to opening. Nobody says what it is until the tip
   function shopBar() { var q = S.grocery, goal = M.GROCERY.goal, n = Math.min(goal, q.total); return '<div class="xpbar shopbar" role="progressbar" aria-label="Sold at the market" aria-valuemin="0" aria-valuemax="' + goal + '" aria-valuenow="' + n + '"><i style="width:' + Math.round(n / goal * 100) + '%"></i></div><p class="note"><b>' + n + ' of ' + goal + '</b> coins sold at the market</p>'; }
   function shopNews() {
-    var q = S.grocery; if (q.open) return '<div class="card"><h3>Next door</h3><p>The grocery store is open! It sells seeds, and buys what Kreos grows. One more shop is coming soon.</p><div class="row"><button class="btn go" data-tab-go="grocery">Go into the grocery store</button></div></div>';
+    var q = S.grocery; if (q.open) return '<div class="card"><h3>Next door</h3><p>The grocery store is open! It sells seeds, and orders food and flowers from Kreos. One more shop is coming soon.</p><div class="row"><button class="btn go" data-tab-go="grocery">Go into the grocery store</button></div></div>';
     if (q.tip) return '<div class="card"><h3>Next door <small>opens tomorrow</small></h3><p>It’s going to be a grocery store! The shelves are going in right now.</p></div>';
     return '<div class="card"><h3>Something new is coming <small>next door</small></h3><p>The sign in the window says: “We go where the good food is.” The more Kreos sells at the market, the sooner it opens.</p>' + shopBar() + '</div>';
   }
   function groceryNews() { dialog('Oulik has news', '“Kreos! Did you hear? A grocery store is opening at the shopping center tomorrow. The grocer has been watching your stall, and wants food and flowers grown right here. You have all that grass beside your house… You could plant a garden!”', [{ label: 'A garden!', go: true }], 'chars/oulik.png'); }
   function cropName(k) { return M.CROPS[k].name; }
   function groceryPanel() {
-    if (!M.groceryOpen(S)) return shopNews();
-    var G = S.garden, o = G.order, se = M.season(S), have = M.CROP_ORDER.filter(function (k) { return G.crops[k] > 0; }), sow = M.cropsFor(S), h = '<div class="card" id="sec-grocery"><h3>Grocery store <small>Coins ' + Math.floor(S.coins) + '</small></h3>';
+    if (!M.groceryOpen(S)) return shopNews(); if (!M.shopsOpen(S)) return shutCard('Grocery store', 'sec-grocery') + '<div class="row links"><button class="btn" data-go="home">Go home</button></div>';
+    var G = S.garden, o = G.order, se = M.season(S), have = M.CROP_ORDER.filter(function (k) { return G.crops[k] > 0; }), sow = M.cropsFor(S), h = '<div class="card" id="sec-grocery"><h3>Grocery store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p class="note">Open 9 AM to 7 PM.</p>';
     if (o) { var ready = Object.keys(o.items).some(function (k) { return G.crops[k] > 0 && (o.got[k] || 0) < o.items[k]; });
-      h += '<div class="order"><p><b>The grocer’s order</b> <small>' + (o.until - S.day) + ' days left · pays ' + M.orderPays(o) + ' coins</small></p><ul class="list">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0; return '<li>' + (gt >= o.items[k] ? '✔ ' : '') + M.many(o.items[k], k) + ' <small>' + gt + ' handed over, ' + (G.crops[k] || 0) + ' in Kreos’s basket</small></li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '<span class="note">Grow these, and the grocer pays half again as much, plus a bonus.</span>') + '</div></div>'; }
-    else h += '<p class="note">' + (G.veg || G.flowers ? se.id === 'winter' ? 'No orders in winter. The grocer will have a new list in spring.' : 'The grocer will have a new order soon.' : '“Build a garden beside your house, and I’ll buy what you grow!” says the grocer.') + '</p>';
-    h += '<h4>Sell what Kreos grew</h4><p class="note">Kreos is the farmer. The grocer buys his harvest and sells it to the whole town.</p>' + (have.length ? have.map(function (k) { return '<div class="shop-row"><p><b>' + cropName(k) + '</b><br>' + M.many(G.crops[k], k) + ' · <b>' + M.cropPrice(S, k) + '</b> coins each' + (o && (o.got[k] || 0) < (o.items[k] || 0) ? '<br><small>The order gets the first ' + (o.items[k] - (o.got[k] || 0)) + '.</small>' : '') + '</p><div class="row">' + btn('Sell 1', 'sellCrop', [k, 1]) + btn('Sell all', 'sellCrop', [k, 'all'], 'go') + '</div></div>'; }).join('') + '<p class="note">Selling a lot of one thing in a day fills the shelf and lowers its price.</p>' : '<p>Nothing in the basket. Pick what’s ripe in the garden and bring it here.</p>') + '</div>';
+      h += '<div class="order"><p><b>The grocer’s order</b> <small>' + (o.until - S.day) + ' days left · pays ' + M.orderPays(o) + ' coins</small></p><ul class="list">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0; return '<li>' + (gt >= o.items[k] ? '✔ ' : '') + M.many(o.items[k], k) + ' <small>' + gt + ' handed over, ' + (G.crops[k] || 0) + ' in Kreos’s basket</small></li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '<span class="note">Grow these, and the grocer pays half again as much as the market, plus a bonus.</span>') + '</div></div>'; }
+    else h += '<p class="note">' + (G.veg || G.flowers ? se.id === 'winter' ? 'No orders in winter. The grocer will have a new list in spring.' : 'The grocer will have a new order soon.' : '“Build a garden beside your house, and I’ll have orders for you!” says the grocer.') + '</p>';
+    h += (have.length ? '<p class="note">Kreos sells the rest of his harvest at his own stall in the market.</p>' : '') + '</div>';
     return h + '<div class="card" id="sec-seeds"><h3>Seeds <small>for planting in ' + se.name.toLowerCase() + '</small></h3>' + (sow.length ? sow.map(function (k) { var C = M.CROPS[k], d = Math.ceil(C.need / (M.pondFeeds(S) ? 3 : 2)); return '<div class="shop-row"><p><b>' + C.name + '</b> <small>' + (C.kind === 'veg' ? 'vegetable' : 'flower') + (G.seeds[k] ? ' · Kreos has ' + G.seeds[k] : '') + '</small><br>About ' + d + ' days. Each bed gives ' + M.many(C.gives, k) + ', ' + C.price + ' coins each.</p><div class="row">' + btn('1 bed (' + C.seed + ')', 'buySeeds', [k, 1]) + btn('6 beds (' + C.seed * 6 + ')', 'buySeeds', [k, 6], 'go') + '</div></div>'; }).join('') : '<p>The ground is frozen, so there are no seeds on the shelf. They’ll be back in spring.</p>') + '</div>' +
       '<div class="row links"><button class="btn" data-go="garden">Go to the garden</button><button class="btn" data-go="market">Go to the market</button></div>';
   }
@@ -297,10 +297,10 @@ var BSET = null;
       var D = M.GARDENS[kind], G = S.garden[kind]; if (!G) { h += '<div class="card" id="sec-' + kind + '"><h3>' + D.name + '</h3><p>' + D.text + '</p><div class="row">' + btn('Build it (' + D.materials + ' materials, ' + D.coins + ' {coin})', 'buildGarden', [kind], 'go') + '</div>' + (S.inv.materials < D.materials ? '<p class="note">The market’s home goods stall sells building materials.</p>' : '') + '</div>'; return; }
       var sd = seedFor(kind), seeds = M.cropsFor(S, kind).filter(function (k) { return S.garden.seeds[k] > 0; }), empty = G.beds.some(function (b) { return !b; }), grow = G.beds.filter(function (b) { return b && !M.bedReady(b); }), ripe = G.beds.some(M.bedReady), dry = !rain && grow.some(function (b) { return !b.w; });
       h += '<div class="card" id="sec-' + kind + '"><h3>' + D.name + '</h3>' + (winter ? '' : seeds.length ? '<div class="chips" role="group" aria-label="Seeds to plant">' + seeds.map(function (k) { return '<button class="chip" id="sd-' + k + '" data-seed="' + k + '" aria-pressed="' + (k === sd) + '">' + cropName(k) + ' <small>×' + S.garden.seeds[k] + '</small></button>'; }).join('') + '</div>' : empty ? '<p class="note">No seeds to plant. The grocery store sells them.</p>' : '') +
-        '<div class="beds">' + G.beds.map(function (b, i) { var r = M.bedReady(b), pc = b ? Math.min(100, Math.round(b.g / M.CROPS[b.k].need * 100)) : 0, lab = b ? cropName(b.k) : 'Empty'; return '<button class="bed' + (r ? ' ripe' : '') + '" id="bed-' + kind + i + '" data-bed="' + kind + ':' + i + '" aria-label="Bed ' + (i + 1) + ': ' + lab + (b ? r ? ', ripe' : ', about ' + M.bedDays(S, b) + ' days left' + (b.w || rain ? ', watered' : ', dry') : '') + '"><b>' + lab + '</b><small>' + (b ? r ? 'Pick me!' : M.bedDays(S, b) + (M.bedDays(S, b) === 1 ? ' day' : ' days') + (b.w || rain ? ' 💧' : '') + (b.c ? ' +mud' : '') : winter ? 'resting' : sd ? 'tap to plant' : '') + '</small>' + (b ? '<i style="width:' + pc + '%"></i>' : '') + '</button>'; }).join('') + '</div>' +
+        '<div class="beds">' + G.beds.map(function (b, i) { var soon = notYet(kind, i), gone = waitingPick(kind, i), dryYet = stillDry(kind, i); if (soon) b = null; if (gone) b = gone; var r = !gone && M.bedReady(b), pc = b ? Math.min(100, Math.round(b.g / M.CROPS[b.k].need * 100)) : 0, lab = b ? cropName(b.k) : 'Empty'; return '<button class="bed' + (r ? ' ripe' : '') + '" id="bed-' + kind + i + '" data-bed="' + kind + ':' + i + '" aria-label="Bed ' + (i + 1) + ': ' + lab + (b ? r ? ', ripe' : ', about ' + M.bedDays(S, b) + ' days left' + (b.w && !dryYet || rain ? ', watered' : ', dry') : '') + '"><b>' + lab + '</b><small>' + (soon ? 'Kreos is coming' : gone ? 'picking…' : b ? r ? 'Pick me!' : M.bedDays(S, b) + (M.bedDays(S, b) === 1 ? ' day' : ' days') + (b.w && !dryYet || rain ? ' 💧' : '') + (b.c ? ' +mud' : '') : winter ? 'resting' : sd ? 'tap to plant' : '') + '</small>' + (b ? '<i style="width:' + pc + '%"></i>' : '') + '</button>'; }).join('') + '</div>' +
         '<div class="row">' + (ripe ? btn('Pick what’s ripe', 'pickGarden', [kind], 'go') : '') + (dry ? btn('Water', 'waterGarden', [kind], ripe ? '' : 'go') : '') + (empty && sd ? btn('Plant every empty bed', 'plantAll', [kind, sd]) : '') + (grow.some(function (b) { return !b.c; }) ? btn('Add pond mud (1)', 'feedGarden', [kind]) : '') + '</div></div>'; });
-    if (INBARN) h = (dragonHere() ? dragonCard() : '') + barnCard() + h; else h += barnCard(); var bask = M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }); if (bask.length) h += '<div class="card"><h3>In the basket</h3><p>' + bask.map(function (k) { return M.many(S.garden.crops[k], k); }).join(', ') + '.</p></div>';
-    return h + '<div class="row links"><button class="btn go" data-go="shops">Go to the shops</button><button class="btn" data-go="pond">Go to the pond</button><button class="btn" data-go="home">Go home</button></div>';
+    if (INBARN) h = (dragonHere() ? dragonCard() : '') + barnCard() + h; else h += barnCard(); var cw = cropsWaiting(), inB = function (k) { return (S.garden.crops[k] || 0) - (cw[k] || 0); }, bask = M.CROP_ORDER.filter(function (k) { return inB(k) > 0; }); if (bask.length) h += '<div class="card"><h3>In the basket</h3><p>' + bask.map(function (k) { return M.many(inB(k), k); }).join(', ') + '.</p></div>';
+    return h + '<div class="row links"><button class="btn go" data-go="market">Go to the market</button><button class="btn" data-go="shops">Go to the shops</button><button class="btn" data-go="pond">Go to the pond</button><button class="btn" data-go="home">Go home</button></div>';
   }
   function barnWords() { var b = S.garden.barn, st = M.barnStep(S), wx = M.weather(S), left = M.BARN.days - (b ? b.n : 0); return st === 4 ? 'The barn’s rain barrel waters the garden every day.' : (wx && /^(rain|snow)$/.test(wx.id) ? 'Slim and Kwaai are waiting for dry weather. ' : M.BARN.steps[st] + ' ') + 'About ' + left + ' more dry day' + (left === 1 ? '' : 's') + '.'; }
   function barnCard() {
@@ -308,13 +308,15 @@ var BSET = null;
     return '<div class="card" id="sec-barn"><h3>The barn <small>' + (st === 4 ? 'finished' : 'being built') + '</small></h3><p>' + barnWords() + (st === 4 ? ' Whatever Kreos picks is kept on the shelves inside.' : '') + '</p>' + (st === 4 ? '<div class="row"><button class="btn go" data-ui="barn">' + (INBARN ? 'Go back outside' : 'Go inside') + '</button></div>' : '<div class="xpbar shopbar" role="progressbar" aria-label="How far along the barn is" aria-valuemin="0" aria-valuemax="' + B.days + '" aria-valuenow="' + b.n + '"><i style="width:' + Math.round(b.n / B.days * 100) + '%"></i></div>' + (!crewHere() ? '' : M.lemonadeToday(S) ? '<p>Slim and Kwaai have had their lemonade, so they’re working <b>twice as fast</b> today.</p>' : '<p>It’s thirsty work! With some lemonade, they get two days of building done in one.</p><div class="row">' + btn('Bring them lemonade (' + M.LEMONADE.coins + ' {coin})', 'lemonade', [], 'go') + '</div>')) + '</div>';
   }
   function bedTap(kind, i) {   // a bed, in the picture or in the list: plant it, water it or pick it
-    var G = S.garden[kind]; if (!G) return doAct('buildGarden', [kind]); var b = G.beds[i]; if (waitingPick(kind, i)) return toast('Kreos is on his way to pick that one.'); if (!b) { var k = seedFor(kind); return k ? doAct('plantBed', [kind, i, k]) : toast(M.season(S).id === 'winter' ? 'The ground is frozen. The beds rest until spring.' : 'No seeds to plant. The grocery store sells them.'); }
+    var G = S.garden[kind]; if (!G) return doAct('buildGarden', [kind]); var b = G.beds[i]; if (waitingPick(kind, i)) return toast('Kreos is on his way to pick that one.'); if (notYet(kind, i)) return toast('Kreos is on his way to plant that one.'); if (!b) { var k = seedFor(kind); return k ? doAct('plantBed', [kind, i, k]) : toast(M.season(S).id === 'winter' ? 'The ground is frozen. The beds rest until spring.' : 'No seeds to plant. The grocery store sells them.'); }
     return M.bedReady(b) ? doAct('pickBed', [kind, i]) : !b.w ? doAct('waterGarden', [kind]) : toast(cropName(b.k) + ': about ' + M.bedDays(S, b) + ' more day' + (M.bedDays(S, b) > 1 ? 's' : '') + '.');
   }
+  function shutCard(name, id) { return '<div class="card" id="' + id + '"><h3>' + name + ' <small>closed</small></h3><p>The door is locked and the lights are off. It opens at 9 in the morning.</p></div>'; }
   function hardwarePanel() {
-    var h = '<div class="card" id="sec-hardware"><h3>Hardware store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p>Nails, string, glue, paint, and lights for dark places.</p><ul class="list">';
-    M.GEAR_ORDER.forEach(function (k) { var G = M.GEAR[k]; h += '<li><b>' + G.name + '</b> (' + G.cost + ' coins): ' + G.text + '</li>'; });
-    h += '</ul><div class="row">' + M.GEAR_ORDER.map(function (k) { var G = M.GEAR[k]; return S.gear[k] ? '<button class="btn off" aria-disabled="true" data-why="Kreos already has one.">' + G.name + ': yours</button>' : btn('Buy the ' + G.name.toLowerCase() + ' (' + G.cost + ')', 'buyGear', [k], 'go'); }).join('') + '</div></div>';
+    if (!M.shopsOpen(S)) return shutCard('Hardware store', 'sec-hardware') + (S.grocery.open ? '' : shopNews()) + '<div class="row links"><button class="btn" data-go="home">Go home</button></div>';
+    var h = '<div class="card" id="sec-hardware"><h3>Hardware store <small>Coins ' + Math.floor(S.coins) + '</small></h3><p>Nails, string, glue, paint, ' + (M.groceryOpen(S) ? 'garden wagons, ' : '') + 'and lights for dark places. Open 9 AM to 7 PM.</p><ul class="list">';
+    M.gearSold(S).forEach(function (k) { var G = M.GEAR[k]; h += '<li><b>' + G.name + '</b> (' + G.cost + ' coins): ' + G.text + '</li>'; });
+    h += '</ul><div class="row">' + M.gearSold(S).map(function (k) { var G = M.GEAR[k]; return S.gear[k] ? '<button class="btn off" aria-disabled="true" data-why="Kreos already has one.">' + G.name + ': yours</button>' : btn('Buy the ' + G.name.toLowerCase() + ' (' + G.cost + ')', 'buyGear', [k], 'go'); }).join('') + '</div></div>';
     return h + shopNews() +
       '<div class="row links"><button class="btn" data-go="market">Go to the market</button></div>';
   }
@@ -402,7 +404,11 @@ var BSET = null;
         (soft ? '<br><b class="warn-text">' + soft + ' go soft tonight</b>' : '') + '</p><div class="row">' +
         (G.fish ? btn('Sell a pair', 'sellGood', [g, 1], 'go') : btn('Sell 1', 'sellGood', [g, 1]) + btn('Sell all', 'sellGood', [g, 'all'], 'go')) + '</div></div>';
     });
-    h += (rows || '<p>Nothing to sell right now. Collect eggs, pick leaves and berries, or grow your fish.</p>') + (none.length ? '<p class="note">None ready: ' + none.join(', ') + '.</p>' : '') + '<p class="note">Selling a lot of one thing in a day lowers its price.</p>';
+    M.CROP_ORDER.forEach(function (k) {
+      var have = S.garden.crops[k], o = S.garden.order, want = o ? (o.items[k] || 0) - (o.got[k] || 0) : 0; if (!have) return;
+      rows += '<div class="shop-row"><p><b>' + cropName(k) + '</b><br>' + M.many(have, k) + ' · <b>' + M.cropPrice(S, k) + '</b> coins each' + (want > 0 ? '<br><small>The grocer’s order needs ' + want + ', and pays more.</small>' : '') + '</p><div class="row">' + btn('Sell 1', 'sellCrop', [k, 1]) + btn('Sell all', 'sellCrop', [k, 'all'], 'go') + '</div></div>';
+    });
+    h += (rows || '<p>Nothing to sell right now. Collect eggs, pick leaves and berries, ' + (M.groceryOpen(S) ? 'pick what’s ripe in the garden, ' : '') + 'or grow your fish.</p>') + (none.length ? '<p class="note">None ready: ' + none.join(', ') + '.</p>' : '') + '<p class="note">Selling a lot of one thing in a day lowers its price.</p>';
     return h + (S.market.earned ? '<p><b>Sold today: ' + S.market.earned + ' coins.</b></p>' : '') + '</div>' + (S.grocery.tip ? '' : '<div class="card"><h3>Something new is coming <small>at the shopping center</small></h3><p>Every sale brings it closer.</p>' + shopBar() + '</div>') +
       '<div class="row links"><button class="btn" data-music="dj">Ask DJ Efikas for a song</button></div>';
   }
@@ -459,7 +465,7 @@ var BSET = null;
   }
   // ---------- places and the map (Year One) ----------
   // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
-  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'lore', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'grocery', 'guide'], garden: ['garden', 'guide'], village: ['village', 'trader', 'kit', 'smith', 'pals', 'bestiary', 'lore'] };
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'lore', 'books', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'books', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'grocery', 'books', 'guide'], garden: ['garden', 'books', 'guide'], village: ['village', 'trader', 'kit', 'smith', 'pals', 'bestiary', 'lore'] };
   function tabsAt() {
     if (MAP.open) return ['map', 'guide'];   // out on the map: nothing inside the place he left can be used
     var p = placeOf(), t = TABS[p === 'garage' && S.house.workshop ? 'workshop' : p];
@@ -472,7 +478,7 @@ var BSET = null;
   var MAPLIGHTS = [[432, 186, 46], [650, 292, 50], [716, 292, 50], [780, 292, 50], [566, 462, 66], [660, 462, 66], [754, 462, 66]], MAPSKY = { at: 0, open: null };
   function mapSky(now) {
     if (now - MAPSKY.at < 250) return; MAPSKY.at = now;
-    var open = M.marketOpen(S); if (MAPSKY.open !== null && MAPSKY.open !== open) { $('map').dataset.on = ''; placeView(); } MAPSKY.open = open;   // the market opened or closed
+    var open = M.marketOpen(S) + '/' + M.shopsOpen(S); if (MAPSKY.open !== null && MAPSKY.open !== open) { $('map').dataset.on = ''; placeView(); } MAPSKY.open = open;   // the market opened or closed
     var r = $('map-sky'), K = skyColor(skyTime(lightTime())), lum = (K[0] + K[1] + K[2]) / 765; if (!r) return;
     r.setAttribute('fill', 'rgb(' + K.join(',') + ')'); $('map-lights').setAttribute('opacity', Math.max(0, Math.min(1, (0.8 - lum) / 0.3)).toFixed(2));
   }
@@ -497,7 +503,7 @@ var BSET = null;
     o += place('home', MAPAT.home[0], MAPAT.home[1], 'Home', '', true);
     o += place('garage', MAPAT.garage[0], MAPAT.garage[1], 'Garage', '', true);
     if (M.groceryOpen(S)) o += place('garden', MAPAT.garden[0], MAPAT.garden[1], 'Garden', '', true);
-    o += place('shops', MAPAT.shops[0], MAPAT.shops[1], 'Shops' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '', true);
+    o += place('shops', MAPAT.shops[0], MAPAT.shops[1], 'Shops' + (open && !M.shopsOpen(S) ? ' (closed)' : ''), '', true);
     o += place('market', MAPAT.market[0], MAPAT.market[1], 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
@@ -515,7 +521,7 @@ var BSET = null;
     pv.hidden = true; pv.innerHTML = '';   // the house and the market are drawn on the scene canvas now, like the pond
     document.body.classList.toggle('rpg', RPG()); if (RPG() && document.fonts && !placeView.font) { placeView.font = true; document.fonts.load('700 20px "Jersey 15"'); }
     var mp = $('map'); mp.hidden = !MAP.open; $('map-btn').setAttribute('aria-expanded', MAP.open ? 'true' : 'false');
-    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; if (LOOK) { MAPSKY.at = -1e9; MAPSKY.open = M.marketOpen(S); mapSky(0); } }
+    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; if (LOOK) { MAPSKY.at = -1e9; MAPSKY.open = M.marketOpen(S) + '/' + M.shopsOpen(S); mapSky(0); } }
     if (!MAP.open) { mp.dataset.on = ''; mp.innerHTML = ''; }
     var allowed = tabsAt();
     document.querySelectorAll('.tabs button').forEach(function (b) { b.hidden = allowed.indexOf(b.dataset.tab) < 0; });
@@ -523,7 +529,7 @@ var BSET = null;
   // beside the open map: where he can go, instead of what he can do where he was
   function mapPanel() {
     var here = placeOf(), open = M.townOpen(S), shut = open && !M.marketOpen(S) ? ' (closed)' : '';
-    var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage']].concat(M.groceryOpen(S) ? [['garden', 'The garden']] : [], [['market', 'The market' + shut], ['shops', 'The shops' + shut]]) : []);
+    var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage']].concat(M.groceryOpen(S) ? [['garden', 'The garden']] : [], [['market', 'The market' + shut], ['shops', 'The shops' + (open && !M.shopsOpen(S) ? ' (closed)' : '')]]) : []);
     var IN = { home: 'Back inside the house', garage: 'Back inside the garage', cave: 'Back inside the cave', pond: 'Back to the pond', forest: 'Back to the woods', market: 'Back to the market', shops: 'Back to the shops', garden: 'Back to the garden' };
     return '<div class="card" id="sec-map"><h3>Out and about</h3><p>Kreos is outside. Where should he go?</p><div class="row"><button class="btn go" data-ui="closemap">' + IN[here] + '</button></div><div class="row">' +
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div></div>';
@@ -555,11 +561,15 @@ var BSET = null;
 
   var ARRANGE = false;
   function dragonRoom(z) { return z === 1 && M.junkLeft(S) ? '<p class="note">He’s getting big for the house. If the garage were cleared out, he could spend his days there.</p>' : z >= 2 && M.barnStep(S) !== 4 ? '<p class="note">He keeps bumping his head. He needs a barn!</p>' : ''; }
+  function lessonList() {   // the tricks he knows, the one he's learning, and how many are still to come
+    var f = S.fantasy.dragon.fly || 0, kn = M.tricksKnown(S), T = M.TRICKS[kn], g = f % M.GOES; return '<p class="part-label">Learning to fly</p><p class="note">' + M.TRICKS.slice(0, kn).map(function (q) { return '✓ ' + q.name; }).join(' · ') + (T ? (kn ? '<br>' : '') + 'Now: <b>' + T.name + '</b> ' + '●'.repeat(g) + '○'.repeat(M.GOES - g) : '<br>He knows every trick there’s room for in here.') + '</p>';
+  }
   function dragonCard() {   // looking after him: what he's had today, how long he is, and how far to the next size
     var D = S.fantasy.dragon, n = M.dragonName(S), late = isNight(S.time || 0), did = M.caredToday(S), k = M.CARE_ORDER.filter(function (q) { return did[q]; }).length, z = M.dragonSize(S), nx = M.SIZES[z + 1], g = D.good || 0, a = M.SIZES[z].at, meal = M.dragonMeal(S);
     return '<div class="card" id="sec-dragon"><h3>' + esc(cap1(n)) + ' <small>' + M.SIZES[z].name.replace(/, nearly.*/, '') + ' · ' + dragonLen() + ' long</small></h3>' + (!D.name ? '<div class="row"><button class="btn go" data-ui="namedragon">Give him a name</button></div>' : late ? '<p>' + esc(n) + ' is asleep in his bed, humming.</p><div class="row"><button class="btn go" data-ui="egg">Dream with ' + esc(n) + '</button></div>'
+      : M.dragonHeard(S) ? '<p>Where did ' + esc(n) + ' go? He isn’t in the house this morning.</p><div class="row"><button class="btn go" data-go="' + M.dragonPlace(S) + '">Go and look</button></div>'
       : !dragonHere() ? '<p>' + (M.dragonPlace(S) === 'garden' ? 'He’s out in the barn today, being enormous.' : 'He’s in the garage today. There’s more room for his tail.') + '</p><div class="row"><button class="btn go" data-go="' + M.dragonPlace(S) + '">' + (M.dragonPlace(S) === 'garden' ? 'Go to the garden' : 'Go to the garage') + '</button></div>'
-      : '<div class="row">' + M.CARE_ORDER.map(function (q) { return did[q] ? '<button class="btn off" aria-disabled="true">✓ ' + { feed: 'Fed', play: 'Played', brush: 'Brushed' }[q] + '</button>' : btn(M.CARE[q] + (q === 'feed' ? meal ? ' (' + M.CROPS[meal].name.toLowerCase() + ')' : ' (' + M.DRAGON.snack + ' {coin})' : ''), 'careDragon', [q], 'go'); }).join('') + '</div><p class="note">' + (k >= M.DRAGON.need ? 'A good day! Something about him looks a little different…' : 'Do any two of these to give him a good day.') + '</p>') +
+      : '<div class="row">' + M.CARE_ORDER.map(function (q) { return did[q] ? '<button class="btn off" aria-disabled="true">✓ ' + { feed: 'Fed', play: placeOf() === 'garage' ? 'Practiced' : 'Played', brush: 'Brushed' }[q] + '</button>' : btn((q === 'play' && placeOf() === 'garage' ? 'Flying lesson' : M.CARE[q]) + (q === 'feed' ? meal ? ' (' + M.CROPS[meal].name.toLowerCase() + ')' : ' (' + M.DRAGON.snack + ' {coin})' : ''), 'careDragon', [q], 'go'); }).join('') + '</div><p class="note">' + (k >= M.DRAGON.need ? 'A good day! Something about him looks a little different…' : 'Do any two of these to give him a good day.') + '</p>' + (placeOf() === 'garage' ? lessonList() : '')) +
       (nx ? '<div class="bar" role="progressbar" aria-label="Something is on its way" aria-valuemin="0" aria-valuemax="' + (nx.at - a) + '" aria-valuenow="' + (g - a) + '"><i style="width:' + Math.round((g - a) / (nx.at - a) * 100) + '%"></i></div><p class="note">I wonder what will happen…</p>' + dragonRoom(z) : '<p>He’s all grown up, and his wings are strong. Inchworth will want to know!</p>' + dragonRoom(z)) + '</div>';
   }
   function homePanel() {
@@ -609,10 +619,10 @@ var BSET = null;
     var h = '<div class="card" id="sec-workshop"><h3>Toy workshop <small>shelf ' + S.toys.length + '/' + T.maxToys + '</small></h3>' +
       '<div class="builder"><div class="builder-pic">' + toyCanvas(x, true) + '<p class="toy-worth">Worth about <b>' + v.value + '</b> ' + COIN + '</p>' +
       '<p class="toy-why">' + v.parts.map(function (p) { return esc(p.label) + ' ' + (p === v.parts[0] ? '' : '+') + p.value + (p.pond ? ' <span class="pond-tag">pond</span>' : ''); }).join(' · ') + '</p>' +
-      '<p class="toy-why"><b>Uses:</b> 1 of your ' + Math.floor(SV().inv.materials) + ' building materials' + (c.coins ? ', ' + c.coins + ' coin' + (c.coins > 1 ? 's' : '') : '') + Object.keys(c.use).map(function (k) { return ', 1 ' + ({ berries: 'cup of mulberries', feathers: 'feather', scales: 'fish scales', reeds: 'reed' })[k]; }).join('') + '.</p>' +
+      '<p class="toy-why"><b>Uses:</b> ' + c.materials + ' of your ' + Math.floor(SV().inv.materials) + ' building materials' + (c.coins ? ', ' + c.coins + ' coin' + (c.coins > 1 ? 's' : '') : '') + Object.keys(c.use).map(function (k) { return ', 1 ' + ({ berries: 'cup of mulberries', feathers: 'feather', scales: 'fish scales', reeds: 'reed' })[k]; }).join('') + '.</p>' +
       '<input aria-label="Name the toy" id="toy-name" class="toy-name" maxlength="' + T.nameMax + '" autocomplete="off" placeholder="' + esc(x.name) + '" value="' + esc(DRAFT.name) + '">' +
       (garageBusy('makeToy') ? '<p>Kreos is building it…</p>' : btn('Make this toy', 'makeToy', [draftSpec()], 'go')) + '</div><div class="builder-parts">' +
-      '<p class="part-label" id="pl-body">Body</p><div class="chips" role="group" aria-labelledby="pl-body">' + T.bodyOrder.map(function (b) { return chip('body', b, T.bodies[b], DRAFT.body === b); }).join('') + '</div>' +
+      '<p class="part-label" id="pl-body">Body</p><div class="chips" role="group" aria-labelledby="pl-body">' + M.toyBodies(S).map(function (b) { return chip('body', b, T.bodies[b], DRAFT.body === b); }).join('') + '</div>' +
       '<p class="part-label" id="pl-wheels">Wheels</p><div class="chips" role="group" aria-labelledby="pl-wheels">' + chip('wheels', 'no', 'No wheels', !DRAFT.wheels) + chip('wheels', 'yes', 'Wheels +' + T.wheels.value, DRAFT.wheels) + '</div>' +
       '<p class="part-label" id="pl-paint">Paint</p><div class="chips" role="group" aria-labelledby="pl-paint">' + T.paintOrder.map(function (p) { var P = T.paints[p], no = P.pond && Math.floor(S.inv[P.pond] || 0) < 1; return chip('paint', p, P.name + (P.pond ? ' (' + Math.floor(S.inv[P.pond] || 0) + ' cups)' : ''), DRAFT.paint === p, no ? 'Mulberry dye is made from a cup of mulberries. Pick them in July and August.' : ''); }).join('') + '</div>' +
       '<p class="part-label" id="pl-decoration">Decoration</p><div class="chips" role="group" aria-labelledby="pl-decoration">' + T.decoOrder.map(function (d) { return chip('deco', d, T.decos[d].name, DRAFT.deco === d); }).join('') + '</div>' +
@@ -652,6 +662,13 @@ var BSET = null;
     } else if (t.body === 'top') {
       c.beginPath(); c.moveTo(0, -30); c.lineTo(0, -20); c.stroke();
       c.beginPath(); c.moveTo(-28, -6); c.quadraticCurveTo(0, -26, 28, -6); c.lineTo(0, 22); c.closePath(); fill(); area = { x: -22, y: -12, w: 44, h: 12 };
+    } else if (t.body === 'dragon') {   // tail, back wing, body, neck, head, front wing
+      c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(-30, 2, -34, -14); c.lineTo(-39, -13); c.lineTo(-33, -24); c.lineTo(-27, -14); c.lineTo(-30, -14); c.quadraticCurveTo(-26, -6, -12, -8); c.closePath(); fill();
+      c.beginPath(); c.moveTo(2, -8); c.quadraticCurveTo(4, -26, 18, -32); c.quadraticCurveTo(17, -22, 22, -18); c.quadraticCurveTo(14, -16, 12, -6); c.closePath(); c.fillStyle = P[1]; c.fill(); c.stroke();
+      c.beginPath(); c.rect(-13, 10, 8, 13); c.rect(8, 10, 8, 13); fill(); c.beginPath(); c.ellipse(0, 4, 21, 12, 0, 0, 7); fill();
+      c.beginPath(); c.moveTo(10, 0); c.quadraticCurveTo(18, -6, 18, -14); c.lineTo(28, -12); c.quadraticCurveTo(28, 2, 17, 10); fill(); c.beginPath(); c.moveTo(18, -21); c.lineTo(13, -29); c.lineTo(23, -24); c.closePath(); c.fillStyle = '#ffd84a'; c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(16, -14); c.quadraticCurveTo(16, -25, 26, -24); c.lineTo(38, -18); c.quadraticCurveTo(42, -14, 38, -10); c.lineTo(24, -8); c.quadraticCurveTo(16, -8, 16, -14); c.closePath(); fill(); c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(26, -17, 1.9, 0, 7); c.arc(37, -15, 1.1, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(4, 0); c.quadraticCurveTo(-2, -26, -20, -33); c.quadraticCurveTo(-17, -24, -24, -18); c.quadraticCurveTo(-15, -17, -16, -8); c.quadraticCurveTo(-9, -10, -7, 0); c.closePath(); fill(); c.lineWidth = 1.1; c.beginPath(); c.moveTo(2, -4); c.quadraticCurveTo(-6, -20, -19, -31); c.moveTo(-1, -4); c.quadraticCurveTo(-8, -12, -22, -18); c.stroke(); c.lineWidth = 2.2; area = { x: -16, y: 0, w: 32, h: 13 };
     } else {   // kite
       c.beginPath(); c.moveTo(14, 12); c.quadraticCurveTo(24, 20, 30, 16); c.quadraticCurveTo(36, 12, 42, 18); c.stroke();
       c.beginPath(); c.moveTo(0, -30); c.lineTo(22, -4); c.lineTo(0, 18); c.lineTo(-22, -4); c.closePath(); fill();
@@ -696,32 +713,47 @@ var BSET = null;
     if (unmet.length) h += '<div class="friends-unmet">' + unmet.map(function (f) { return '<img src="' + furl(f.id) + '" alt="' + f.name + '">'; }).join('') + '<span>' + (unmet.length === 5 ? 'Help visitors to make friends.' : 'Not met yet.') + '</span></div>';
     return h + '</div>';
   }
-  // the money log: what brought coins in and where they went this week, then day by day (design section 52)
-  function moneyCard() {
-    var m = M.moneySummary(S, 7), days = S.money.filter(function (d) { return d.day > S.day - 7 && Object.keys(d.items).length; });
-    var h = '<div class="card" id="sec-money"><h3>Money log <small>last 7 days</small></h3>';
-    if (!days.length) return h + '<p>Nothing yet this week. Every time Kreos earns or spends coins, it shows up here.</p></div>';
-    var diff = m.earned - m.spent, top = Math.max(m.from.length ? m.from[0].coins : 0, m.to.length ? m.to[0].coins : 0);
-    var bars = function (title, list, cls) { return list.length ? '<h4>' + title + '</h4><ul class="money-bars ' + cls + '">' + list.map(function (x) { return '<li><span>' + esc(x.name) + '</span><i><b style="width:' + Math.max(3, Math.round(x.coins / top * 100)) + '%"></b></i><em>' + x.coins + '</em></li>'; }).join('') + '</ul>' : ''; };
-    h += '<dl class="money-sum"><div><dt>Came in</dt><dd>' + m.earned + '</dd></div><div><dt>Went out</dt><dd>' + m.spent + '</dd></div><div><dt>' + (diff < 0 ? 'Down by' : 'Up by') + '</dt><dd class="' + (diff < 0 ? 'down' : 'up') + '">' + Math.abs(diff) + '</dd></div></dl>';
-    h += bars('What brought in coins', m.from, 'in') + bars('Where coins went', m.to, 'out') + '<h4>Day by day</h4><div class="money-days">';
-    days.forEach(function (d) {
-      var ks = Object.keys(d.items).sort(function (a, b) { return d.items[b] - d.items[a]; }), sum = ks.reduce(function (a, k) { return a + d.items[k]; }, 0);
-      h += '<p><b>Day ' + M.dayOfYear({ day: d.day }) + (d.day === S.day ? ' (today)' : '') + ':</b> ' + d.start + ' → <b>' + (d.start + sum) + '</b> coins<br>' + ks.map(function (k) { return '<span class="' + (d.items[k] > 0 ? 'up' : 'down') + '">' + esc(M.MONEY[k]) + ' ' + (d.items[k] > 0 ? '+' : '−') + Math.abs(d.items[k]) + '</span>'; }).join(', ') + '</p>';
+  // Kreos's books, kept the way a small business keeps them: a profit statement, an account for each place he trades with, how each crop did, and the ledger
+  var LEDGER = { v: 'profit', per: 'week' }, BOOKV = [['profit', 'Profit'], ['who', 'Accounts'], ['crops', 'Crops'], ['ledger', 'Ledger']], BOOKP = [['week', 'This week'], ['season', 'This season'], ['year', 'This year']];
+  function signed(n) { return (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(n); }
+  function bookChips(kind, L, label) { return '<div class="chips" role="group" aria-label="' + label + '">' + L.map(function (q) { return '<button class="chip" id="bk-' + q[0] + '" data-book="' + kind + ':' + q[0] + '" aria-pressed="' + (LEDGER[kind] === q[0]) + '">' + q[1] + '</button>'; }).join('') + '</div>'; }
+  function booksPanel() {
+    return '<div class="card books" id="sec-books"><h3>Kreos’s books <small>' + Math.floor(S.coins) + ' coins in the box</small></h3>' + bookChips('v', BOOKV, 'Pages of the books') + (LEDGER.v === 'ledger' ? '' : bookChips('per', BOOKP, 'How far back')) + { profit: bookProfit, who: bookAccounts, crops: bookCrops, ledger: bookLedger }[LEDGER.v]() + '</div>';
+  }
+  function bookProfit() {
+    var R = M.booksReport(S, LEDGER.per), rows = function (L) { return L.map(function (q) { return '<tr><td>' + esc(q.name) + '</td><td>' + q.coins + '</td></tr>'; }).join(''); }, part = function (title, L, total, sum) { return '<tr class="bk-h"><th colspan="2" scope="colgroup">' + title + '</th></tr>' + (L.length ? rows(L) : '<tr><td>Nothing yet</td><td>0</td></tr>') + '<tr class="bk-t"><th scope="row">' + total + '</th><td>' + sum + '</td></tr>'; }, extra = [['Other coins in (helping, tidying, milestones)', R.sum.other], ['Built to last (tools, garden, barn, trees)', -R.sum.built], ['For the house', -R.sum.own]].filter(function (q) { return q[1]; });
+    return '<table class="bk"><caption>What the farm sold, take away what it cost to run</caption><tbody>' + part('Sales', R.sales, 'Total sales', R.sum.sales) + part('Costs', R.costs, 'Total costs', R.sum.costs) + '<tr class="bk-p ' + (R.profit < 0 ? 'down' : 'up') + '"><th scope="row">' + (R.profit < 0 ? 'Loss' : 'Profit') + '</th><td>' + Math.abs(R.profit) + '</td></tr></tbody></table><p class="note"><b>Sales − costs = profit.</b> ' + (R.profit < 0 ? 'The farm spent more than it sold. That can be fine for a while, if something is still growing.' : R.sum.sales ? 'Out of every 10 coins of sales, the farm kept about ' + Math.max(0, Math.round(R.profit / R.sum.sales * 10)) + '.' : 'Sell something, and it shows up here.') + '</p>' + (!extra.length ? '' :
+      '<table class="bk"><caption>The rest of the coin box</caption><tbody><tr><td>' + (R.profit < 0 ? 'Loss' : 'Profit') + '</td><td>' + signed(R.profit) + '</td></tr>' + extra.map(function (q) { return '<tr><td>' + q[0] + '</td><td>' + signed(q[1]) + '</td></tr>'; }).join('') + '<tr class="bk-t"><th scope="row">Change in coins</th><td>' + signed(R.change) + '</td></tr></tbody></table><p class="note">Things that last for years aren’t counted as a cost of running the farm, so one big barn doesn’t hide a good week.</p>');
+  }
+  function bookAccounts() {
+    var R = M.booksReport(S, LEDGER.per), o = S.garden.order, h = '', lines = function (L) { return L.slice(0, 8).map(function (l) { return '<tr><td>' + esc(M.bookName(l)) + (l.n > 1 ? ' <small>×' + l.n + '</small>' : '') + '</td><td>' + Math.abs(l.c) + '</td></tr>'; }).join('') + (L.length > 8 ? '<tr><td>And ' + (L.length - 8) + ' more</td><td>' + L.slice(8).reduce(function (a, l) { return a + Math.abs(l.c); }, 0) + '</td></tr>' : ''); };
+    Object.keys(M.BOOKWHO).forEach(function (w) {
+      var a = R.who[w], ord = w === 'grocer' && o; if (!a.inn && !a.out && !ord && w !== 'market') return; if (w === 'grocer' && !M.groceryOpen(S)) return; var d = a.inn - a.out;
+      h += '<table class="bk"><caption>' + M.BOOKWHO[w] + '</caption><tbody>' + (a.sold.length ? '<tr class="bk-h"><th colspan="2" scope="colgroup">' + (w === 'farm' ? 'Coins in' : 'Sold') + '</th></tr>' + lines(a.sold) : '') + (a.bought.length ? '<tr class="bk-h"><th colspan="2" scope="colgroup">' + (w === 'farm' ? 'Coins out' : 'Bought') + '</th></tr>' + lines(a.bought) : '') + (!a.inn && !a.out ? '<tr><td>No business yet</td><td>0</td></tr>' : '') + '<tr class="bk-t"><th scope="row">' + (d < 0 ? 'Kreos paid out' : 'Kreos came out ahead by') + '</th><td class="' + (d < 0 ? 'down' : 'up') + '">' + Math.abs(d) + '</td></tr></tbody></table>';
+      if (ord) h += '<p class="note"><b>Still to come: ' + M.orderPays(o) + ' coins</b> for the order of ' + Object.keys(o.items).map(function (k) { return M.many(o.items[k], k); }).join(' and ') + '. The grocer pays once all of it has been handed over (' + Object.keys(o.items).reduce(function (n, k) { return n + (o.got[k] || 0); }, 0) + ' of ' + Object.keys(o.items).reduce(function (n, k) { return n + o.items[k]; }, 0) + ' so far).</p>';
     });
-    return h + '</div></div>';
+    return h + '<p class="note">An account keeps everything with one place together: what Kreos sold there, and what he bought.</p>';
+  }
+  function bookCrops() {
+    var L = M.booksReport(S, LEDGER.per).crops, best = L.filter(function (c) { return c.sales && c.profit > 0; })[0]; if (!L.length) return '<p>No seeds bought and no crops sold yet. ' + (M.groceryOpen(S) ? 'The grocery store sells seeds.' : 'Something new is coming to the shops…') + '</p>';
+    return '<table class="bk bk-c"><caption>How each crop did</caption><thead><tr><th scope="col">Crop</th><th scope="col">Sold</th><th scope="col">Sales</th><th scope="col">Seeds</th><th scope="col">Profit</th></tr></thead><tbody>' + L.map(function (c) { return '<tr><td>' + c.name + '</td><td>' + c.n + '</td><td>' + c.sales + '</td><td>' + c.seeds + '</td><td class="' + (c.profit < 0 ? 'down' : 'up') + '">' + signed(c.profit) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      (best ? '<p class="note"><b>Best earner: ' + best.name.toLowerCase() + '.</b>' + (best.seeds ? ' Every coin of seeds brought back about ' + Math.round(best.sales / best.seeds) + '.' : '') + '</p>' : '') + (L.some(function (c) { return !c.sales; }) ? '<p class="note">A crop with a minus is still growing, or still in the basket. Seeds are paid for first, and the sales come later.</p>' : '');
+  }
+  function bookLedger() {
+    var L = S.books.tx.slice(-60).reverse(), day = 0; if (!L.length) return '<p>Every time Kreos earns or spends coins, it’s written down here.</p>';
+    return '<table class="bk bk-l"><caption>Every coin in and out, newest first</caption><thead><tr><th scope="col">What</th><th scope="col">In</th><th scope="col">Out</th><th scope="col">Coins</th></tr></thead><tbody>' + L.map(function (l) { var head = l.d !== day ? '<tr class="bk-h"><th colspan="4" scope="colgroup">Day ' + M.dayOfYear({ day: l.d }) + (l.d === S.day ? ' (today)' : '') + '</th></tr>' : ''; day = l.d; return head + '<tr><td>' + esc(M.bookName(l)) + (l.n > 1 ? ' ×' + l.n : '') + '<small>' + M.BOOKWHO[l.w] + '</small></td><td class="up">' + (l.c > 0 ? l.c : '') + '</td><td class="down">' + (l.c < 0 ? -l.c : '') + '</td><td>' + l.b + '</td></tr>'; }).join('') + '</tbody></table>';
   }
   // tap the coins at the top to see the log
-  function openMoney() { if (MAP.open) toggleMap(false); tab = 'guide'; GUIDE = 'money'; render(); $('panel').scrollTop = 0; $('panel').scrollIntoView({ block: 'nearest' }); }
+  function openMoney() { if (MAP.open) toggleMap(false); if (tabsAt().indexOf('books') >= 0) tab = 'books'; else { tab = 'guide'; GUIDE = 'money'; } render(); $('panel').scrollTop = 0; $('panel').scrollIntoView({ block: 'nearest' }); }
   (function () {
-    var b = $('r-coins'); b.tabIndex = 0; b.setAttribute('role', 'button'); b.title = 'See the money log';
+    var b = $('r-coins'); b.tabIndex = 0; b.setAttribute('role', 'button'); b.title = 'See Kreos’s books';
     b.addEventListener('click', openMoney); b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMoney(); } });
   })();
   // the guide is five short pages, picked with the buttons at the top
-  var GUIDE = 'how', GUIDES = [['how', 'How it works'], ['goals', 'Goals'], ['money', 'Money'], ['journal', 'Journal'], ['settings', 'Settings']], OLDER = false;
+  var GUIDE = 'how', GUIDES = [['how', 'How it works'], ['goals', 'Goals'], ['money', 'Books'], ['journal', 'Journal'], ['settings', 'Settings']], OLDER = false;
   function guidePanel() {
     var h = '<div class="chips guide-nav" role="group" aria-label="Guide pages">' + GUIDES.map(function (g) { return '<button class="chip" id="g-' + g[0] + '" data-guide="' + g[0] + '" aria-pressed="' + (GUIDE === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</div>';
-    return h + { how: guideHow, goals: guideGoals, money: moneyCard, journal: guideJournal, settings: guideSettings }[GUIDE]();
+    return h + { how: guideHow, goals: guideGoals, money: booksPanel, journal: guideJournal, settings: guideSettings }[GUIDE]();
   }
   function guideHow() {
     var h = '<div class="card"><h3>Kreos’s notes</h3><p>Every part of this farm feeds another. Fish leftovers become sediment. Sediment becomes mud. Mud grows mulberry trees. Nothing is free, though: sunlight, water, feed and your care keep it going.</p></div>';
@@ -768,7 +800,7 @@ var BSET = null;
   function render(focusId) {
     tricksTray();
     var active = focusId || (document.activeElement && document.activeElement.id);
-    coinFly(SV().coins); $('r-coins').textContent = SV().coins; $('r-coins').setAttribute('aria-label', SV().coins + ' coins. Open the money log.');   // coins change when Kreos finishes the job, not when it is asked for
+    coinFly(SV().coins); $('r-coins').textContent = SV().coins; $('r-coins').setAttribute('aria-label', SV().coins + ' coins. Open Kreos’s books.');   // coins change when Kreos finishes the job, not when it is asked for
     $('r-day').textContent = M.dayOfYear(S);
     var se = M.season(S); $('r-season').innerHTML = '<b>' + se.name + '</b>' + (M.year(S) > 1 ? ' · year ' + M.year(S) : ''); $('r-season').className = 'season-badge ' + se.id; $('r-season').title = 'Day ' + M.dayOfYear(S) + ' of ' + M.YEAR;
     $('r-fish').textContent = M.totalFish(S) + '/' + M.CAPACITY;
@@ -781,7 +813,7 @@ var BSET = null;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
-    $('panel').innerHTML = { map: mapPanel, village: villagePanel, grocery: groceryPanel, garden: gardenPanel, lore: lorePanel, kit: kitPanel, smith: smithPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { map: mapPanel, village: villagePanel, grocery: groceryPanel, garden: gardenPanel, lore: lorePanel, kit: kitPanel, smith: smithPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, books: booksPanel, guide: guidePanel }[tab]();
     var view = tab + (tab === 'guide' ? GUIDE : ''); if (view !== render.view) { $('panel').scrollTop = 0; render.view = view; }   // a new tab starts at the top
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     drawCards();
@@ -828,7 +860,7 @@ var BSET = null;
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|takeEgg|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion|buyKit|wearKit|toggleCharm|realm\w+|wakeUp)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) advance(/^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|lemonade|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
+      if (owesHour && !queued) advance(S.gear.wagon && /^pick(Bed|Garden)$/.test(name) ? HOUR / (name === 'pickBed' ? 24 : 8) : /^(cleanJunk|bringIn)$/.test(name) ? HOUR / 3 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|lemonade|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         // hold back this job's result until Kreos gets to it, also when it's asked for while Kreos is finishing another
@@ -840,10 +872,10 @@ var BSET = null;
         toast(doing(name, args) + '…' + (JQ.length > 1 ? ' (next in line)' : ''));
       } else if (!JQ.length) reveal(null);
     }
-    if (r.ok && name === 'lemonade') lemonadeRun(); if (r.ok && r.care) dragonCared(r.fetch ? 'fetch' : r.care);
-    if (r.ok && name === 'buyBarn') { GK.job = null; gkGo(250, 236); }
+    if (r.ok && name === 'lemonade') lemonadeRun(); if (r.ok && r.care) { lessonStart(r.lesson || null); dragonCared(r.lesson ? 'lesson' : r.fetch ? 'fetch' : r.care); }
+    if (r.ok && name === 'buyBarn') { gkPause(); gkGo(250, 236); }
     if (r.ok && r.tip) groceryNews();
-    if (r.ok && /^(plantBed|pickBed|plantAll|waterGarden|feedGarden|pickGarden|buildGarden)$/.test(name)) gardenJob(name, args);
+    if (r.ok && /^(plantBed|pickBed|plantAll|waterGarden|feedGarden|pickGarden|buildGarden)$/.test(name)) { gardenJob(name, args); bedChanged(); }
     if (r.ok && name === 'buildPal') PALNAME = '';
     if (r.ok && name === 'drinkPotion') fxSound('potion');
     if (r.ok && name === 'realmForge') { if (prefs.reducedMotion) RW.got = { at: performance.now() / 1000, what: 'forged', name: 'Starforged Armor!' }; else RW.forge = { at: performance.now() / 1000 }; RW.say = null; }
@@ -1003,6 +1035,7 @@ var BSET = null;
     if (b.dataset.go) return goTo(b.dataset.go);
     if (b.dataset.tabto) { tab = b.dataset.tabto; return render('tab-' + tab); }
     if (b.dataset.act === 'buildPal') { var had = S.fantasy.pals.length, bk = JSON.parse(b.dataset.args)[0]; doAct('buildPal', [bk, PALNAME]); if (S.fantasy.pals.length > had) { PALNAME = ''; PICK.kind = bk; PICK.at = S.fantasy.pals.filter(function (P) { return P.kind === bk; }).length - 1; render('st-' + bk); } return; }   // the new one goes on top
+    if (b.dataset.book) { var bq = b.dataset.book.split(':'); LEDGER[bq[0]] = bq[1]; return render(b.id); }
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
     if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
     if (b.dataset.ui === 'egg') return touchEgg(); if (b.dataset.ui === 'namedragon') return dragonNaming();
@@ -1107,13 +1140,14 @@ var BSET = null;
       if (dreaming) { LOOT = null; hkReset(); tab = tabsAt()[0]; save(); render('tab-' + tab); toast('The sun came up, and Kreos woke from his dream.'); }
     }
     var closed = null;   // closing time: the stallholders walk off, then Kreos goes home
-    if (placeOf() === 'shops' && !M.marketOpen(S) && M.townOpen(S)) closed = M.closeMarket(S);
+    var so = M.shopsOpen(S); if (SHOPSO !== null && SHOPSO !== so && placeOf() === 'shops') { toast(so ? 'The shops are open!' : 'The shops just closed for the night.'); render(); } SHOPSO = so;   // Kreos can stay out on the street
     if (placeOf() === 'market' && !M.marketOpen(S) && M.townOpen(S)) {
       if (prefs.reducedMotion || CLOSE.done) { closed = M.closeMarket(S); CLOSE.at = 0; CLOSE.done = false; }
       else if (!CLOSE.at) CLOSE.at = performance.now() / 1000;
     }
     if (closed) { toast(closed); MAP.open = false; tab = tabsAt()[0]; save(); render('tab-' + tab); }
   }
+  var SHOPSO = null;   // whether the shops were open a moment ago
   var VIS = { here: null, at: -99, out: -99, last: null };
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
   // time goes slower in the Imagination Realm: in the egg's dream, and in the cave as a warrior or a magician
@@ -1630,7 +1664,7 @@ var BSET = null;
   // the front door in the living room (on the wall, moved down by ROOM_DY): tap it to open the map
   function onDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 246 + DOOR_DX && x < 346 + DOOR_DX && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
   function marketSpot(x, y) {
-    if (placeOf() !== 'market' || y < 170 || y > 450) return null;
+    if (placeOf() !== 'market' || y < 170 || y > (harvestRow() ? 490 : 450)) return null; if (harvestRow() && y > 366 && y <= 414) return x > 30 && x < 265 ? 'market' : null;
     if (y > 366) return x > 30 && x < 265 && S.toys.some(function (t) { return t.stall; }) ? 'toys' : null;
     for (var i = 0; i < 3; i++) if (x > STALLS[i].x - 8 && x < STALLS[i].x + 216) return ['market', 'supplies', 'homegoods'][i];
     return null;
@@ -1658,7 +1692,7 @@ var BSET = null;
   cv.addEventListener('mousemove', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    cv.style.cursor = onEgg(x, y) || onDragon(x, y) || (battleAt(x, y) >= 0 && battleAt(x, y) < 4) || onHero(x, y) || onPal(x, y) || onRealm(x, y) || onStick(x, y) || onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
+    cv.style.cursor = onHeard(x, y) || onEgg(x, y) || onDragon(x, y) || (battleAt(x, y) >= 0 && battleAt(x, y) < 4) || onHero(x, y) || onPal(x, y) || onRealm(x, y) || onStick(x, y) || onBackGate(x, y) || onX(x, y) || onWoodsGate(x, y) || onCave(x, y) || onMapBoard(x, y) || marketSpot(x, y) || onShelf(x, y) || onRecords(x, y) || onDJ(x, y) || onBoombox(x, y) || onDoor(x, y) || onHouseGarageDoor(x, y) || onGarageDoor(x, y) || onHouseDoor(x, y) || onFind(x, y) || junkAt(x, y) >= 0 ? 'pointer' : '';
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
@@ -1675,7 +1709,8 @@ var BSET = null;
     if (placeOf() === 'cave') return caveTap(x, y);
     if (placeOf() === 'village') return realmTap(x, y);
     if (placeOf() === 'garden') return gardenTap(x, y);
-    if (placeOf() === 'shops') { if (onMapBoard(x, y)) return toggleMap(true); if (y > 76 && y < 424 && x > 330 && x < 566) { if (M.groceryOpen(S)) { tab = 'grocery'; return render('tab-grocery'); } return toast(S.grocery.tip ? 'The grocery store opens tomorrow.' : 'Something new is coming. Every sale at the market brings it closer.'); } if (y > 76 && y < 424 && x > 20 && x < 316) { tab = 'hardware'; return render('tab-hardware'); } return; }
+    if (placeOf() === 'shops') { if (onMapBoard(x, y)) return toggleMap(true); if (y > 76 && y < 424 && x > 330 && x < 566) { if (M.groceryOpen(S)) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'grocery'; return render('tab-grocery'); } return toast(S.grocery.tip ? 'The grocery store opens tomorrow.' : 'Something new is coming. Every sale at the market brings it closer.'); } if (y > 76 && y < 424 && x > 20 && x < 316) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'hardware'; return render('tab-hardware'); } return; }
+    if (onHeard(x, y)) return DRAGONEAR.box[4] === 'garage' ? throughGarageDoor() : goTo('garden');
     if (onEgg(x, y)) return touchEgg(); if (onDragon(x, y)) return dragonTap();
     if (onMapBoard(x, y)) return toggleMap(true);
     var ms = marketSpot(x, y); if (ms) { tab = ms; return render('tab-' + tab); }   // tapping a stall opens its tab
@@ -3929,7 +3964,7 @@ var BSET = null;
   var TOWN_TREE = { planted: true, growth: 100, leaf: 100, fruit: 0, fert: true };
   function townTree(c, x, y, i, t) { if (PLANT[i] === undefined) PLANT[i] = -99; tree(c, x, y, TOWN_TREE, i, t); }
   function placeLayer(id, draw) {
-    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day : id === 'garage' ? !!S.house.workshop + '' + S.house.setup + isNight(S.time || 0) : id === 'garden' ? !!S.garden.barn : id === 'shops' ? S.grocery.tip + '/' + S.grocery.open + M.marketDay(S) : M.marketDay(S)].join('|');
+    var key = [cv.width, cv.height, lookKey(LOOK), id === 'home' ? JSON.stringify(S.house.placed) + isNight(S.time || 0) : id === 'bedroom' ? S.day + '/' + isNight(S.time || 0) + Math.round(dawnNow() * 12) : id === 'garage' ? !!S.house.workshop + '' + S.house.setup + isNight(S.time || 0) : id === 'garden' ? !!S.garden.barn : id === 'shops' ? S.grocery.tip + '/' + S.grocery.open + M.marketDay(S) : M.marketDay(S)].join('|');
     var hit = PLACE_CACHE[id]; if (hit && hit.key === key) return hit.cv;
     var g = document.createElement('canvas'); g.width = cv.width; g.height = cv.height;
     var c = g.getContext('2d'), s = cv.width / W; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -4108,6 +4143,7 @@ var BSET = null;
   // the market's lights: lantern posts at the front of the square and strings of bulbs from post to post
   var POSTS = [[22, 520], [286, 540], [514, 540], [778, 520]];
   var STRINGS = [[[22, 404], [286, 424], 34], [[286, 424], [514, 424], 40], [[514, 424], [778, 404], 34], [[150, 152], [420, 150], 22], [[530, 150], [790, 152], 22]];
+  function lampLit() { return marketLit() || isNight(S.time || 0); }   // Kreos puts the living room lamp on as the sun goes down, and off when it comes up
   function marketLit() { var tm = S.time || 0; return tm >= M.daylight(S).set - 0.02 || tm < M.daylight(S).rise; }
   function lanternPost(c, x, y, lit) {
     c.fillStyle = 'rgba(30,40,20,.3)'; c.beginPath(); c.ellipse(x + 4, y + 2, 16, 4, 0, 0, 7); c.fill();
@@ -4168,12 +4204,22 @@ var BSET = null;
     bunting(c, 0, 800, 172, 14);
   }
   // the toys for sale, on a low display in front of Kreos's stall: six to a step, each with its price
+  // once there's a garden, Kreos's stall has a second row in front, for the harvest. The toys go in front of that
+  function harvestRow() { return !!(S.garden.veg || S.garden.flowers); }
+  var ROWY = 398;
+  function harvestDisplay(c, mid, toys) {
+    var w = 226, x = mid - w / 2, y = ROWY, r = rng(163), L = M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }).sort(function (a, b) { return S.garden.crops[b] - S.garden.crops[a]; }).slice(0, 5);
+    c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(mid + 4, y + 17, w * 0.54, 8, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(x + 5, y - 9); c.lineTo(x + w - 5, y - 9); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fillStyle = '#ecc795'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke(); plank(c, x, y, w, toys ? 44 : 16, '#d8a866', '#a3733e', r, false);
+    for (var i = 0; i < 5; i++) { var k = L[i], cx0 = x + 5 + i * 43.6; if (k) crate(c, cx0, y - 29, 41, CRATECOL[k][0], CRATECOL[k][1]); else { c.fillStyle = '#6b4626'; c.fillRect(cx0, y - 24, 41, 20); c.fillStyle = '#c08a4c'; c.fillRect(cx0, y - 18, 41, 14); c.strokeStyle = SOFT; c.lineWidth = 1; c.strokeRect(cx0, y - 24, 41, 20); }
+      if (k) { var tx = cx0 + 20.5; c.fillStyle = '#fffaf0'; c.beginPath(); if (c.roundRect) c.roundRect(tx - 11, y + 1, 22, 13, 3); else c.rect(tx - 11, y + 1, 22, 13); c.fill(); c.strokeStyle = 'rgba(60,35,15,.5)'; c.lineWidth = 0.8; c.stroke(); c.fillStyle = '#18202b'; c.font = '800 11px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(M.cropPrice(S, k), tx, y + 8); } }
+  }
   function toyDisplay(c, mid) {
     var toys = S.toys.filter(function (x) { return x.stall; }); if (!toys.length) return;
-    var rows = Math.ceil(toys.length / 6), r = rng(161), gap = 36, w = 226, x = mid - w / 2;
-    c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(mid + 4, 390 + (rows - 1) * 38 + 16, w * 0.54, 8, 0, 0, 7); c.fill();
+    var rows = Math.ceil(toys.length / 6), r = rng(161), gap = 36, w = 226, x = mid - w / 2, y1 = harvestRow() ? ROWY + 46 : 390;
+    c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(mid + 4, y1 + (rows - 1) * 38 + 16, w * 0.54, 8, 0, 0, 7); c.fill();
     for (var q = 0; q < rows; q++) {
-      var y = 390 + q * 38, line = toys.slice(q * 6, q * 6 + 6), x0 = mid - (line.length - 1) * gap / 2;
+      var y = y1 + q * 38, line = toys.slice(q * 6, q * 6 + 6), x0 = mid - (line.length - 1) * gap / 2;
       c.beginPath(); c.moveTo(x + 5, y - 8); c.lineTo(x + w - 5, y - 8); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fillStyle = '#ecc795'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
       plank(c, x, y, w, q === rows - 1 ? 15 : 38, '#d8a866', '#a3733e', r, false);
       line.forEach(function (toy, i) {
@@ -4280,6 +4326,7 @@ var BSET = null;
     var eggs = Math.min(8, Math.floor(S.inv.eggs)), leaves = Math.min(5, Math.floor(S.inv.leaves)), kx = STALLS[0].x, ky = STALL_Y - 6;
     if (eggs) { basket(c, kx + 46, ky, 46); for (var e = 0; e < eggs; e++) egg(c, kx + 30 + (e % 4) * 10, ky - 13 - Math.floor(e / 4) * 4); }
     for (var l = 0; l < leaves; l++) mulberryLeaf(c, kx + 130 + l * 12, ky - 2, 11, -0.3 + l * 0.15, mix('#4f9f40', AUTUMN[1], LOOK ? LOOK.leafTurn : 0), '#245a20');
+    if (harvestRow()) harvestDisplay(c, STALLS[0].x + 104, S.toys.some(function (x) { return x.stall; }));
     toyDisplay(c, STALLS[0].x + 104);
     // shoppers in the square; more of them on market day, and they head home after dark
     // shoppers browse the square: each strolls to a spot in front of a stall or across the square, stops to
@@ -4288,11 +4335,11 @@ var BSET = null;
     var ids = ['kwaai', 'slim'], dt = Math.min(0.1, Math.max(0, nowS - (MKT.last || nowS))); MKT.last = nowS;   // Efikas is the market's DJ now, so isn't one of the shoppers
     stepToyFriend(nowS, dt, lit, md);
     var people = ids.map(function (id, i) {
-      var P = SHOP[id] || (SHOP[id] = { x: [232, 560, 712][i], y: [470, 488, 462][i], tx: null, ty: null, wait: 1 + i * 1.5, dir: i ? -1 : 1, wave: false });
+      var P = SHOP[id] || (SHOP[id] = { x: [harvestRow() ? 296 : 232, 560, 712][i], y: [470, 488, 462][i], tx: null, ty: null, wait: 1 + i * 1.5, dir: i ? -1 : 1, wave: false });
       if (!lit && !prefs.reducedMotion) {
         if (P.tx === null) {
           P.wait -= dt;
-          if (P.wait <= 0) { var sp = SHOP_SPOTS[Math.floor(Math.random() * SHOP_SPOTS.length)]; P.tx = sp[0] + (Math.random() - 0.5) * 40; P.ty = sp[1] + (Math.random() - 0.5) * 16; }
+          if (P.wait <= 0) { var sp = SHOP_SPOTS[Math.floor(Math.random() * SHOP_SPOTS.length)]; P.tx = sp[0] + (Math.random() - 0.5) * 40; P.ty = sp[1] + (Math.random() - 0.5) * 16; if (harvestRow() && P.tx < 292) P.tx = 292 + Math.random() * 14; }
         } else {
           var dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy), st = 62 * dt;
           if (Math.abs(dx) > 1) P.dir = dx < 0 ? -1 : 1;
@@ -4430,16 +4477,17 @@ var BSET = null;
     if (P.shelf) items.push({ y: 330, d: function () { bookshelf(c, 676, 330); } });   // stands out on the floor, in front of the curtain
     if (P.plant) items.push({ y: 341, d: function () { plantPot(c, 512, 340, 1.0, t); } });
     if (P.records) items.push({ y: RECP.y, d: function () { homeRecordPlayer(c, t); } });
-    if (P.lamp) items.push({ y: 404, d: function () { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, isNight(S.time || 0)); } });
+    if (P.lamp) items.push({ y: 404, d: function () { c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(752, 404, 22, 5, 0, 0, 7); c.fill(); lampShape(c, 750, 402, 130, lampLit()); } });
     if (rep.indexOf('roof') >= 0) items.push({ y: 406, d: function () {
       var dr = (t * 0.8) % 1; c.fillStyle = 'rgba(80,140,190,.25)'; c.beginPath(); c.ellipse(476, 2, 22, 6, 0, 0, 7); c.fill();
       c.fillStyle = '#5aa7d8'; c.beginPath(); c.ellipse(476, 6 + dr * 368, 2.2, 3.6, 0, 0, 7); c.fill();
       barrel(c, 458, 380, 36, 26, r);
     } });
     items.push({ y: 460, d: function () { diningTable(c); } });
-    if (dragonHere()) items.push({ y: dragonSpot().y, d: function () { dragonByDay(c, t, performance.now() / 1000); } });
+    var dragonIn = placeOf() === 'home' && dragonHere();   // Kreos can walk out of the door halfway through a frame: whoever is in the garage mustn't be drawn in here
+    if (dragonIn) items.push({ y: dragonSpot().y, d: function () { dragonByDay(c, t, performance.now() / 1000); } });
     if (!(READING && P.chair)) items.push({ y: HK.y, d: function () { homeKreos(c, t); } });
-    var careC = dragonHere() && !READING && HK.phase !== 'walk' ? careNow(performance.now() / 1000) : null; if (careC) items.push({ y: 900, d: function () { careProps(c, careC, HK.x, HK.y, hkScale(HK.y)); } });   // reading in the armchair, he's drawn with the chair
+    var careC = dragonIn && !READING && HK.phase !== 'walk' ? careNow(performance.now() / 1000) : null; if (careC) items.push({ y: 900, d: function () { careProps(c, careC, HK.x, HK.y, hkScale(HK.y)); } });   // reading in the armchair, he's drawn with the chair
     if (P.chair) items.push({ y: 456, d: function () {
       var ax = 556, ay = 326;
       c.fillStyle = 'rgba(40,25,10,.3)'; c.beginPath(); c.ellipse(ax + 72, ay + 128, 86, 12, 0, 0, 7); c.fill();
@@ -4474,7 +4522,7 @@ var BSET = null;
     if (night) {   // bedtime: Kreos is tucked up in bed
       if (HK.phase !== 'idle' || HK.x !== HSPOT[0]) hkReset();
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('bedroom', bedroomBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-      if (late) LIGHTS.push([560 + 33, 44 + ROOM_DY + 32, 46, 0.6 * (1 - Math.cos(moonPhase() * Math.PI * 2)) / 2 + 0.1]);   // moonlight in the window
+      if (dawnNow()) LIGHTS.push([560 + 65, 44 + ROOM_DY + 65, 150, 0.45 + 0.5 * dawnNow()]); else if (late) LIGHTS.push([560 + 33, 44 + ROOM_DY + 32, 46, 0.6 * (1 - Math.cos(moonPhase() * Math.PI * 2)) / 2 + 0.1]);   // moonlight in the window
       if (HATCH) return hatchScene(c, t, nowS, s); if (S.fantasy.dragon) { cushion(c, EGGAT[0], EGGAT[1]); shell(c, EGGAT[0] + 3, EGGAT[1] - 3, 0.8, false); shell(c, EGGAT[0] - 17, EGGAT[1] - 6, 0.55, true); } else if (S.fantasy.egg) dragonEgg(c, EGGAT[0], EGGAT[1], t);
       nightstand(c); bed(c); var awake = SONGUI && SONGUI.egg || waking() && nowS - WAKE > 0.9; drawKreos(c, 384, awake ? 372 : 352, t, 1.05, awake ? {} : { sleep: true }); quilt(c); if (!awake) zzz(c, { x: 408, y: 334, k: 1.05 }, nowS); if (S.fantasy.dragon) dogBed(c, t, nowS);   // rising from his head on the pillow
       return;
@@ -4484,7 +4532,7 @@ var BSET = null;
     weatherOut(c, t, HW.x, HW.y + ROOM_DY, HW.w, HW.h); weatherOut(c, t, KW_WIN.x + KITCHEN_DX, KW_WIN.y + ROOM_DY, KW_WIN.w, KW_WIN.h);
     roomFront(c, t);
     if (night) { var kx = 640, ky = 474, kk = 1.1; /* asleep on the rug */ drawKreos(c, kx, ky, t, kk, { sleep: true }); zzz(c, { x: kx, y: ky, k: kk }, nowS); }
-    if (P.lamp && night) LIGHTS.push([750, 290, 300, 0.9]);
+    if (P.lamp && lampLit()) LIGHTS.push([W - 750, 290, 330, 0.9]);   // the room is drawn flipped, but the light isn't
   }
   // ---------- the garage: full of junk at first, then a toy workshop (design sections 8 and 49) ----------
   // Back wall, left to right: the door to the house, the toy shelf, the pegboard over the workbench, and the big door to
@@ -4815,7 +4863,7 @@ var BSET = null;
       if (S.house.junk[7] && !inPlace('toolbox') && bringing() !== KIT.toolbox) items.push({ y: 330, d: function () { c.fillStyle = 'rgba(30,25,20,.3)'; c.beginPath(); c.ellipse(224, 331, 34, 6, 0, 0, 7); c.fill(); toolbox(c, 222, 330); } });   // the toolbox waits by the wall for its workbench
     }
     if (boomboxOut()) items.push({ y: BOOM.y, d: function () { boombox(c, BOOM.x, BOOM.y, 1, t, musicSpot() === 'garage' && playingHere()); } });
-    if (dragonHere()) { items.push({ y: dragonSpot().y, d: function () { dragonByDay(c, t, nowS); } }); var careG = !GJ && HK.phase !== 'walk' ? careNow(nowS) : null; if (careG) items.push({ y: 900, d: function () { careProps(c, careG, HK.x, HK.y, hkScale(HK.y)); } }); }
+    if (placeOf() === 'garage' && dragonHere()) { items.push({ y: dragonSpot().y, d: function () { dragonByDay(c, t, nowS); } }); var careG = !GJ && HK.phase !== 'walk' ? careNow(nowS) : null; if (careG) items.push({ y: 900, d: function () { careProps(c, careG, HK.x, HK.y, hkScale(HK.y)); } }); }
     items.sort(function (a, b) { return a.y - b.y; }).forEach(function (o) { o.d(); });
     if (!ws && left) {   // dim and dusty, brighter with every piece that goes
       var f = left / M.JUNK.length; c.fillStyle = 'rgba(46,38,30,' + (0.06 + 0.2 * f).toFixed(3) + ')'; c.fillRect(0, 0, W, H);
@@ -4859,13 +4907,21 @@ var BSET = null;
     if (!isNight(S.time || 0)) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,240,200,.08)'; c.beginPath(); c.moveTo(590, FY); c.lineTo(740, FY); c.lineTo(690, H); c.lineTo(470, H); c.closePath(); c.fill(); c.restore(); }
   }
   // Kreos's bedroom, shown at night: a bed with a quilt, a nightstand with a lamp, a window on the night sky
+  function dawnNow() { var tm = S.time || 0; return tm < 0.25 ? Math.max(0.2, Math.min(1, 0.2 + 0.8 * tm / Math.max(0.05, sun().rise))) : 0; }   // 0: not morning. Then from the first light to the sun coming up
+  function dawnSky(c, x, y, w, h, p) {   // the sun coming up over the hills, in the bedroom window
+    var g = c.createLinearGradient(0, y, 0, y + h * 0.8), i; g.addColorStop(0, mix('#4a5596', '#8fc4ec', p)); g.addColorStop(0.45, mix('#a674a8', '#f7c9c0', p)); g.addColorStop(0.8, mix('#f08a6a', '#ffd98a', p)); g.addColorStop(1, mix('#ffb45a', '#fff0b8', p)); c.fillStyle = g; c.fillRect(x, y, w, h);
+    if (p < 0.6) { var st = rng(7); c.fillStyle = 'rgba(255,255,230,' + (0.8 * (1 - p / 0.6)).toFixed(2) + ')'; for (i = 0; i < 6; i++) { c.beginPath(); c.arc(x + st() * w, y + st() * h * 0.3, 1.1, 0, 7); c.fill(); } }
+    var sx = x + w * 0.27, sy = y + h * (0.86 - 0.34 * p), gl = c.createRadialGradient(sx, sy, 4, sx, sy, 62); gl.addColorStop(0, 'rgba(255,240,180,.95)'); gl.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = gl; c.fillRect(x, y, w, h); c.fillStyle = '#fff3c0'; c.beginPath(); c.arc(sx, sy, 14, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,214,190,.75)'; [[0.62, 0.2, 24], [0.8, 0.27, 17], [0.3, 0.32, 15]].forEach(function (q) { c.beginPath(); c.ellipse(x + w * q[0], y + h * q[1], q[2], 3.4, 0, 0, 7); c.fill(); });
+    var sn = LOOK && LOOK.snow > 0.3; c.fillStyle = mix(sn ? '#8f93b8' : '#4f5a78', sn ? '#dfe4f0' : '#8fb487', p); c.beginPath(); c.ellipse(x + w * 0.25, y + h * 0.92, w * 0.62, h * 0.2, 0, 0, 7); c.fill(); c.fillStyle = mix(sn ? '#a4a8c8' : '#3c5a4c', sn ? '#f2f5fb' : '#6fae52', p); c.beginPath(); c.ellipse(x + w * 0.85, y + h * 0.99, w * 0.72, h * 0.22, 0, 0, 7); c.fill();
+  }
   function bedroomBack(c) {
     var r = rng(93), P = S.house.placed;
     roomShell(c, true, false);
     c.save(); c.translate(0, ROOM_DY);
     var wx = 560, wy = 44, ww = 130, wh = 130;
     c.fillStyle = 'rgba(80,55,25,.18)'; c.fillRect(wx + 6, wy + 8, ww + 10, wh + 10);
-    c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); outside(c, wx, wy, ww, wh); moon(c, wx + 33, wy + 32, 17); c.restore();
+    c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); var dn = dawnNow(); if (dn) dawnSky(c, wx, wy, ww, wh, dn); else { outside(c, wx, wy, ww, wh); if (isNight(S.time || 0)) moon(c, wx + 33, wy + 32, 17); } c.restore();
     plank(c, wx - 10, wy - 10, ww + 20, 10, '#f3ead8', '#d4c3a2', r, false); plank(c, wx - 10, wy + wh, ww + 20, 10, '#f3ead8', '#d4c3a2', r, false);
     plank(c, wx - 10, wy, 10, wh, '#f3ead8', '#d4c3a2', r, true); plank(c, wx + ww, wy, 10, wh, '#f3ead8', '#d4c3a2', r, true);
     plank(c, wx + ww / 2 - 3, wy, 6, wh, '#f3ead8', '#d4c3a2', r, true); plank(c, wx, wy + wh / 2 - 3, ww, 6, '#f3ead8', '#d4c3a2', r, false);
@@ -5057,30 +5113,96 @@ var BSET = null;
     DRAGONN = (DRAGONN + 1) % DRAGONSAYS.length; toast(DRAGONSAYS[DRAGONN].replace('{n}', cap1(M.dragonName(S))).replace('{len}', dragonLen()));
   }
   // looking after him takes two: Kreos goes and stands next to him, and then they play ball, or he holds out a snack, or he gets the brush going
-  var FETCHWAIT = 2, CARELEN = { play: 5.2, fetch: 6.2, feed: 3, brush: 3.4 }, CAREBALL = 1.5;   // how long each one takes, and how long the ball takes there and back
+  var FETCHWAIT = 2, CARELEN = { lesson: 6.6, play: 5.2, fetch: 6.2, feed: 3, brush: 3.4 }, CAREBALL = 1.5;   // how long each one takes, and how long the ball takes there and back
   function dragonCared(what) {
-    var D = dragonSpot(), K = kreosAt(), side = K.x > D.x ? 1 : -1, x = D.x + side * dragonGap(D.u), y = Math.max(INBARN ? 424 : 372, D.y - D.u * 14), go = function () { DFOL.hold = 0; DRAGONAT = performance.now() / 1000; DRAGONDID = what; DRAGONRUNG = {}; if (what !== 'play' && what !== 'fetch') fxSound('friend', what === 'feed' ? 1.3 : 0.2); };
+    var D = dragonSpot(), K = kreosAt(), side = K.x > D.x ? 1 : -1, x = D.x + side * dragonGap(D.u), y = Math.max(INBARN ? 424 : 372, D.y - D.u * 14), go = function () { DFOL.hold = 0; DRAGONAT = performance.now() / 1000; DRAGONDID = what; DRAGONRUNG = {}; if (what !== 'play' && what !== 'fetch' && what !== 'lesson') fxSound('friend', what === 'feed' ? 1.3 : 0.2); };
     if (x < 50 || x > 750) x = D.x - side * dragonGap(D.u); DRAGONDID = null; DRAGONAT = -99; if (prefs.reducedMotion || Math.abs(Math.abs(K.x - D.x) - dragonGap(D.u)) < 40 && Math.abs(K.y - y) < 26) return go(); DFOL.hold = performance.now() / 1000 + 5; DFOL.path = []; if (INBARN) { if (Math.hypot(BARNK.x - x, BARNK.y - y) < 24) return go(); BARNK.path = [[x, y]]; BARNK.then = go; return; }
     var g = placeOf() === 'garage'; if (READING || HK.carry || g && GJ || Math.hypot(HK.x - x, HK.y - y) < 24) return go(); HK.free = true; hkGo(findPath([HK.x, HK.y], [x, y], g ? garageObstacles() : hkObstacles(), g ? GBOX : HBOX), function () { HK.free = false; go(); });
   }
   var DRAGONRUNG = {};
+  // the first time the dragon isn't in the house: Kreos hears him, and says so, until he goes and looks
+  var DRAGONEAR = { at: 0, box: null };
+  function heardBubble(c, nowS) {
+    var w = placeOf() === 'home' && !isNight(S.time || 0) && !waking() && !SLEEP.start && !HATCH ? M.dragonHeard(S) : null; DRAGONEAR.box = null; if (!w) { DRAGONEAR.at = 0; return; }
+    if (HK.phase !== 'idle' || READING || HK.carry) { DRAGONEAR.at = nowS - 0.7; return; }   // only while he's standing still
+    if (!DRAGONEAR.at) DRAGONEAR.at = nowS; var e = nowS - DRAGONEAR.at - 1.2, L = ['Hey! I hear something', w === 'garage' ? 'in the garage.' : 'out in the barn.']; if (e < 0) return; if (DRAGONEAR.said !== w) { DRAGONEAR.said = w; $('say').textContent = 'Kreos: ' + L.join(' '); }
+    var k = prefs.reducedMotion ? 1 : Math.min(1, e / 0.22), pop = k < 1 ? 0.6 + 0.48 * k : 1, hx = W - HK.x, hy = HK.y - 126 * hkScale(HK.y), bw = 236, bh = 66, x = Math.max(12, Math.min(W - bw - 12, hx - bw / 2)), y = Math.max(8, hy - bh - 16), tx = Math.max(x + 26, Math.min(x + bw - 26, hx)), r = 18;   // the living room is drawn flipped, but words can't be
+    c.save(); c.globalAlpha = k; c.translate(hx, hy); c.scale(pop, pop); c.translate(-hx, -hy); c.lineJoin = 'round'; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + bw, y, x + bw, y + bh, r); c.arcTo(x + bw, y + bh, x, y + bh, r); c.lineTo(tx + 11, y + bh); c.lineTo(hx, y + bh + 15); c.lineTo(tx - 11, y + bh); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + bw, y, r); c.closePath();
+    c.shadowColor = 'rgba(40,20,5,.35)'; c.shadowBlur = 10; c.shadowOffsetY = 3; c.fillStyle = '#fffdf6'; c.fill(); c.shadowColor = 'transparent'; c.strokeStyle = '#1a1208'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#1a1208'; c.font = '800 18px "Avenir Next", Montserrat, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(L[0], x + bw / 2, y + 23); c.fillText(L[1], x + bw / 2, y + 45); c.restore(); DRAGONEAR.box = [x, y, bw, bh, w];
+  }
+  function onHeard(x, y) { var b = DRAGONEAR.box; x = roomX(x); return !!b && placeOf() === 'home' && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]; }   // tapping the bubble sends him to look
   function fetchToday() { if (prefs.reducedMotion || --FETCHWAIT > 0 && Math.random() > 0.3) return false; FETCHWAIT = 3; return true; }   // now and then it's fetch instead of catch: never more than three games apart
   function fetchRun(D, e) {   // where the dragon is while he fetches: off across the floor, and back with something in his mouth
     var out = D.x > kreosAt().x ? 1 : -1, ends = [118 + D.u * 20, 682 - D.u * 20], end = ends[out > 0 ? 1 : 0]; if (Math.abs(end - D.x) < 150) { out = -out; end = ends[out > 0 ? 1 : 0]; } var sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, go = e > 0.5 && e < 2.1, back = e > 2.5 && e < 4.1, v = e < 2.5 ? sm((e - 0.5) / 1.6) : 1 - sm((e - 2.5) / 1.6);
     return { out: out, end: end, D: Object.assign({}, D, { x: D.x + (end - D.x) * v, right: e > 0.5 && e < 2.5 ? out > 0 : back ? out < 0 : D.right }), run: go || back ? e * 17 : undefined };
   }
+  // a flying lesson: Kreos shows him (until 1.5), he has a go (until 4.6), and then they're pleased about it. t: which trick, q: how well it goes, 0 to 2
+  var LESSON = null, LGO = 1.5, LEND = 4.6, THROW = 1.2;
+  // every lesson starts with the ball: Kreos throws it up, and he misses 3 to 5 times before he catches it. The first trick is the ball and nothing else; after that, the day's trick follows it
+  var LPART = [], LAT = 0;
+  function lessonStart(L) {
+    LESSON = L; LPART = []; if (!L) return; L.id = M.TRICKS[L.t].id; var only = L.id === 'grab', ball = only ? L : { t: 0, q: 2, id: 'grab' }; ball.miss = only ? 5 - L.q : 3 + S.day % 3;
+    var th = only ? 1.2 : 1, end = 0.4 + (ball.miss + 1) * th; LPART.push({ L: ball, go: 0.4, end: end, th: th, at: 0 }); if (!only) { L.after = true; LPART.push({ L: L, go: 1.5, end: 4.6, th: th, at: end + 1.1 }); } var Z = LPART[LPART.length - 1]; CARELEN.lesson = Z.at + Z.end + 2; lessonPart(0);
+  }
+  function lessonPart(e) { var P = LPART[0], n = 0; if (!P) return e; if (LPART[1] && e >= LPART[1].at) { P = LPART[1]; n = 1; } LESSON = P.L; LGO = P.go; LEND = P.end; THROW = P.th; LAT = n; return e - P.at; }   // which part of the lesson it is now, and how far into it
+  function grabAt(D, e, hand) {   // the ball goes up, he jumps, and misses (each time in a new way) until the last one. hand: where Kreos throws it from
+    var n = Math.max(0, Math.min(LESSON.miss, Math.floor((e - LGO) / THROW))), v = (e - LGO) / THROW - n, hit = n === LESSON.miss, big = D.k * (0.75 + D.u * 0.4), hi = 84 * big, H = dragonHead(D), dir = D.right ? 1 : -1, way = hit ? [0.55, hi, 0, 0] : [[0.55, 18, 0, 0], [0.3, hi * 0.8, 0, 0], [0.55, hi, -46 * dir, 0], [0.82, hi * 0.8, 0, 0], [0.55, hi * 0.8, -18 * dir, 1]][n % 5];
+    var j = (v - way[0]) / 0.4 + 0.5, o = { n: n, v: v, hit: hit, lift: j > 0 && j < 1 ? way[1] * Math.sin(j * Math.PI) : 0, x: D.x + (j > 0 && j < 1 ? way[2] * Math.sin(j * Math.PI) : 0), rot: way[3] && j > 0 && j < 1 ? -dir * j * 6.283 : 0 }, got = [H[0] + dir * D.k * (8 + D.u * 7), H[1] + D.k * (4 + D.u * 5)], G = [got[0], got[1] - hi], u;
+    if (!hand) return o; if (v < 0.12) o.ball = hand; else if (v < 0.55) { u = (v - 0.12) / 0.43; o.ball = [hand[0] + (G[0] - hand[0]) * u, hand[1] + (G[1] - hand[1]) * u - Math.sin(u * Math.PI) * 70]; } else if (hit) o.ball = [got[0], got[1] - o.lift]; else { var fl = [G[0] - dir * 12, D.y - 8]; if (v < 0.78) { u = (v - 0.55) / 0.23; o.ball = [G[0] + (fl[0] - G[0]) * u, G[1] + (fl[1] - G[1]) * u * u]; } else { u = (v - 0.78) / 0.22; o.ball = [fl[0] + (hand[0] - fl[0]) * u, fl[1] + (hand[1] - fl[1]) * u - Math.sin(u * Math.PI) * 40]; } }
+    return o;
+  }
+  function careBall(c, x, y, r, rot) { c.save(); c.translate(x, y); c.rotate(rot); c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = '#e8483c'; c.fill(); c.save(); c.clip(); c.fillStyle = '#fff4dc'; c.fillRect(-r, -r * 0.28, r * 2, r * 0.56); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, 0, r * 0.42, 0, 7); c.fill(); c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.3; c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); c.restore(); }
+  function lessonRun(D, e) {   // where he is, how high, how open his wings are, which way up
+    var t = LESSON.t - 1, q = LESSON.q, o = { x: D.x, lift: 0, up: 0.15 + 0.08 * Math.sin(e * 6), rot: 0, right: D.right, run: undefined, fly: false, hoop: null }, u = (e - LGO) / (LEND - LGO), sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, arc = function (v) { return Math.pow(Math.max(0, Math.sin(Math.max(0, Math.min(1, v)) * Math.PI)), 0.6); }, v, f, big = D.k * (0.75 + D.u * 0.4);
+    if (t < 0) { if (e >= LEND) { o.lift = Math.abs(Math.sin((e - LEND) * 6)) * 9; o.up = 0.5 + 0.3 * Math.sin(e * 9); return o; } if (e < LGO) return o; var Gr = grabAt(D, e); o.x = Gr.x; o.lift = Gr.lift; o.rot = Gr.rot; o.up = Gr.lift > 3 ? 0.6 + 0.4 * Math.sin(e * 22) : 0.15; o.fly = Gr.lift > 10; return o; }
+    if (t === 2 || t === 3) { var R = fetchRun(D, 0), mid = (R.end + D.x) / 2; if (t === 3) o.hoop = { x: mid, y: D.y - big * (58 + D.u * 26), on: false }; }
+    if (u >= 1) { if (q === 2) { o.lift = Math.abs(Math.sin((e - LEND) * 6)) * 9; o.up = 0.55 + 0.3 * Math.sin(e * 9); } if (t === 3 && q === 1) o.hoop.on = true; return o; }
+    if (u < 0) return o;
+    if (t === 0) { f = Math.sin(e * [8, 11, 15][q]); o.up = [0.3 + 0.3 * f, 0.45 + 0.45 * f, 0.5 + 0.5 * f][q]; o.lift = q === 2 ? 20 * big * arc((u - 0.35) / 0.65) + f * 2 : q === 1 ? Math.max(0, f) * 3 : 0; o.fly = o.lift > 8; if (q === 0) o.rot = Math.sin(e * 8) * 0.07 + (u > 0.8 ? sm((u - 0.8) / 0.08) * 0.5 * (1 - sm((u - 0.92) / 0.08)) : 0); }
+    else if (t === 1) { v = u * 3 % 1; o.lift = [14, 30, 56][q] * big * (0.7 + 0.15 * Math.floor(u * 3)) * arc(v); o.up = q ? 0.25 + 0.75 * Math.sin(v * Math.PI) : 0.05; o.fly = q > 0 && v > 0.15 && v < 0.85; }
+    else if (t === 4) { v = q === 0 ? Math.min(1, u / 0.3) * (1 - sm((u - 0.42) / 0.1)) : sm(u / 0.3) * (1 - sm((u - 0.8) / 0.2)); o.lift = [40, 90, 190][q] * big * v; o.x += Math.sin((e - LGO) * [7, 4, 2.03][q]) * [8, 12, 46][q] * v; o.rot = Math.sin(e * 5) * [0.2, 0.11, 0.04][q] * v; o.up = 0.5 + 0.5 * Math.sin(e * 15); o.fly = v > 0.15; }
+    else {   // a run-up from the far end of the garage
+      if (u < 0.3) { v = sm(u / 0.3); o.x = D.x + (R.end - D.x) * v; o.right = R.out > 0; o.run = e * 17; return o; } o.right = R.out < 0; if (u < 0.36) { o.x = R.end; return o; }
+      v = (u - 0.36) / 0.64; o.x = R.end + (D.x - R.end) * v; var to = t === 3 ? (q ? 0.97 : 0) : [0.45, 0.62, 0.97][q], hi = t === 3 ? 44 + D.u * 8 : [26, 36, 58][q];
+      if (v > 0.16 && v < to) { o.lift = hi * big * arc((v - 0.16) / (to - 0.16)); o.up = 0.85 + 0.15 * Math.sin(e * 8); o.fly = true; o.rot = -0.12 + 0.24 * (v - 0.16) / (to - 0.16); } else { o.run = e * 19; if (v >= to && t === 2) { if (q === 0) { o.rot = sm((v - to) / (1 - to)) * 6.283; o.run = undefined; o.up = 0; } else if (q === 1) { o.run = undefined; o.up = 0.7; o.rot = -0.14; } } }
+      if (o.hoop && q === 1 && v > 0.55) o.hoop.on = true; if (!o.right) o.rot = -o.rot;
+    }
+    return o;
+  }
+  function lessonHoop(c, D, LE, front) {   // hanging from the rafters. The near half is drawn over him and the far half behind him
+    var h = LE.hoop; if (!h) return; var r = D.k * (30 + D.u * 34), x = h.on ? LE.x : h.x, y = h.on ? D.y - LE.lift - D.k * (18 + D.u * 24) : h.y; if (!front && !h.on) { c.strokeStyle = '#6b4a22'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, y - r); c.stroke(); }
+    c.lineCap = 'butt'; [['#7a1f16', 9], ['#e8483c', 6.4]].forEach(function (z) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.ellipse(x, y, r * 0.42, r, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); c.stroke(); }); c.strokeStyle = '#fff4dc'; c.lineWidth = 6.4; c.setLineDash([r * 0.22, r * 0.3]); c.beginPath(); c.ellipse(x, y, r * 0.42, r, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); c.stroke(); c.setLineDash([]);
+  }
+  function lessonProps(c, D, e, kx, ky, k) {   // sounds, the dust he kicks up, stars when he's dizzy, sparkles when he's done it
+    if (LESSON.id === 'grab') {
+      var dg = D.x > kx ? 1 : -1, P = carePose({ what: 'lesson', e: e }, dg), ha = P.arms[1], hd = [kx + dg * (20 + 31 * Math.cos(ha)) * k, ky - P.hop - (51 - 31 * Math.sin(ha)) * k], B = grabAt(D, Math.max(LGO, e), hd), LG = lessonRun(D, e), at = e >= LEND ? [B.ball[0], B.ball[1] - LG.lift] : e < LGO ? hd : B.ball;
+      if (e > LGO && e < LEND) { if (B.v > 0.12) careRing('t' + B.n, 'whiff'); if (!B.hit && B.v > 0.78) careRing('b' + B.n, 'blip'); } careBall(c, at[0], at[1], 9.5 * k, e < LEND && !(B.hit && B.v > 0.55) ? e * 6 * dg : 0.4);
+      if (B.hit && B.v > 0.55 || e >= LEND) { careRing('end', 'win'); var ge = e - (LEND - THROW * 0.45); for (var gi = 0; gi < 9; gi++) { var gu = (ge * 0.9 + gi * 0.12) % 1; sparkle(c, at[0] + Math.cos(gi * 2.4) * (14 + gu * 70), at[1] + Math.sin(gi * 2.4) * (10 + gu * 50), 9 * (1 - gu) + 2, 1 - gu); } } return;
+    }
+    if (LESSON.after) careBall(c, kx - (D.x > kx ? 1 : -1) * 34 * k, ky - 8, 9.5 * k, 0.4);   // put down for now
+    var LE = lessonRun(D, e), q = LESSON.q, i, u; for (i = 0; i < 3; i++) if (e > LGO + 0.1 + i * 0.9 && e < LEND) careRing('w' + i, 'whiff');
+    var air = e > LGO && e < LEND && LE.lift < 26 && (LESSON.id === 'flap' || LESSON.id === 'hover'), land = e > LEND - 0.5 && e < LEND + 0.5 && LESSON.id !== 'hoop'; if (air || land) for (i = 0; i < 10; i++) { u = (e * 1.5 + i * 0.1) % 1; c.fillStyle = 'rgba(214,204,182,' + (0.6 * (1 - u)).toFixed(2) + ')'; c.beginPath(); c.arc(LE.x + (i % 2 ? 1 : -1) * (18 + u * 70) * D.k * 0.8, D.y - 3 - u * 16 * (1 + i % 3 * 0.5), 3 + u * 9, 0, 7); c.fill(); }
+    if (e < LEND) return; if (q === 2) { careRing('end', 'win'); for (i = 0; i < 9; i++) { u = ((e - LEND) * 0.9 + i * 0.12) % 1; sparkle(c, (kx + D.x) / 2 + Math.cos(i * 2.4) * (34 + u * 90), ky - 90 * k + Math.sin(i * 2.4) * (16 + u * 54), 9 * (1 - u) + 2, 1 - u); } } else careRing('end', q ? 'friend' : 'blip');
+    if (q === 0) { var H = dragonHead(D); for (i = 0; i < 4; i++) { var a = e * 4 + i * 1.571; sparkle(c, H[0] + Math.cos(a) * 24, H[1] - 26 * D.k * 0.8 + Math.sin(a) * 7, 6, 1); } }
+  }
   function drawStick(c, x, y, k, rot, big) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k * big, k * big); c.lineCap = 'round'; [['rgba(60,35,15,.75)', 7], ['#a8743c', 4.6], ['#c99a63', 1.6]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.beginPath(); c.moveTo(-19, 1); c.lineTo(19, -1); c.moveTo(5, 0); c.lineTo(12, -8); c.stroke(); }); c.beginPath(); c.ellipse(14, -10, 4, 2.4, -0.7, 0, 7); c.fillStyle = '#6cb84a'; c.fill(); c.restore(); }
-  function careNow(nowS) { var e = nowS - DRAGONAT; return DRAGONDID && CARELEN[DRAGONDID] && e < CARELEN[DRAGONDID] ? { what: DRAGONDID, e: e } : null; }
-  function careRing(k, name, a) { if (!DRAGONRUNG[k]) { DRAGONRUNG[k] = true; fxSound(name, 0, a); } }
+  function careNow(nowS) { var e = nowS - DRAGONAT; return DRAGONDID && CARELEN[DRAGONDID] && e < CARELEN[DRAGONDID] ? { what: DRAGONDID, e: DRAGONDID === 'lesson' ? lessonPart(e) : e } : null; }
+  function careRing(k, name, a) { if (DRAGONDID === 'lesson') k = LAT + k; if (!DRAGONRUNG[k]) { DRAGONRUNG[k] = true; fxSound(name, 0, a); } }
   function carePose(C, dir) {   // how Kreos stands and holds his arms. dir: which side the dragon is on
     var e = C.e, up = -0.85, down = Math.PI - 1.25; if (prefs.reducedMotion) return { arms: [down, 0.1], flip: dir, hop: 0 };
     if (C.what === 'play') { var n = Math.floor(e / CAREBALL), u = e - n * CAREBALL; if (n >= 2 && u > 0.62) { var h = Math.abs(Math.sin((e - 3.62) * 6)); return { arms: [Math.PI + 0.95 - h * 0.25, -0.95 + h * 0.25], flip: dir, hop: h * 15, lean: Math.sin(e * 6) * 0.07 }; } var a = u < 0.14 ? 0.7 - u / 0.14 * 1.5 : u < 0.7 ? -0.8 + (u - 0.14) * 0.6 : -0.45 + Math.sin((u - 0.7) * 4) * 0.2; return { arms: [down + (u < 0.3 ? 0.4 : 0.1), a], flip: dir, hop: u < 0.3 ? Math.sin(u / 0.3 * Math.PI) * 7 : u > 1.2 ? Math.sin((u - 1.2) / 0.3 * Math.PI) * 6 : 0, lean: u < 0.3 ? 0.08 : 0 }; }
     if (C.what === 'fetch') { if (e > 4.75) { var fh = Math.abs(Math.sin((e - 4.75) * 6)); return { arms: [Math.PI + 0.8 - fh * 0.3, -0.95 + fh * 0.2], flip: dir, hop: fh * 14, lean: Math.sin(e * 6) * 0.06 }; } if (e > 4) return { arms: [down, 0.15 - (e - 4) * 0.3], flip: dir, hop: 0, lean: 0.08 }; return { arms: [e < 0.3 ? down + 0.4 : Math.PI - 0.5 + Math.sin(e * 9) * 0.12, e < 0.14 ? 0.8 - e / 0.14 * 1.7 : e < 0.5 ? -0.9 + (e - 0.14) * 1.2 : -0.45], flip: dir, hop: e < 0.3 ? Math.sin(e / 0.3 * Math.PI) * 9 : 0, lean: e < 0.3 ? 0.1 : 0.04 }; }
+    if (C.what === 'lesson' && LESSON.id === 'grab' && e < LEND) { var gv = e < LGO ? 0 : ((e - LGO) / THROW) % 1; return { arms: [down + 0.2, gv < 0.12 ? 0.7 - gv / 0.12 * 1.7 : gv < 0.45 ? -1 + (gv - 0.12) * 1.4 : gv < 0.8 ? -0.55 : -0.3], flip: dir, hop: gv < 0.2 ? Math.sin(gv / 0.2 * Math.PI) * 9 : 0, lean: gv < 0.2 ? 0.06 : -0.02 }; }
+    if (C.what === 'lesson') {   // first he shows how it's done
+      if (e < LGO) { var la = Math.sin(e * 11) * 0.75; return { arms: [Math.PI + la + 0.1, -la - 0.1], flip: dir, hop: LESSON.id === 'hop' || LESSON.id === 'hover' ? Math.abs(Math.sin(e * 5.5)) * 16 : Math.max(0, -la) * 5, lean: 0 }; }
+      if (e < LEND) return { arms: [Math.PI + 0.35 + Math.sin(e * 7) * 0.2, -0.5 - Math.sin(e * 7) * 0.2], flip: dir, hop: 0, lean: 0.05 };
+      if (LESSON.q < 2 && LESSON.id !== 'grab') return { arms: [down, -0.1 + Math.sin(e * 9) * 0.22], flip: dir, hop: 0, lean: 0.08 }; var lh = Math.abs(Math.sin((e - LEND) * 6)); return { arms: [Math.PI + 0.9 - lh * 0.25, -0.95 + lh * 0.2], flip: dir, hop: lh * 15, lean: Math.sin(e * 6) * 0.06 };
+    }
     if (C.what === 'feed') return { arms: [down, e < 1.5 ? 0.12 - Math.min(1, e / 0.4) * 0.2 : -0.1 + Math.sin(e * 9) * 0.16], flip: dir, hop: 0, lean: 0.07 };
     return { arms: [down, 0.12 + Math.sin(e * 8.5) * 0.42], flip: dir, hop: Math.abs(Math.sin(e * 8.5)) * 1.5, lean: 0.07 + Math.sin(e * 8.5) * 0.03 };
   }
   function careProps(c, C, kx, ky, k) {   // the ball, the snack or the brush, in front of them both
-    if (prefs.reducedMotion) return; var D = dragonSpot(), dir = D.x > kx ? 1 : -1, P = carePose(C, dir), a = P.arms[1], hx = kx + dir * (20 + 31 * Math.cos(a)) * k, hy = ky - P.hop - (51 - 31 * Math.sin(a)) * k, H = dragonHead(D), e = C.e, bx, by, v;
+    if (prefs.reducedMotion) return; if (C.what === 'lesson') return lessonProps(c, dragonSpot(), C.e, kx, ky, k); var D = dragonSpot(), dir = D.x > kx ? 1 : -1, P = carePose(C, dir), a = P.arms[1], hx = kx + dir * (20 + 31 * Math.cos(a)) * k, hy = ky - P.hop - (51 - 31 * Math.sin(a)) * k, H = dragonHead(D), e = C.e, bx, by, v;
     if (C.what === 'play') {
       var n = Math.floor(e / CAREBALL), u = e - n * CAREBALL, nose = [H[0], H[1] - 20 * D.k * (1 - D.u * 0.4)]; if (u < 0.14) { bx = hx; by = hy; } else if (u < 0.62) { careRing('t' + n, 'whiff'); v = (u - 0.14) / 0.48; bx = hx + (nose[0] - hx) * v; by = hy + (nose[1] - hy) * v - Math.sin(v * Math.PI) * 62; } else if (n >= 2) { careRing('end', 'win'); bx = nose[0]; by = nose[1] - Math.abs(Math.sin((e - 3.62) * 6)) * 26; } else if (u < 1.25) { careRing('b' + n, 'blip'); v = (u - 0.62) / 0.63; bx = nose[0] + (hx - nose[0]) * v; by = nose[1] + (hy - nose[1]) * v - Math.sin(v * Math.PI) * 74; } else { bx = hx; by = hy; }
       var br = 9.5 * k; c.save(); c.translate(bx, by - br * 0.5); c.rotate(e * 5 * dir); c.beginPath(); c.arc(0, 0, br, 0, 7); c.fillStyle = '#e8483c'; c.fill(); c.save(); c.clip(); c.fillStyle = '#fff4dc'; c.fillRect(-br, -br * 0.28, br * 2, br * 0.56); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, 0, br * 0.42, 0, 7); c.fill(); c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.3; c.beginPath(); c.arc(0, 0, br, 0, 7); c.stroke(); c.restore();
@@ -5097,9 +5219,11 @@ var BSET = null;
   }
   function dragonByDay(c, t, nowS) {
     var FE = DRAGONDID === 'fetch' && nowS - DRAGONAT < CARELEN.fetch && !prefs.reducedMotion ? fetchRun(dragonSpot(), nowS - DRAGONAT) : null;
-    var D = FE ? FE.D : dragonSpot(), x = D.x, y = D.y, k = D.k, e = nowS - DRAGONAT, sing = nowS - DSONG.at < DSONG.len, busy = e < (CARELEN[DRAGONDID] || 2.6) || sing, i, rm = prefs.reducedMotion, dx = 0, right = D.right, hop = busy && !rm && D.m >= 0 ? Math.abs(Math.sin(t * 5)) * 4 * (1 - D.u * 0.6) : 0, hd = dragonHead(D), hx = hd[0] - x, hy = hd[1] - y, mid = D.m < 0 ? -28 * k : -k * (18 + D.u * 24), wide = k * (26 + D.u * 26);
+    var LE = DRAGONDID === 'lesson' && LESSON && nowS - DRAGONAT < CARELEN.lesson && !prefs.reducedMotion ? lessonRun(dragonSpot(), lessonPart(nowS - DRAGONAT)) : null, D0 = dragonSpot();
+    var D = FE ? FE.D : LE ? Object.assign({}, D0, { x: LE.x, right: LE.right }) : D0, x = D.x, y = D.y, k = D.k, e = nowS - DRAGONAT, sing = nowS - DSONG.at < DSONG.len, busy = e < (CARELEN[DRAGONDID] || 2.6) || sing, i, rm = prefs.reducedMotion, dx = 0, right = D.right, hop = busy && !rm && D.m >= 0 ? Math.abs(Math.sin(t * 5)) * 4 * (1 - D.u * 0.6) : 0, hd = dragonHead(D), hx = hd[0] - x, hy = hd[1] - y, mid = D.m < 0 ? -28 * k : -k * (18 + D.u * 24), wide = k * (26 + D.u * 26);
     c.save(); c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(x + dx, y + 1, D.m < 0 ? 26 * k : k * (26 + D.u * 34), k * (6 + D.u * 3), 0, 0, 7); c.fill(); c.restore();
-    if (D.m < 0) babyDragon(c, x + dx, y, t, k, busy || D.run ? 'happy' : 'sit', !right); else drake(c, x + dx, y - hop, rm ? 0 : t, k, D.m, { flip: !right, run: FE ? FE.run : D.run && !rm ? t * 14 : undefined, up: busy ? 0.4 + (rm ? 0 : Math.sin(t * 9) * 0.25) : 0.08 + (rm ? 0 : Math.sin(t * 1.1) * 0.04) });
+    if (LE && D.m >= 0) { c.save(); lessonHoop(c, D, LE, false); var cy = k * (18 + D.u * 24); c.translate(x, y - LE.lift - cy); c.rotate(LE.rot); drake(c, 0, cy, t, k, D.m, { flip: !right, run: LE.run, up: LE.up, fly: LE.fly }); c.restore(); c.save(); lessonHoop(c, D, LE, true); c.restore(); }
+    else if (D.m < 0) babyDragon(c, x + dx, y, t, k, busy || D.run ? 'happy' : 'sit', !right); else drake(c, x + dx, y - hop, rm ? 0 : t, k, D.m, { flip: !right, run: FE ? FE.run : D.run && !rm ? t * 14 : undefined, up: busy ? 0.4 + (rm ? 0 : Math.sin(t * 9) * 0.25) : 0.08 + (rm ? 0 : Math.sin(t * 1.1) * 0.04) });
     if (sing) { var L = M.songNotes(S.realm); L.forEach(function (q) { var u = (nowS - DSONG.at - 0.15 - q[1] * 0.29) / 1.5; if (u < 0 || u > 1) return; c.save(); c.globalAlpha = 1 - u; c.fillStyle = PADSETS.stumpwood[q[0]][1]; c.strokeStyle = SOFT; c.lineWidth = 0.8; c.font = '900 24px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.translate(x + hx + Math.sin(u * 6 + q[1]) * 14, y + hy - 22 - u * 60 - q[0] * 3); if (placeOf() === 'home') c.scale(-1, 1); c.fillText('♪', 0, 0); c.strokeText('♪', 0, 0); c.restore(); }); }   // (the living room is drawn flipped)
     if (e > 1.35 && e < 2.8 && DRAGONDID === 'feed') for (i = 0; i < 9; i++) { var u = (e * 1.4 + i * 0.13) % 1; c.fillStyle = i % 2 ? '#f59a3a' : '#6cc24a'; c.fillRect(x + hx * 1.3 + (i - 4) * 4 + Math.sin(i) * u * 12, y + hy + 10 + u * 28 * k, 3.4, 3.4); }
     if (e < 3.2 && DRAGONDID === 'brush') for (i = 0; i < 12; i++) { var su = (e * 0.8 + i * 0.09) % 1; sparkle(c, x + Math.cos(i * 2.4) * wide, y + mid + Math.sin(i * 2.4) * wide * 0.7, 9 * (1 - su) + 2, 1 - su); }
@@ -5262,13 +5386,13 @@ var BSET = null;
     // the hanging lamp
     var lx2 = tx + tw / 2, ly = 190; c.strokeStyle = '#3b2a1a'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(lx2, 0); c.lineTo(lx2, ly); c.stroke();
     c.beginPath(); c.moveTo(lx2 - 8, ly); c.lineTo(lx2 + 8, ly); c.lineTo(lx2 + 26, ly + 22); c.lineTo(lx2 - 26, ly + 22); c.closePath(); c.fillStyle = lin(c, lx2 - 26, 0, lx2 + 26, 0, '#3fa58f', '#24806c'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke();
-    c.fillStyle = isNight(S.time || 0) ? '#fff3b0' : '#f3e6c0'; c.beginPath(); c.ellipse(lx2, ly + 22, 24, 4, 0, 0, 7); c.fill();
-    if (isNight(S.time || 0)) LIGHTS.push([lx2, ly + 30, 170, 0.8]);
+    c.fillStyle = lampLit() ? '#fff3b0' : '#f3e6c0'; c.beginPath(); c.ellipse(lx2, ly + 22, 24, 4, 0, 0, 7); c.fill();
+    if (lampLit()) { var TM = c.getTransform(), ks = cv.width / W; LIGHTS.push([(TM.a * lx2 + TM.e) / ks, (TM.d * (ly + 30) + TM.f) / ks, 210, 0.8]); }   // the room is drawn flipped, but the light isn't
   }
 
   // lights after dark: lamps and lanterns make warm pools through the night tint; lit windows at the market
   function placeGlow(c) {
-    var tm = S.time || 0, dark = placeOf() === 'market' ? marketLit() : placeOf() === 'shops' ? tm > 0.6 : isNight(tm);
+    var tm = S.time || 0, dark = placeOf() === 'market' ? marketLit() : placeOf() === 'shops' ? tm > 0.6 : placeOf() === 'home' ? lampLit() : isNight(tm);
     if (!dark) return;
     c.save(); c.globalCompositeOperation = 'lighter';
     if (placeOf() === 'market') GLOWS.forEach(function (gw) { c.fillStyle = 'rgba(255,190,90,.45)'; c.fillRect(gw[0], gw[1], gw[2], gw[3]); });
@@ -6635,7 +6759,51 @@ var BSET = null;
     if (R.royal) return ['The key is at the bottom of the cave, under a very large dragon.', 'Visit the Gear Maker first. You’ll be glad you did.'];
     return ['Welcome, brave ' + S.cave.role + '! I am Inchworth, the ruler. I know every inch of this land.', 'Long ago, five treasures were sealed behind star doors, and the one key was lost at the bottom of the cave.', 'A dragon sleeps on it. I’ve marked the cave on your map. Good luck!'];
   }
-  function peopleHere() {
+  // once all five strings are playing, everybody has heard it: a: the band plays on, but the tower's song has no end yet; b: Kreos has learned the end of it
+  var TUNED = {
+    Button: { a: ['Kreos! There’s music coming over the mountains! Can you hear it from here?', 'I tapped my foot so much that I wore a hole in Foldover.'], b: ['You found out how it ends! Everybody in Foldover knows it by heart now.', 'We sing it in the morning. And at lunch. And, well, now.'] },
+    Ribbon: { a: ['All five strings are playing? Then nobody is pulling on them any more.', 'I planted my garden. It grows faster on the windy days, when the music’s loud.'], b: ['A song with an ending is a wonderful thing. So is a garden with a gate. I’ve got both now.'] },
+    Snip: { a: ['FIVE star doors, FIVE knights, FIVE strings! Do you do anything that ISN’T five?', 'I’m starting a band. I’m on spoons.'], b: ['My band learned your song! We only know the ending, so we play that five times.'] },
+    Dusty: { a: ['You know that hum in the keyhole, out in the dunes? It’s in tune now.', 'The well’s singing too, if you lean over it. Don’t lean too far.'], b: ['The wind used to stop halfway through that song. Last night it went right to the end.'] },
+    Sandy: { a: ['It rained on the far side of the mountains! I smelled it from here!', 'The Sparkle Trader’s cousin is selling umbrellas. In TAPEWELL. And we’re all buying them.'], b: ['We had a dance around the well. Even the Prickly Cutouts came. Nobody stood too close.'] },
+    Clover: { a: ['Straws make very good flutes, it turns out. All of Strawton is tooting.', 'Your crown is finished! But somebody turned it into a flute. Sorry.'], b: ['We made you a NEW crown. It plays the whole song when the wind blows.'] },
+    Bale: { a: ['I could get used to peace and quiet, I said. Well, I got used to the music in one afternoon.', 'It’s the drum I like. You can stack hay to it.'], b: ['Everybody sleeps better now. It’s hard to nod off in the middle of a song that never stops.'] },
+    'Guard Inch': { a: ['Stand up straight! And… sway a little. That’s allowed now. The ruler said so.', 'I am NOT humming. That’s my helmet.'], b: ['All right, I was humming. We all were. I took the high part.'] },
+    'Guard Foot': { a: ['The knights are playing out there, all five of them. I can hear which one is which.', 'I’ve been practicing my bow. Now I need to practice my dancing.'], b: ['I danced. In armor. They heard me in Tapewell.'] },
+    'Robed Figure': { a: ['So it was music, all along. I’ve been listening at walls my whole life, and I never guessed.', 'Nobody is pulling those strings any more, Kreos. Now they’re being played.'], b: ['I can stop whispering now, can’t I? It’s a hard habit to break. Psst. Well done.'] },
+    'Foreman Pebble': { a: ['We’re moving twice as many rocks since the drum started. Heave on the BOOM, that’s the trick.', 'Pass is clear. Mind the workers. They’re dancing.'], b: ['Job’s done, song’s done. I don’t know what to do with my hands.'] },
+    'Digger Flint': { a: ['Remember when I said I’d never heard anything so quiet? I take it back. Listen to that!', 'It isn’t gray through there any more. I went and looked. I stayed for lunch.'], b: ['They’re going to build a proper road through here. Everybody wants to see where the music lives.'] },
+    'Digger Cobble': { a: ['That unfriendly wind? It carries a tune now. It’s quite a nice wind, once you get to know it.'], b: ['I put my ear to the rock this morning. The rock knows the song.'] },
+    'Digger Marl': { a: ['I went back for that bit of string. It was still humming, so I hummed back.', 'I might even go over to the other side. Soon. After lunch.'], b: ['I went over to the other side! It’s lovely! Why did nobody tell me?'] },
+    'Digger Slate': { a: ['Five strings, coming down from the sky. We counted them when they were silent. Now you can count them with your eyes shut.', 'The camp fire’s still here if you want a rest. You won’t get much sleep, though. Too much dancing.'], b: ['We’re packing up the camp. Nobody needs to dig their way out here now. They just follow the song.'] },
+    'Digger Chert': { a: ['I started humming this morning, and it didn’t stop! It went right over the hill, and somebody hummed it back!'], b: ['I hummed it to the end. The very end. Then I had a little sit down.'] },
+    Poppy: { a: ['Now there’s green in every direction. I climbed up on the fence to check.', 'All five of them, at once! The flowers don’t know which way to lean.'], b: ['I planted a flower for every note. It’s going to be a very long flower bed.'] },
+    Burdock: { a: ['The sunflowers are up! They turn to face the music. They’re supposed to face the sun, but I’m not going to tell them.'], b: ['The sunflowers all took a bow at the end. I saw them.'] },
+    Tansy: { a: ['A tune on top, just like I said! And a horn, and a fiddle, and a shimmer. I should be in charge of more things.', 'My cousin in Stumpwood waved at me from the roof. I waved back in time.'], b: ['It has an ending! I always said it needed an ending. Didn’t I say that?'] },
+    Skipper: { a: ['My boat came up! All by itself, on the big low note. It’s full of fish, and they won’t leave.', 'The causeway’s holding. Straight across to the tower, whenever you’re ready.'], b: ['I named the boat after your song. It took three tins of paint.'] },
+    Minnow: { a: ['When all five play, the lake makes rings. Five of them. They meet in the middle.'], b: ['The lake went perfectly still for the last note. Then every fish jumped at once.'] },
+    Fern: { a: ['The trees grew a whole branch this week. They’re reaching for the high notes.', 'I’m never going to be a stump again. I’ve decided.'], b: ['The trees clapped. I know it was the wind. But the trees clapped.'] },
+    Moss: { a: ['My grandfather only ever whistled one part of it. I never knew there were four more.'], b: ['So THAT’S how it ends. My grandfather always stopped there, and winked, and said I’d find out.'] },
+    Sorrel: { a: ['I followed the road to see where the music ends. It doesn’t! It goes right round the wastelands, and back to where I started.'], b: ['I finally found where the music ends. It was worth the walk.'] },
+    Juniper: { a: ['I’ve got a bucket, a barrel and a hat, and they’re all full of rain. They all make different notes!'], b: ['My grandmother was right about the rain. She was right about the song, too. She said it ended happily.'] },
+    Mesa: { a: ['The frogs have joined in. They come in late every time, but nobody has the heart to tell them.', 'I’ve got nine puddles now.'], b: ['The frogs got the ending right! First try! I cried into a puddle.'] },
+    Dune: { a: ['There’s the big, low boom! And everything else as well! I sat down for a minute yesterday, and my feet went on without me.'], b: ['I stopped dancing when the song ended. Then everybody shouted “AGAIN!”'] },
+    Thimble: { a: ['Five parts, and my foot was tapping one of them all along! I’ve apologized to my foot.'], b: ['Did you see who’s here? They’re all in the square, the whole band. I made them each a hat.'] },
+    Bobbin: { a: ['I sing to the bread, and the bread gets a whole band. You should see the size of the buns.'], b: ['The last note, and DING! Out came the loaf. I’ve never timed anything so well in my life.'] },
+    Selvage: { a: ['Five strings, and not one loose end. Do you know how happy that makes me?', 'I’m sewing a flag for Homespun. It has all five colors in it.'], b: ['I finished the flag on the very last note. Tied the knot and everything.'] },
+    Hem: { a: ['“Five strings. Five notes.” That’s what the stone said. I went and scratched underneath: “We heard them.”'], b: ['I told my grandmother how it ends. I went out to the stone and hummed it to her.'] },
+    Tuck: { a: ['That’s all of them. That’s the whole band.', 'Tap, tap-tap, tap, SHIMMER, toot, hooo, and the high one. I can do all five if I use my elbows.'], b: ['It didn’t want anything else on top of it. It just wanted to finish.'] },
+    Corduroy: { a: ['I found my hat! The drum shook it out of a tree.'], b: ['I threw my hat in the air at the end. So now I’m looking for it again. Worth it.'] },
+    Velvet: { a: ['From the hills you can see all of it at once now. Five colors, all moving in time.'], b: ['When it ended we all stayed quiet for a bit. A good quiet. I didn’t know there was a good kind.'] },
+    'Button-Eye': { a: ['I ran all the way round, to hear every one of them up close. Drum’s the loudest. I like the fiddle best. Don’t tell the drum.'], b: ['They ARE coming home! They came! I ran and told everybody, and everybody already knew!'] },
+    'Sparkle Trader': { a: ['Welcome, welcome! Parts, potions, and today only, a free hum with everything!', 'Got three pieces of one creature? I’ll help you build a companion.'], b: ['The one who finished the song, in MY shop! Parts and potions, the best around.', 'Got three pieces of one creature? I’ll help you build a companion.'] },
+    'Stable Keeper': { a: ['Your companions have been bouncing in time all morning. All of them. Even the grumpy one.', 'Every battle they help you win makes them stronger, too.'], b: ['They all fell asleep on the last note, in one big heap. It was the sweetest thing.', 'Every battle they help you win makes them stronger, too.'] },
+    'Gear Maker': { a: ['I hammer on the beat now. The swords come out straighter. I can’t explain it.', 'The better the gear, the more you need to have learned first.'], b: ['I put the last bar of that song on a shield. In dots. It’s my finest work.', 'The better the gear, the more you need to have learned first.'] }
+  };
+  var FIVEUP = { 'Sir Bram': ['Boom, tap-tap, boom! That’s all five of us, Kreos. ALL FIVE! I can hear every one from here.', 'I keep the beat, and the others hang everything on it. Like coats on a hook.'], 'Dame Sefa': ['Shake, shake, CHING! We’re all playing! I can hear Wren from HERE!', 'If that door doesn’t open now, I’ll dance it down.'], 'Sir Rowan': ['Five knights, and we’re all in the same song. We haven’t managed that since we were squires.', 'Go on to the tower, Kreos. We’ll keep it going.'], 'Sir Hale': ['Hear how the horn sits under the others? It’s holding them up. That’s my favorite place to stand.', 'The door can hear us now. Go and see.'], 'Dame Wren': ['That’s everyone. That’s the whole band. The door is waiting, and you’ll hear us the whole way up.', 'I asked the string for a little of itself, and it gave me four. It only wanted to be asked.'] };
+  function allPlaying() { return !!S.realm && M.WASTE_ORDER.every(function (k) { return M.played(S.realm, k); }); }
+  function peopleHere() { var P = whoIsHere(); if (allPlaying()) P.forEach(function (p) { var q = TUNED[p.name]; if (q && !p.shout) p.says = S.realm.song && q.b || q.a; if (p.band && FIVEUP[p.name] && !S.realm.lute) p.says = FIVEUP[p.name].concat(p.says.slice(-1)); }); return P; }
+  function whoIsHere() {
     var LN = S.realm.lute && S.realm.lute.name;
     // once all five treasures are found, everyone has something new to say (q[6])
     var m = rmap(), out = [], add = function (q, x, y, more) { var p = { name: q[0], x: x, y: y, hair: q[3], coat: q[4], says: allFive() && q[6] ? q[6] : q[5], n: 0 }; Object.keys(more || {}).forEach(function (k) { p[k] = more[k]; }); out.push(p); };
@@ -7919,12 +8087,15 @@ var BSET = null;
     if (!S.grocery.open) {   // a paper sign in the window next door, with how close it is
       var q = S.grocery, n = Math.min(1, q.total / M.GROCERY.goal); c.save(); c.translate(441, 254); c.fillStyle = '#fffdf4'; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.roundRect ? c.roundRect(-86, -30, 172, 62, 8) : c.rect(-86, -30, 172, 62); c.fill(); c.stroke(); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 14px "Avenir Next", system-ui, sans-serif'; c.fillText(q.tip ? 'OPENING TOMORROW' : 'SOMETHING NEW IS COMING', 0, -15, 158);
       c.fillStyle = '#e6dcc4'; c.fillRect(-72, -3, 144, 13); c.fillStyle = '#3f9a4c'; c.fillRect(-72, -3, 144 * (q.tip ? 1 : n), 13); c.strokeRect(-72, -3, 144, 13); c.fillStyle = INK; c.font = '800 11.5px "Avenir Next", system-ui, sans-serif'; c.fillText(q.tip ? 'It’s a grocery store!' : Math.min(M.GROCERY.goal, q.total) + ' of ' + M.GROCERY.goal + ' sold at the market', 0, 21, 160); c.restore(); }
-    var late = (S.time || 0) > 0.6; [324, 574].forEach(function (x) { streetLamp(c, x, 418, late); if (late) LIGHTS.push([x, 294, 120, 1]); }); if (late) { LIGHTS.push([135, 326, 110, 0.7]); LIGHTS.push([259, 330, 60, 0.6]); if (S.grocery.open) LIGHTS.push([420, 330, 100, 0.7]); }
+    var shut = !M.shopsOpen(S); if (shut) [[62, 288, 146, 74, 236, 298, 46]].concat(S.grocery.open ? [[360, 296, 104, 68, 492, 300, 44]] : []).forEach(function (q) {   // lights off, and the signs on the doors turned round
+      c.fillStyle = 'rgba(22,32,54,.62)'; c.fillRect(q[0], q[1], q[2], q[3]); c.fillRect(q[4] + 7, q[5] + 8, q[6] - 14, 50); var sx = q[4] + q[6] / 2; c.fillStyle = '#23405e'; c.fillRect(sx - 22, q[5] + 23, 44, 16); c.strokeStyle = '#fffdf4'; c.lineWidth = 1.4; c.strokeRect(sx - 22, q[5] + 23, 44, 16); c.fillStyle = '#fffdf4'; c.font = '900 10px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CLOSED', sx, q[5] + 31.5, 40);
+    });
+    var late = (S.time || 0) > 0.6; [324, 574].forEach(function (x) { streetLamp(c, x, 418, late); if (late) LIGHTS.push([x, 294, 120, 1]); }); if (late && !shut) { LIGHTS.push([135, 326, 110, 0.7]); LIGHTS.push([259, 330, 60, 0.6]); if (S.grocery.open) LIGHTS.push([420, 330, 100, 0.7]); }
     drawKreos(c, 322, 506, t, 1.05, { wave: (t % 10) < 1.3 });
   }
   // ---------- the garden beside the house ----------
   // Two sets of raised beds, vegetables on the left and flowers on the right. BEDS: the middle of each bed's soil
-  var GBED = { w: 104, h: 74 }, GK = { x: 400, y: 505, path: [], dir: 1, job: null, at: -99 }, GDNBOX = [22, 126, 778, 546];
+  var GBED = { w: 104, h: 74 }, GK = { x: 400, y: 505, path: [], dir: 1, job: null, at: -99, queue: [] }, GDNBOX = [22, 126, 778, 546];
   // walking about: tap the ground, or use the arrow keys. Round the beds and the barn, never over them
   function gardenObst() {
     var o = []; M.GARDEN_ORDER.forEach(function (kind) { if (S.garden[kind]) for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); o.push({ r: [p[0] - 54 + KFOOT.x, p[1] - 40 + KFOOT.y, p[0] + 54 - KFOOT.x, p[1] + 43 - KFOOT.y] }); } });
@@ -7932,12 +8103,17 @@ var BSET = null;
   }
   function gkGo(x, y) { GK.path = prefs.reducedMotion ? [] : findPath([GK.x, GK.y], [x, y], gardenObst(), GDNBOX); if (prefs.reducedMotion) { var q = findPath([GK.x, GK.y], [x, y], gardenObst(), GDNBOX).pop(); if (q) { GK.x = q[0]; GK.y = q[1]; } } }
   function gardenKeys(dt) {
-    var dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0); if ((!dx && !dy) || MAP.open || !$('dialog').hidden) return false; GK.job = null; GK.path = [];
+    var dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0); if ((!dx && !dy) || MAP.open || !$('dialog').hidden) return false; gkPause(); GK.path = [];
     var L = Math.hypot(dx, dy), nx = GK.x + dx / L * 125 * dt, ny = GK.y + dy / L * 125 * dt, o = gardenObst(), stuck = o.some(function (q) { return hits(GK.x, GK.y, q); }), ok = function (x, y) { return x >= GDNBOX[0] && x <= GDNBOX[2] && y >= GDNBOX[1] && y <= GDNBOX[3] && (stuck || !o.some(function (q) { return hits(x, y, q); })); };
     if (dx) GK.dir = dx; if (ok(nx, ny)) { GK.x = nx; GK.y = ny; } else if (ok(nx, GK.y)) GK.x = nx; else if (ok(GK.x, ny)) GK.y = ny; return true;
   }
   function bedAt(kind, i) { return [(kind === 'veg' ? 92 : 486) + (i % 3) * 114, 316 + Math.floor(i / 3) * 104]; }
-  var CANAT = [403, 300];   // where the watering can stands when nobody's using it: on the path between the two gardens
+  var CANAT = [470, 254], CANBY = [436, 252];   // where the watering can lives: under the tap beside the top of the path. CANBY: where Kreos stands to pick it up
+  function gardenTapPost(c) {   // a wooden post with a brass tap, and a flat stone for the can to stand on
+    c.save(); c.lineJoin = 'round'; c.fillStyle = 'rgba(30,50,20,.22)'; c.beginPath(); c.ellipse(466, 262, 36, 8, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(468, 259, 32, 8, 0, 0, 7); c.fillStyle = '#a9a596'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke(); c.beginPath(); c.ellipse(467, 257, 27, 5.5, 0, 0, 7); c.fillStyle = '#c4c0b0'; c.fill();
+    c.fillStyle = lin(c, 441, 0, 453, 0, '#b07a44', '#83552b'); c.fillRect(441, 196, 12, 62); c.strokeRect(441, 196, 12, 62); c.beginPath(); c.moveTo(439, 197); c.lineTo(447, 190); c.lineTo(455, 197); c.closePath(); c.fillStyle = '#c99a63'; c.fill(); c.stroke(); c.strokeStyle = 'rgba(70,40,15,.35)'; c.beginPath(); c.moveTo(445, 202); c.lineTo(445, 252); c.stroke();
+    c.lineCap = 'round'; [['#8a6414', 8], ['#e0b03a', 5]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.beginPath(); c.moveTo(455, 207); c.lineTo(466, 207); c.quadraticCurveTo(471, 207, 471, 214); c.stroke(); }); c.strokeStyle = '#8a3a2a'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(456, 199); c.lineTo(467, 199); c.moveTo(461.5, 200); c.lineTo(461.5, 205); c.stroke(); c.restore();
+  }
   function waterCan(c, x, y, tip) {   // x, y: the top of its handle. tip: 0 upright, 1 pouring
     c.save(); c.translate(x, y); c.rotate(tip * 0.62); c.lineJoin = 'round'; c.strokeStyle = '#3f6f8c'; c.lineWidth = 3; c.beginPath(); c.arc(0, 8, 9, Math.PI, 0); c.stroke();
     c.beginPath(); c.moveTo(9, 24); c.lineTo(27, 9); c.lineWidth = 7; c.strokeStyle = '#35607a'; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#7fb4d0'; c.stroke(); c.beginPath(); c.moveTo(24, 4); c.lineTo(32, 13); c.lineWidth = 6; c.strokeStyle = '#35607a'; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#a8d2e6'; c.stroke();
@@ -7945,55 +8121,84 @@ var BSET = null;
   }
   // watering: fetch the can, go along the top row, round the far end, back along the bottom row, and put the can back
   function waterRoute(kind, todo) {
-    var veg = kind === 'veg', mid = CANAT[0], dir = veg ? -1 : 1, rows = [veg ? [2, 1, 0] : [0, 1, 2], veg ? [3, 4, 5] : [5, 4, 3]].map(function (L) { return L.filter(function (i) { return todo.indexOf(i) >= 0; }); }), lane = [366, 470], far = veg ? 22 : 778, R = [];
-    findPath([GK.x, GK.y], [mid, CANAT[1] + 8], gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: mid, y: CANAT[1] + 8, take: true });
+    var veg = kind === 'veg', mid = 403, dir = veg ? -1 : 1, rows = [veg ? [2, 1, 0] : [0, 1, 2], veg ? [3, 4, 5] : [5, 4, 3]].map(function (L) { return L.filter(function (i) { return todo.indexOf(i) >= 0; }); }), lane = [366, 470], far = veg ? 22 : 778, R = [];
+    findPath([GK.x, GK.y], CANBY, gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: CANBY[0], y: CANBY[1], take: true }, { x: mid, y: CANBY[1] + 8 });
     if (rows[0].length) { R.push({ x: mid, y: lane[0] }); rows[0].forEach(function (i) { R.push({ x: bedAt(kind, i)[0] - dir * 38, y: lane[0], bed: i, dir: dir }); }); }
     if (rows[1].length) { R.push(rows[0].length ? { x: far, y: lane[0] } : { x: mid, y: lane[1] }, { x: far, y: lane[1] }); rows[1].forEach(function (i) { R.push({ x: bedAt(kind, i)[0] + dir * 38, y: lane[1], bed: i, dir: -dir }); }); }
-    R.push({ x: mid, y: rows[1].length ? lane[1] : lane[0] }, { x: mid, y: CANAT[1] + 8, put: true }, { x: mid, y: 356 }); return R;
+    R.push({ x: mid, y: rows[1].length ? lane[1] : lane[0] }, { x: mid, y: CANBY[1] + 8 }, { x: CANBY[0], y: CANBY[1], put: true }, { x: mid, y: CANBY[1] + 8 }, { x: mid, y: 356 }); return R;
   }
-  function stillDry(kind, i) { var J = GK.job; return !!J && J.route && J.kind === kind && J.todo.indexOf(i) >= 0; }   // the soil turns dark as Kreos gets to each bed
+  // Kreos's garden work waits in line (GK.queue). Walking off, or starting something else, puts what he was doing aside, and he goes back to it. A bed only changes when he has been to it
+  function gkWork(J) { return !!J && !!(J.seeds || J.todo); }
+  function gkAll() { return (gkWork(GK.job) ? [GK.job] : []).concat(GK.queue); }
+  function gkPause() { var J = GK.job; GK.job = null; if (gkWork(J)) GK.queue.unshift(J); }
+  function gkStart(J) { if (J.seeds) J = { name: 'plant', seeds: J.seeds, route: seedRoute(J.seeds), dir: J.dir || GK.dir }; else J = { name: 'waterGarden', kind: J.kind, todo: J.todo, route: waterRoute(J.kind, J.todo) }; GK.job = J; GK.at = -1; GK.path = []; }
+  function gkAdd(J) { if (GK.job && GK.job.route || GK.queue.length) { var Q = J.todo && gkAll().filter(function (q) { return q !== GK.job && q.todo && q.kind === J.kind; })[0]; if (Q) Q.todo = Q.todo.concat(J.todo.filter(function (i) { return Q.todo.indexOf(i) < 0; })); else GK.queue.push(J); } else gkStart(J); }
+  function gkNext(nowS, still) { if (GK.day !== S.day) { GK.day = S.day; if (gkWork(GK.job)) GK.job = null; GK.queue = []; } if (GK.job || !GK.queue.length || !still) { GK.idle = nowS; return; } if (nowS - (GK.idle || 0) > 0.4) gkStart(GK.queue.shift()); }
+  function bedChanged() { if (tab === 'garden' && placeOf() === 'garden') render(); }   // the buttons beside the picture keep step with him
+  function cropsWaiting() { var w = {}; gkAll().forEach(function (J) { (J.seeds || []).forEach(function (q) { var P = q.charAt(0) === '-' && PICKED[q.slice(1)]; if (P) w[P.k] = (w[P.k] || 0) + M.CROPS[P.k].gives; }); }); return w; }
+  function stillDry(kind, i) { return gkAll().some(function (J) { return J.todo && J.kind === kind && J.todo.indexOf(i) >= 0; }); }   // the soil turns dark as Kreos gets to each bed
   // planting: Kreos goes from bed to bed, and each bed's crops come up when he has planted it. Beds asked for along the way join the line
   // picking works the same way: what he picked stays in its bed (PICKED) until he gets there and picks it. In the line, '-veg3' is a bed to pick and 'veg3' is one to plant
   var SPROUT = {}, PICKED = {};
   function plantJob(kind, picking) {
-    var had = GK.had && GK.had[kind] || [], old = GK.snap && GK.snap[kind] || [], J = GK.job && GK.job.seeds ? GK.job : null, L = J ? J.seeds.slice() : []; S.garden[kind].beds.forEach(function (b, i) { if (picking) { if (!b && old[i] && L.indexOf('-' + kind + i) < 0) { L.push('-' + kind + i); PICKED[kind + i] = old[i]; } } else if (b && !had[i] && L.indexOf(kind + i) < 0) L.push(kind + i); }); if (!L.length) return false; GK.had = GK.had || {}; GK.had[kind] = S.garden[kind].beds.map(Boolean); GK.snap = GK.snap || {}; GK.snap[kind] = S.garden[kind].beds.slice();
-    var R = [], at = [GK.x, GK.y]; L.forEach(function (key) { var i = +key.slice(-1), k = key.slice(0, -1).replace('-', ''), p = bedAt(k, i), d = at[0] <= p[0] ? 1 : -1, to = [p[0] - d * 38, i < 3 ? 366 : 470]; findPath(at, to, gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: to[0], y: to[1], seed: key, dir: d }); at = to; });
-    GK.job = { name: 'plant', seeds: L, route: R, dir: J && J.dir || GK.dir }; GK.at = -1; GK.path = []; return true;
+    var had = GK.had && GK.had[kind] || [], old = GK.snap && GK.snap[kind] || [], J = gkAll().filter(function (q) { return q.seeds; })[0], L = J ? J.seeds.slice() : [], n0 = L.length; S.garden[kind].beds.forEach(function (b, i) { if (picking) { if (!b && old[i] && L.indexOf('-' + kind + i) < 0) { L.push('-' + kind + i); PICKED[kind + i] = old[i]; } } else if (b && !had[i] && L.indexOf(kind + i) < 0) L.push(kind + i); }); if (!L.length) return false; GK.had = GK.had || {}; GK.had[kind] = S.garden[kind].beds.map(Boolean); GK.snap = GK.snap || {}; GK.snap[kind] = S.garden[kind].beds.slice();
+    if (L.length === n0) return true; if (!J) gkAdd({ seeds: L }); else if (J === GK.job) { var more = L.slice(n0), e = J.route[J.route.length - 1]; J.seeds = L; J.route = J.route.concat(seedRoute(more, e && [e.x, e.y])); } else J.seeds = L; return true;
   }
-  function notYet(kind, i) { var J = GK.job; return !!J && !!J.seeds && J.seeds.indexOf(kind + i) >= 0; }   // asked for, but Kreos hasn't got there
-  function waitingPick(kind, i) { var J = GK.job; return !!J && !!J.seeds && J.seeds.indexOf('-' + kind + i) >= 0 ? PICKED[kind + i] : null; }   // picked, but Kreos hasn't got there
+  function seedRoute(L, from) {   // from bed to bed
+    var R = [], at = from || [GK.x, GK.y]; L.forEach(function (key) { var i = +key.slice(-1), k = key.slice(0, -1).replace('-', ''), p = bedAt(k, i), d = at[0] <= p[0] ? 1 : -1, to = [p[0] - d * 38, i < 3 ? 366 : 470]; findPath(at, to, gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: to[0], y: to[1], seed: key, dir: d }); at = to; }); return R;
+  }
+  function notYet(kind, i) { return gkAll().some(function (J) { return J.seeds && J.seeds.indexOf(kind + i) >= 0; }); }   // asked for, but Kreos hasn't got there
+  function waitingPick(kind, i) { return gkAll().some(function (J) { return J.seeds && J.seeds.indexOf('-' + kind + i) >= 0; }) ? PICKED[kind + i] : null; }   // picked, but Kreos hasn't got there
   function pickedFor(kind, i) { var J = GK.job; return J && J.route && J.route[0] && J.route[0].seed === '-' + kind + i && J.pour !== undefined ? performance.now() / 1000 - J.pour : 0; }
   function pickBasket(c, x, y, k, n) { c.save(); c.translate(x, y); if (k) for (var i = 0; i < n; i++) { c.beginPath(); c.arc(-8 + i % 4 * 5.4, -11 - Math.floor(i / 4) * 4, 4, 0, 7); c.fillStyle = CRATECOL[k][i % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.6; c.stroke(); } c.beginPath(); c.moveTo(-14, -11); c.lineTo(14, -11); c.lineTo(10, 1); c.lineTo(-10, 1); c.closePath(); c.fillStyle = '#c08a4c'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.1; c.stroke(); c.strokeStyle = 'rgba(80,45,15,.45)'; c.beginPath(); c.moveTo(-13, -7); c.lineTo(13, -7); c.moveTo(-12, -3); c.lineTo(12, -3); c.stroke(); c.restore(); }
+  // the garden wagon: it rolls along behind him, over the ground he has just walked, so it never cuts across a bed
+  var WAGON = { trail: [], x: 0, y: 0, dir: 1, roll: 0 };
+  function wagonPick() { return !!S.gear.wagon && !!GK.job && !!GK.job.seeds && GK.job.seeds.some(function (k) { return k.charAt(0) === '-'; }); }
+  function wagonStep() {
+    var T = WAGON.trail, L = T[T.length - 1], gap = 50; if (!L || Math.hypot(GK.x - L[0], GK.y - L[1]) > 60) { T = WAGON.trail = [[GK.x - gap - 1, GK.y], [GK.x, GK.y]]; WAGON.x = T[0][0]; WAGON.y = GK.y; WAGON.dir = 1; } else if (Math.hypot(GK.x - L[0], GK.y - L[1]) > 1.5) T.push([GK.x, GK.y]);
+    var left = gap, i = T.length - 1, ox = WAGON.x, oy = WAGON.y; while (i > 0) { var d = Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1]); if (d >= left) { var u = left / d; WAGON.x = T[i][0] + (T[i - 1][0] - T[i][0]) * u; WAGON.y = T[i][1] + (T[i - 1][1] - T[i][1]) * u; if (i > 1) T.splice(0, i - 1); break; } left -= d; i--; }
+    WAGON.roll += Math.hypot(WAGON.x - ox, WAGON.y - oy); if (Math.abs(GK.x - WAGON.x) > 8) WAGON.dir = GK.x > WAGON.x ? 1 : -1;
+  }
+  function wagonLoad() {   // what's in it: everything he has picked and hasn't sold, but not what he's still on his way to
+    var wait = cropsWaiting(); return M.CROP_ORDER.filter(function (k) { return (S.garden.crops[k] || 0) - (wait[k] || 0) > 0; }).slice(0, 4);
+  }
+  function drawWagon(c) {
+    var x = WAGON.x, y = WAGON.y, d = WAGON.dir, L = wagonLoad(), i; c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round'; c.fillStyle = 'rgba(30,50,20,.24)'; c.beginPath(); c.ellipse(0, 2, 33, 6, 0, 0, 7); c.fill();
+    var hx = GK.x - x - d * 9, hy = GK.y - y - 20; c.strokeStyle = '#2b2b2b'; c.lineWidth = 3; c.beginPath(); c.moveTo(d * 25, -12); c.lineTo(hx, hy); c.stroke(); c.lineWidth = 4.5; c.beginPath(); c.moveTo(hx - 2, hy - 4); c.lineTo(hx + 2, hy + 4); c.stroke();
+    L.forEach(function (k, n) { for (i = 0; i < 6; i++) { c.beginPath(); c.arc(-20 + n * 40 / Math.max(1, L.length) + (i % 3) * 40 / Math.max(1, L.length) / 2.6, -25 - Math.floor(i / 3) * 4 - (i % 2) * 2, 5, 0, 7); c.fillStyle = CRATECOL[k][i % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.7; c.stroke(); } });
+    c.beginPath(); c.moveTo(-28, -25); c.lineTo(28, -25); c.lineTo(25, -9); c.lineTo(-25, -9); c.closePath(); c.fillStyle = lin(c, 0, -25, 0, -9, '#ea5145', '#b52c24'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.2; c.stroke(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-26, -23.5, 52, 2.4);
+    [-16, 16].forEach(function (wx) { c.save(); c.translate(wx, -5); c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fillStyle = '#2b2b2b'; c.fill(); c.rotate(WAGON.roll / 7 * d); c.strokeStyle = '#d8d8d8'; c.lineWidth = 1.4; c.beginPath(); for (i = 0; i < 3; i++) { var a = i * 1.047; c.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); c.lineTo(-Math.cos(a) * 5, -Math.sin(a) * 5); } c.stroke(); c.beginPath(); c.arc(0, 0, 2, 0, 7); c.fillStyle = '#fff4dc'; c.fill(); c.restore(); }); c.restore();
+  }
   function gardenPick(c, t, nowS, q) {   // at the bed: the plants come out one by one, and the crop goes into the basket
-    var J = GK.job, e = nowS - J.pour, key = q.seed.slice(1), k = (PICKED[key] || {}).k, i = +key.slice(-1), P = bedAt(key.slice(0, -1), i), bx = GK.x - q.dir * 26, by = GK.y + 3, n = 0; J.full = k; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
-    for (var j = 0; j < 5; j++) { var u = (e - 0.1 - j * 0.14) / 0.42; if (u >= 1) n++; if (u <= 0 || u >= 1 || !k) continue; var x0 = P[0] - 30 + j * 15, y0 = P[1] - 6; c.beginPath(); c.arc(x0 + (bx - x0) * u, y0 + (by - 12 - y0) * u - Math.sin(u * 3.14) * 40, 5, 0, 7); c.fillStyle = CRATECOL[k][j % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke(); } pickBasket(c, bx, by, k, n);
-    if (e > 1.2) { J.seeds = J.seeds.filter(function (z) { return z !== q.seed; }); delete PICKED[key]; delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } }
+    var J = GK.job, wg = !!S.gear.wagon, e = (nowS - J.pour) * (wg ? 2.2 : 1), key = q.seed.slice(1), k = (PICKED[key] || {}).k, i = +key.slice(-1), P = bedAt(key.slice(0, -1), i), bx = wg ? WAGON.x : GK.x - q.dir * 26, by = wg ? WAGON.y - 14 : GK.y + 3, n = 0; J.full = k; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
+    for (var j = 0; j < 5; j++) { var u = (e - 0.1 - j * 0.14) / 0.42; if (u >= 1) n++; if (u <= 0 || u >= 1 || !k) continue; var x0 = P[0] - 30 + j * 15, y0 = P[1] - 6; c.beginPath(); c.arc(x0 + (bx - x0) * u, y0 + (by - 12 - y0) * u - Math.sin(u * 3.14) * 40, 5, 0, 7); c.fillStyle = CRATECOL[k][j % 2]; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.8; c.stroke(); } if (!wg) pickBasket(c, bx, by, k, n);
+    if (e > 1.2) { J.seeds = J.seeds.filter(function (z) { return z !== q.seed; }); delete PICKED[key]; delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } bedChanged(); }
   }
   function gardenPlant(c, t, nowS, dt) {   // one frame of it
-    var J = GK.job, q = J.route[0], dx = q.x - GK.x, dy = q.y - GK.y, d = Math.hypot(dx, dy); if (d > 2) { var st = Math.min(d, 150 * dt); GK.x += dx / d * st; GK.y += dy / d * st; if (Math.abs(dx) > 2) J.dir = dx < 0 ? -1 : 1; drawKreos(c, GK.x, GK.y, t, 0.72, { walk: t * 6.5, flip: J.dir }); return; }
+    var J = GK.job, q = J.route[0], dx = q.x - GK.x, dy = q.y - GK.y, d = Math.hypot(dx, dy), fast = wagonPick(); if (d > 2) { var st = Math.min(d, (fast ? 260 : 150) * dt); GK.x += dx / d * st; GK.y += dy / d * st; if (Math.abs(dx) > 2) J.dir = dx < 0 ? -1 : 1; drawKreos(c, GK.x, GK.y, t, 0.72, { walk: t * (fast ? 10 : 6.5), flip: J.dir }); return; }
     if (q.seed === undefined) { J.route.shift(); drawKreos(c, GK.x, GK.y, t, 0.72, { flip: J.dir }); return; }
     if (J.pour === undefined) J.pour = nowS; J.dir = q.dir; if (q.seed.charAt(0) === '-') return gardenPick(c, t, nowS, q); var e = nowS - J.pour; drawKreos(c, GK.x, GK.y, t, 0.72, { work: true, flip: q.dir });
     for (var i = 0; i < 10; i++) { var u = e * 1.9 - i * 0.07; if (u < 0 || u > 1) continue; c.fillStyle = i % 2 ? '#f0d8a0' : '#c89a5a'; c.beginPath(); c.ellipse(GK.x + q.dir * (22 + u * (10 + i % 5 * 9)), GK.y - 44 - Math.sin(u * 3.14) * 14 + u * 14, 2.6, 1.7, i, 0, 7); c.fill(); }   // seeds
-    if (e > 0.75) { J.seeds = J.seeds.filter(function (k) { return k !== q.seed; }); if (!SPROUT[q.seed] || SPROUT[q.seed] < J.pour) SPROUT[q.seed] = nowS; } if (e > 1.05) { delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } }
+     if (e > 1.05) { J.seeds = J.seeds.filter(function (k) { return k !== q.seed; }); SPROUT[q.seed] = nowS; bedChanged(); delete J.pour; J.route.shift(); if (!J.route.length) { GK.dir = J.dir || 1; GK.job = null; } }
   }
   function gardenJob(name, args) {
     if (/^(plant|pick)/.test(name) && !prefs.reducedMotion && plantJob(args[0], /^pick/.test(name))) return;
     var kind = args[0], p = name === 'plantBed' || name === 'pickBed' ? bedAt(kind, args[1]) : [kind === 'veg' ? 206 : 600, 400], was = GK.was && GK.was[kind];
-    if (name === 'waterGarden' && was && !prefs.reducedMotion) { var todo = [0, 1, 2, 3, 4, 5].filter(function (i) { var b = S.garden[kind].beds[i]; return b && b.w && !was[i]; }); if (todo.length) { GK.job = { name: name, kind: kind, todo: todo, route: waterRoute(kind, todo) }; GK.at = -1; GK.path = []; return; } }
-    gkGo(Math.max(60, Math.min(740, p[0] + (p[0] < 400 ? 40 : -40))), p[1] < 380 ? 370 : 476); GK.job = { name: name, kind: kind, i: args[1] }; GK.at = -1; }
+    if (name === 'waterGarden' && was && !prefs.reducedMotion) { var todo = [0, 1, 2, 3, 4, 5].filter(function (i) { var b = S.garden[kind].beds[i]; return b && b.w && !was[i]; }); if (todo.length) { gkAdd({ kind: kind, todo: todo }); return; } }
+    gkPause(); gkGo(Math.max(60, Math.min(740, p[0] + (p[0] < 400 ? 40 : -40))), p[1] < 380 ? 370 : 476); GK.job = { name: name, kind: kind, i: args[1] }; GK.at = -1; }
   function gardenWater(c, t, nowS, dt) {   // one frame of it
     var J = GK.job, q = J.route[0], dx = q.x - GK.x, dy = q.y - GK.y, d = Math.hypot(dx, dy), can = J.can;
     if (d > 2) { var st = Math.min(d, 150 * dt); GK.x += dx / d * st; GK.y += dy / d * st; var f = Math.abs(dx) > 2 ? (dx < 0 ? -1 : 1) : J.dir || 1; J.dir = f; drawKreos(c, GK.x, GK.y, t, 0.72, { walk: t * 6.5, flip: f, can: can ? 0 : undefined }); return; }
     if (q.bed === undefined) { if (q.take) J.can = true; if (q.put) J.can = false; J.route.shift(); if (!J.route.length) { GK.job = null; GK.dir = J.dir || 1; } drawKreos(c, GK.x, GK.y, t, 0.72, { flip: J.dir, can: J.can ? 0 : undefined }); return; }
     if (J.pour === undefined) J.pour = nowS; var e = nowS - J.pour, tip = Math.min(1, e / 0.18) * Math.min(1, Math.max(0, (0.95 - e) / 0.15)); J.dir = q.dir; drawKreos(c, GK.x, GK.y, t, 0.72, { flip: q.dir, can: tip });
     if (e > 0.16 && e < 0.9) for (var i = 0; i < 18; i++) { var u = (e * 2.6 + i * 0.171) % 1; c.fillStyle = 'rgba(90,180,235,' + (0.95 - u * 0.5).toFixed(2) + ')'; c.beginPath(); c.arc(GK.x + q.dir * (47 + (i % 6) * 2 + u * (4 + i % 4 * 3)), GK.y - 40 + (i % 3) * 2 + u * u * 30, 2.1, 0, 7); c.fill(); }
-    if (e > 0.45) J.todo = J.todo.filter(function (i) { return i !== q.bed; }); if (e > 0.95) { delete J.pour; J.route.shift(); }
+    if (e > 0.95) { J.todo = J.todo.filter(function (i) { return i !== q.bed; }); bedChanged(); delete J.pour; J.route.shift(); }
   }
   function gardenTap(x, y) {
     if (INBARN) return onDragon(x, y) ? dragonTap() : barnTap(x, y); if (M.barnStep(S) === 4 && x > 30 && x < 290 && y > 28 && y < 192) return toBarn();
     if (crewHere() && Math.abs(x - LEMAT[0]) < 32 && y > LEMAT[1] - 52 && y < LEMAT[1] + 10) { if (M.lemonadeToday(S)) return toast(GK.job && GK.job.lem ? 'On the way!' : 'Slim and Kwaai have had their lemonade today.'); return doAct('lemonade', []); }
     if (S.garden.barn && x > 30 && x < 330 && y > 40 && y < 212) { var bc = $('sec-barn'); if (bc) bc.scrollIntoView({ block: 'nearest' }); return toast(barnWords()); }
-    var hit = null; M.GARDEN_ORDER.forEach(function (kind) { for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); if (Math.abs(x - p[0]) < GBED.w / 2 && y > p[1] - 38 && y < p[1] + GBED.h / 2 + 4) hit = [kind, i]; } }); if (!hit) { GK.job = null; return gkGo(x, y); }
+    var hit = null; M.GARDEN_ORDER.forEach(function (kind) { for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); if (Math.abs(x - p[0]) < GBED.w / 2 && y > p[1] - 38 && y < p[1] + GBED.h / 2 + 4) hit = [kind, i]; } }); if (!hit) { gkPause(); return gkGo(x, y); }
     if (!S.garden[hit[0]]) { var el = $('sec-' + hit[0]); if (el) el.scrollIntoView({ block: 'nearest' }); return toast('Kreos could build the ' + M.GARDENS[hit[0]].name.toLowerCase() + ' here.'); } bedTap(hit[0], hit[1]);
   }
   function gardenBack(c, g) {
@@ -8057,6 +8262,7 @@ var BSET = null;
     if (!M.lemonadeToday(S) && !prefs.reducedMotion) sparkle(c, x + 16, y - 48, 7, 0.5 + 0.5 * Math.sin(performance.now() / 400));
   }
   function lemonadeRun() {   // to the table, to Slim, to Kwaai, and back a step
+    gkPause();
     GK.path = []; if (prefs.reducedMotion) { GK.job = null; fxSound('clink'); toast('“Just what we needed!” said Slim and Kwaai.'); return; } var R = [], at = [GK.x, GK.y], go = function (x, y, more) { findPath(at, [x, y], gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); var e = R[R.length - 1]; at = e ? [e.x, e.y] : at; R.push(Object.assign({ x: at[0], y: at[1] }, more)); };
     go(LEMAT[0], LEMAT[1] + 22, { take: true }); go(244, 236, { give: 1, dir: -1 }); go(112, 236, { give: 0, dir: -1 }); GK.job = { name: 'lemonade', lem: true, route: R, had: [false, false] };
   }
@@ -8079,8 +8285,8 @@ var BSET = null;
   }
   // inside the barn: hay up in the loft, tools on the wall, and shelves where the real harvest is kept
   var INBARN = false, BARNDOOR = [306, 150, 494, 356], BARNK = { x: 300, y: 500, path: [] }, CRATECOL = { peas: ['#8fd06a', '#6cb84a'], lettuce: ['#b4e07a', '#86c050'], carrots: ['#f59a3a', '#e8841e'], tomatoes: ['#e0463c', '#c83028'], corn: ['#ffdf5a', '#f0c030'], pumpkins: ['#f08a28', '#d86a10'], kale: ['#4f9a5a', '#3a7d4a'], pansies: ['#8a6ae0', '#ffd23f'], sweetpeas: ['#ff9ad0', '#d8a0ff'], sunflowers: ['#ffd23f', '#e8a020'], zinnias: ['#ff6a5a', '#ff9ad0'], mums: ['#e8a040', '#c85a30'], asters: ['#a88ae8', '#7a6ad0'] };
-  function barnIn(on) { INBARN = on; GK.job = null; GK.path = []; BARNK.path = []; BARNK.x = 330; BARNK.y = 440; if (!on) { GK.x = 132; GK.y = 214; } fxSound('whiff'); if (on) BARNK.path = [[300, 500]]; render(); $('say').textContent = on ? 'Kreos went into the barn.' : 'Kreos went back out to the garden.'; }
-  function toBarn() { if (prefs.reducedMotion) return barnIn(true); GK.job = null; gkGo(132, 206); GK.job = { barn: true }; GK.at = -99; if (!GK.path.length) barnIn(true); }   // GK.at: forget the last job's clock, or this walk looks finished before it starts
+  function barnIn(on) { INBARN = on; gkPause(); GK.path = []; BARNK.path = []; BARNK.x = 330; BARNK.y = 440; if (!on) { GK.x = 132; GK.y = 214; } fxSound('whiff'); if (on) BARNK.path = [[300, 500]]; render(); $('say').textContent = on ? 'Kreos went into the barn.' : 'Kreos went back out to the garden.'; }
+  function toBarn() { if (prefs.reducedMotion) return barnIn(true); gkPause(); gkGo(132, 206); GK.job = { barn: true }; GK.at = -99; if (!GK.path.length) barnIn(true); }   // GK.at: forget the last job's clock, or this walk looks finished before it starts
   function barnTap(x, y) {
     if (x > BARNDOOR[0] - 14 && x < BARNDOOR[2] + 14 && y > BARNDOOR[1] && y < BARNDOOR[3] + 12) return barnIn(false);
     if (x < 268 && y > 190 && y < 372) { var L = M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }); return toast(L.length ? 'On the shelves: ' + L.map(function (k) { return M.many(S.garden.crops[k], k); }).join(', ') + '.' : 'The shelves are empty. Whatever Kreos picks is kept here.'); }
@@ -8114,10 +8320,10 @@ var BSET = null;
     barnSite(c, t); gardenBeds(c, t, false, function (y) { return y <= GK.y; }); GK.was = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.was[k] = S.garden[k].beds.map(function (b) { return !!b && b.w; }); }); GK.snap = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.snap[k] = S.garden[k].beds.slice(); }); GK.had = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.had[k] = S.garden[k].beds.map(Boolean); });
     M.GARDEN_ORDER.forEach(function (kind) { var x = kind === 'veg' ? 206 : 600; c.save(); plank(c, x - 78, 196, 156, 26, '#fbf0d4', '#a3733e', rng(kind.length), false); c.fillStyle = INK; c.font = '900 14px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(M.GARDENS[kind].name.toUpperCase(), x, 209.5, 148); c.restore(); });
     if (S.garden.flowers && !prefs.reducedMotion && S.garden.flowers.beds.some(M.bedReady) && !isNight(S.time || 0) && M.season(S).id !== 'winter') for (var i = 0; i < 3; i++) { var bx = 600 + Math.sin(t * 0.5 + i * 2.1) * 130, by = 300 + Math.sin(t * 0.8 + i * 1.7) * 55, f = Math.abs(Math.sin(t * 11 + i)); c.fillStyle = ['#ff9a2a', '#ffe066', '#9ad0ff'][i]; [[-1, 1], [1, 1]].forEach(function (w) { c.beginPath(); c.ellipse(bx + w[0] * 5 * f, by, 6 * f + 1, 7, w[0] * 0.4, 0, 7); c.fill(); }); c.fillStyle = INK; c.fillRect(bx - 1, by - 5, 2, 11); }   // butterflies, once something's in bloom
-gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y; });
+var wag = !!S.gear.wagon; if (wag) { wagonStep(); if (WAGON.y <= GK.y) drawWagon(c); } gardenKreos(c, t, nowS); if (wag && WAGON.y > GK.y) drawWagon(c); gardenBeds(c, t, false, function (y) { return y > GK.y; });
   }
   function gardenKreos(c, t, nowS) {
-    var dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; var keyed = gardenKeys(dt); if ((S.garden.veg || S.garden.flowers) && !(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0);
+    var dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; var keyed = gardenKeys(dt); gkNext(nowS, !keyed && !GK.path.length); if (S.garden.veg || S.garden.flowers) { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }
     if (GK.job && GK.job.barn && !GK.path.length) return barnIn(true);
     if (GK.job && GK.job.lem) return lemonadeStep(c, t, nowS, dt);
     if (GK.job && GK.job.seeds) return gardenPlant(c, t, nowS, dt);
@@ -8146,7 +8352,7 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
       var bk = battleOn() ? S.realm.foe.id : null; if (bk !== BSTART.key) { BSTART = { key: bk, at: bk ? nowS : -99 }; BCUR = 0; } var be = nowS - BSTART.at, burst = be < 0.55 && !prefs.reducedMotion;   // a battle starts: the picture breaks up into big blocks for a moment
       pixelate(c, burst ? 1 + Math.sin(be / 0.55 * Math.PI) * 9 : 1); if (burst) { c.fillStyle = 'rgba(255,255,255,' + (0.35 * Math.abs(Math.sin(be * 17))).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
     }
-    sceneFade(c);
+    heardBubble(c, nowS); sceneFade(c);
     if (HATCH) hatchWords(c, nowS);
     dreamSwirl(c, nowS);
     stepSleep(c);
@@ -8232,7 +8438,7 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
   function sceneChange() {
     var key = whichScene();
     if (SCN.key !== null && key !== SCN.key && !prefs.reducedMotion) {
-      SCN.img.width = cv.width; SCN.img.height = cv.height; SCN.img.getContext('2d').drawImage(cv, 0, 0); SCN.at = performance.now() / 1000;
+      SCN.img.width = cv.width; SCN.img.height = cv.height; SCN.img.getContext('2d').drawImage(cv, 0, 0); SCN.at = performance.now() / 1000; SCN.dip = /home|garage/.test(key + SCN.key);
     }
     if (key !== SCN.key) { MKT.lit = null; CLOSE.at = 0; CLOSE.done = false; SHOP = {}; FB = null; FBAT = performance.now() / 1000; }   // a fresh look at the market each time you arrive
     if (key !== SCN.key && placeOf() !== 'garage') garageStop();
@@ -8241,6 +8447,8 @@ gardenKreos(c, t, nowS); gardenBeds(c, t, false, function (y) { return y > GK.y;
   function sceneFade(c) {
     var e = performance.now() / 1000 - SCN.at; if (e >= SCN.len || SCN.img.width !== cv.width) return;
     var u = e / SCN.len, a = 1 - u * u * (3 - 2 * u);
+    // in and out of the rooms, the old one goes dark before the new one appears: a blend would show whoever is in the garage standing in the house
+    if (SCN.dip) { u = e / 0.9; if (u >= 1) return; var dk = u < 0.45 ? u / 0.45 : 1 - (u - 0.45) / 0.55; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (u < 0.45) c.drawImage(SCN.img, 0, 0); c.fillStyle = 'rgba(20,14,10,' + (dk * dk * (3 - 2 * dk)).toFixed(3) + ')'; c.fillRect(0, 0, cv.width, cv.height); c.restore(); return; }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.drawImage(SCN.img, 0, 0); c.restore();
   }
   function frame(now) {

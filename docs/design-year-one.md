@@ -196,7 +196,7 @@ The house, the market and the map are painted on the scene canvas in the same co
 - [x] The place title shortens to "Pond", "House" or "Market" when it would wrap on a small screen
 
 ### 39. Market hours, lights and evening
-The market keeps shop from 9 AM until 3 hours after sunset, so it closes earlier in winter.
+The market keeps shop from 9 AM until 3 hours after sunset, so it closes earlier in winter. The hardware store and the grocery store are open from 9 AM to 7 PM all year (`shopsOpen`). Kreos can walk around the shopping center at any time; outside those hours the doors are locked.
 **Done when:**
 - [x] Travel and selling are refused while it is closed, with the hours; the map shows "Market (closed)"
 - [x] String lights, lantern posts and lit shop windows come on at sunset; a sign on Kreos's counter shows closing time
@@ -731,4 +731,17 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 The barn can be entered once it's finished (the shelves show the real harvest), the street of shops is redrawn, and there are sounds for drifting off to the realm and for waking.
 
-1.21.2: his days move as he grows: baby in the house, little in the garage (once it's cleared), young and grown in the barn (once it's built). `dragonPlace(s)` decides. He still comes in to his dog bed at night. Kreos has his own part in playing, feeding and brushing (`carePose`, `careProps`). Names on the farm map show only on hover or keyboard focus, and the shops have a "You are here" board.
+1.21.2: his days move as he grows: baby in the house, little in the garage (once it's cleared), young and grown in the barn (once it's built). `dragonPlace(s)` decides. He still comes in to his dog bed at night. Kreos has his own part in playing, feeding and brushing (`carePose`, `careProps`). Nothing says where he has gone: at home Kreos says "Hey! I hear something in the garage" (or out in the barn) until he goes to look (`dragonHeard`, saved in `dragon.met`). Going in and out of the rooms dips to dark, so nobody from the next room shows in this one. Names on the farm map show only on hover or keyboard focus, and the shops have a "You are here" board.
+
+## Who buys what, and Kreos's books (1.22)
+
+- **The market stall** sells everything Kreos raises and grows, vegetables and flowers included (`sellCrop` is a market action). **The grocery store** sells seeds and gives special orders, which pay half again as much plus a bonus.
+- **The books** (a tab at the market, the shops, the garden and the house; tapping the coins opens them anywhere): *Profit* (sales − costs), *Accounts* (one for each place he trades with, and what the grocer still owes for an open order), *Crops* (seeds against sales) and *Ledger* (every coin, with the balance).
+- Everything goes through `pay()`, which now also takes who, what and how many. `s.books` keeps the last 240 lines and a total for each of the last 9 seasons. Things built to last and things for the house are kept out of the profit.
+- Older farms get their books from the 30-day money log.
+- The watering can lives under a tap beside the top of the garden path.
+- The stall has a second row for the harvest once there's a garden (`harvestDisplay`), with toys in front of it.
+- **Garden wagon** (hardware store, 60 coins, once the grocery store is open): picking takes half the time, on screen and on the clock.
+- **Flying lessons**: in the garage, playing with the dragon is a lesson (`TRICKS`, three goes each, `dragon.fly`). The first is a catch: he misses 5, then 4, then 3 times before he grabs the ball. Every later lesson starts with the ball too (3 to 5 misses), and then goes on to the trick. Debug: `flying N`.
+- **Toy dragons**: a body at the toy bench once the dragon has hatched. Two materials, worth 5 more, and every shopper likes them.
+- **The realm** once all five strings are playing: everybody has new lines (`TUNED`), and other ones again after Kreos learns how the song ends.
