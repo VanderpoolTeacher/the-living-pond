@@ -5209,6 +5209,9 @@ var BSET = null;
   var KEYS = {};
   document.addEventListener('keydown', function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable, k = { ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e', w: 'n', s: 's', a: 'w', d: 'e', W: 'n', S: 's', A: 'w', D: 'e' }[e.key];
+    if (CUT && !typing && $('dialog').hidden && $('hero').hidden) {   // a cut scene: Enter or Space goes on, Escape skips it
+      if (e.key === 'Escape') { e.preventDefault(); return cutEnd(); } if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); return e.repeat ? null : cutNext(); } if (k) { e.preventDefault(); return; }
+    }
     if (battleOn() && !typing && $('dialog').hidden && $('hero').hidden && !(e.target.closest && e.target.closest('.tabs'))) {   // pick from the command window
       if (k) { e.preventDefault(); var nb = BCUR + { w: -1, e: 1, n: -3, s: 3 }[k]; if (nb >= 0 && nb < battleMenu().length) BCUR = nb; return; }
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); battlePick(BCUR); return; }
@@ -6300,7 +6303,7 @@ var BSET = null;
   }
   function feetFree(x, y) { var m = rmap(); return M.realmOpen(m, x - 0.28, y - 0.12) && M.realmOpen(m, x + 0.28, y - 0.12) && M.realmOpen(m, x - 0.28, y + 0.14) && M.realmOpen(m, x + 0.28, y + 0.14); }
   function inBattle(nowS) { return RPG() && !!(S.realm.foe || (RW.fight && (LOOT || nowS - CFX.at < 1.5))); }
-  function realmStill() { return !$('dialog').hidden || !$('hero').hidden || RW.map || OVER || DREAM || S.realm.foe; }
+  function realmStill() { return !$('dialog').hidden || !$('hero').hidden || RW.map || OVER || DREAM || CUT || S.realm.foe; }
   // the way to a tile: round everything in between, quicker by road
   function realmRoute(tx, ty) {
     var m = rmap(), w = m.w, sx = Math.floor(RW.x), sy = Math.floor(RW.y), gx = Math.floor(tx), gy = Math.floor(ty), open = function (j) { return M.realmOpen(m, j % w, Math.floor(j / w)); };
@@ -6331,6 +6334,7 @@ var BSET = null;
   function sayNext() { var y = RW.say; if (!y) return; var now = performance.now() / 1000, full = y.lines[y.i].length / 45; if (now - y.at < full) { y.at = now - full; return; } if (++y.i >= y.lines.length) RW.say = null; else y.at = now; }
   function realmTouch(id) {
     var T = rmap().things.filter(function (q) { return q.id === id; })[0], r; if (!T) return; RW.path = []; RW.hot = id; if (id === 'ruler') return realmTalk(RW.people.filter(function (p) { return p.ruler; })[0]);
+    if (T.type === 'lookout') { r = realmDo('realmTouch', [id], true); if (r.ok) cutStart(r.msg); return; }
     r = realmDo('realmTouch', [id]); if (r.ok && r.loot) RW.got = { at: performance.now() / 1000, what: r.key ? 'key' : r.item || 'gold', name: r.key ? 'The Magic Key!' : r.item ? M.KIT[r.item].name + '!' : 'Treasure!' };
   }
   function realmUse() {   // Enter or Space: talk to whoever is closest, or use what's there
@@ -6338,6 +6342,7 @@ var BSET = null;
     rmap().things.forEach(function (q) { var d = Math.hypot(q.x + 0.5 - RW.x, q.y + 0.5 - RW.y); if (d < 2 && q.id !== 'ruler' && (!best || d < best[0])) best = [d, function () { realmTouch(q.id); }]; }); if (best) best[1]();
   }
   function realmTap(x, y) {
+    if (CUT) return cutNext();
     var nowS = performance.now() / 1000; if (RW.map) { RW.map = false; return; }
     if (inBattle(nowS)) { var bi = battleAt(x, y); if (bi >= 0) return battlePick(bi); if (onPal(x, y)) return palTap(); if (onHero(x, y) && !S.realm.foe) return; if (!S.realm.foe) { LOOT = null; CFX.at = -99; } else if (Math.hypot(x - CFOE[0], y - CFOE[1] + 60) < 110) caveFightGo('attack'); return; }
     if (onMini(x, y)) return toggleMap(true);
@@ -6423,7 +6428,7 @@ var BSET = null;
   // the road to the tower: outdoors in the mountains (no dark), and the Deep Road (dark, dwarven)
   UNDER.stargate = { wall: ['#7a7488', '#8a849a', '#6a6478', '#b0aac0'], floor: ['#62a04a', '#6aac50', '#5a9444', '#8ac86a'], bit: '#ffd23f', glow: '255,240,200', dark: '0,0,0', reach: 9999, sky: true };
   UNDER.heights = { wall: ['#7a7488', '#8a849a', '#6a6478', '#b0aac0'], floor: ['#a88a62', '#b0946a', '#9a7e58', '#c8aa80'], bit: '#ffffff', glow: '255,255,255', dark: '0,0,0', reach: 9999, sky: true };
-  UNDER.deeps = { wall: ['#5a4a3e', '#6a5646', '#4c3e34', '#8a745e'], floor: ['#4a4038', '#524640', '#443a32', '#6a5a4a'], bit: '#ffd23f', glow: '255,200,120', dark: '6,4,10', reach: 300 };
+  UNDER.deeps = { wall: ['#666e82', '#747c92', '#586074', '#98a2b8'], floor: ['#4c5466', '#545c70', '#444c5e', '#6a7288'], bit: '#6ae8ff', glow: '110,190,220', dark: '5,7,16', reach: 320 };
   UNDER.farside = { wall: ['#7a7488', '#8a849a', '#6a6478', '#b0aac0'], floor: ['#7ab04a', '#84ba52', '#70a444', '#a0d06a'], bit: '#ffd23f', glow: '255,240,200', dark: '0,0,0', reach: 9999, sky: true };
   function themeOf(key) { return /^k[0-4]$/.test(key) ? 'v' + key[1] : key; }   // a knights' path dresses like the star dungeon above it
   ['k1', 'k2', 'k3', 'k4'].forEach(function (k) { var U = UNDER[themeOf(k)], dim = function (h, f) { var n = parseInt(h.slice(1), 16); return '#' + [16, 8, 0].map(function (b) { return ('0' + Math.round(((n >> b) & 255) * f).toString(16)).slice(-2); }).join(''); };
@@ -6460,7 +6465,45 @@ var BSET = null;
     var h = ((x * 73 + y * 151 + x * y * 7) % 97 + 97) % 97, b = skyLand(key, y); if (y > 0 && (open(x, y - 1) || (y > 1 && open(x, y - 2)))) return h % 5 < 3 ? rockSpr(b === 3 ? 0 : 5, 1) : null;
     if (h % 7 === 0) return null; if (b === 3) return h % 3 ? rockSpr(3, h % 2) : treeSpr(3, 0); return h % 5 < 2 ? rockSpr(3, h % 2) : h % 5 === 2 ? rockSpr(0, h % 2) : pineSpr(h % 2);
   }
+  // the dwarven kingdom under the mountain: rough gray rock in the wild caves, great cut stones everywhere the dwarves built, and
+  // their runes over all of it. The runes are a made-up alphabet, five dots by five
+  var GLYPHS = ['#####,#....,#.###,#...#,###.#', '#.#.#,#.#.#,#.###,#....,####.', '##.##,#...#,..#..,#...#,##.##', '###..,#.#..,#.###,#...#,#####', '..#..,.#.#.,#.#.#,.#.#.,..#..', '#####,..#..,#.#.#,..#..,#####', '.###.,#...#,#.#.#,#...#,#.#.#', '#...#,#.#.#,###.#,....#,#####', '#.###,#.#.#,#.#.#,#.#.#,###.#', '.#.#.,#####,.#.#.,##.##,.#.#.'].map(function (g) { return g.split(','); });
+  function glyph(c, n, x, y, col, k) { var G = GLYPHS[n % GLYPHS.length], j, i; c.fillStyle = col; k = k || 1; for (j = 0; j < 5; j++) for (i = 0; i < 5; i++) if (G[j][i] === '#') c.fillRect(x + i * k, y + j * k, k, k); }
+  function runesOf(m) {   // where every rune is, worked out once for each map: [x, y in big pixels, which rune, color, size]
+    if (m.runes) return m.runes; var out = m.runes = [], w = m.w, x, y, t, at = function (a, b) { return a < 0 || b < 0 || a >= w || b >= m.h ? -1 : m.t[b * w + a]; }, n = 0, CY = '#6ae8ff', GO = '#ffc65a';
+    var busy = function (a, b) { return m.things.some(function (q) { return Math.abs(q.x - a) < 1.5 && Math.abs(q.y - b) < 1.5; }); };
+    for (y = 0; y < m.h; y++) for (x = 0; x < w; x++) { t = at(x, y); n = (x * 31 + y * 57 + x * y) % 97; if (busy(x, y)) continue; var f = at(x, y + 1);
+      if (t === 11 && (f === 5 || f === 6 || f === 4)) out.push([x * 16 + 5, y * 16 + 6, n, CY, 1]);   // along the walls
+      else if (t === 11 && f === 10 && n % 2 === 0) out.push([x * 16 + 5, y * 16 + 6, n, CY, 1]);   // here and there in the wild caves
+      else if (t === 5 && (((at(x - 1, y) === 5 && at(x + 1, y) === 5) && at(x, y - 1) === 5 && at(x, y + 1) === 5 && at(x, y - 2) !== 5 && at(x, y + 2) !== 5 && x % 3 === 0) || (at(x, y - 1) === 5 && at(x, y + 1) === 5 && at(x - 1, y) === 5 && at(x + 1, y) === 5 && at(x - 2, y) !== 5 && at(x + 2, y) !== 5 && y % 3 === 0))) out.push([x * 16 + 5, y * 16 + 5, n, GO, 1]);   // down the middle of the roads
+    }
+    (m.halls || []).forEach(function (H, h) { var cx = (H.x + H.w / 2) * 16, cy = (H.y + H.h / 2) * 16, R = Math.min(H.w, H.h) * 16 * 0.3, k = 14 + (h % 3) * 2, i; for (i = 0; i < k; i++) out.push([Math.round(cx + Math.cos(i / k * 6.283) * R) - 2, Math.round(cy + Math.sin(i / k * 6.283) * R) - 2, i * 3 + h, CY, 1]); out.push([cx - 7, cy - 7, h * 2 + 1, GO, 3]); });   // a ring of runes on the floor of every hall
+    return out;
+  }
+  var RGLOW = {};
+  function runeGlow(col) { if (!RGLOW[col]) { var k = RGLOW[col] = document.createElement('canvas'); k.width = k.height = 32; var c = k.getContext('2d'), g = c.createRadialGradient(16, 16, 1, 16, 16, 16), n = parseInt(col.slice(1), 16), q = (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255); g.addColorStop(0, 'rgba(' + q + ',.5)'); g.addColorStop(1, 'rgba(' + q + ',0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); } return RGLOW[col]; }
+  function drawRunes(c, m, cx, cy, t, dark) {   // they wake up as Kreos comes near. dark: a second time over the dark, so they shine from far off
+    var kx = HK.x / PX, ky = HK.y / PX, ox = cx / PX, oy = cy / PX, who = dark ? RW.foes.map(function (o) { return [o.x * 16 - ox, o.y * 16 - oy - 12]; }) : null; c.save(); c.scale(PX, PX);
+    runesOf(m).forEach(function (q, i) { var x = Math.round(q[0] - ox), y = Math.round(q[1] - oy), z = q[4] * 5; if (x < -20 || y < -20 || x > 336 || y > 240) return; var d = Math.hypot(x + z / 2 - kx, y + z / 2 - ky), near = Math.max(0, 1 - d / 105);
+      if (dark && (d < 100 || who.some(function (f) { return Math.abs(f[0] - x) < 26 && Math.abs(f[1] - y) < 24; }))) return;
+      var a = (dark ? 0.34 : 0.5) + near * 0.5 + (prefs.reducedMotion ? 0 : 0.12 * Math.sin(t * 1.6 + i * 1.3)); if (!dark) glyph(c, q[2], x, y + 1, '#1a2030', q[4]);
+      c.globalAlpha = a * (dark ? 0.55 : 0.8); var gz = 22 + z; c.drawImage(runeGlow(q[3]), x + z / 2 - gz / 2, y + z / 2 - gz / 2, gz, gz); c.globalAlpha = Math.min(1, a); glyph(c, q[2], x, y, q[3], q[4]); if (near > 0.45 && !dark) { c.globalAlpha = (near - 0.45) * 1.2; glyph(c, q[2], x, y, '#f0fdff', q[4]); } c.globalAlpha = 1; });
+    c.restore();
+  }
+  function deepTile(c, m, at, x, y, t, X, Y, r) {
+    var U = UNDER.deeps, hue = U.wall, f = U.floor, i, j, v = r(), S1 = '#232938';
+    if (t === 11) { var fr = at(x, y + 1);
+      if (fr === 10) { pr(c, S1, X, Y, 16, 16); for (i = 0; i < 8; i++) { var tp = Math.floor(r() * 4); pr(c, hue[Math.floor(r() * 3)], X + i * 2, Y + tp, 2, 14 - Math.floor(r() * 3) - tp); if (r() < 0.5) pr(c, hue[3], X + i * 2, Y + tp, 2, 1); } pr(c, S1, X + 2 + Math.floor(r() * 8), Y + 5 + Math.floor(r() * 5), 5, 1); return; }   // rough cave rock
+      if (fr === 5 || fr === 6 || fr === 4) { pr(c, S1, X, Y, 16, 16); var big = x % 2 === 0; pr(c, '#a4aec4', X, Y, 16, 2); pr(c, '#7a849c', X, Y + 2, 16, 1); pr(c, big ? hue[1] : hue[0], X + (big ? 1 : 0), Y + 4, 15, 9); pr(c, hue[3], X + (big ? 1 : 0), Y + 4, 15, 1); pr(c, hue[2], X + (big ? 1 : 0), Y + 11, 15, 2); pr(c, '#8a94aa', X, Y + 14, 16, 1); if (v < 0.2) pr(c, hue[2], X + 9, Y + 6, 4, 1); return; }   // great cut blocks, with a ledge above and a step below
+      pr(c, '#0a0d16', X, Y, 16, 16); pr(c, '#1e2432', X + 1, Y + 1, 14, 14); if (v < 0.4) pr(c, '#2a3244', X + 3, Y + 4, 8, 4); return; }
+    if (t === 10) { pr(c, f[0], X, Y, 16, 16); for (i = 0; i < 5; i++) pr(c, r() < 0.5 ? f[1] : f[2], X + Math.floor(r() * 11), Y + Math.floor(r() * 13), 5, 3); if (v < 0.18) { pr(c, '#2c3342', X + 5, Y + 8, 6, 3); pr(c, hue[0], X + 5, Y + 6, 5, 3); pr(c, hue[3], X + 5, Y + 6, 3, 1); } }   // the cave floor: worn rock and pebbles
+    else if (t === 5) { pr(c, '#2e3546', X, Y, 16, 16); pr(c, '#7c869c', X, Y, 15, 15); pr(c, v < 0.5 ? '#8892a8' : '#828ca2', X + 1, Y + 1, 13, 13); pr(c, '#a0aabf', X + 1, Y + 1, 13, 1); [[0, -1, 0, 0, 16, 3], [0, 1, 0, 13, 16, 3], [-1, 0, 0, 0, 3, 16], [1, 0, 13, 0, 3, 16]].forEach(function (d) { var o = at(x + d[0], y + d[1]); if (o === 11 || o === 13) { pr(c, '#4a5266', X + d[2], Y + d[3], d[4], d[5]); pr(c, '#bcc6d8', X + d[2], Y + d[3], d[4] > 3 ? 16 : 1, d[4] > 3 ? 1 : 16); } }); }   // the road: pale paving with a raised curb
+    else { pr(c, '#232938', X, Y, 16, 16); var a = x % 2, b = y % 2, sl = ((x >> 1) + (y >> 1)) % 2 ? '#606a80' : '#586278'; pr(c, sl, X + (a ? 0 : 1), Y + (b ? 0 : 1), a ? 15 : 15, b ? 15 : 15); if (!b) pr(c, '#7a849c', X + (a ? 0 : 1), Y + 1, 15, 1); if (!a) pr(c, '#6e788e', X + 1, Y + (b ? 0 : 1), 1, 15); if (v < 0.1) { pr(c, '#3c4458', X + 4, Y + 5, 6, 1); pr(c, '#3c4458', X + 9, Y + 6, 1, 4); }
+      if (at(x, y - 1) === 13) { pr(c, '#a4aec4', X, Y, 16, 3); pr(c, '#4a5266', X, Y + 3, 16, 1); } if (at(x, y + 1) === 13) { pr(c, '#4a5266', X, Y + 12, 16, 4); pr(c, '#a4aec4', X, Y + 12, 16, 1); } }   // the halls: slabs two paces wide, and low walls where a bridge crosses the chasm
+    if (at(x, y - 1) === 11) pr(c, 'rgba(6,8,20,.42)', X, Y, 16, 5);
+  }
   function dungeonTile(c, m, at, x, y, t, X, Y, r, key) {
+    if (key === 'deeps' && t !== 12 && t !== 13 && t !== 14 && t !== 15) return deepTile(c, m, at, x, y, t, X, Y, r);
     var U = UNDER[key], hue = U.wall, f = U.floor, v = +key[1];
     if (t === 13) { pr(c, '#07040f', X, Y, 16, 16); if (r() < 0.2) pr(c, '#1a1230', X + 4, Y + 6, 3, 2); return; }   // a chasm: a long way down
     if (t === 14) { pr(c, '#1c4a7a', X, Y, 16, 16); pr(c, '#2c6aa8', X + 1, Y + 1, 14, 14); if (r() < 0.4) pr(c, '#8ac8ff', X + 3 + Math.floor(r() * 8), Y + 4 + Math.floor(r() * 8), 4, 1); return; }   // an underground pool
@@ -6477,8 +6520,6 @@ var BSET = null;
       } else { pr(c, 'rgb(' + U.dark + ')', X, Y, 16, 16); pr(c, mix(hue[2], '#0c0820', 0.68), X + 1, Y + 1, 14, 14); if (r() < 0.3) pr(c, mix(hue[0], '#0c0820', 0.55), X + 4, Y + 5, 6, 3); } return;
     }
     var tn = r(); pr(c, mix(f[2], '#0c0820', 0.6), X, Y, 16, 16); pr(c, f[Math.floor(tn * 3)], X + 1, Y + 1, 14, 14); pr(c, f[3], X + 1, Y + 1, 13, 1); if (r() < 0.1) { pr(c, mix(f[2], '#0c0820', 0.4), X + 5, Y + 5, 5, 1); pr(c, mix(f[2], '#0c0820', 0.4), X + 8, Y + 6, 1, 4); } if (r() < 0.05) pr(c, U.bit, X + 3, Y + 9, 5, 3);
-    if (t === 6 && key === 'deeps') { pr(c, '#5a4a3a', X, Y, 16, 16); pr(c, (x + y) % 2 ? '#8a7458' : '#7a664c', X + 1, Y + 1, 14, 14); pr(c, '#a8906a', X + 1, Y + 1, 14, 1); return; }   // dwarven flagstones
-    if (t === 5 && key === 'deeps') { pr(c, '#6a5a44', X, Y, 16, 16); pr(c, '#9a8460', X + 1, Y + 1, 6, 6); pr(c, '#9a8460', X + 9, Y + 1, 6, 6); pr(c, '#9a8460', X + 1, Y + 9, 6, 6); pr(c, '#9a8460', X + 9, Y + 9, 6, 6); if ((x * 7 + y) % 9 === 0) pr(c, '#ffd23f', X + 7, Y + 7, 2, 2); return; }   // the dwarven road
     if (t === 5) {
       if (v === 0) { for (i = 0; i < 4; i++) { pr(c, '#2c5a24', X + i * 4, Y + 2 + (i % 2) * 6, 6, 3); pr(c, '#4a8a34', X + 1 + i * 4, Y + 2 + (i % 2) * 6, 3, 1); pr(c, '#1c3a18', X + 2 + i * 4, Y + (i % 2) * 8, 1, 4); } if (tn < 0.2) pr(c, '#ff5a8a', X + 7, Y + 6, 3, 3); }
       if (v === 1) { pr(c, '#e0b468', X, Y, 16, 16); pr(c, '#c8964a', X + 2, Y + 4 + y % 2 * 5, 9, 1); pr(c, '#f4d490', X + 5, Y + 9 - y % 2 * 5, 8, 1); }
@@ -6492,6 +6533,7 @@ var BSET = null;
   function propSpr(key, v) {
     return spr('prop' + key + v, 20, 30, function (c) {
       c.fillStyle = 'rgba(10,6,24,.4)'; c.fillRect(1, 26, 18, 4); var K = '#1a1230';
+      if (key === 'deeps') { pr(c, K, 2, 24, 16, 5); pr(c, '#7a849c', 3, 25, 14, 3); pr(c, K, 4, 2, 12, 23); pr(c, K, 6, 0, 8, 3); pr(c, '#747c92', 5, 3, 10, 22); pr(c, '#747c92', 7, 1, 6, 2); pr(c, '#a4aec4', 5, 3, 2, 22); pr(c, '#586074', 13, 3, 2, 22); [4, 11, 18].forEach(function (y, i) { glyph(c, i * 3 + v * 4 + 1, 8, y, i === 1 ? '#ffc65a' : '#6ae8ff'); }); return; }   // a standing stone, carved all the way down
       var tk = themeOf(key); if (tk === 'v0') { pr(c, K, 7, 14, 6, 15); pr(c, '#f4e4c8', 8, 14, 4, 14); plump(c, K, 0, 3, 20, 14); plump(c, v ? '#c23a6a' : '#7a4ad8', 1, 4, 18, 11); pr(c, v ? '#ff9ac0' : '#b48cff', 4, 5, 6, 2); [[5, 9], [12, 7], [9, 11]].forEach(function (q) { pr(c, '#fff8d8', q[0], q[1], 3, 2); }); }   // glowing mushrooms
       if (tk === 'v1') { if (v) { pr(c, K, 5, 2, 10, 27); pr(c, '#d8a458', 6, 3, 8, 25); pr(c, '#f4d490', 6, 3, 2, 25); pr(c, K, 3, 0, 14, 5); pr(c, '#e8c078', 4, 1, 12, 3); pr(c, '#3a8ad8', 6, 9, 8, 2); pr(c, '#c23a44', 6, 15, 8, 2); } else { plump(c, K, 2, 8, 16, 21); plump(c, '#c8784a', 3, 9, 14, 19); pr(c, K, 5, 4, 10, 5); pr(c, '#e8a070', 6, 5, 8, 3); pr(c, '#f4d490', 4, 14, 12, 2); pr(c, '#3a8ad8', 4, 19, 12, 2); } }   // pillars and jars
       if (tk === 'v2') { [[6, 0, 8, 29], [1, 10, 6, 19], [13, 13, 6, 16]].forEach(function (q) { pr(c, K, q[0], q[1] + 2, q[2], q[3] - 2); pr(c, K, q[0] + 2, q[1], q[2] - 4, 3); pr(c, '#8cd0ff', q[0] + 1, q[1] + 3, q[2] - 2, q[3] - 4); pr(c, '#e8f8ff', q[0] + 1, q[1] + 3, 2, q[3] - 6); }); }   // ice crystals
@@ -6590,7 +6632,7 @@ var BSET = null;
     c.setTransform(s, 0, 0, s, 0, 0); c.fillStyle = '#0c0820'; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = false; c.lineJoin = 'round'; c.lineCap = 'round';
     for (var gy = Math.floor(cy / 560); gy <= Math.floor((cy + H - 1) / 560); gy++) for (var gx = Math.floor(cx / 800); gx <= Math.floor((cx + W - 1) / 800); gx++) if (gx >= 0 && gy >= 0 && gx * 20 < m.w && gy * 14 < m.h) c.drawImage(chunk(gx, gy), gx * 800 - cx, gy * 560 - cy, 800, 560);
     var ks = Object.keys(RW.chunks); if (ks.length > 24) delete RW.chunks[ks[0]];
-    HK.x = snap(RW.x * TL - cx); HK.y = snap(RW.y * TL - cy); HK.phase = RW.moving ? 'walk' : 'idle'; HK.free = false; HK.path = [];
+    HK.x = snap(RW.x * TL - cx); HK.y = snap(RW.y * TL - cy); if (map === 'deeps') drawRunes(c, m, cx, cy, t); HK.phase = RW.moving ? 'walk' : 'idle'; HK.free = false; HK.path = [];
     var items = [], x0 = Math.floor(cx / TL) - 1, x1 = x0 + 23, y0 = Math.floor(cy / TL) - 1, y1 = y0 + 18, put = function (y, fn) { items.push([y, fn]); };
     if (map === 'world') for (var y = Math.max(0, y0); y <= Math.min(m.h - 1, y1); y++) for (var x = Math.max(0, x0); x <= Math.min(m.w - 1, x1); x++) { var k = m.t[y * m.w + x], b = m.b[y * m.w + x]; if (k !== 3 && k !== 4) continue; (function (x, y, k, b) { var v = (x * 7 + y * 13) % 3 === 0 ? 1 : 0, sp = k === 3 ? treeSpr(b, v) : rockSpr(b, v), jx = ((x * 31 + y * 17) % 5 - 2) * PX; put(y + 0.92, function () { stampAt(c, sp, (x + 0.5) * TL - cx - sp.width * PX / 2 + jx, (y + 1) * TL - cy - sp.height * PX); }); })(x, y, k, b); }
     else if (map !== 'castle' && !(UNDER[map] && UNDER[map].sky)) for (y = Math.max(0, y0); y <= Math.min(m.h - 2, y1); y++) for (x = Math.max(0, x0); x <= Math.min(m.w - 1, x1); x++) if (m.t[y * m.w + x] === 11 && m.t[(y + 1) * m.w + x] === 10 && (x * 5 + y * 3) % 11 === 0) torchAt(c, (x + 0.5) * TL - cx, y * TL - cy + 8, t, x); else if (m.t[y * m.w + x] === 4) (function (x, y) { var sp = propSpr(map, (x + y) % 2); put(y + 0.92, function () { stampAt(c, sp, (x + 0.5) * TL - cx - 25, (y + 1) * TL - cy - 75); }); })(x, y);
@@ -6614,6 +6656,7 @@ var BSET = null;
       if (map === 'heights' && RW.y < 19 && !prefs.reducedMotion) { c.fillStyle = 'rgba(255,255,255,.85)'; for (var fl = 0; fl < 46; fl++) c.fillRect(snap(((fl * 197 + t * (50 + fl % 5 * 14)) % (W + 20)) - 10), snap((fl * 131 + t * (34 + fl % 4 * 11)) % (H + 10)), fl % 3 ? PX : PX * 2, PX); }
     } else if (UNDER[map]) {   // the dark: only so much light round Kreos, in the color of the place
       var Ur = UNDER[map], ra = (M.kit(S, 'light') ? Math.max(420, Ur.reach + 60) : Ur.reach) * (prefs.reducedMotion ? 1 : 1 + 0.02 * Math.sin(t * 9)), g = c.createRadialGradient(HK.x, HK.y - 30, ra * 0.35, HK.x, HK.y - 30, ra), far = Ur.reach > 300 ? 0.72 : 0.95; g.addColorStop(0, 'rgba(' + Ur.glow + ',.06)'); g.addColorStop(0.6, 'rgba(' + Ur.dark + ',' + (far * 0.52).toFixed(2) + ')'); g.addColorStop(1, 'rgba(' + Ur.dark + ',' + far + ')'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      if (map === 'deeps') drawRunes(c, m, cx, cy, t, true);
     }
     var fa = nowS - RW.fade; if (fa < 0.6 && !prefs.reducedMotion) { c.fillStyle = 'rgba(5,4,26,' + (1 - fa / 0.6).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
     heartsHud(c, nowS); realmMini(c); post(c, function (c) { realmWords(c, t, nowS); });
@@ -6645,7 +6688,7 @@ var BSET = null;
   function mapPic() {
     if (RW.mapImg) return RW.mapImg; var m = rmap(), k = document.createElement('canvas'), c = k.getContext('2d'), sn = S.realm.seen[S.realm.map], B = M.REALM.block, cols = m.w / B; k.width = m.w; k.height = m.h;
     var im = c.createImageData(m.w, m.h), d = im.data, HEX = mapPic.hex || (mapPic.hex = {}), col, rgb, p;
-    for (var y = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) { if (sn[Math.floor(y / B) * cols + Math.floor(x / B)] !== '1') { col = (x + y) % 2 ? '#14104a' : '#18145a'; } else { var t = m.t[y * m.w + x], b = m.b[y * m.w + x]; col = UNDER[S.realm.map] && UNDER[S.realm.map].sky ? (t === 13 ? '#2c4a70' : t === 6 ? '#b8804a' : t === 10 || t === 5 ? (t === 5 && S.realm.map !== 'heights' ? '#f4dcb4' : skyLand(S.realm.map, y) === 3 ? '#ffffff' : '#a4cc64') : skyLand(S.realm.map, y) === 3 ? '#98a4c4' : '#4a7248') : t === 2 ? '#2f78d8' : t === 1 && S.realm.map === 'world' ? '#f4dcb4' : t === 6 ? '#b8804a' : t === 7 ? '#c23a44' : t === 8 ? '#7a5230' : t === 13 ? '#07040f' : t === 14 ? '#2c6aa8' : t === 15 ? '#e8501a' : UNDER[S.realm.map] && t === 5 ? (['#62a04a', '#e8c078', '#a8e0ff', '#5aa070', '#c8ccd8'][+S.realm.map[1]] || { heights: '#ffffff', deeps: '#c8aa80' }[S.realm.map] || '#c8aa80') : UNDER[S.realm.map] && t === 4 ? '#5c548c' : t === 10 || t === 1 ? '#9a90cc' : t === 11 ? '#3c3266' : t === 12 ? '#120c30' : MAPCOL[t === 3 ? 1 : t === 4 ? 2 : t === 5 ? 3 : 0][b]; } col = col || '#9a90cc'; rgb = HEX[col] || (HEX[col] = [1, 3, 5].map(function (q) { return parseInt(col.slice(q, q + 2), 16); })); p = (y * m.w + x) * 4; d[p] = rgb[0]; d[p + 1] = rgb[1]; d[p + 2] = rgb[2]; d[p + 3] = 255; }
+    for (var y = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) { if (sn[Math.floor(y / B) * cols + Math.floor(x / B)] !== '1') { col = (x + y) % 2 ? '#14104a' : '#18145a'; } else { var t = m.t[y * m.w + x], b = m.b[y * m.w + x]; col = UNDER[S.realm.map] && UNDER[S.realm.map].sky ? (t === 13 ? '#2c4a70' : t === 6 ? '#b8804a' : t === 10 || t === 5 ? (t === 5 && S.realm.map !== 'heights' ? '#f4dcb4' : skyLand(S.realm.map, y) === 3 ? '#ffffff' : '#a4cc64') : skyLand(S.realm.map, y) === 3 ? '#98a4c4' : '#4a7248') : t === 2 ? '#2f78d8' : t === 1 && S.realm.map === 'world' ? '#f4dcb4' : t === 6 ? (S.realm.map === 'deeps' ? '#8490a8' : '#b8804a') : t === 7 ? '#c23a44' : t === 8 ? '#7a5230' : t === 13 ? '#07040f' : t === 14 ? '#2c6aa8' : t === 15 ? '#e8501a' : UNDER[S.realm.map] && t === 5 ? (['#62a04a', '#e8c078', '#a8e0ff', '#5aa070', '#c8ccd8'][+S.realm.map[1]] || '#b8c4d8') : UNDER[S.realm.map] && t === 4 ? '#5c548c' : t === 10 || t === 1 ? '#9a90cc' : t === 11 ? '#3c3266' : t === 12 ? '#120c30' : MAPCOL[t === 3 ? 1 : t === 4 ? 2 : t === 5 ? 3 : 0][b]; } col = col || '#9a90cc'; rgb = HEX[col] || (HEX[col] = [1, 3, 5].map(function (q) { return parseInt(col.slice(q, q + 2), 16); })); p = (y * m.w + x) * 4; d[p] = rgb[0]; d[p + 1] = rgb[1]; d[p + 2] = rgb[2]; d[p + 3] = 255; }
     c.putImageData(im, 0, 0);
     return (RW.mapImg = k);
   }
@@ -6687,9 +6730,68 @@ var BSET = null;
     if (CFX.move === 'attack' && e < 0.8 && S.cave.role === 'magician' && !prefs.reducedMotion) { var u = Math.min(1, e / 0.35); for (var j = 0; j < 6; j++) sparkle(c, tip[0] + (CFOE[0] - tip[0]) * u + Math.sin(j * 2 + e * 20) * 10, tip[1] + (CFOE[1] - 70 - tip[1]) * u + Math.cos(j * 3) * 10, 12 - j, 1 - e / 0.8); }
     strikeFx(c, e); var fl = CFX.struck > 0 ? e - STRIKE.at - STRIKE.len * 0.5 : e; if (CFX.took > 0 && fl > 0 && fl < 0.5) { c.fillStyle = 'rgba(255,60,90,' + (0.3 * (1 - fl / 0.5)).toFixed(2) + ')'; c.fillRect(0, 0, W, H); } lootDraw(c, t, nowS); heartsHud(c, nowS); if (battleOn()) post(c, function (c) { battleUI(c, t, nowS); }); hitWords(c, nowS);
   }
+  // ---- looking through the telescope on the far side: a cut scene that shows the tower --------------------------
+  // One long painted view in big pixels: the plain, the tower at TOWX, its strings going up. A camera (x, y: the middle of the
+  // picture, z: zoom) moves over it, and `r` is how wide the telescope's eye is. Each part has a line and a place for the camera
+  var CUT = null, TOWX = 620;
+  function cutParts() {
+    var team = M.partyOf(S), who = team.length ? M.KNIGHT_NAMES[team[0]] : null;
+    return [{ x: 60, y: 120, z: 1.25, r: 78, len: 3.4, say: 'Kreos leaned in, and closed one eye…' },
+      { x: 400, y: 128, z: 1.25, r: 84, len: 5, say: 'Past the meadow. Past the last hills, and a river with no bridge…' },
+      { x: TOWX, y: 118, z: 1.25, r: 84, len: 3.6, say: 'Wait. What’s that?' },
+      { x: TOWX, y: -150, z: 1.25, r: 84, len: 6, say: 'A tower. Up, and up, and up it went, higher than the mountains.' },
+      { x: TOWX, y: -84, z: 0.42, r: 330, len: 6.5, say: 'And from the top, strings of light. Hundreds of them, running up into the sky.' },
+      { x: TOWX, y: -160, z: 1.7, r: 330, len: 4.6, lit: true, say: 'High in the tower, a light came on.' },
+      { x: TOWX, y: -84, z: 0.42, r: 330, len: 6, lit: true, say: who ? '“That’s where the strings lead,” said ' + who + '. “That’s where we’re going.”' : 'So that’s where all the strings lead.' }];
+  }
+  function cutStart(msg) { KEYS = {}; RW.path = []; RW.say = null; RW.moving = false; var P = cutParts(); CUT = { parts: P, i: 0, at: performance.now() / 1000, t0: performance.now() / 1000, from: Object.assign({}, P[0], { x: 0 }), cam: null, msg: msg, full: false }; $('say').textContent = P[0].say; }
+  function cutGo() { CUT.i++; if (CUT.i >= CUT.parts.length) return cutEnd(); CUT.from = CUT.cam || CUT.parts[CUT.i - 1]; CUT.at = performance.now() / 1000; CUT.full = false; $('say').textContent = CUT.parts[CUT.i].say; }
+  function cutNext() { var P = CUT.parts[CUT.i], e = performance.now() / 1000 - CUT.at; if (!CUT.full && !prefs.reducedMotion && e * 34 < P.say.length) CUT.full = true; else cutGo(); }   // a tap finishes the line first, then goes on
+  function cutEnd() { var m = CUT && CUT.msg; CUT = null; RW.fade = performance.now() / 1000; RW.grace = RW.fade + 1.5; if (m) toast(m); }
+  function towerSpr(lit) {
+    return spr('strtower' + (lit ? 1 : 0), 130, 384, function (c) {   // great dark boxes stacked up and taped, a little crooked, with a crown the strings are tied to
+      var K = '#0c0820', A = ['#2c2348', '#372c5a', '#443770'], r = rng(4242), y = 384, i = 0, j, x, w, h;
+      while (y > 84) { h = 26 + Math.floor(r() * 10); w = Math.round(34 + (y / 384) * 34) + (i % 3 === 1 ? 6 : 0); x = 65 - (w >> 1) + (i % 2 ? 2 : -2); h = Math.min(h, y - 80);
+        pr(c, K, x - 1, y - h, w + 2, h); pr(c, A[1], x, y - h + 1, w, h - 1); pr(c, A[2], x, y - h + 1, Math.round(w * 0.28), h - 1); pr(c, A[0], x + Math.round(w * 0.74), y - h + 1, w - Math.round(w * 0.74), h - 1); pr(c, '#5c4c8c', x, y - h + 1, w, 1);
+        pr(c, '#574a7c', 62 + (i % 2 ? 6 : -6), y - h + 1, 6, h - 1); for (j = 0; j < 3; j++) pr(c, A[0], x + 3 + Math.floor(r() * (w - 12)), y - h + 5 + Math.floor(r() * Math.max(1, h - 9)), 6, 1);
+        if (i > 1 && i % 2 === 0) { var wx = 65 + (i % 4 ? 9 : -14); pr(c, K, wx, y - h + 9, 6, 10); pr(c, '#1c1536', wx + 1, y - h + 10, 4, 8); }
+        if (i % 3 === 2) { pr(c, K, x - 9, y - h + 4, 10, 14); pr(c, A[1], x - 8, y - h + 5, 9, 8); pr(c, K, x + w - 1, y - h + 10, 10, 14); pr(c, A[0], x + w - 1, y - h + 11, 9, 8); }   // boxes sticking out at the sides
+        y -= h; i++; }
+      pr(c, K, 34, 58, 62, 28); pr(c, A[1], 35, 59, 60, 26); pr(c, A[2], 35, 59, 18, 26); pr(c, '#5c4c8c', 35, 59, 60, 2); pr(c, A[0], 80, 61, 15, 24);
+      pr(c, K, 56, 64, 18, 19); pr(c, lit ? '#e8a0ff' : '#1c1536', 57, 65, 16, 17); if (lit) { pr(c, '#ffe8ff', 60, 68, 10, 11); } pr(c, K, 64, 64, 2, 19); pr(c, K, 56, 73, 18, 1);   // the great window
+      [[34, 30, 30], [50, 12, 48], [64, 2, 58], [78, 14, 46], [92, 34, 26]].forEach(function (q) { for (j = 0; j < q[2]; j++) { var tw = 1 + Math.floor(j / q[2] * 5); pr(c, K, q[0] - tw, q[1] + j, tw * 2 + 1, 1); if (tw > 1) pr(c, A[2], q[0] - tw + 1, q[1] + j, tw, 1); } pr(c, '#f0c8ff', q[0] - 1, q[1] - 1, 3, 3); });   // the prongs of the crown
+    });
+  }
+  function cutScene(c, t, nowS) {
+    var P = CUT.parts[CUT.i], e = nowS - CUT.at, still = prefs.reducedMotion, F = CUT.from, u = still ? 1 : Math.min(1, e / (P.len * 0.72)), k = u * u * (3 - 2 * u), mixN = function (a, b) { return a + (b - a) * k; }, cam = CUT.cam = { x: mixN(F.x, P.x), y: mixN(F.y, P.y), z: mixN(F.z, P.z), r: mixN(F.r, P.r) };
+    if (e > Math.max(P.len, P.say.length / 34 + 2.2)) { cutGo(); if (!CUT) return; return cutScene(c, t, nowS); }
+    var s = c.canvas.width / W, tt = still ? 0 : t, i, x, y, wob = still || cam.r > 200 ? 0 : 1; c.setTransform(s, 0, 0, s, 0, 0); c.imageSmoothingEnabled = false; c.save(); c.scale(PX, PX);   // 320 by 224 big pixels
+    c.save(); var full = cam.r > 200; c.translate(160, full ? 90 : 84); c.scale(cam.z, cam.z); c.translate(-cam.x + Math.sin(tt * 1.7) * 1.2 * wob, -cam.y + Math.sin(tt * 2.3) * wob);
+    var vx = 175 / cam.z, L = cam.x - vx, wide = vx * 2, sky = ['#120a34', '#1c1048', '#2c1860', '#442476', '#643488', '#8c4890', '#b86490', '#e08c88', '#f4b888'], T0 = -520, bh = 72;
+    pr(c, sky[0], L, T0 - 400, wide, 402); sky.forEach(function (q, n) { pr(c, q, L, T0 + n * bh, wide, bh + 1); if (n) for (x = Math.floor(L / 8) * 8; x < L + wide; x += 8) pr(c, sky[n - 1], x + (n % 2) * 4, T0 + n * bh, 4, 3); });   // dusk, in bands
+    for (i = 0; i < 150; i++) { x = (i * 263) % 1300 - 100; y = -440 + (i * 97) % 380; if (x < L || x > L + wide) continue; c.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(tt * 0.8 + i)); pr(c, i % 5 ? '#e8e0ff' : '#ffe8c0', x, y, i % 9 ? 1 : 2, i % 9 ? 1 : 2); } c.globalAlpha = 1;
+    for (i = 0; i < 12; i++) { x = ((i * 137 + tt * (2 + i % 3)) % 1300) - 150; y = -70 + (i * 53) % 130; c.fillStyle = i % 2 ? 'rgba(90,44,120,.55)' : 'rgba(255,190,170,.3)'; c.fillRect(Math.round(x), y, 90, 4); c.fillRect(Math.round(x) + 14, y - 3, 48, 3); c.fillRect(Math.round(x) + 24, y + 4, 54, 2); }
+    for (x = Math.floor(L / 2) * 2; x < L + wide; x += 2) { var h1 = 24 + Math.abs(Math.sin(x * 0.021) * 26 + Math.sin(x * 0.053 + 1) * 12); pr(c, '#5a3474', x, 150 - h1, 2, h1 + 2); }   // far mountains
+    // the strings: tied to the crown, up and out of sight, with light running along them
+    var TX = TOWX, top = -216; for (i = 0; i < 26; i++) { var a = [-31, -15, -1, 13, 27][i % 5], off = (i - 12.5) * 13, sx = TX + a, sy = top + [30, 12, 2, 14, 34][i % 5]; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + off * 0.25, sy - 170, sx + off, sy - 430); c.lineWidth = Math.max(1, 0.8 / cam.z); c.strokeStyle = 'rgba(232,176,255,' + (0.4 + 0.25 * Math.sin(tt * 1.5 + i)).toFixed(2) + ')'; c.stroke();
+      for (var b = 0; b < 2; b++) { var q = ((still ? 0.37 : tt * 0.16) + i * 0.137 + b * 0.5) % 1, m1 = 1 - q, px = m1 * m1 * sx + 2 * m1 * q * (sx + off * 0.25) + q * q * (sx + off), py = m1 * m1 * sy + 2 * m1 * q * (sy - 170) + q * q * (sy - 430), z = cam.z < 0.8 ? 4 : 2; pr(c, '#fff4ff', px - z / 2, py - z / 2, z, z); } }
+    var gl = c.createRadialGradient(TX, top + 30, 4, TX, top + 30, 190); gl.addColorStop(0, 'rgba(236,170,255,.42)'); gl.addColorStop(1, 'rgba(236,170,255,0)'); c.fillStyle = gl; c.fillRect(TX - 200, top - 170, 400, 400);
+    var lit = P.lit && (CUT.i > 5 || still || e > 1.7); c.drawImage(towerSpr(lit), TX - 65, top, 130, 384);
+    if (lit) { var on = CUT.i > 5 || still ? 1 : Math.min(1, (e - 1.7) / 0.5), lg = c.createRadialGradient(TX, top + 73, 2, TX, top + 73, 80); lg.addColorStop(0, 'rgba(255,220,255,' + (0.75 * on).toFixed(2) + ')'); lg.addColorStop(1, 'rgba(232,140,255,0)'); c.fillStyle = lg; c.fillRect(TX - 80, top - 7, 160, 160); }
+    // the plain, darker the nearer it is: hills, the river, and little trees
+    [[146, '#4c5c4a', 8, 0.018, 0], [160, '#3e5240', 10, 0.027, 2], [182, '#30443a', 8, 0.035, 4]].forEach(function (g, n) { for (x = Math.floor(L / 2) * 2; x < L + wide; x += 2) { y = Math.round(g[0] + Math.sin(x * g[3] + g[4]) * g[2]); pr(c, g[1], x, y, 2, 420 - y); pr(c, ['#6c7c58', '#587050', '#446048'][n], x, y, 2, 1); }
+      if (n === 1) for (y = 158; y < 420; y += 2) { var rx = 330 + Math.sin(y * 0.06) * 14 - (y - 158) * 0.3, rw = 8 + (y - 158) * 0.4; if (y > 160 + Math.sin(rx * 0.027 + 2) * 10) { pr(c, '#b87c98', rx, y, rw, 2); pr(c, '#f0b8a0', rx + rw * 0.3, y, rw * 0.3, 1); } }
+      for (i = 0; i < 34; i++) { x = i * 37 + n * 13 - 60; if (x < L - 10 || x > L + wide || Math.abs(x - TX) < 60 || (n > 0 && x > 280 && x < 370)) continue; y = Math.round(g[0] + Math.sin(x * g[3] + g[4]) * g[2]); var th = 6 + (i * 7 + n) % 5 + n * 3; pr(c, '#1c2430', x, y - 2, 2, 4); for (var j = 0; j < 3; j++) pr(c, n ? '#22382e' : '#34483c', x - 1 - j, y - th + j * th / 3, 4 + j * 2, Math.ceil(th / 3)); } });
+    c.restore();
+    if (cam.r < 325) { c.beginPath(); c.rect(0, 0, 320, 224); c.moveTo(160 + cam.r, 84); c.arc(160, 84, cam.r, 0, Math.PI * 2, true); c.closePath(); c.fillStyle = '#07041a'; c.fill('evenodd'); [['#1a1230', 7, 4], ['#c8963a', 4, 3], ['#ffe066', 2, 1]].forEach(function (g) { c.beginPath(); c.arc(160, 84, cam.r + g[1] - 2, 0, 7); c.lineWidth = g[2]; c.strokeStyle = g[0]; c.stroke(); }); c.beginPath(); c.arc(160, 84, cam.r - 9, 3.6, 4.4); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.22)'; c.stroke(); }   // the telescope's eye
+    var fi = nowS - CUT.t0; if (fi < 0.7 && !still) { c.fillStyle = 'rgba(5,4,26,' + (1 - fi / 0.7).toFixed(2) + ')'; c.fillRect(0, 0, 320, 224); } c.restore();
+    post(c, function (c) {   // the words, typed out along the bottom
+      pixWindow(c, 40, H - 118, W - 80, 100); c.save(); c.font = '400 25px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; var n = still || CUT && CUT.full ? 999 : Math.floor(e * 34); wrapText(c, P.say, W - 140).forEach(function (q, i) { if (n > 0) c.fillText(q.slice(0, n), 68, H - 78 + i * 29); n -= q.length; });
+      c.font = '400 15px ' + PIX; c.textAlign = 'right'; c.fillStyle = '#c4ccff'; c.fillText('Tap to go on · Esc to skip', W - 60, H - 28); c.restore(); });
+  }
   var RT = 0;
   function realmScene(c, t, nowS) {
-    var dt = Math.min(0.05, nowS - RT); RT = nowS; LIGHTS = []; GLOWS = []; realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS);
+    var dt = Math.min(0.05, nowS - RT); RT = nowS; LIGHTS = []; GLOWS = []; realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS); if (CUT) { RW.map = false; cutScene(c, t, nowS); if (CUT) return; }
     if (RW.fight) { RW.fight = false; RW.grace = nowS + 2; LOOT = null; PALF.room = -1; var left = {}; rmap().foes.forEach(function (f) { left[f.id] = M.realmLeft(S, f); }); RW.foes = RW.foes.filter(function (o) { return left[o.f.id]; }); RW.foes.forEach(function (o) { if (Math.hypot(o.x - RW.x, o.y - RW.y) < 2.5) { o.x = o.f.x; o.y = o.f.y; } }); render(); }
     if (!RW.name || RW.banner < 0) { RW.name = placeName(); RW.banner = nowS; } if (!realmStill()) realmStep(dt, nowS); else RW.moving = false; if (!RPG() || S.realm.foe) { realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS); } realmLoad(nowS); realmView(c, t, nowS);
   }
@@ -6727,8 +6829,10 @@ var BSET = null;
     pr(c, 'rgba(10,6,30,.45)', 0, 96, 320, 10);
     for (j = 0; j < 8; j++) for (i = 0; i < 21; i++) { var x = i * 16 - (j % 2 ? 8 : 0), y = 106 + j * 15, tone = r(); pr(c, mix(f[2], '#0c0820', 0.6), x, y, 16, 15); pr(c, tone < 0.4 ? f[0] : tone < 0.75 ? f[1] : f[2], x + 1, y + 1, 14, 13); pr(c, f[3], x + 1, y + 1, 13, 1); if (r() < 0.12) { pr(c, mix(f[2], '#0c0820', 0.4), x + 5, y + 5, 5, 1); pr(c, mix(f[2], '#0c0820', 0.4), x + 8, y + 6, 1, 4); } if (r() < 0.06) pr(c, U.bit, x + 3, y + 9, 5, 3); }
     [[0, 26], [294, 26]].forEach(function (q) { for (j = 0; j < 8; j++) { pr(c, hue[j % 3], q[0], 106 + j * 8, q[1], 7); pr(c, hue[3], q[0] + 1, 106 + j * 8, q[1] - 6, 1); } pr(c, '#0c0820', q[0] ? q[0] - 1 : 26, 100, 2, 70); pr(c, 'rgba(10,6,30,.5)', q[0] ? q[0] - 1 : 0, 170, 27, 4); });
-    [66, 250].forEach(function (x) { pr(c, '#1c1638', x - 9, 22, 18, 90); pr(c, mix('#8f86b8', hue[1], v < 0 ? 0 : 0.75), x - 8, 24, 16, 86); pr(c, mix('#b8b0dc', hue[3], v < 0 ? 0 : 0.75), x - 6, 24, 4, 86); pr(c, mix('#6c629c', hue[2], v < 0 ? 0 : 0.75), x + 4, 24, 4, 86); pr(c, '#1c1638', x - 12, 104, 24, 10); pr(c, mix('#a49ccc', hue[3], v < 0 ? 0 : 0.75), x - 11, 105, 22, 8); pr(c, '#1c1638', x - 12, 18, 24, 9); pr(c, mix('#a49ccc', hue[3], v < 0 ? 0 : 0.75), x - 11, 19, 22, 7); });
+    [66, 250].forEach(function (x) { pr(c, '#1c1638', x - 9, 22, 18, 90); pr(c, mix('#8f86b8', hue[1], v < 0 && key !== 'deeps' ? 0 : 0.75), x - 8, 24, 16, 86); pr(c, mix('#b8b0dc', hue[3], v < 0 && key !== 'deeps' ? 0 : 0.75), x - 6, 24, 4, 86); pr(c, mix('#6c629c', hue[2], v < 0 && key !== 'deeps' ? 0 : 0.75), x + 4, 24, 4, 86); pr(c, '#1c1638', x - 12, 104, 24, 10); pr(c, mix('#a49ccc', hue[3], v < 0 && key !== 'deeps' ? 0 : 0.75), x - 11, 105, 22, 8); pr(c, '#1c1638', x - 12, 18, 24, 9); pr(c, mix('#a49ccc', hue[3], v < 0 && key !== 'deeps' ? 0 : 0.75), x - 11, 19, 22, 7); });
     for (i = 0; i < 5; i++) { x = 34 + r() * 250; y = 122 + r() * 84; pr(c, ['#4fd1ff', '#ff7ad0', '#8affb0'][i % 3], x, y, 3, 5); pr(c, '#fff', x, y, 1, 2); }
+    if (key === 'deeps') { pr(c, '#8a94aa', 0, 36, 320, 1); pr(c, '#4a5266', 0, 37, 320, 13); pr(c, '#8a94aa', 0, 50, 320, 1); for (i = 0; i < 27; i++) if (Math.abs(i * 12 + 4 - 66) > 13 && Math.abs(i * 12 + 4 - 250) > 13) { glyph(c, i * 7 + 2, i * 12 + 2, 42, '#1a2030'); glyph(c, i * 7 + 2, i * 12 + 2, 41, i % 4 ? '#6ae8ff' : '#ffc65a'); }   // a band of runes along the wall, and runes down the pillars
+      [66, 250].forEach(function (x, n) { for (i = 0; i < 8; i++) glyph(c, i * 3 + n * 5, x - 2, 30 + i * 9, '#6ae8ff'); }); glyph(c, 1, 148, 60, '#1a2030', 5); glyph(c, 1, 148, 59, '#6ae8ff', 5); }
     if (v === 0) for (i = 0; i < 16; i++) { x = Math.floor(r() * 316); y = 20 + Math.floor(r() * 60); pr(c, '#5a3a1c', x, 14, 4, y); pr(c, '#9a6a38', x, 14, 1, y); pr(c, '#62c25a', x - 3, 14 + y - 8, 4, 2); pr(c, '#62c25a', x + 4, 14 + y - 16, 4, 2); }
     if (v === 1) { for (i = 0; i < 7; i++) { x = 92 + i * 20; pr(c, '#e8c078', x, 44, 14, 18); pr(c, ['#3a8ad8', '#c23a44', '#2a8a6a'][i % 3], x + 3, 47, 8, 5); pr(c, '#6a4420', x + 3, 55, 8, 2); pr(c, '#6a4420', x + 5, 58, 4, 2); } for (x = 26; x < 294; x++) { y = 5 + Math.sin(x / 19) * 4 + Math.sin(x / 7) * 1.5; if (y > 3) pr(c, '#e0b468', x, 108 - y, 1, y + 2); } }
     if (v === 2) for (i = 0; i < 40; i++) { x = i * 8 + Math.floor(r() * 3); y = 6 + Math.floor(r() * 26); pr(c, '#a8d8ff', x, 14, 5, y); pr(c, '#e8f8ff', x, 14, 2, y); pr(c, '#e8f8ff', x + 2, 14 + y, 1, 5); }
@@ -6845,7 +6949,7 @@ var BSET = null;
   function placeFrame(c, t, nowS, now) {
     var s = cv.width / W, p = placeOf();
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
-    INDOORS_DRAW = p === 'home' || p === 'garage'; FLAT = RPG(); POST.length = 0; var low = FLAT ? LOW.getContext('2d') : c;
+    INDOORS_DRAW = p === 'home' || p === 'garage'; FLAT = RPG(); if (CUT && !FLAT) CUT = null; POST.length = 0; var low = FLAT ? LOW.getContext('2d') : c;
     if (OVER && (p !== OVER.place || MAP.open)) overEnd();   // he went somewhere else from the map
     if (OVER) { overScene(low, t, nowS); if (FLAT) pixelate(c, 1); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(low, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else homeScene(c, t, nowS);
