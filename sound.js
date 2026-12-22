@@ -43,6 +43,8 @@
         s.buffer = b; s.loop = true; s.loopStart = 1; s.loopEnd = 6; var f = ac.createBiquadFilter(), g = ac.createGain(), lo = ac.createBiquadFilter(), lg = ac.createGain(); f.type = 'bandpass'; f.Q.value = 1.3; f.frequency.value = 420; g.gain.value = 0; lo.type = 'lowpass'; lo.frequency.value = 130; lg.gain.value = 0; s.connect(f); f.connect(g); g.connect(to); s.connect(lo); lo.connect(lg); lg.connect(to); s.start();
         return { set: function (k, storm) { var t = ac.currentTime, gust = 0.6 + 0.3 * Math.sin(t * 0.7) + 0.1 * Math.sin(t * 1.9 + 1); g.gain.setTargetAtTime(k * gust, t, 0.7); f.frequency.setTargetAtTime(330 + 260 * gust + 220 * storm, t, 0.8); lg.gain.setTargetAtTime(k * storm * 0.42, t, 0.9); } };
       },
+      drum: function (row, at, vol, to) {   // 0 boom, 1 tap, 2 tss
+        if (row === 0) { tone(at, 150, 52, 0.34, 0.6 * vol, 'sine', to); hiss(at, 0.03, 0.18 * vol, 'lowpass', 900, 400, 0.8, to); } else if (row === 1) { tone(at, 330, 210, 0.13, 0.3 * vol, 'triangle', to); hiss(at, 0.06, 0.2 * vol, 'bandpass', 1700, 1100, 0.9, to); } else hiss(at, 0.13, 0.17 * vol, 'highpass', 5200, 6500, 0.7, to); },
       string: function (k, at, to) { pluck(at, NOTES[k], 0.75, to); pluck(at + 0.02, NOTES[k] * 2, 0.16, to); },
       fx: {
         start: function (at) { tone(at, 196, 196, 0.16, 0.16, 'triangle'); tone(at + 0.13, 261.6, 261.6, 0.3, 0.18, 'triangle'); },

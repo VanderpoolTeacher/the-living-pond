@@ -640,3 +640,13 @@ A knight in the band is gone from battles, except for one small boost in the reg
 ## Charms are pictures (1.17)
 
 Every charm has a 12 by 12 dot picture (`CHARMS` in game.js), used in Kreos's gear menu, at the Gear Maker and when one is found. Tap one to put it on or take it off; its words show underneath, worn or not. Screen readers still get the names.
+
+## The band: Sir Bram and the meadow (1.18, first region)
+
+- After the tower, Inchworth works out that the door wants a band, and sends Kreos back with Sir Bram. Sir Bram has to be on the team to pick up the drum.
+- **At the string,** the student first hears the rhythm everybody in Threadbare taps, and plays it back on three pads: any speed, as many tries as they like. Then they write their own: 3 sounds by 8 steps, starting from that rhythm. It has to have at least 4 beats and be changed from the start in some way. Every sound has a color, a shape and a name, so it works with the sound off.
+- **The color spreads** from the string over the meadow: grass, trees, flowers, and three people who were asleep. Most of the creatures calm down.
+- **Sir Bram stays,** drumming the student's beat, and leaves the team for good. In the meadow Kreos still hits 1 harder. The beat can be heard all over the meadow, and talking to Sir Bram a few times lets the student change it.
+- **In the wastelands the team stays together:** knights can join there, but nobody can be left behind.
+- `BAND_READY` in model.js lists the regions whose music is built. The other four follow the same pattern.
+- Debug, in a dream: "wastes band" goes to the drum with all five knights.
