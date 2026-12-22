@@ -1668,7 +1668,7 @@
   A.careDragon = function (s, what) {
     var D = s.fantasy.dragon, n = dragonName(s), m; if (!D) return no('There’s nobody to look after yet.'); if (CARE_ORDER.indexOf(what) < 0) return no('He tipped his head to one side.'); if (caredToday(s)[what]) return no({ feed: 'He’s full! He can eat again tomorrow.', play: 'He’s all played out for today.', brush: 'His scales are shining already.' }[what]);
     if (what === 'feed') { m = dragonMeal(s); if (m) s.garden.crops[m]--; else if (s.coins >= DRAGON.snack) pay(s, 'home', -DRAGON.snack); else return no('A dragon snack costs ' + DRAGON.snack + ' coins. Or grow him something in the garden!'); }
-    if (D.on !== s.day) { D.on = s.day; D.did = {}; } D.did[what] = true; var c = Object.keys(D.did).length, r = ok(cap(n) + ({ feed: m ? ' ate it all up: ' + CROPS[m].name.toLowerCase() + ', straight from the garden!' : ' ate a dragon snack in one gulp.', play: ' bounced the ball right back to Kreos. Twice! Then he kept it.', brush: ' hummed the whole time, and his scales shone.' }[what]) + (c === DRAGON.need ? ' What a good day! He’ll grow a little tonight.' : '')); r.care = what; return r;
+    if (D.on !== s.day) { D.on = s.day; D.did = {}; } D.did[what] = true; var c = Object.keys(D.did).length, r = ok(cap(n) + ({ feed: m ? ' ate it all up: ' + CROPS[m].name.toLowerCase() + ', straight from the garden!' : ' ate a dragon snack in one gulp.', play: ' bounced the ball right back to Kreos. Twice! Then he kept it.', brush: ' hummed the whole time, and his scales shone.' }[what]) + (c === DRAGON.need ? ' What a good day! His scales are tingling.' : '')); r.care = what; return r;
   };
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function dragonNight(s) {   // at the end of a day
@@ -2305,15 +2305,20 @@
   };
   A.sellCrop = function (s, k, qty) {
     var C = CROPS[k], G = s.garden, shut = shopShut(s); if (!C) return no('The grocer doesn’t buy that.'); if (shut) return no(shut); var have = G.crops[k] || 0; if (have < 1) return no('Nothing to sell. Pick some in the garden first.');
-    var n = Math.min(have, qty === 'all' ? have : Math.max(1, Math.floor(qty) || 1)), got = 0; for (var i = 0; i < n; i++) { got += cropPrice(s, k); G.sold[k] = (G.sold[k] || 0) + 1; } G.crops[k] = have - n; pay(s, 'grocery', got);
-    return ok('Sold ' + many(n, k) + ' to the grocer for ' + got + ' coins.' + (cropPrice(s, k) < C.price ? ' The shelf is filling up: the price is ' + cropPrice(s, k) + ' now.' : ''));
+    var n = Math.min(have, qty === 'all' ? have : Math.max(1, Math.floor(qty) || 1)), got = 0, o = G.order, on = o && o.items[k] ? Math.min(n, o.items[k] - (o.got[k] || 0)) : 0, say = '';
+    if (on > 0) {   // anything the grocer has ordered goes to the order first: it pays more
+      o.got[k] = (o.got[k] || 0) + on; have -= on; n -= on; G.crops[k] = have; if (Object.keys(o.items).every(function (q) { return (o.got[q] || 0) >= o.items[q]; })) say = orderDone(s); else say = 'Handed over ' + many(on, k) + ' for the grocer’s order.'; if (!n) return ok(say); say += ' ';
+    }
+    for (var i = 0; i < n; i++) { got += cropPrice(s, k); G.sold[k] = (G.sold[k] || 0) + 1; } G.crops[k] = have - n; pay(s, 'grocery', got);
+    return ok(say + 'Sold ' + many(n, k) + ' to the grocer for ' + got + ' coins.' + (cropPrice(s, k) < C.price ? ' The shelf is filling up: the price is ' + cropPrice(s, k) + ' now.' : ''));
   };
   A.fillOrder = function (s) {
     var G = s.garden, o = G.order, shut = shopShut(s); if (shut) return no(shut); if (!o) return no('The grocer has no order right now.'); var gave = [], left = [];
     Object.keys(o.items).forEach(function (k) { var want = o.items[k] - (o.got[k] || 0), n = Math.min(want, G.crops[k] || 0); if (n > 0) { G.crops[k] -= n; o.got[k] = (o.got[k] || 0) + n; gave.push(many(n, k)); } if (want - n > 0) left.push(many(want - n, k)); });
     if (!gave.length) return no('Nothing for the order yet. Still needed: ' + left.join(' and ') + '.'); if (left.length) return ok('Handed over ' + gave.join(' and ') + '. Still needed: ' + left.join(' and ') + '.');
-    var pays = orderPays(o); pay(s, 'grocery', pays); G.order = null; G.orders++; log(s, 'Filled the grocer’s order for ' + pays + ' coins.'); return ok('The order is filled! The grocer paid ' + pays + ' coins: half again as much as usual, and a bonus.');
+    return ok(orderDone(s));
   };
+  function orderDone(s) { var G = s.garden, pays = orderPays(G.order); pay(s, 'grocery', pays); G.order = null; G.orders++; log(s, 'Filled the grocer’s order for ' + pays + ' coins.'); return 'The order is filled! The grocer paid ' + pays + ' coins: half again as much as usual, and a bonus.'; }
   // ---- the gardens beside the house ----
   A.buildGarden = function (s, kind) {
     var D = GARDENS[kind]; if (!D) return no('There’s no garden like that.'); if (!groceryOpen(s)) return no('There is only grass beside the house for now.'); if (s.garden[kind]) return no('Kreos has already built the ' + D.name.toLowerCase() + '.');
