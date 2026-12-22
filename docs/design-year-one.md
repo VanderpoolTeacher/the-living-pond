@@ -705,3 +705,5 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 - Beating the Stormheart used to leave Kreos shut in: the way out through the storm couldn't be reached from inside. Now, once the storm is gone (`calmMap`), the bridge runs all the way, and a rowboat goes between the dock and the old causeway by Homespun.
 - Near the tower the camera tilts up, so the whole tower from the telescope can be seen, with its crown, its window and the five strings.
+- Once Dame Wren's fiddle has brought the lake back, the lake people finish the old causeway (`mended`), so Kreos can walk straight from Homespun to the tower.
+- The look of the tower inside is still being chosen, from sketches made with the telescope's own artwork.
