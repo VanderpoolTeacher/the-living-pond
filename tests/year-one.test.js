@@ -1461,4 +1461,10 @@ test('the band: Sir Bram finds the drum, the student writes the beat, the meadow
   R.lv = 1; var near = function () { return M.realmFoes(s).filter(function (f) { return !f.boss && M.CREATURES[f.kind].region === 1; }).length; }, n0 = near(), h0 = M.heroHit(s), r = M.act(s, 'realmBand', 'meadow', beat); assert.ok(r.ok && r.first && r.lines.length > 3); assert.deepStrictEqual(M.partyOf(s), [0], 'Sir Bram stays'); assert.ok(near() < n0, 'fewer creatures'); assert.strictEqual(M.songHere(s), 'meadow'); assert.strictEqual(M.heroHit(s), h0 - 1, 'only a small boost is left'); assert.strictEqual(M.act(s, 'setParty', 4).ok, false);
   assert.ok(M.act(s, 'realmBand', 'meadow', [17, 12, 128]).ok, 'and it can be changed'); var v = M.validate(JSON.parse(JSON.stringify(s))).state.realm; assert.deepStrictEqual(v.band, R.band); var bad = JSON.parse(JSON.stringify(s)); bad.realm.band.meadow.part = ['x', 2]; assert.strictEqual(M.validate(bad).state.realm.band.meadow.done, 0);
 });
+test('no name is used twice at the top of game.js (it froze the pond once)', function () {
+  var seen = {}, twice = []; require('fs').readFileSync(require('path').join(__dirname, '../game.js'), 'utf8').split('\n').forEach(function (l) {
+    var f = /^  function (\w+)\(/.exec(l), v = /^  var (.*)/.exec(l), add = function (n) { if (seen[n]) twice.push(n); seen[n] = 1; }; if (f) add(f[1]); if (!v) return;
+    var d = 0, t = '', q = null; (v[1] + ',').split('').some(function (c) { if (q) { if (c === q) q = null; t += c; return false; } if (c === '"' || c === "'") { q = c; t += c; return false; } if ('([{'.indexOf(c) >= 0) d++; if (')]}'.indexOf(c) >= 0) d--; if ((c === ',' || c === ';') && !d) { var n = /^\s*(\w+)\s*(=|$)/.exec(t); if (n) add(n[1]); t = ''; return c === ';'; } t += c; return false; }); });
+  assert.deepStrictEqual(twice, []);
+});
 console.log(passed + ' tests passed');
