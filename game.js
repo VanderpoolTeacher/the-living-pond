@@ -7294,7 +7294,7 @@ var BSET = null;
   }
   // ---------- the band: hear a rhythm, play it back, then write your own ----------
   // Colors, shapes and names go with every sound, so it works with the sound off, and nobody has to keep time
-  var BANDUI = null, PADS = [['●', '#ff5a5a'], ['▲', '#ffd23f'], ['✦', '#6ad8ff']];
+  var BANDUI = null, BPADS = [['●', '#ff5a5a'], ['▲', '#ffd23f'], ['✦', '#6ad8ff']];
   function bandOpen(k, again) {
     KEYS = {}; RW.path = []; RW.say = null; HEROBACK = $('panel'); var part = again ? S.realm.band[k].part.slice() : M.BAND[k].start.slice(); BANDUI = { k: k, again: !!again, step: again ? 'write' : 'listen', part: part, got: 0, wait: [], loop: null, say: '' }; realmSound(); bandDraw(); $('hero').hidden = false; var f = $('hero-box').querySelector('button'); if (f) f.focus(); if (!again) bandHear();
   }
@@ -7303,7 +7303,7 @@ var BSET = null;
   function padSound(r) { var R = realmAudio(); if (R) R.snd.drum(r, R.ac.currentTime + 0.01, 1, R.fx); }
   function padFlash(r) { var p = $('pad-' + r); if (!p) return; p.classList.add('lit'); setTimeout(function () { p.classList.remove('lit'); }, 190); }
   function bandHear() { var B = BANDUI, L = M.BAND[B.k].learn; bandStop(); B.got = 0; B.say = 'Listen…'; bandSay(); L.forEach(function (q, i) { B.wait.push(setTimeout(function () { padSound(q[0]); padFlash(q[0]); if (i === L.length - 1) B.wait.push(setTimeout(function () { B.say = 'Your turn! Play it back on the drum. Take all the time you like.'; bandSay(); }, 450)); }, 500 + q[1] * 300)); }); }
-  function bandSay() { var e = $('band-say'); if (e) e.textContent = BANDUI.say; var d = $('band-dots'); if (d) d.innerHTML = M.BAND[BANDUI.k].learn.map(function (q, i) { return '<i style="' + (i < BANDUI.got ? 'background:' + PADS[q[0]][1] : '') + '">' + (i < BANDUI.got ? PADS[q[0]][0] : '') + '</i>'; }).join(''); }
+  function bandSay() { var e = $('band-say'); if (e) e.textContent = BANDUI.say; var d = $('band-dots'); if (d) d.innerHTML = M.BAND[BANDUI.k].learn.map(function (q, i) { return '<i style="' + (i < BANDUI.got ? 'background:' + BPADS[q[0]][1] : '') + '">' + (i < BANDUI.got ? BPADS[q[0]][0] : '') + '</i>'; }).join(''); }
   function bandPad(r) {
     var B = BANDUI, L = M.BAND[B.k].learn; if (B.wait.length && B.say === 'Listen…') { bandStop(); } padSound(r); padFlash(r); if (r === L[B.got][0]) { B.got++; B.say = B.got < L.length ? ['Yes!', 'Keep going!', 'Nearly!'][(B.got - 1) % 3] : 'That’s it! That’s the rhythm everybody in Threadbare taps.'; bandSay(); if (B.got === L.length) B.wait.push(setTimeout(function () { B.step = 'write'; B.say = ''; bandDraw(); var f = $('hero-box').querySelector('.cell'); if (f) f.focus(); }, 1500)); }
     else { B.got = 0; B.say = 'Not quite. No hurry! Tap “Hear it again” and have another go.'; bandSay(); }
@@ -7311,12 +7311,12 @@ var BSET = null;
   function bandReady() { var B = BANDUI, D = M.BAND[B.k], same = !B.again && B.part.join() === D.start.join(); return M.partHits(B.part) < D.least ? 'Add a few more beats.' : same ? 'Now make it yours. Change it any way you like!' : ''; }
   function bandDraw() {
     var B = BANDUI, D = M.BAND[B.k], h, off = !prefs.music ? '<p class="note">The sound is off. <button class="btn" data-band="sound">Turn it on</button></p>' : '';
-    if (B.step === 'listen') h = '<h2 id="hero-title">Sir Bram’s drum</h2><p>“Something keeps going round in my head,” said Sir Bram. “Tap, tap-tap, tap. Listen!”</p>' + off + '<p id="band-say" class="bandsay" aria-live="polite"></p><p id="band-dots" class="banddots" aria-hidden="true"></p><div class="pads">' + D.rows.map(function (n, r) { return '<button class="pad" id="pad-' + r + '" data-pad="' + r + '" style="--pc:' + PADS[r][1] + '"><b aria-hidden="true">' + PADS[r][0] + '</b>' + n + '</button>'; }).join('') + '</div><div class="dialog-actions"><button class="btn" data-band="close">Not now</button><button class="btn go" data-band="hear">Hear it again</button></div>';
-    else { var why = bandReady(); h = '<h2 id="hero-title">' + (B.again ? 'Change the beat' : 'Write the beat') + '</h2><p>' + (B.again ? '“Go on, then,” said Sir Bram. “What shall I play?”' : '“That’s how it starts,” said Sir Bram. “But I don’t think it’s finished. What comes next?”') + '</p>' + off + '<div class="grid8" role="group" aria-label="The beat, 8 steps">' + D.rows.map(function (n, r) { var o = '<span class="rown" style="color:' + PADS[r][1] + '"><b aria-hidden="true">' + PADS[r][0] + '</b> ' + n + '</span>'; for (var i = 0; i < 8; i++) { var on = B.part[r] >> i & 1; o += '<button class="cell' + (i % 4 === 0 ? ' down' : '') + '" id="cell-' + r + '-' + i + '" data-cell="' + r + ':' + i + '" aria-pressed="' + !!on + '" aria-label="' + n + ', step ' + (i + 1) + '" style="--pc:' + PADS[r][1] + '">' + (on ? PADS[r][0] : '') + '</button>'; } return o; }).join('') + '</div>' +
+    if (B.step === 'listen') h = '<h2 id="hero-title">Sir Bram’s drum</h2><p>“Something keeps going round in my head,” said Sir Bram. “Tap, tap-tap, tap. Listen!”</p>' + off + '<p id="band-say" class="bandsay" aria-live="polite"></p><p id="band-dots" class="banddots" aria-hidden="true"></p><div class="pads">' + D.rows.map(function (n, r) { return '<button class="pad" id="pad-' + r + '" data-pad="' + r + '" style="--pc:' + BPADS[r][1] + '"><b aria-hidden="true">' + BPADS[r][0] + '</b>' + n + '</button>'; }).join('') + '</div><div class="dialog-actions"><button class="btn" data-band="close">Not now</button><button class="btn go" data-band="hear">Hear it again</button></div>';
+    else { var why = bandReady(); h = '<h2 id="hero-title">' + (B.again ? 'Change the beat' : 'Write the beat') + '</h2><p>' + (B.again ? '“Go on, then,” said Sir Bram. “What shall I play?”' : '“That’s how it starts,” said Sir Bram. “But I don’t think it’s finished. What comes next?”') + '</p>' + off + '<div class="grid8" role="group" aria-label="The beat, 8 steps">' + D.rows.map(function (n, r) { var o = '<span class="rown" style="color:' + BPADS[r][1] + '"><b aria-hidden="true">' + BPADS[r][0] + '</b> ' + n + '</span>'; for (var i = 0; i < 8; i++) { var on = B.part[r] >> i & 1; o += '<button class="cell' + (i % 4 === 0 ? ' down' : '') + '" id="cell-' + r + '-' + i + '" data-cell="' + r + ':' + i + '" aria-pressed="' + !!on + '" aria-label="' + n + ', step ' + (i + 1) + '" style="--pc:' + BPADS[r][1] + '">' + (on ? BPADS[r][0] : '') + '</button>'; } return o; }).join('') + '</div>' +
       '<div class="row bandrow"><button class="btn" id="band-play" data-band="play">' + (B.loop ? '■ Stop' : '▶ Play it') + '</button><button class="btn" data-band="any">Surprise me</button><button class="btn" data-band="clear">Start empty</button></div><p id="band-why" class="note" aria-live="polite">' + why + '</p><div class="dialog-actions"><button class="btn" data-band="close">Not now</button><button class="btn go' + (why ? ' off' : '') + '" id="band-done" data-band="done" aria-disabled="' + !!why + '">That’s our beat!</button></div>'; }
     $('hero-box').innerHTML = h; if (B.step === 'listen') bandSay();
   }
-  function bandCells() { var B = BANDUI; B.part.forEach(function (v, r) { for (var i = 0; i < 8; i++) { var e = $('cell-' + r + '-' + i), on = v >> i & 1; e.setAttribute('aria-pressed', !!on); e.textContent = on ? PADS[r][0] : ''; } }); var w = bandReady(); $('band-why').textContent = w; $('band-done').classList.toggle('off', !!w); $('band-done').setAttribute('aria-disabled', !!w); $('band-play').textContent = B.loop ? '■ Stop' : '▶ Play it'; }
+  function bandCells() { var B = BANDUI; B.part.forEach(function (v, r) { for (var i = 0; i < 8; i++) { var e = $('cell-' + r + '-' + i), on = v >> i & 1; e.setAttribute('aria-pressed', !!on); e.textContent = on ? BPADS[r][0] : ''; } }); var w = bandReady(); $('band-why').textContent = w; $('band-done').classList.toggle('off', !!w); $('band-done').setAttribute('aria-disabled', !!w); $('band-play').textContent = B.loop ? '■ Stop' : '▶ Play it'; }
   function bandLoop() {
     var B = BANDUI; if (B.loop) { bandStop(); return bandCells(); } var i = 0, go = function () { $('hero-box').querySelectorAll('.cell.lit').forEach(function (q) { q.classList.remove('lit'); }); B.part.forEach(function (v, r) { $('cell-' + r + '-' + i).classList.add('lit'); if (v >> i & 1) padSound(r); }); i = (i + 1) % 8; }; B.loop = setInterval(go, STEP * 1000); go(); bandCells();
   }
@@ -7385,16 +7385,16 @@ var BSET = null;
   }
   // ---------- the garden beside the house ----------
   // Two sets of raised beds, vegetables on the left and flowers on the right. BEDS: the middle of each bed's soil
-  var GBED = { w: 104, h: 74 }, GK = { x: 400, y: 505, path: [], dir: 1, job: null, at: -99 }, GBOX = [22, 126, 778, 546];
+  var GBED = { w: 104, h: 74 }, GK = { x: 400, y: 505, path: [], dir: 1, job: null, at: -99 }, GDNBOX = [22, 126, 778, 546];
   // walking about: tap the ground, or use the arrow keys. Round the beds and the barn, never over them
   function gardenObst() {
     var o = []; M.GARDEN_ORDER.forEach(function (kind) { if (S.garden[kind]) for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); o.push({ r: [p[0] - 54 + KFOOT.x, p[1] - 40 + KFOOT.y, p[0] + 54 - KFOOT.x, p[1] + 43 - KFOOT.y] }); } });
     var st = M.barnStep(S); if (st >= 0) { o.push({ r: [34, 90, st === 4 ? 268 : 228, 186] }); if (st < 4) o.push({ r: [246, 126, 324, 184] }); } return o;
   }
-  function gkGo(x, y) { GK.path = prefs.reducedMotion ? [] : findPath([GK.x, GK.y], [x, y], gardenObst(), GBOX); if (prefs.reducedMotion) { var q = findPath([GK.x, GK.y], [x, y], gardenObst(), GBOX).pop(); if (q) { GK.x = q[0]; GK.y = q[1]; } } }
+  function gkGo(x, y) { GK.path = prefs.reducedMotion ? [] : findPath([GK.x, GK.y], [x, y], gardenObst(), GDNBOX); if (prefs.reducedMotion) { var q = findPath([GK.x, GK.y], [x, y], gardenObst(), GDNBOX).pop(); if (q) { GK.x = q[0]; GK.y = q[1]; } } }
   function gardenKeys(dt) {
     var dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0); if ((!dx && !dy) || MAP.open || !$('dialog').hidden) return false; GK.job = null; GK.path = [];
-    var L = Math.hypot(dx, dy), nx = GK.x + dx / L * 125 * dt, ny = GK.y + dy / L * 125 * dt, o = gardenObst(), stuck = o.some(function (q) { return hits(GK.x, GK.y, q); }), ok = function (x, y) { return x >= GBOX[0] && x <= GBOX[2] && y >= GBOX[1] && y <= GBOX[3] && (stuck || !o.some(function (q) { return hits(x, y, q); })); };
+    var L = Math.hypot(dx, dy), nx = GK.x + dx / L * 125 * dt, ny = GK.y + dy / L * 125 * dt, o = gardenObst(), stuck = o.some(function (q) { return hits(GK.x, GK.y, q); }), ok = function (x, y) { return x >= GDNBOX[0] && x <= GDNBOX[2] && y >= GDNBOX[1] && y <= GDNBOX[3] && (stuck || !o.some(function (q) { return hits(x, y, q); })); };
     if (dx) GK.dir = dx; if (ok(nx, ny)) { GK.x = nx; GK.y = ny; } else if (ok(nx, GK.y)) GK.x = nx; else if (ok(GK.x, ny)) GK.y = ny; return true;
   }
   function bedAt(kind, i) { return [(kind === 'veg' ? 92 : 486) + (i % 3) * 114, 316 + Math.floor(i / 3) * 104]; }
@@ -7407,7 +7407,7 @@ var BSET = null;
   // watering: fetch the can, go along the top row, round the far end, back along the bottom row, and put the can back
   function waterRoute(kind, todo) {
     var veg = kind === 'veg', mid = CANAT[0], dir = veg ? -1 : 1, rows = [veg ? [2, 1, 0] : [0, 1, 2], veg ? [3, 4, 5] : [5, 4, 3]].map(function (L) { return L.filter(function (i) { return todo.indexOf(i) >= 0; }); }), lane = [366, 470], far = veg ? 22 : 778, R = [];
-    findPath([GK.x, GK.y], [mid, CANAT[1] + 8], gardenObst(), GBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: mid, y: CANAT[1] + 8, take: true });
+    findPath([GK.x, GK.y], [mid, CANAT[1] + 8], gardenObst(), GDNBOX).forEach(function (q) { R.push({ x: q[0], y: q[1] }); }); R.push({ x: mid, y: CANAT[1] + 8, take: true });
     if (rows[0].length) { R.push({ x: mid, y: lane[0] }); rows[0].forEach(function (i) { R.push({ x: bedAt(kind, i)[0] - dir * 38, y: lane[0], bed: i, dir: dir }); }); }
     if (rows[1].length) { R.push(rows[0].length ? { x: far, y: lane[0] } : { x: mid, y: lane[1] }, { x: far, y: lane[1] }); rows[1].forEach(function (i) { R.push({ x: bedAt(kind, i)[0] + dir * 38, y: lane[1], bed: i, dir: -dir }); }); }
     R.push({ x: mid, y: rows[1].length ? lane[1] : lane[0] }, { x: mid, y: CANAT[1] + 8, put: true }, { x: mid, y: 356 }); return R;
