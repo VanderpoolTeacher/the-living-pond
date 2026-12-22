@@ -681,7 +681,7 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 ## Inside the tower (1.19)
 
-- One tall map (`towerMap`, `ROUND`): a hall, five floors, and the room at the top. The tower is round. Each room is a circle, and the stairs wind up around the outside, pass behind, and come in on the other side. Every rug is a dragon curled around an egg, in the floor's color. Outside, night at the bottom turns into morning at the top. No creatures. The companion waits outside.
+- One room to a floor (`towerMap`, `ROUND`): a hall, five floors, and the room at the top, each on its own screen. Each room is an oval, seen from above at an angle. The stairs wrap around the inside of the wall and really climb: `towerTile` looks along the line of sight for the first step it hits, and Kreos is drawn higher as he goes up (`ROUND.lift`). The walls are the same dark, taped boxes as in the telescope's view, with tall arched windows. Every rug is a dragon curled around an egg, in the floor's color. Outside, night at the bottom turns into morning at the top. No creatures. The companion waits outside.
 - **Each floor is a listening lesson.** A knight can be heard through the shutters, and the student works out who it is (`CLIMB`, `towerHear`). The sound is also described in words, so it can be played without sound and builds words for tone color. A wrong guess costs nothing.
 - **Each floor teaches a page of dragon lore.** When the shutters open, light falls on a painting. The five pages lead to the sixth, at the top: the piece torn off "How to hatch…". An egg needs a song played *all the way to the end*, which is just what the lute player could never do.
 - Music paper on each floor tells the lute player's story: practicing until it was perfect, and never coming down.
@@ -700,3 +700,8 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - **The lesson:** play back the first half by ear, then the second half, and then the whole tune, all the way to the end. No timing, and a wrong note only gets a hint. Then the whole band joins in once.
 - `A.learnSong` sets `realm.song`. Next: Kreos plays (or hums) it to the egg on the dresser, and it hatches. Not built yet.
 - Debug, in a dream: "wastes song".
+
+## On and off the tower's island (1.20)
+
+- Beating the Stormheart used to leave Kreos shut in: the way out through the storm couldn't be reached from inside. Now, once the storm is gone (`calmMap`), the bridge runs all the way, and a rowboat goes between the dock and the old causeway by Homespun.
+- Near the tower the camera tilts up, so the whole tower from the telescope can be seen, with its crown, its window and the five strings.
