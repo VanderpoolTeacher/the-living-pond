@@ -671,3 +671,10 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - Stumpwood comes back as the Singing Wood: green and pink trees, fireflies and falling leaves. There, Kreos blocks 5% more (up to the usual limit of the armor).
 - Tunes run over two bars of the beat (`steps: 16`, `tune: true` in `BAND`). The horn and the fiddle can use the same screen.
 - Debug, in a dream: "wastes flute".
+
+### Sir Hale and Threadbare (1.18.4)
+
+- The horn is about **long notes**. It holds each one until the next (up to 8 steps), and the grid draws a bar behind the note to show how far it reaches. Leaving room is part of writing it. 5 to 8 notes, so Sir Hale can breathe.
+- By ear: C G A G, the call Sir Hale's family used for supper. Then the student writes the rest, to call the whole village home.
+- Threadbare comes back as a quilt: patches of color with stitches between them, and patchwork roofs. The villagers vote on a new name, Homespun, remember the song they've been tapping, and three people who were lost find their way home. Kreos walks a fifth faster there.
+- Debug, in a dream: "wastes horn".

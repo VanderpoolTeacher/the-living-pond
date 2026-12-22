@@ -93,6 +93,10 @@
         var jing = function (t, v, d) { [6230, 7480, 8610, 9750].forEach(function (f, i) { tone(t + i * 0.006, f, f * 0.99, d * (1 - i * 0.12), 0.024 * v, 'sine', to, 0.003); }); hiss(t, d * 0.7, 0.09 * v, 'highpass', 6000, 7600, 0.8, to); };
         if (row === 0) jing(at, 1.7 * vol, 0.11); else if (row === 1) { hiss(at, 0.05, 0.22 * vol, 'bandpass', 1500, 900, 0.9, to); jing(at, 2 * vol, 0.32); } else for (var i = 0; i < 6; i++) jing(at + i * 0.04, (0.7 + i * 0.2) * vol, 0.08); },
       pipe: function (row, at, vol, to, len) { blow(at, [523.25, 587.33, 659.25, 783.99, 880][row], len || 0.4, 0.26 * vol, to); },   // Sir Rowan's flute: C D E G A. len: seconds
+      horn: function (row, at, vol, to, len) {   // Sir Hale's horn, an octave below the strings: it swells up, holds, and lets go slowly
+        var F = [130.81, 146.83, 164.81, 196, 220][row], n = len || 0.6, f = ac.createBiquadFilter(), g = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain(); f.type = 'lowpass'; f.Q.value = 0.9; f.frequency.setValueAtTime(F * 1.6, at); f.frequency.linearRampToValueAtTime(F * 6.5, at + 0.16); f.frequency.linearRampToValueAtTime(F * 4, at + n);
+        g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.22 * vol, at + 0.09); g.gain.setValueAtTime(0.2 * vol, at + Math.max(0.1, n - 0.1)); g.gain.linearRampToValueAtTime(0.0001, at + n + 0.14); f.connect(g); g.connect(to); v.frequency.value = 4.6; vg.gain.setValueAtTime(0, at); vg.gain.linearRampToValueAtTime(F * 0.005, at + Math.max(0.3, n)); v.connect(vg); v.start(at); v.stop(at + n + 0.2);
+        [[1, 'sawtooth', 0.5], [1.004, 'sawtooth', 0.4], [2, 'triangle', 0.3], [0.5, 'sine', 0.35]].forEach(function (h) { var o = ac.createOscillator(), hg = ac.createGain(); o.type = h[1]; o.frequency.setValueAtTime(F * h[0] * 0.97, at); o.frequency.linearRampToValueAtTime(F * h[0], at + 0.07); hg.gain.value = h[2]; vg.connect(o.frequency); o.connect(hg); hg.connect(f); o.start(at); o.stop(at + n + 0.2); }); },
       string: function (k, at, to) { pluck(at, NOTES[k], 0.75, to); pluck(at + 0.02, NOTES[k] * 2, 0.16, to); },
       fx: battle()
     };

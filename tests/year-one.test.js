@@ -1472,6 +1472,11 @@ test('the band: Sir Rowan finishes the tune, one note at a time', function () {
   assert.strictEqual(M.act(s, 'realmBand', 'stumpwood', st).ok, false, 'not finished'); assert.strictEqual(M.act(s, 'realmBand', 'stumpwood', [256, 64 + 256, 136, 4, 1]).ok, false, 'two notes at once'); assert.strictEqual(M.act(s, 'realmBand', 'stumpwood', [65536, 64, 136, 4, 1]).ok, false);
   var res = M.resist(s), tune = [32768, 64 + 8192, 136 + 1024, 4 + 256, 1], r = M.act(s, 'realmBand', 'stumpwood', tune); assert.ok(r.ok && r.first, r.msg); assert.strictEqual(M.songHere(s), 'stumpwood'); assert.ok(!M.withKnight(s, 0)); assert.ok(M.resist(s) <= res); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.realm.band, R.band);
 });
+test('the band: Sir Hale calls everybody home, with a breath between the notes', function () {
+  var s = dreamer(12); assert.ok(M.debugJump(s, 'wastes horn').ok); var R = s.realm, at = function (id) { var T = M.realmHere(s).things.filter(function (q) { return q.id === id; })[0]; R.x = T.x + 0.5; R.y = T.y + 1.6; return M.act(s, 'realmTouch', id); }; assert.deepStrictEqual(M.partyOf(s), [2, 3], 'three are in the band already'); assert.ok(M.partOk('stumpwood', R.band.stumpwood.part));
+  assert.ok(at('clue_threadbare').first); assert.strictEqual(at('string_threadbare').compose, 'threadbare'); var B = M.BAND.threadbare; assert.strictEqual(M.partHits(B.start), 4); B.learn.forEach(function (q) { assert.ok(B.start[q[0]] >> q[1] & 1); });
+  assert.strictEqual(M.act(s, 'realmBand', 'threadbare', [1 + 256 + 1024 + 4096 + 16384, 0, 0, 68, 16 + 512 + 2048]).ok, false, 'too many to breathe'); var r = M.act(s, 'realmBand', 'threadbare', [1 + 4096, 0, 256, 68, 16]); assert.ok(r.ok && r.first, r.msg); assert.deepStrictEqual(M.partyOf(s), [3], 'only Dame Wren is left'); assert.strictEqual(M.songHere(s), 'threadbare'); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.realm.band, R.band);
+});
 test('no name is used twice at the top of game.js (it froze the pond once)', function () {
   var seen = {}, twice = []; require('fs').readFileSync(require('path').join(__dirname, '../game.js'), 'utf8').split('\n').forEach(function (l) {
     var f = /^  function (\w+)\(/.exec(l), v = /^  var (.*)/.exec(l), add = function (n) { if (seen[n]) twice.push(n); seen[n] = 1; }; if (f) add(f[1]); if (!v) return;
