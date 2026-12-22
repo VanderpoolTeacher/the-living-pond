@@ -4931,7 +4931,7 @@ var BSET = null;
     [['#ffd23f', -4, -8], ['#ff6ad5', 4, -14], ['#5ec2f0', -3, -18]].forEach(function (g) { c.fillStyle = g[0]; c.beginPath(); c.arc(g[1], g[2], 1.7, 0, 7); c.fill(); }); c.restore();
   }
   var DRAGONSAYS = ['{n} hummed the end of the song.', '{n} is exactly one ruler long. Kreos checked twice.', '{n} sneezed a very small, very warm puff of smoke.', '{n} tried to fly, and got as far as the rug.', '{n} looked at Kreos as if nobody else had ever existed.'], DRAGONDAY = [566, 470];
-  function onDragon(x, y) { return placeOf() === 'home' && !!S.fantasy.dragon && !isNight(S.time || 0) && Math.abs(W - x - DRAGONDAY[0]) < 38 && y > DRAGONDAY[1] - 72 && y < DRAGONDAY[1] + 10; }
+  function onDragon(x, y) { return placeOf() === 'home' && !!S.fantasy.dragon && !isNight(S.time || 0) && Math.abs(x - DRAGONDAY[0]) < 38 && y > DRAGONDAY[1] - 72 && y < DRAGONDAY[1] + 10; }
   function dragonTap() { DRAGONN = (DRAGONN + 1) % DRAGONSAYS.length; DRAGONAT = performance.now() / 1000; fxSound('friend'); toast(DRAGONSAYS[DRAGONN].replace('{n}', M.dragonName(S).replace(/^t/, 'T'))); }
   var DRAGONN = -1, DRAGONAT = -99;
   function touchEgg() {
