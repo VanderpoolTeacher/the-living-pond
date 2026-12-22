@@ -403,6 +403,8 @@
   function debugJump(s, text) {
     if (/^snow$/i.test(String(text || '').trim())) return debugSnow(s);
     // "reset knight" (or "reset rootwork"): the knights' path under the Rootwork, as if Kreos had never been down. Same map
+    // "knights home": all five Star Knights freed and back at the castle, to try the road to the tower
+    if (/^knights\s+home$/i.test(String(text || '').trim())) { var Rk = s.realm; if (!Rk) return no('Kreos hasn’t been to the Imagination Realm yet.'); [0, 1, 2, 3, 4].forEach(function (n) { Rk.beaten['k' + n + 'knight'] = Rk.beaten['k' + n + 'knight'] || 1; }); Rk.kfreed = [0, 1, 2, 3, 4]; Rk.allHome = true; return ok('All five Star Knights are home at the castle, ready for the road to the tower.'); }
     // "reset knights": every knights' path as if Kreos had never been down ("reset knight 3": just the one under that star door, 1 to 5). Same maps
     var rk = String(text || '').trim().match(/^reset\s+(?:knights?|paths?|rootwork)(?:\s+([1-5]))?$/i);
     if (rk) { var R = s.realm, F = s.fantasy; if (!R) return no('Kreos hasn’t been to the Imagination Realm yet.'); var which = rk[1] ? [+rk[1] - 1] : /rootwork/i.test(text) ? [0] : [0, 1, 2, 3, 4];
