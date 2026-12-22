@@ -6822,9 +6822,15 @@ var BSET = null;
   function onMini(x, y) { return RPG() && !S.realm.foe && !RW.map && !OVER && S.realm.map !== 'castle' && S.realm.map !== 'tower' && S.realm.map !== 'isle' && x > miniX() - 8 && x < miniX() + 124 && y > H - 104; }   // the small map: tap it for the big one
   function onRealm(x, y) { return onMini(x, y) || RPG() && !S.realm.foe && !RW.map && RW.cam && !!realmAt((x + RW.cam[0]) / TL, (y + RW.cam[1]) / TL); }
   // one step: Kreos (arrow keys or the way he was sent), then the creatures
+  // on the tower's curved stairs, or right at the foot of them, the up key climbs and the down key goes down, all the way round: no steering needed
+  function stairStep(m, dy, sp) {
+    var T = M.ROUND, f = M.towerFloor(RW.y), oy = M.floorRow(f), q = T.at(f, RW.x, RW.y - oy), an = q.an, back = an < 0 ? an + 360 : an, wide = q.d > T.ring - 0.12, right = f < 6 && (wide && an <= T.from && an >= T.to - 4 || dy < 0 && q.d > 0.55 && an > T.from && an < 68), left = !right && f > 0 && (wide && back >= 134 && back <= 210 || q.d > 0.55 && back > (dy > 0 ? 112 : 102) && back < 134); if (!right && !left) return false;
+    var a = (right ? an : back) / 57.2958, step = sp / Math.hypot(T.rx * 0.86 * Math.sin(a), T.ry * 0.86 * Math.cos(a)), a1 = a + dy * step, d1 = q.d + Math.max(-sp * 0.16, Math.min(sp * 0.16, (left && dy < 0 && back < 136 ? 0.6 : 0.86) - q.d)), x = T.x + T.rx * d1 * Math.cos(a1), y = oy + T.y + T.ry * d1 * Math.sin(a1); if (!M.realmOpen(m, x, y)) return false; RW.x = x; RW.y = y;
+    var deg = a1 * 57.2958; if (right ? dy < 0 && deg < T.to + 10 : dy > 0 && deg > 188) { KEYS = {}; realmTouch((right ? 'towerup' : 'towerdown') + f); RW.stepped = true; } return true;
+  }
   function realmStep(dt, nowS) {
     var m = rmap(), dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0), t = m.t[Math.floor(RW.y) * m.w + Math.floor(RW.x)], sp = 4.6 * (t === 5 ? M.vaultOf(S.realm.map) ? M.vaultOf(S.realm.map).pace : M.withKnight(S, 2) ? 1 : 0.55 : t === 1 || t === 6 ? 1.3 : 1) * (M.kit(S, 'speed') ? 1.35 : 1) * (M.songHere(S) === 'threadbare' ? 1.2 : 1) * (M.homeCharms(S).length ? 1.3 : 1) * (S.realm.map === 'isle' ? ISLEK : 1) * dt, ox = RW.x, oy = RW.y, keyed = dx || dy; RW.moving = false;
-    if (keyed) { RW.path = []; RW.then = null; var L = Math.hypot(dx, dy); realmMove(dx / L * sp, dy / L * sp); }
+    if (keyed) { RW.path = []; RW.then = null; var L = Math.hypot(dx, dy); if (!(S.realm.map === 'tower' && dy && stairStep(m, dy, sp))) realmMove(dx / L * sp, dy / L * sp); if (RW.key !== S.realm.seed + S.realm.map + '/' + S.realm.trip || !keyed || RW.stepped) { RW.stepped = false; return; } }
     else if (RW.path.length) { var left = sp; while (left > 0 && RW.path.length) { var p = RW.path[0], d = Math.hypot(p[0] - RW.x, p[1] - RW.y); if (d <= left) { RW.x = p[0]; RW.y = p[1]; left -= d; RW.path.shift(); } else { dx = p[0] - RW.x; RW.x += (p[0] - RW.x) / d * left; RW.y += (p[1] - RW.y) / d * left; left = 0; } } if (!RW.path.length && RW.then) { var go = RW.then; RW.then = null; go(); if (realmStill() || RW.key !== S.realm.seed + S.realm.map + '/' + S.realm.trip) return; } }
     if (Math.hypot(RW.x - ox, RW.y - oy) > 0.001) { RW.moving = true; if (Math.abs(RW.x - ox) > 0.01 * Math.abs(RW.y - oy) + 0.002) HK.dir = RW.x > ox ? 1 : -1; }
     // walking into things
