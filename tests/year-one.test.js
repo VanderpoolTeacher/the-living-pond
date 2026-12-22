@@ -1368,7 +1368,7 @@ test('the road to the tower: closed until all five knights are home; five seals;
   assert.ok(at('under').ok); assert.strictEqual(R.map, 'deeps'); var seed = R.kseed.deeps; assert.ok(seed >= 1);
   assert.ok(at('relic_lantern').ok); assert.ok(R.relics.lantern); var coins = F.coins; assert.ok(at('relic_lantern').ok); assert.strictEqual(F.coins, coins, 'a relic counts once');
   // the knights' charge: once per battle, only on the road
-  var f = M.realmFoes(s).filter(function (q) { return !q.boss; })[0]; R.x = f.x; R.y = f.y; assert.ok(M.act(s, 'realmMeet', f.id).ok); var hp = s.cave.foeHp; assert.ok(M.act(s, 'caveFight', 'knights', 0.5).ok); assert.ok(s.cave.foeHp < hp || !R.foe); if (R.foe) assert.strictEqual(M.act(s, 'caveFight', 'knights', 0.5).ok, false);
+  var f = M.realmFoes(s).filter(function (q) { return !q.boss; })[0]; R.x = f.x; R.y = f.y; assert.ok(M.act(s, 'realmMeet', f.id).ok); var hp = s.cave.foeHp; assert.strictEqual(M.act(s, 'caveFight', 'knights', 0.5).ok, false, 'no team, no charge'); R.party = [0, 1, 2, 3, 4]; assert.ok(M.act(s, 'caveFight', 'knights', 0.5).ok); assert.ok(s.cave.foeHp < hp || !R.foe); if (R.foe) assert.strictEqual(M.act(s, 'caveFight', 'knights', 0.5).ok, false);
   R.foe = null; assert.strictEqual(at('exit').ok, false, 'the Hollow King first'); R.beaten.deepsboss = 1; assert.ok(at('exit').ok); assert.strictEqual(R.map, 'farside'); assert.ok(R.crossed);
   assert.ok(at('lookout').ok); assert.ok(at('from_heights').ok); assert.strictEqual(R.map, 'heights', 'the other way is still open from the far side');
   var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(v.realm.kseed.deeps, seed); assert.ok(v.realm.relics.lantern && v.realm.crossed && M.passOpen(v.realm)); assert.strictEqual(v.realm.map, 'heights');
@@ -1379,5 +1379,13 @@ test('every part of the High Pass and the Deep Road can be walked to, whatever t
     while (Q.length) { var p = Q.shift(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var x = p[0] + d[0], y = p[1] + d[1]; if (!seen[[x, y]] && M.realmOpen(m, x + 0.5, y + 0.5)) { seen[[x, y]] = 1; Q.push([x, y]); } }); }
     m.things.forEach(function (t) { assert.ok([[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].some(function (d) { return seen[[t.x + d[0], t.y + d[1]]]; }), k + ' ' + sd + ': ' + t.id); });
     m.foes.forEach(function (f) { assert.ok(seen[[Math.floor(f.x), Math.floor(f.y)]], k + ' ' + sd + ': ' + f.id); }); });
+});
+test('the Star Knights team: all, some or none; each one helps in a way of their own', function () {
+  var s = dreamer(6), R = s.realm; assert.strictEqual(M.act(s, 'setParty', 0).ok, false, 'not until all five are home');
+  [0, 1, 2, 3, 4].forEach(function (n) { R.beaten['k' + n + 'knight'] = 1; }); R.kfreed = [0, 1, 2, 3, 4]; R.allHome = true;
+  var res = M.resist(s), hit = M.heroHit(s); assert.ok(M.act(s, 'setParty', 0).ok); assert.ok(Math.abs(M.resist(s) - res - 0.1) < 1e-9, 'Sir Rowan shields');
+  assert.ok(M.act(s, 'setParty', 4).ok); assert.strictEqual(M.heroHit(s), hit + 2, 'Sir Bram hits hard'); assert.deepStrictEqual(M.partyOf(s), [0, 4]);
+  assert.ok(M.act(s, 'setParty', 0).ok); assert.deepStrictEqual(M.partyOf(s), [4], 'and can stay behind'); assert.strictEqual(Math.abs(M.resist(s) - res) < 1e-9, true);
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.realm.party, [4]);
 });
 console.log(passed + ' tests passed');
