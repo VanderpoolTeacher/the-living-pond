@@ -130,6 +130,7 @@
     if (RPG()) { $('objective').innerHTML = '<b>Quest:</b> ' + esc(questText()); return; }
     if (S.fantasy.carry) { $('objective').innerHTML = '<b>Kreos suggests:</b> Take the mysterious egg home, quick, while it’s still warm!'; return; }
     if (M.dragonLeft(S) && !S.fantasy.saddle && /^(home|forest|garden)$/.test(placeOf())) { $('objective').innerHTML = '<b>Kreos suggests:</b> Something fell at the old cave in the woods last night, and it’s still shining. Take a good stick along!'; return; }
+    if (placeOf() === 'city') { $('objective').innerHTML = '<b>Kreos suggests:</b> ' + (M.CREW.every(function (q) { return S.city.met[q.id]; }) ? 'Practice a trick at the skate park. ' : 'Say hello to everybody at the skate park. ') + (M.nextBus(S) ? 'The next bus home leaves at ' + clockWords(M.nextBus(S)) + '.' : 'The last bus home has gone, so it’s Vinnig’s sofa tonight.'); return; }
     $('objective').innerHTML = ready ? '<b>Kreos suggests:</b> ' + esc(M.objective(S)) : '<b>Kreos is busy:</b> ' + esc(doing(JQ[0].name, JQ[0].args).toLowerCase()) + '…';
   }
   function pondPanel() {
@@ -490,11 +491,11 @@ var BSET = null;
   }
   // ---------- places and the map (Year One) ----------
   // every tab should fit beside the scene on one screen: when a panel outgrows that, split it into tabs (design section 53)
-  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'lore', 'books', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'books', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'grocery', 'wheels', 'guide'], garden: ['garden', 'books', 'guide'], village: ['village', 'trader', 'kit', 'smith', 'pals', 'bestiary', 'lore'] };
+  var TABS = { pond: ['pond', 'fish', 'feed', 'farm', 'friends', 'guide'], home: ['home', 'lore', 'books', 'guide'], garage: ['garage', 'guide'], workshop: ['garage', 'shelf', 'notes', 'guide'], market: ['market', 'toys', 'supplies', 'homegoods', 'notes', 'books', 'guide'], forest: ['forest', 'bestiary', 'guide'], cave: ['cave', 'pals', 'trader', 'bestiary', 'guide'], shops: ['hardware', 'grocery', 'wheels', 'bus', 'guide'], city: ['city', 'guide'], garden: ['garden', 'books', 'guide'], village: ['village', 'trader', 'kit', 'smith', 'pals', 'bestiary', 'lore'] };
   function tabsAt() {
     if (MAP.open) return ['map', 'guide'];   // out on the map: nothing inside the place he left can be used
     var p = placeOf(), t = TABS[p === 'garage' && S.house.workshop ? 'workshop' : p];
-    return t.filter(function (id) { return id === 'grocery' ? M.groceryOpen(S) : id === 'wheels' ? M.wheelsOpen(S) : id === 'lore' ? M.loreCount(S) > 0 : id === 'pals' ? M.makeBelieve(S) : id === 'trader' ? M.atTrader(S) && !(S.realm && S.realm.foe) : id === 'kit' || id === 'smith' ? M.realmNear(S) === id && !S.realm.foe : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
+    return t.filter(function (id) { return id === 'grocery' ? M.groceryOpen(S) : id === 'wheels' ? M.wheelsOpen(S) : id === 'bus' ? M.busOpen(S) : id === 'lore' ? M.loreCount(S) > 0 : id === 'pals' ? M.makeBelieve(S) : id === 'trader' ? M.atTrader(S) && !(S.realm && S.realm.foe) : id === 'kit' || id === 'smith' ? M.realmNear(S) === id && !S.realm.foe : id === 'bestiary' ? Object.keys(S.fantasy.met).length > 0 || S.fantasy.pals.length > 0 : true; });   // companions are make-believe; the bestiary shows up once Kreos meets a creature
   }
   var MAP = { open: false };
   function placeOf() { return S.place || 'pond'; }
@@ -534,7 +535,7 @@ var BSET = null;
     return o + '</svg><button class="map-close" id="map-close">Close</button>';
   }
   // the place's name over the scene; on a narrow screen where it would wrap, just "Pond", "House" or "Market"
-  var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market', garden: 'Garden', forest: 'Woods', cave: 'Cave', shops: 'Shops', village: 'Village' };
+  var SHORT_TITLE = { pond: 'Pond', home: 'House', garage: 'Garage', market: 'Market', garden: 'Garden', forest: 'Woods', cave: 'Cave', shops: 'Shops', village: 'Village', city: 'City' };
   function fitTitle() {
     var h = $('place-title'), p = placeOf();
     h.textContent = p === 'village' && S.realm ? placeName() : M.PLACES[p].title; h.style.whiteSpace = '';
@@ -564,6 +565,7 @@ var BSET = null;
   var LOCKED = null; if (PREVIEW) try { LOCKED = localStorage.getItem('living-pond-last-step'); localStorage.removeItem('living-pond-last-step'); } catch (e) {}
   if (LOCKED) setTimeout(function () { var w = LOCKED; if (w) { toast('The page locked up last time. Last step: ' + w); console.warn('Living Pond: the page locked up at: ' + w); } }, 2500);
   function toggleMap(open) {
+    if (placeOf() === 'city' && open !== false && !MAP.open) return toast('The city is off the edge of this map. The bus home stops by the clock tower.');
     if (open && !MAP.open && !S.cave.dream) { mapTrace('opening the map from ' + placeOf()); var fr = 0, seen = function () { if (++fr < 20) { mapTrace('map open, picture ' + fr); requestAnimationFrame(seen); } else mapTrace(); }; requestAnimationFrame(seen); }
     if (S.cave.dream) { if (!S.realm.foe && !OVER) { RW.map = open !== false && !RW.map; RW.atlas = null; KEYS = {}; RW.path = []; } return; }   // the realm has its own map
     if (open !== MAP.open) { if (open) MAP.tab = tab; MAP.open = open; tab = open ? 'map' : MAP.tab || tab; render(); } else placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); mapTrace('map drawn'); if (g) g.focus({ preventScroll: true }); } else $('map-btn').focus(); }
@@ -853,7 +855,7 @@ var BSET = null;
     $('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     uid = 0;
     if (placeOf() !== 'shops') PCARD = null; $('save-status').classList.toggle('up', placeOf() === 'garden' && !INBARN);   // out of the way of the lane, where visitors walk in
-    $('panel').innerHTML = { map: mapPanel, village: villagePanel, grocery: groceryPanel, wheels: wheelsPanel, garden: gardenPanel, lore: lorePanel, kit: kitPanel, smith: smithPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, books: booksPanel, guide: guidePanel }[tab]();
+    $('panel').innerHTML = { map: mapPanel, village: villagePanel, grocery: groceryPanel, wheels: wheelsPanel, bus: busPanel, city: cityPanel, garden: gardenPanel, lore: lorePanel, kit: kitPanel, smith: smithPanel, trader: traderPanel, pond: pondPanel, fish: fishPanel, feed: feedPanel, farm: farmPanel, friends: friendsPanel, market: marketPanel, toys: toysPanel, supplies: suppliesPanel, homegoods: homegoodsPanel, notes: notesPanel, home: homePanel, garage: garagePanel, shelf: shelfPanel, forest: forestPanel, cave: cavePanel, pals: palsPanel, bestiary: bestiaryPanel, hardware: hardwarePanel, books: booksPanel, guide: guidePanel }[tab]();
     var view = tab + (tab === 'guide' ? GUIDE : ''); if (view !== render.view) { $('panel').scrollTop = 0; render.view = view; }   // a new tab starts at the top
     document.querySelectorAll('canvas[data-fish]').forEach(function (c) { var x = c.getContext('2d'); x.clearRect(0, 0, 112, 72); x.save(); x.translate(58, 36); x.scale(1.9, 1.9); drawFish(x, c.dataset.fish, -2, 0, 1, 0, 0.8, 0.4); x.restore(); });
     drawCards();
@@ -900,7 +902,7 @@ var BSET = null;
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|takeEgg|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion|buyKit|wearKit|toggleCharm|realm\w+|wakeUp|playLament|dragonFlight|callDragon)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) if (name !== 'bikePaint' && !(name === 'skateGo' && args[0])) advance(S.gear.wagon && /^pick(Bed|Garden)$/.test(name) ? HOUR / (name === 'pickBed' ? 24 : 8) : /^(cleanJunk|bringIn|skateGo)$/.test(name) ? HOUR / 3 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|lemonade|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear|buyWheels)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
+      if (owesHour && !queued) if (name !== 'bikePaint' && !(name === 'skateGo' && args[0]) && !(name === 'parkGo' && r.landed && !r.learned)) advance(S.gear.wagon && /^pick(Bed|Garden)$/.test(name) ? HOUR / (name === 'pickBed' ? 24 : 8) : /^(cleanJunk|bringIn|skateGo)$/.test(name) ? HOUR / 3 : name === 'parkGo' ? HOUR / 6 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|lemonade|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear|buyWheels)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         // hold back this job's result until Kreos gets to it, also when it's asked for while Kreos is finishing another
@@ -914,7 +916,7 @@ var BSET = null;
     }
     if (r.ok && name === 'lemonade') lemonadeRun(); if (r.ok && r.care) { lessonStart(r.lesson || null); dragonCared(r.lesson ? 'lesson' : r.fetch ? 'fetch' : r.care); }
     if (r.ok && name === 'buyBarn') { gkPause(); gkGo(250, 236); }
-    if (r.ok && r.tip) groceryNews(); if (r.ok && r.wheels) wheelsTell(); if (r.ok && name === 'skateGo') skateShow(r);
+    if (r.ok && r.tip) groceryNews(); if (r.ok && r.wheels) wheelsTell(); if (r.ok && (name === 'skateGo' || name === 'parkGo')) skateShow(r);
     if (r.ok && /^(plantBed|pickBed|plantAll|waterGarden|feedGarden|pickGarden|buildGarden)$/.test(name)) { gardenJob(name, args); bedChanged(); }
     if (r.ok && name === 'buildPal') PALNAME = '';
     if (r.ok && name === 'drinkPotion') fxSound('potion');
@@ -1076,12 +1078,12 @@ var BSET = null;
     if (b.dataset.go) return goTo(b.dataset.go);
     if (b.dataset.tabto) { tab = b.dataset.tabto; return render('tab-' + tab); }
     if (b.dataset.act === 'buildPal') { var had = S.fantasy.pals.length, bk = JSON.parse(b.dataset.args)[0]; doAct('buildPal', [bk, PALNAME]); if (S.fantasy.pals.length > had) { PALNAME = ''; PICK.kind = bk; PICK.at = S.fantasy.pals.filter(function (P) { return P.kind === bk; }).length - 1; render('st-' + bk); } return; }   // the new one goes on top
-    if (b.dataset.folk) return folkTalk(b.dataset.folk); if (b.dataset.postcard) { showCard(b.dataset.postcard); cv.scrollIntoView({ block: 'nearest' }); return; }
+    if (b.dataset.crew) return crewTalk(b.dataset.crew); if (b.dataset.folk) return folkTalk(b.dataset.folk); if (b.dataset.postcard) { showCard(b.dataset.postcard); cv.scrollIntoView({ block: 'nearest' }); return; }
     if (b.dataset.acct) { ACCT[b.dataset.acct] = !ACCT[b.dataset.acct]; return render(b.id); }
     if (b.dataset.book) { var bq = b.dataset.book.split(':'); LEDGER[bq[0]] = bq[1]; return render(b.id); }
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
     if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
-    if (b.dataset.ui === 'egg') return touchEgg(); if (b.dataset.ui === 'round') return rideGo(); if (b.dataset.ui === 'saddle') return caveBusy() ? null : saddleTake(); if (b.dataset.ui === 'painting') return paintingSee(); if (b.dataset.ui === 'stonedoor') return caveGo('n'); if (b.dataset.ui === 'namedragon') return dragonNaming();
+    if (b.dataset.ui === 'egg') return touchEgg(); if (b.dataset.ui === 'round') return rideGo(); if (b.dataset.ui === 'bus') return busGo(); if (b.dataset.ui === 'sofa') return sofaGo(); if (b.dataset.ui === 'saddle') return caveBusy() ? null : saddleTake(); if (b.dataset.ui === 'painting') return paintingSee(); if (b.dataset.ui === 'stonedoor') return caveGo('n'); if (b.dataset.ui === 'namedragon') return dragonNaming();
     if (b.dataset.ui === 'barn') return INBARN ? barnIn(false) : toBarn();
     if (b.dataset.ui === 'hero') return heroMenu();
     if (b.dataset.ui === 'realmmap' || b.dataset.ui === 'realmatlas') { var whole = b.dataset.ui === 'realmatlas', change = RW.map && !!RW.whole !== whole; RW.whole = whole; if (!change) toggleMap(true); return; } if (b.dataset.ui === 'realmrun') return realmRunGo(); if (b.dataset.ui === 'realmtalk') return realmTalk(RW.people[+b.dataset.who]);
@@ -1195,7 +1197,7 @@ var BSET = null;
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
   // time goes slower in the Imagination Realm: in the egg's dream, and in the cave as a warrior or a magician
   var SLOW = 6, DREAMSLOW = 40;   // a whole night's adventure fits in what's left of the day
-  function slowBy() { return S.cave.dream ? DREAMSLOW : M.makeBelieve(S) ? SLOW : 1; }
+  function slowBy() { return placeOf() === 'city' ? 7 : S.cave.dream ? DREAMSLOW : M.makeBelieve(S) ? SLOW : 1; }
   function tickClock(nowMs) {
     var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs;
     var night = (S.time || 0) >= kreosHome() - 0.02 && !HATCH && !SLEEP.start && !S.cave.dream && !DREAM; if ($('next-day').hidden === night) $('next-day').hidden = !night;
@@ -1752,8 +1754,8 @@ var BSET = null;
     if (placeOf() === 'forest') return woodsTap(x, y);
     if (placeOf() === 'cave') return caveTap(x, y);
     if (placeOf() === 'village') return realmTap(x, y);
-    if (placeOf() === 'garden') return gardenTap(x, y);
-    if (placeOf() === 'shops') { if (PCARD) { PCARD = null; return; } var fkt = folkTap(x, y); if (fkt) return folkTalk(fkt); if (onMapBoard(x, y)) return toggleMap(true); if (y > 76 && y < 424 && x > 330 && x < 566) { if (M.groceryOpen(S)) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'grocery'; return render('tab-grocery'); } return toast(S.grocery.tip ? 'The grocery store opens tomorrow.' : 'Something new is coming. Every sale at the market brings it closer.'); } if (y > 76 && y < 424 && x > 20 && x < 316) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'hardware'; return render('tab-hardware'); } if (y > 76 && y < 424 && x > 580 && x < 784) { if (M.wheelsOpen(S)) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'wheels'; return render('tab-wheels'); } return toast(S.wheels.tip ? 'The bike and skate shop opens tomorrow.' : 'This one opens once Kreos has filled ' + M.WHEELS.goal + ' orders for the grocer. (' + Math.min(M.WHEELS.goal, S.garden.orders) + ' so far)'); } return; }
+    if (placeOf() === 'city') return cityTap(x, y); if (placeOf() === 'garden') return gardenTap(x, y);
+    if (placeOf() === 'shops') { if (PCARD) { PCARD = null; return; } var fkt = folkTap(x, y); if (fkt) return folkTalk(fkt); if (M.busOpen(S) && x > 40 && x < 170 && y > 312 && y < 462) { tab = 'bus'; return render('tab-bus'); } if (onMapBoard(x, y)) return toggleMap(true); if (y > 76 && y < 424 && x > 330 && x < 566) { if (M.groceryOpen(S)) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'grocery'; return render('tab-grocery'); } return toast(S.grocery.tip ? 'The grocery store opens tomorrow.' : 'Something new is coming. Every sale at the market brings it closer.'); } if (y > 76 && y < 424 && x > 20 && x < 316) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'hardware'; return render('tab-hardware'); } if (y > 76 && y < 424 && x > 580 && x < 784) { if (M.wheelsOpen(S)) { if (!M.shopsOpen(S)) toast(M.shopsClosedMsg()); tab = 'wheels'; return render('tab-wheels'); } return toast(S.wheels.tip ? 'The bike and skate shop opens tomorrow.' : 'This one opens once Kreos has filled ' + M.WHEELS.goal + ' orders for the grocer. (' + Math.min(M.WHEELS.goal, S.garden.orders) + ' so far)'); } return; }
     if (onHeard(x, y)) return DRAGONEAR.box[4] === 'garage' ? throughGarageDoor() : goTo('garden');
     if (onEgg(x, y)) return touchEgg(); if (onDragon(x, y)) return dragonTap();
     if (onMapBoard(x, y)) return toggleMap(true);
@@ -3314,7 +3316,7 @@ var BSET = null;
     c.restore();
   }
   // winter clothes: a knitted scarf at the neck and a woolly hat with a bobble (design section 31)
-  var WRAP = { kreos: ['#d8344a', '#f5f0e6'], cogi: ['#2f8fd8', '#ffd23f'], oulik: ['#8c52ff', '#f5f0e6'], slim: ['#2fa36b', '#f5f0e6'], efikas: ['#ff9a3c', '#ffffff'], kwaai: ['#1f6fb5', '#f5f0e6'], vinnig: ['#ffd23f', '#2f3541'], sonnig: ['#ff7a6b', '#fff6e4'], rustig: ['#3f7f4a', '#fff6e4'] };
+  var WRAP = { kreos: ['#d8344a', '#f5f0e6'], cogi: ['#2f8fd8', '#ffd23f'], oulik: ['#8c52ff', '#f5f0e6'], slim: ['#2fa36b', '#f5f0e6'], efikas: ['#ff9a3c', '#ffffff'], kwaai: ['#1f6fb5', '#f5f0e6'], vinnig: ['#ffd23f', '#2f3541'], sonnig: ['#ff7a6b', '#fff6e4'], rustig: ['#3f7f4a', '#fff6e4'], stil: ['#a06bff', '#fff6e4'], waag: ['#e0463c', '#ffd23f'], vlink: ['#2a9d8f', '#fff6e4'], oupa: ['#4a6aa8', '#ffd23f'] };
   var DRESS_WINTER = false;   // set while drawing the winter pictures of friends
   function wintry() { return DRESS_WINTER || (!INDOORS_DRAW && ((S && M.season(S).id === 'winter') || (LOOK && LOOK.w.winter > 0.5))); }   // hat and scarf come off indoors
   function scarf(c, p, bob, col) {
@@ -3326,7 +3328,7 @@ var BSET = null;
     c.restore();
   }
   // rain clothes: a bright raincoat with sleeves, rubber boots and a sou'wester hat, outdoors on a rainy day
-  var RAIN = { kreos: '#ffd23f', cogi: '#ff7a6b', oulik: '#5ec2f0', slim: '#ffa63a', efikas: '#b98cf0', kwaai: '#6fd16a', vinnig: '#ff7ac8', sonnig: '#4ad0c0', rustig: '#e8a04e' };
+  var RAIN = { kreos: '#ffd23f', cogi: '#ff7a6b', oulik: '#5ec2f0', slim: '#ffa63a', efikas: '#b98cf0', kwaai: '#6fd16a', vinnig: '#ff7ac8', sonnig: '#4ad0c0', rustig: '#e8a04e', stil: '#c8a8ff', waag: '#ff8a5a', vlink: '#7ad8c0', oupa: '#8ab0e8' };
   var INDOORS_DRAW = false;   // set while drawing inside the house
   function rainy() { if (INDOORS_DRAW || DRESS_WINTER || !S) return false; var wx = M.weather(S); return !!(wx && wx.id === 'rain'); }
   function raincoat(c, p, col) {
@@ -3423,7 +3425,7 @@ var BSET = null;
     c.fillStyle = 'rgba(20,60,10,.28)'; c.beginPath(); c.ellipse(0, 1, 27 - Math.max(lift[0], lift[1]) * 0.6, 7, 0, 0, TAU); c.fill();
     [-1, 1].forEach(function (s, j) { c.beginPath(); c.ellipse(s * p.footDx + (pose.walk !== undefined ? (j ? -step : step) * 3 : 0), -p.fry + 2.5 - lift[j], p.frx, p.fry, 0, 0, TAU); fill(KC.dark); });
     if (kRain) boots(c, p, step, lift, pose.walk !== undefined, mix(RAIN.kreos, '#e04e40', 0.5));
-    c.save(); c.translate(0, bob * 0.4);
+    c.save(); c.translate(0, bob * 0.4); if (pose.dip) c.scale(1 + 0.12 * pose.dip, 1 - 0.27 * pose.dip);   // crouching: the body bends, and the head only rides down with it
     var w = p.bodyW, tp = p.bodyTop, bt = p.bodyBot;
     if (pose.costume === 'warrior' && pose.shieldBack) {   // his hands are full (a light and the sword), so the shield goes on his back, peeking out behind him
       var sbx = w * 0.95 * (flipNow || pose.flip || 1), sby = tp + 6, sbr = w * 0.62; c.beginPath(); c.arc(sbx, sby, sbr, 0, TAU); c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(sbx - sbr, sby - sbr, sbr * 2, sbr * 2); c.fillStyle = 'rgba(160,40,30,.45)'; c.fillRect(sbx - sbr, sby - sbr, sbr * 2, sbr * 2); c.restore();
@@ -3460,7 +3462,7 @@ var BSET = null;
     }
     c.restore();
     if (kWint && !kRain) scarf(c, p, bob, WRAP.kreos);
-    c.save(); c.translate(0, p.headY + bob); c.rotate(tilt);
+    c.save(); c.translate(0, p.headY + bob + (pose.dip ? 16 * pose.dip : 0)); c.rotate(tilt);
     [-1, 1].forEach(function (s) {
       c.beginPath(); c.arc(s * p.earDx, p.earDy, p.earR, 0, TAU); fill(KC.fur);
       c.beginPath(); c.ellipse(s * (p.earDx + 1), p.earDy + 1, p.earR * 0.53, p.earR * 0.63, s * 0.2, 0, TAU); fill(KC.pink);
@@ -3497,7 +3499,12 @@ var BSET = null;
     // from out of town
     vinnig: { fur: '#cf6a34', dark: '#4a2b20', belly: '#4a2b20', muzzle: '#fff3e2', inner: '#fff3e2', stripe: '#f0b078', ears: 'round' },
     sonnig: { fur: '#a8734a', dark: '#7d5232', belly: '#e9cda6', muzzle: '#f3e2c6', inner: '#7d5232', ears: 'small' },
-    rustig: { fur: '#7d5a3c', dark: '#553a24', belly: '#a68260', muzzle: '#a98763', inner: '#553a24', horn: '#d9bd8c', hornDk: '#a98a58', ears: 'side' }
+    rustig: { fur: '#7d5a3c', dark: '#553a24', belly: '#a68260', muzzle: '#a98763', inner: '#553a24', horn: '#d9bd8c', hornDk: '#a98a58', ears: 'side' },
+    // the crew at the skate park
+    stil: { fur: '#3b3a48', dark: '#24232e', belly: '#f2f2f6', muzzle: '#e4e4ea', inner: '#f08c98', stripe: '#f8f8fb', ears: 'small' },
+    waag: { fur: '#f0e7d6', dark: '#a08c74', belly: '#fffaf0', muzzle: '#dccbb0', inner: '#e8b0a0', horn: '#a88a5a', hornDk: '#7a6038', ears: 'side' },
+    vlink: { fur: '#d9a766', dark: '#9a6c38', belly: '#fbf0dc', muzzle: '#fff6e8', inner: '#f0c8a8', stripe: '#6e4a28', ears: 'cat' },
+    oupa: { fur: '#f4f4f2', dark: '#2e2e36', belly: '#ffffff', muzzle: '#ffffff', inner: '#2e2e36', stripe: '#2e2e36', ears: 'round' }
   };
   function drawFriend(c, id, x, y, t, k, pose) {
     pose = pose || {};
@@ -3522,6 +3529,8 @@ var BSET = null;
     if (id === 'kwaai') { c.strokeStyle = C.fur; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(18, -12); c.quadraticCurveTo(46, -10, 42, -36); c.stroke(); c.strokeStyle = C.stripe; c.lineWidth = 3; [[30, -12], [40, -20], [42, -30]].forEach(function (s) { c.beginPath(); c.arc(s[0], s[1], 4, 0, Math.PI); c.stroke(); }); }
     if (id === 'vinnig') { c.lineCap = 'butt'; var tw = rm ? 0 : Math.sin(t * 2.4) * 4; for (var tr = 0; tr < 6; tr++) { var tu = tr / 6; c.strokeStyle = tr % 2 ? C.stripe : C.fur; c.lineWidth = 13 - tu * 3; c.beginPath(); c.arc(24, -40, 24, 1.5 - tu * 2 + tw * 0.01, 1.5 - (tu + 0.19) * 2 + tw * 0.01, true); c.stroke(); } }
     if (id === 'sonnig') { c.beginPath(); c.moveTo(14, -16); c.quadraticCurveTo(38, -16, 48 + (rm ? 0 : Math.sin(t * 2) * 3), -2); c.quadraticCurveTo(34, -4, 14, -6); fill(C.dark); }
+    if (id === 'stil') { var sw = rm ? 0 : Math.sin(t * 1.6) * 3; [[C.fur, 24], [C.stripe, 9]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.lineCap = 'round'; c.beginPath(); c.moveTo(16, -14); c.bezierCurveTo(58, -10, 58 + sw, -70, 40 + sw, -92); c.stroke(); }); }
+    if (id === 'vlink') { c.strokeStyle = C.fur; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(20, -14); c.lineTo(33, -20); c.stroke(); c.strokeStyle = C.stripe; c.beginPath(); c.moveTo(33, -20); c.lineTo(35, -21); c.stroke(); }
     if (id === 'rustig') { c.beginPath(); c.roundRect(-34, -62 + bob * 0.4, 68, 46, 12); fill('#4f7f52'); c.beginPath(); c.roundRect(-30, -72 + bob * 0.4, 60, 13, 6); fill('#d98a4a'); }   // a backpack, with a bedroll on top
     if (id === 'efikas') { c.save(); c.translate(26, -10); c.rotate(-0.5 + (rm ? 0 : Math.sin(t * 2) * 0.1)); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(14, -4, 22, -18); c.quadraticCurveTo(20, -4, 30, 2); c.quadraticCurveTo(16, 6, 0, 6); fill(C.fur); c.restore(); }
     if (id === 'cogi') { c.beginPath(); c.ellipse(0, -36 + bob * 0.4, 42, 34, 0, 0, TAU); fill(C.shell); [[-34, -44], [34, -44], [-36, -24], [36, -24], [-24, -60], [24, -60]].forEach(function (s) { c.beginPath(); c.ellipse(s[0], s[1] + bob * 0.4, 7, 6, 0, 0, TAU); fill(C.shellDk); }); }
@@ -3542,11 +3551,16 @@ var BSET = null;
     if (!rainy() && id === 'vinnig') { c.strokeStyle = '#ffb01e'; c.lineWidth = 5; c.beginPath(); c.moveTo(-15, tp + 2); c.lineTo(21, bt - 13); c.stroke(); c.beginPath(); c.roundRect(10, bt - 25, 25, 19, 4); fill('#ffb01e'); c.beginPath(); c.roundRect(10, bt - 25, 25, 8, 4); fill('#d98a10'); }   // a messenger bag
     if (!rainy() && id === 'sonnig') { ['#ff5a5a', '#ffffff', '#ffd23f', '#ffffff', '#4ab8ff', '#ffffff', '#ff7ac8'].forEach(function (q, n) { var a = Math.PI * (0.12 + n * 0.127); c.beginPath(); c.arc(Math.cos(a) * 17, tp + 3 + Math.sin(a) * 13, 4.2, 0, TAU); fill(q); }); }   // shells and beads
     if (!rainy() && id === 'rustig') { c.beginPath(); c.moveTo(-17, tp + 2); c.quadraticCurveTo(0, tp + 11, 17, tp + 2); c.lineTo(4, tp + 16); c.lineTo(0, tp + 25); c.lineTo(-5, tp + 16); c.closePath(); fill('#c8433a'); c.fillStyle = '#fff'; [[-8, 6], [6, 8], [0, 15]].forEach(function (q) { c.beginPath(); c.arc(q[0], tp + q[1], 1.5, 0, TAU); c.fill(); }); }   // a neckerchief
+    if (!rainy() && id === 'stil') { c.beginPath(); c.roundRect(-20, tp + 4, 40, bt - tp - 14, 9); fill('#7a5ac8'); c.fillStyle = '#fff'; c.font = '900 17px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('…', 0, tp + 18); }
+    if (!rainy() && id === 'waag') { c.beginPath(); c.roundRect(-21, tp + 3, 42, bt - tp - 12, 9); fill('#e0463c'); c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(3, tp + 10); c.lineTo(-8, tp + 24); c.lineTo(-1, tp + 24); c.lineTo(-4, tp + 36); c.lineTo(9, tp + 20); c.lineTo(1, tp + 20); c.closePath(); c.fill(); }
+    if (!rainy() && id === 'vlink') { c.beginPath(); c.roundRect(-20, tp + 4, 40, bt - tp - 14, 9); fill('#2a9d8f'); c.fillStyle = '#fff6e4'; c.fillRect(-20, tp + 20, 40, 5); }
+    if (!rainy() && id === 'oupa') { c.beginPath(); c.roundRect(-22, tp + 3, 44, bt - tp - 11, 9); fill('#5a7ab8'); c.fillStyle = '#4a6aa8'; c.fillRect(-3, tp + 3, 6, bt - tp - 11); c.fillStyle = '#ffd23f'; [14, 26, 38].forEach(function (q) { c.beginPath(); c.arc(0, tp + q, 2.4, 0, TAU); c.fill(); }); }
     arm(-1, armL); if (!wave) arm(1, armR);
     c.restore();
     if (wintry() && !rainy()) scarf(c, p, bob, WRAP[id] || WRAP.kreos);
     // head
     c.save(); c.translate(0, p.headY + bob + (id === 'efikas' ? 10 : 0)); c.rotate(rm ? 0 : Math.sin(t * 0.8 + 2) * 0.04);
+    if (id === 'waag' && !wintry()) [-1, 1].forEach(function (s) { c.save(); c.scale(s, 1); c.beginPath(); c.moveTo(5, -20); c.quadraticCurveTo(10, -44, 30, -44); c.quadraticCurveTo(40, -40, 36, -28); c.quadraticCurveTo(30, -36, 22, -32); c.quadraticCurveTo(17, -28, 16, -18); c.closePath(); fill(C.horn); c.strokeStyle = C.hornDk; c.lineWidth = 1.5; c.stroke(); c.restore(); });
     if (id === 'rustig' && !wintry()) [-1, 1].forEach(function (s) { c.save(); c.scale(s, 1); c.beginPath(); c.moveTo(9, -20); c.quadraticCurveTo(20, -24, 25, -30); c.quadraticCurveTo(24, -44, 31, -56); c.quadraticCurveTo(36, -50, 35, -41); c.quadraticCurveTo(42, -50, 49, -51); c.quadraticCurveTo(50, -42, 44, -36); c.quadraticCurveTo(53, -39, 58, -35); c.quadraticCurveTo(50, -20, 32, -18); c.quadraticCurveTo(20, -14, 13, -13); c.closePath(); fill(C.horn); c.strokeStyle = C.hornDk; c.lineWidth = 1.6; c.stroke(); c.restore(); });
     if (C.ears === 'small') [-1, 1].forEach(function (s) { c.beginPath(); c.arc(s * 23, -11, 6, 0, TAU); fill(C.fur); c.beginPath(); c.arc(s * 23, -11, 3, 0, TAU); fill(C.inner); });
     if (C.ears === 'side') [-1, 1].forEach(function (s) { c.beginPath(); c.ellipse(s * 30, -7, 11, 5.5, s * 0.35, 0, TAU); fill(C.fur); c.beginPath(); c.ellipse(s * 31, -6.5, 6.5, 2.8, s * 0.35, 0, TAU); fill(C.inner); });
@@ -3556,6 +3570,9 @@ var BSET = null;
     c.beginPath(); c.ellipse(0, 0, hrx, hry, 0, 0, TAU); fill(C.fur);
     if (id === 'efikas') { c.save(); c.translate(4, -20); c.rotate(0.35); c.beginPath(); c.moveTo(-4, 0); c.lineTo(0, -30); c.lineTo(4, 0); fill(C.horn); c.strokeStyle = C.hornDk; c.lineWidth = 1.2; for (var hq = 1; hq < 4; hq++) { c.beginPath(); c.moveTo(-3.4 + hq * 0.8, -hq * 7); c.lineTo(3.4 - hq * 0.8, -hq * 7 - 2); c.stroke(); } c.restore(); c.beginPath(); c.arc(-12, -10, 3.5, 0, TAU); fill(C.spot); c.beginPath(); c.arc(14, -4, 3, 0, TAU); fill(C.spot); }
     if (id === 'oulik' || id === 'kwaai') { c.strokeStyle = C.stripe; c.lineWidth = 3; c.lineCap = 'round'; [-6, 0, 6].forEach(function (dx) { c.beginPath(); c.moveTo(dx, -24); c.lineTo(dx * 0.8, -15); c.stroke(); }); if (id === 'kwaai') [-1, 1].forEach(function (s) { [0, 6].forEach(function (dy) { c.beginPath(); c.moveTo(s * 26, -2 + dy); c.lineTo(s * 17, 1 + dy); c.stroke(); }); }); }
+    if (id === 'stil') { c.beginPath(); c.moveTo(-6, -25); c.quadraticCurveTo(0, -27, 6, -25); c.lineTo(3, 2); c.lineTo(-3, 2); c.closePath(); fill(C.stripe); }
+    if (id === 'oupa') [-1, 1].forEach(function (s) { c.beginPath(); c.ellipse(s * 10, -3, 7.5, 9, s * 0.4, 0, TAU); fill(C.stripe); c.beginPath(); c.ellipse(s * 9, -4, 4.8, 5.8, 0, 0, TAU); fill('#fff'); });
+    if (id === 'vlink') { [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * 22, 4); c.lineTo(s * 33, 9); c.lineTo(s * 25, 13); c.lineTo(s * 30, 20); c.lineTo(s * 16, 18); c.closePath(); fill(C.muzzle); c.strokeStyle = C.stripe; c.lineWidth = 3; c.beginPath(); c.moveTo(s * 24, -32); c.lineTo(s * 27, -42); c.stroke(); }); c.fillStyle = C.stripe; [[-15, -14], [0, -19], [15, -14], [-20, -4], [20, -4]].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1], 2, 0, TAU); c.fill(); }); }
     if (id === 'vinnig') { c.beginPath(); c.moveTo(-27, 2); c.quadraticCurveTo(-24, -13, -8, -12); c.quadraticCurveTo(0, -5, 8, -12); c.quadraticCurveTo(24, -13, 27, 2); c.quadraticCurveTo(14, 9, 4, 1); c.lineTo(-4, 1); c.quadraticCurveTo(-14, 9, -27, 2); c.closePath(); fill(C.muzzle); [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * 13, -2); c.quadraticCurveTo(s * 19, 6, s * 17, 15); c.quadraticCurveTo(s * 13, 8, s * 10, 1); c.closePath(); fill('#a8441e'); }); }   // the mask
     if (id === 'rustig') { c.beginPath(); c.ellipse(0, 13, 19, 13, 0, 0, TAU); fill(C.muzzle); } else if (id !== 'efikas' && id !== 'cogi') { c.beginPath(); c.ellipse(0, 10, 13, 9, 0, 0, TAU); fill(C.muzzle); }
     // eyes: dark ovals with a light glint
@@ -3563,14 +3580,14 @@ var BSET = null;
     if (id === 'kwaai') { c.strokeStyle = '#2f3541'; c.lineWidth = 1.6; c.lineCap = 'round'; [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * 13, -11.5); c.quadraticCurveTo(s * 9, -15.5, s * 5, -12.5); c.stroke(); }); }   // soft, friendly arches
     if (id === 'oulik' || id === 'cogi') [-1, 1].forEach(function (s) { c.beginPath(); c.ellipse(s * 15, 6, 4, 2.6, 0, 0, TAU); fill(id === 'oulik' ? C.inner : '#f08c98'); });
     // nose and mouth
-    if (id === 'rustig') { [-1, 1].forEach(function (s) { c.beginPath(); c.ellipse(s * 7, 9, 3, 2.2, s * 0.3, 0, TAU); fill('#3a2616'); }); } else if (id === 'vinnig' || id === 'sonnig') { c.beginPath(); c.ellipse(0, 6.5, 4.6, 3.3, 0, 0, TAU); fill('#2f3541'); } else if (id !== 'efikas' && id !== 'cogi') { c.beginPath(); c.moveTo(-4, 5); c.lineTo(4, 5); c.lineTo(0, 9); c.closePath(); fill(id === 'slim' ? '#2a2725' : '#e46a74'); }
+    if (id === 'rustig') { [-1, 1].forEach(function (s) { c.beginPath(); c.ellipse(s * 7, 9, 3, 2.2, s * 0.3, 0, TAU); fill('#3a2616'); }); } else if (/^(vinnig|sonnig|stil|waag|oupa)$/.test(id)) { c.beginPath(); c.ellipse(0, 6.5, 4.6, 3.3, 0, 0, TAU); fill('#2f3541'); } else if (id !== 'efikas' && id !== 'cogi') { c.beginPath(); c.moveTo(-4, 5); c.lineTo(4, 5); c.lineTo(0, 9); c.closePath(); fill(id === 'slim' ? '#2a2725' : '#e46a74'); }
     c.strokeStyle = '#2f3541'; c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath();
     if (id === 'oulik' || id === 'kwaai') { c.moveTo(-5, 12); c.quadraticCurveTo(-2.5, 15, 0, 11); c.quadraticCurveTo(2.5, 15, 5, 12); }
-    else if (id === 'rustig') { c.moveTo(-7, 18); c.quadraticCurveTo(0, 22, 7, 18); } else if (id === 'vinnig' || id === 'sonnig') { c.moveTo(-5, 12); c.quadraticCurveTo(0, 17, 5, 12); }
+    else if (id === 'rustig') { c.moveTo(-7, 18); c.quadraticCurveTo(0, 22, 7, 18); } else if (/^(vinnig|sonnig|stil|waag|vlink|oupa)$/.test(id)) { c.moveTo(-5, 12); c.quadraticCurveTo(0, 17, 5, 12); }
     else if (id === 'slim') { c.moveTo(-4, 14); c.quadraticCurveTo(0, 16, 4, 14); }
     else { c.moveTo(-6, 8); c.quadraticCurveTo(0, 14, 6, 8); }
-    c.stroke();
-    if (rainy() && id !== 'efikas') souwester(c, hrx, hry, RAIN[id]); else if (wintry() && id !== 'efikas') woollyHat(c, hrx, hry, WRAP[id] || WRAP.kreos); else if (id === 'sonnig') { c.beginPath(); c.ellipse(0, -17, 37, 7.5, 0, 0, TAU); fill('#d9b45e'); c.beginPath(); c.moveTo(-20, -18); c.quadraticCurveTo(-19, -38, 0, -38); c.quadraticCurveTo(19, -38, 20, -18); c.closePath(); fill('#ecca78'); c.fillStyle = '#ff7a6b'; c.fillRect(-20, -24, 40, 5.5); }   // a straw hat. Efikas's horn stays out in the cold
+    c.stroke(); if (id === 'waag') { c.beginPath(); c.moveTo(-6, 18); c.quadraticCurveTo(0, 22, 6, 18); c.lineTo(1, 32); c.closePath(); fill(C.muzzle); } if (id === 'oupa') { c.beginPath(); c.moveTo(-13, 12); c.quadraticCurveTo(-13, 27, 0, 30); c.quadraticCurveTo(13, 27, 13, 12); c.quadraticCurveTo(0, 22, -13, 12); c.closePath(); fill('#cfd2d8'); }
+    if (rainy() && id !== 'efikas') souwester(c, hrx, hry, RAIN[id]); else if (wintry() && id !== 'efikas') woollyHat(c, hrx, hry, WRAP[id] || WRAP.kreos); else if (id === 'oupa') { c.beginPath(); c.ellipse(4, -17, 29, 6, 0.06, 0, TAU); fill('#6a5a4a'); c.beginPath(); c.moveTo(-23, -17); c.quadraticCurveTo(-21, -33, 0, -33); c.quadraticCurveTo(22, -32, 24, -17); c.closePath(); fill('#8a765e'); } else if (id === 'sonnig') { c.beginPath(); c.ellipse(0, -17, 37, 7.5, 0, 0, TAU); fill('#d9b45e'); c.beginPath(); c.moveTo(-20, -18); c.quadraticCurveTo(-19, -38, 0, -38); c.quadraticCurveTo(19, -38, 20, -18); c.closePath(); fill('#ecca78'); c.fillStyle = '#ff7a6b'; c.fillRect(-20, -24, 40, 5.5); }   // a straw hat. Efikas's horn stays out in the cold
     c.restore();
     if (wave) { c.save(); c.translate(0, bob * 0.4); arm(1, armR); c.restore(); }
     c.restore();
@@ -3580,7 +3597,7 @@ var BSET = null;
   var WURL = {};   // winter pictures (scarf and hat)
   function furl(id) { return (wintry() ? WURL[id] : 0) || FURL[id]; }
   function friendPictures() {
-    M.FRIENDS.concat(M.FOLK).forEach(function (f) {
+    M.FRIENDS.concat(M.FOLK, M.CREW).forEach(function (f) {
       var cv2 = document.createElement('canvas'); cv2.width = 200; cv2.height = 240; var c2 = cv2.getContext('2d');
       DRESS_WINTER = false; var keepLook = LOOK; LOOK = null;
       c2.scale(2, 2); drawFriend(c2, f.id, 50, 114, 0, 0.82, {}); FURL[f.id] = cv2.toDataURL('image/png');
@@ -3610,7 +3627,7 @@ var BSET = null;
     if (tr.id === 'dance' && snowAngels()) return { id: tr.id, name: 'Snow angel', icon: '❄️', len: 10 };
     return tr;
   }
-  function friendName(id) { return M.FRIENDS.concat(M.FOLK).filter(function (f) { return f.id === id; })[0].name; }
+  function friendName(id) { return M.FRIENDS.concat(M.FOLK, M.CREW).filter(function (f) { return f.id === id; })[0].name; }
   var TRAY = { open: false, timer: 0 };
   function toggleTray(open) {
     TRAY.open = open; clearTimeout(TRAY.timer); $('tricks').dataset.key = ''; tricksTray();
@@ -5553,7 +5570,7 @@ var BSET = null;
 
   // lights after dark: lamps and lanterns make warm pools through the night tint; lit windows at the market
   function placeGlow(c) {
-    var tm = S.time || 0, dark = placeOf() === 'market' ? marketLit() : placeOf() === 'shops' ? tm > 0.6 : placeOf() === 'home' ? lampLit() : isNight(tm);
+    var tm = S.time || 0, dark = placeOf() === 'market' ? marketLit() : placeOf() === 'shops' || placeOf() === 'city' ? tm > 0.6 : placeOf() === 'home' ? lampLit() : isNight(tm);
     if (!dark) return;
     c.save(); c.globalCompositeOperation = 'lighter';
     if (placeOf() === 'market') GLOWS.forEach(function (gw) { c.fillStyle = 'rgba(255,190,90,.45)'; c.fillRect(gw[0], gw[1], gw[2], gw[3]); });
@@ -6011,7 +6028,7 @@ var BSET = null;
       { set: 'fly', land: 'meadow', len: 6, say: 'Over the Bright Meadow, and through the rain from the Golden Flats.' }, { set: 'fly', land: 'mountains', len: 6.5, say: 'Over the mountains, where the ruler of the realm ran out in slippers to salute.' }, { set: 'fly', land: 'villages', len: 6, say: 'Over three small villages, just as the lamps were being lit.' }, { set: 'fly', land: 'between', len: 6.5, say: 'And then over a place that isn’t on any map, where the dream runs out and the morning begins.' },
       { set: 'fly', land: 'home', len: 7.5, say: 'And there it all was. The woods, the garden, the barn. And one small pond, with the sun in it.' }, { set: 'yard', len: 7, say: '“Can you stay?” asked Kreos. “Till breakfast,” said {n}. “I live up there now. But I know the way.”' }];
   var RSC = null, BANDCOL = ['#ff5a5a', '#5cdc7a', '#4fb8ff', '#ffd23f', '#c08aff'];
-  function rscGo(P, then) { if (RSC) return; var n = S.fantasy.dragon.name, l = S.realm.lute ? S.realm.lute.name : 'The lute player'; KEYS = {}; RW.path = []; RW.say = null; RW.moving = false; hearStop(); RSC = { P: P.map(function (q) { return Object.assign({}, q, { say: q.say.replace(/\{n\}/g, n).replace(/\{l\}/g, l) }); }), i: 0, at: performance.now() / 1000, place: placeOf(), then: then, rung: {}, bus: null }; $('toast').classList.remove('show'); $('save-status').style.visibility = 'hidden'; $('say').textContent = RSC.P[0].say; }
+  function rscGo(P, then) { if (RSC) return; var n = S.fantasy.dragon ? S.fantasy.dragon.name : '', l = S.realm && S.realm.lute ? S.realm.lute.name : 'The lute player'; KEYS = {}; RW.path = []; RW.say = null; RW.moving = false; hearStop(); RSC = { P: P.map(function (q) { return Object.assign({}, q, { say: q.say.replace(/\{n\}/g, n).replace(/\{l\}/g, l) }); }), i: 0, at: performance.now() / 1000, place: placeOf(), then: then, rung: {}, bus: null }; $('toast').classList.remove('show'); $('save-status').style.visibility = 'hidden'; $('say').textContent = RSC.P[0].say; }
   function rscStop() { var b = RSC && RSC.bus; RSC = null; $('save-status').style.visibility = ''; if (b) { var t = b.context.currentTime; b.gain.setTargetAtTime(0, t, 0.25); setTimeout(function () { b.disconnect(); }, 1500); } }
   function rscOver() { var f = RSC.then; rscStop(); if (f) f(); }
   function rscNext() { if (!RSC) return; if (RSC.i + 1 >= RSC.P.length) return rscOver(); RSC.i++; RSC.at = performance.now() / 1000; $('say').textContent = RSC.P[RSC.i].say; }
@@ -6057,13 +6074,21 @@ var BSET = null;
     else if (L === 'between') { rscNight(c, '#4a4a9a', '#ffc8a0', 40); byeGlow(c, 660, 420, 420, '255,230,170', 0.9); c.fillStyle = '#fff4cc'; c.beginPath(); c.arc(660, 432, 58, 0, 7); c.fill(); [[0.3, 330, 1.7, 'rgba(255,220,220,.5)'], [0.7, 420, 2.4, 'rgba(255,236,226,.75)'], [1.1, 500, 3.1, 'rgba(255,250,244,.95)']].forEach(function (q, n) { rscRow(c, D * q[0], 230 + n * 40, function (x, m) { c.fillStyle = q[3]; c.beginPath(); [[-60, 6, 34], [-24, -10, 40], [22, -4, 44], [62, 8, 32]].forEach(function (z) { c.moveTo(x + z[0] * q[2] * 0.7 + 40, q[1] + z[1]); c.arc(x + z[0] * q[2] * 0.7, q[1] + z[1] + (m % 3) * 8, z[2] * q[2] * 0.6, 0, 7); }); c.fill(); }); }); }
     else { rscNight(c, '#8ac4f0', '#ffe6bc', 0); byeGlow(c, 130, 300, 380, '255,235,170', 0.8); hill(340, 24, '#9ac88a', 0.12, 1); hill(376, 18, '#7ab464', 0.3, 2); rscRow(c, D * 0.45, 70, function (x, n) { if (n % 4 < 2) rscPine(c, x, 408, 0.9, '#4a8a4a'); }); hill(420, 10, '#8ec864', 0.6, 3); var hx = 1050 - e * 150, px = hx - 420; c.fillStyle = '#5ab0d8'; c.beginPath(); c.ellipse(px, 440, 150, 24, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,248,200,.9)'; c.beginPath(); c.ellipse(px - 30, 436, 46, 6, 0, 0, 7); c.fill(); c.strokeStyle = '#d8c890'; c.lineWidth = 5; c.beginPath(); c.ellipse(px, 440, 152, 26, 0, 0, 7); c.stroke(); rscHouse(c, hx - 170, 448, 1.4, '#f6e6bd', '#b5523c', true); c.save(); c.translate(hx - 40, 268); barnArt(c, 0, 180, 4); c.restore(); [0, 1, 2, 3].forEach(function (n) { c.fillStyle = '#8a5a2e'; c.fillRect(hx + 190 + n * 52, 448, 44, 18); c.fillStyle = ['#e0463c', '#ffd23f', '#8ac85a', '#ff7ac8'][n]; for (var z = 0; z < 5; z++) { c.beginPath(); c.arc(hx + 196 + n * 52 + z * 8, 446 - (z % 2) * 6, 6, 0, 7); c.fill(); } }); }
   }
-  function rscScene(c, nowS) {
-    var rm = prefs.reducedMotion; if (!rm && nowS - RSC.at > RSC.P[RSC.i].len) { rscNext(); if (!RSC) return; }
-    var P = RSC.P[RSC.i], e = rm ? P.len * 0.6 : Math.max(0, nowS - RSC.at), t = rm ? 1 : nowS, u = Math.min(1, e / P.len), ease = u * u * (3 - 2 * u), s = cv.width / W, i, Q = RSC.P[RSC.i - 1], z = 1, fx = W / 2, fy = H / 2, ring = function (k, fn) { if (!RSC.rung[k]) { RSC.rung[k] = true; fn(); } };
+  // In the realm everything is made of big pixels, so what happens there is too. The dream only turns smooth when he flies out of it, over the farm
+  function rscPixels(P) { return RPG() && !/^(home|yard|ride|stop)$/.test(P.land || P.set); }
+  function rscFrame(c, nowS) {
+    if (!prefs.reducedMotion && nowS - RSC.at > RSC.P[RSC.i].len) { rscNext(); if (!RSC) return; } var P = RSC.P[RSC.i]; if (!rscPixels(P)) return rscScene(c, nowS);
+    var L = LOW.getContext('2d'); rscScene(L, nowS, true); POST.length = 0; pixelate(c, 1); var e = nowS - RSC.at, n = prefs.reducedMotion ? 999 : Math.floor(e * 34);
+    pixWindow(c, 40, H - 98, W - 80, 86); c.save(); c.font = '400 25px ' + PIX; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; wrapText(c, P.say, W - 140).forEach(function (q, i, A) { if (n > 0) c.fillText(q.slice(0, n), 68, H - (A.length > 2 ? 72 : 64) + i * (A.length > 2 ? 22 : 27)); n -= q.length; }); c.font = '400 15px ' + PIX; c.textAlign = 'right'; c.fillStyle = '#c4ccff'; c.fillText('Tap to go on · Esc to skip', W - 58, H - 20); c.restore();
+  }
+  function rscScene(c, nowS, bare) {   // bare: only the picture, with the words left to rscFrame
+    var rm = prefs.reducedMotion;
+    var P = RSC.P[RSC.i], e = rm ? P.len * 0.6 : Math.max(0, nowS - RSC.at), t = rm ? 1 : nowS, u = Math.min(1, e / P.len), ease = u * u * (3 - 2 * u), s = c.canvas.width / W, i, Q = RSC.P[RSC.i - 1], z = 1, fx = W / 2, fy = H / 2, ring = function (k, fn) { if (!RSC.rung[k]) { RSC.rung[k] = true; fn(); } };
     if (P.song) ring('song', function () { rscSong(P.set === 'mount'); });
     if (P.set === 'band') { z = 1.25 - ease * 0.08; fy = 330; } else if (P.set === 'roof') { z = (Q && Q.z || 1) + ((P.z || 1) - (Q && Q.z || 1)) * Math.min(1, e / 1.4); fx = 390; fy = 300; } else if (P.set === 'hear') { z = 1 + ease * 0.08; }
     fx = Math.max(W / 2 / z, Math.min(W - W / 2 / z, fx)); fy = Math.max(H / 2 / z, Math.min(H - H / 2 / z, fy)); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; c.save(); c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-fx, -fy);
-    if (P.set === 'band') {
+    if (P.set === 'ride') rideWindow(c, P, e, t); else if (P.set === 'stop') busStopScene(c, P, e, t);
+    else if (P.set === 'band') {
       rscNight(c, '#17143f', '#d0688a', 110); quiltHill(c, 330, 26, 40, 2, 'rgba(40,24,84,.62)'); c.fillStyle = '#2a1f52'; c.fillRect(646, 214, 20, 130); c.beginPath(); c.moveTo(638, 216); c.lineTo(656, 184); c.lineTo(674, 216); c.fill(); byeGlow(c, 656, 214, 40, '230,180,255', 0.8); rscHouse(c, 120, 372, 1.7, '#f3dcb8', '#a8583c', true); quiltHill(c, 404, 12, 300, 5, 'rgba(44,28,84,.34)');
       byeGlow(c, 400, 450, 230, '255,190,110', 0.42); c.fillStyle = '#6a4526'; c.fillRect(372, 446, 56, 8); [['#ff7a2a', 1], ['#ffd24a', 0.6]].forEach(function (q) { var fl = q[1] * (1 + 0.1 * Math.sin(t * 9)); c.fillStyle = q[0]; c.beginPath(); c.moveTo(400 - 17 * fl, 448); c.quadraticCurveTo(400 - 20 * fl, 424, 400, 448 - 50 * fl); c.quadraticCurveTo(400 + 20 * fl, 424, 400 + 17 * fl, 448); c.fill(); });
       [[236, 428, '#6a3a2a', '#5a4a8a', 'drum'], [300, 410, '#d8a040', '#5a4a8a', 'flute'], [500, 410, '#3a3040', '#5a4a8a', 'horn'], [566, 428, '#c8502a', '#5a4a8a', 'fiddle'], [630, 448, '#4a2a5a', '#5a4a8a', 'tamb']].forEach(function (q) { bandFolk(c, q[0], q[1], 0.92, q[2], q[3], q[4], t, P.on > 1); }); bandFolk(c, 372, 404, 0.98, '#e8dcff', '#3a8a98', 'lute', t, P.on > 0); drawKreos(c, 178, 458, t, 0.86, { flip: 1, costume: S.cave.role, arms: [Math.PI - 1.2, 1.2] }); if (P.on) songBits(c, e, 380, 350, 656, 200, P.on > 1 ? 14 : 6);
@@ -6086,7 +6111,7 @@ var BSET = null;
     } else if (P.set === 'yard') {
       c.drawImage(placeLayer('garden', gardenBack), 0, 0, W, H); barnArt(c, 44, 180, 4); gardenBeds(c, t, false, function () { return true; }); c.fillStyle = 'rgba(255,190,120,.2)'; c.fillRect(0, 0, W, H); byeGlow(c, 40, 80, 420, '255,230,160', 0.55); c.fillStyle = 'rgba(20,30,10,.3)'; c.beginPath(); c.ellipse(430, 256, 130, 12, 0, 0, 7); c.fill(); drake(c, 430, 252, t * 0.6, 1.35, 1, { flip: true, bow: e > 4.4, up: 0 }); drawKreos(c, 268, 256, t, 0.78, e > 4.4 ? { flip: 1, arms: [Math.PI * 0.5 + 0.2, -0.5] } : { flip: 1 });
     }
-    c.restore(); var cut = !Q || Q.set !== P.set || P.set === 'fly', last = RSC.i === RSC.P.length - 1, dk = rm ? 0 : cut && e < 0.5 ? 1 - e / 0.5 : last && e > P.len - 0.7 ? (e - P.len + 0.7) / 0.7 : 0; if (dk > 0) { c.fillStyle = P.set === 'fly' || P.set === 'yard' ? 'rgba(255,244,226,' + (dk * 0.8).toFixed(2) + ')' : 'rgba(8,8,26,' + dk.toFixed(2) + ')'; c.fillRect(0, 0, W, H); } sceneWords(c, P.say, rm ? 9 : e);
+    c.restore(); var cut = !Q || Q.set !== P.set || P.set === 'fly', last = RSC.i === RSC.P.length - 1, dk = rm ? 0 : cut && e < 0.5 ? 1 - e / 0.5 : last && e > P.len - 0.7 ? (e - P.len + 0.7) / 0.7 : 0; if (dk > 0) { c.fillStyle = P.set === 'fly' || P.set === 'yard' ? 'rgba(255,244,226,' + (dk * 0.8).toFixed(2) + ')' : 'rgba(8,8,26,' + dk.toFixed(2) + ')'; c.fillRect(0, 0, W, H); } if (!bare) sceneWords(c, P.say, rm ? 9 : e);
   }
   function lamentGo() { rscGo(LAMENT, function () { var r = M.act(S, 'playLament'); save(); render(); if (r.ok) toast(r.msg); RW.people = peopleHere(); RW.pk = peopleKey(); }); }
   function reunionGo() { rscGo(ROOF, function () { render(); var n = S.fantasy.dragon.name; dialog('The first rider’s saddle', 'It’s just the right size for one koala. ' + n + ' is holding very, very still.', [{ label: 'Put it on, and climb up', go: true, run: function () { setTimeout(flightGo, 0); } }]); }); }
@@ -8076,10 +8101,11 @@ var BSET = null;
   var CUT = null, TOWX = 620, BARESKY = false;
   // the tower's island: the telescope's own picture, live, with a place along the bottom for Kreos to walk. The clouds are redrawn a few times a
   // second, which is plenty for clouds
+  var ISLEHIGH = { x: 620, y: -65, z: 0.36, r: 330 };   // from a little farther back, with room for a dragon on the roof
   var ISLECAM = { x: 620, y: -33, z: 0.42, r: 330 }, ISLEK = 0.58, ISLEPIC = null;
   function islePicture(now) {
     if (!ISLEPIC) { ISLEPIC = document.createElement('canvas'); ISLEPIC.width = 640; ISLEPIC.height = 448; ISLEPIC.at = -9; } if (now - ISLEPIC.at < (prefs.reducedMotion ? 3 : 0.12)) return ISLEPIC; ISLEPIC.at = now;
-    var was = CUT, n = POST.length, p = Object.assign({ len: 999, say: ' ', lit: true, again: true }, ISLECAM); CUT = { parts: [p], i: 0, at: now - 500, t0: now - 500, from: p, cam: null }; cutScene(ISLEPIC.getContext('2d'), now, now); CUT = was; POST.length = n; return ISLEPIC;
+    var was = CUT, n = POST.length, p = Object.assign({ len: 999, say: ' ', lit: true, again: true }, dragonOnTower() ? ISLEHIGH : ISLECAM); CUT = { parts: [p], i: 0, at: now - 500, t0: now - 500, from: p, cam: null }; cutScene(ISLEPIC.getContext('2d'), now, now); CUT = was; POST.length = n; return ISLEPIC;
   }
   function isleGround(mended) {   // 320 by 224: the rock at the foot of the tower, the causeway, the bridge and the dock, in the colors of the evening
     return spr('isleground' + mended, 320, 224, function (c) {
@@ -8174,6 +8200,7 @@ var BSET = null;
   function storm(c, cam, L, wide, n, y, speed, deep, tt, al) {   // deep: how far away. The farther, the less it moves when the camera does
     var k = stormSpr(n), off = tt * speed + cam.x * (1 - deep), yy = Math.round(y + (cam.y + 22) * (1 - deep) * 0.6), x = L - ((((L + off) % k.width) + k.width) % k.width); c.globalAlpha = al; for (; x < L + wide; x += k.width) c.drawImage(k, Math.round(x), yy); c.globalAlpha = 1; }
   function puffSpr(v) { return spr('puff' + v, 84, 30, function (c) { [['#a45c94', 0], ['#4a2a68', 2], ['#38205a', 5]].forEach(function (g) { for (var j = 0; j < 7; j++) { var u = j / 3 - 1, R2 = Math.round(5 + (1 - u * u) * 7 + (j * 5 + v * 3) % 4 - g[1] * 0.5), cx = 42 + u * 30, cy = 18 - g[1] * 0.7; for (var q = -R2; q <= R2; q++) { if (cy + q > 24 - g[1] * 0.4) continue; var w = Math.round(Math.sqrt(R2 * R2 - q * q)); pr(c, g[0], Math.round(cx - w), Math.round(cy + q), w * 2, 1); } } }); }); }
+  function dragonOnTower() { return !!(S.realm && S.realm.lament && M.dragonLeft(S) && !M.dragonVisit(S)); }
   function cutScene(c, t, nowS) {
     var P = CUT.parts[CUT.i], e = nowS - CUT.at, still = prefs.reducedMotion, F = CUT.from, u = still ? 1 : Math.min(1, e / (P.len * 0.72)), k = u * u * (3 - 2 * u), mixN = function (a, b) { return a + (b - a) * k; }, cam = CUT.cam = { x: mixN(F.x, P.x), y: mixN(F.y, P.y), z: mixN(F.z, P.z), r: mixN(F.r, P.r) };
     if (e > Math.max(P.len, P.say.length / 34 + 2.2)) { cutGo(); if (!CUT) return; return cutScene(c, t, nowS); }
@@ -8192,6 +8219,7 @@ var BSET = null;
     if (!BARESKY) tips.forEach(function (col, n) {   // the five points, one for each instrument: a point takes on its color when its instrument is playing
       if (!col) return; var X = TX + [-31, -15, -1, 13, 27][n], Y = top + [30, 12, 2, 14, 34][n], R0 = 30 + 4 * Math.sin(tt * 2 + n * 1.3), tg = c.createRadialGradient(X, Y, 1, X, Y, R0); c.globalAlpha = 0.85; tg.addColorStop(0, col); tg.addColorStop(1, col + '00'); c.fillStyle = tg; c.fillRect(X - R0, Y - R0, R0 * 2, R0 * 2); c.globalAlpha = 1; pr(c, col, X - 3, Y - 5, 6, 10); pr(c, col, X - 5, Y - 3, 10, 6); pr(c, mix(col, '#ffffff', 0.7), X - 2, Y - 3, 4, 6);
     });
+    if (!BARESKY && dragonOnTower()) { c.imageSmoothingEnabled = true; drake(c, TX + 4, top + 61, tt * 0.6, 0.62, 1, { up: Math.max(0, Math.sin(tt * 0.35) - 0.8) * 4 }); c.imageSmoothingEnabled = cam.z < 1; }   // he heard the song, and this is where he landed
     if (!BARESKY) puffs(true); storm(c, cam, L, wide, 2, -345, 34, 1.15, tt, 0.96); storm(c, cam, L, wide, 2, -10, 44, 1.3, tt, 0.4); for (i = 0; i < 9; i++) { x = ((i * 151 + tt * (5 + i % 3 * 2)) % 700) + TOWX - 350; y = SHORE - 6 + (i * 29) % 34; c.fillStyle = 'rgba(232,170,200,.16)'; c.fillRect(Math.round(x), y, 80, 3); c.fillRect(Math.round(x) + 12, y - 2, 46, 2); c.fillRect(Math.round(x) + 20, y + 3, 50, 2); }   // mist on the lake
     for (i = 0; i < 12; i++) { y = SHORE + 12 + i * 7; c.fillStyle = 'rgba(240,180,255,' + (0.3 + 0.2 * Math.sin(tt * 2 + i * 1.7)).toFixed(2) + ')'; c.fillRect(TOWX - 9 + Math.round(Math.sin(tt * 1.3 + i) * 5), y, 14 - (i % 3) * 3, 1); }   // and the strings' light, broken up on the water
     for (i = 0; i < 7; i++) { x = ((i * 23 + tt * 11) % 900) + 180; y = -30 + (i * 31) % 40 + Math.sin(tt * 0.7 + i) * 4; var wg = Math.floor(tt * 4 + i) % 2; pr(c, '#1c1238', x, y, 2, 1); pr(c, '#1c1238', x - 3, y - (wg ? 2 : 0), 3, 1); pr(c, '#1c1238', x + 2, y - (wg ? 2 : 0), 3, 1); }   // birds, keeping their distance
@@ -8524,7 +8552,7 @@ var BSET = null;
       c.fillStyle = 'rgba(22,32,54,.62)'; c.fillRect(q[0], q[1], q[2], q[3]); c.fillRect(q[4] + 7, q[5] + 8, q[6] - 14, 50); var sx = q[4] + q[6] / 2; c.fillStyle = '#23405e'; c.fillRect(sx - 22, q[5] + 23, 44, 16); c.strokeStyle = '#fffdf4'; c.lineWidth = 1.4; c.strokeRect(sx - 22, q[5] + 23, 44, 16); c.fillStyle = '#fffdf4'; c.font = '900 10px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CLOSED', sx, q[5] + 31.5, 40);
     });
     var late = (S.time || 0) > 0.6; [324, 574].forEach(function (x) { streetLamp(c, x, 418, late); if (late) LIGHTS.push([x, 294, 120, 1]); }); if (late && !shut) { LIGHTS.push([135, 326, 110, 0.7]); LIGHTS.push([259, 330, 60, 0.6]); if (S.grocery.open) LIGHTS.push([420, 330, 100, 0.7]); if (S.wheels.open) LIGHTS.push([656, 330, 100, 0.7]); }
-    folkDraw(c, t); if (!skateDraw(c, t, nowS)) drawKreos(c, 322, 506, t, 1.05, { wave: (t % 10) < 1.3 });
+    if (M.busOpen(S)) busStop(c, 74, 452); folkDraw(c, t); if (!skateDraw(c, t, nowS)) drawKreos(c, 322, 506, t, 1.05, { wave: (t % 10) < 1.3 });
     if (PCARD) postcard(c, W / 2, H / 2 - 6, PCARD, 1.06, prefs.reducedMotion ? 1 : Math.min(1, (nowS - PCARDAT) / 0.35));
   }
   // ---- visitors from out of town. Tap one to say hello ----
@@ -8558,6 +8586,96 @@ var BSET = null;
     }
     c.font = 'italic 900 34px Georgia, serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = 'rgba(60,20,40,.85)'; c.fillStyle = '#fff6d8'; c.strokeText(f.card, 20, 48); c.fillText(f.card, 20, 48); c.restore(); c.fillStyle = '#fff'; c.font = '700 15px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('Tap to put it away', W / 2, H - 24);
   }
+  // ---------- the bus and the city (1.27) ----------
+  function drawBus(c, x, y, k, t, roll, right) {   // side on. x, y: the middle, on the road. It drives to the left unless right
+    c.save(); c.translate(x, y); c.scale(right ? -k : k, k); var b = roll && !prefs.reducedMotion ? Math.sin(t * 16) * 0.9 : 0; c.lineJoin = 'round'; c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 3, 158, 9, 0, 0, 7); c.fill(); c.translate(0, b);
+    c.beginPath(); c.roundRect(-152, -128, 304, 112, [30, 18, 12, 14]); c.fillStyle = lin(c, 0, -128, 0, -16, '#ffd84a', '#f0a51e'); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); c.fillStyle = '#fff6e4'; c.fillRect(-150, -54, 300, 9); c.fillStyle = '#3a7ab8'; c.fillRect(-150, -44, 300, 6);
+    c.fillStyle = '#bfe4f4'; c.beginPath(); c.roundRect(-146, -112, 40, 52, [18, 6, 6, 6]); c.fill(); c.stroke(); [-50, -4, 42, 88].forEach(function (q, i) { c.fillStyle = '#bfe4f4'; c.beginPath(); c.roundRect(q, -112, 38, 44, 6); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(q + 8, -108); c.lineTo(q + 18, -108); c.lineTo(q + 8, -80); c.lineTo(q + 3, -80); c.fill(); if (i % 2 === 0) { c.fillStyle = ['#8a6a4a', 0, '#5a7a9a'][i]; c.beginPath(); c.arc(q + 19, -80, 10, Math.PI, 0); c.fill(); c.fillRect(q + 9, -80, 20, 11); } });
+    c.fillStyle = '#e8f6fb'; c.beginPath(); c.roundRect(-100, -112, 40, 92, 5); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-80, -112); c.lineTo(-80, -20); c.stroke(); c.save(); c.translate(44, -124); c.scale(right ? -1 : 1, 1); c.fillStyle = '#1c2440'; c.beginPath(); c.roundRect(-52, -12, 104, 20, 5); c.fill(); c.stroke(); c.fillStyle = '#ffd84a'; c.font = '900 13px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(right ? 'CITY' : 'SHOPS', 0, -1); c.restore();
+    c.fillStyle = '#fff6c0'; c.beginPath(); c.arc(-146, -32, 7, 0, 7); c.fill(); c.lineWidth = 2; c.stroke(); c.translate(0, -b); [-92, 96].forEach(function (w) { c.fillStyle = '#23262d'; c.beginPath(); c.arc(w, -15, 20, 0, 7); c.fill(); c.fillStyle = '#b9c0c8'; c.beginPath(); c.arc(w, -15, 10, 0, 7); c.fill(); c.strokeStyle = '#6a7078'; c.lineWidth = 2.4; var a = roll ? t * -9 : 0.4; c.beginPath(); [0, 2.1, 4.2].forEach(function (z) { c.moveTo(w, -15); c.lineTo(w + Math.cos(a + z) * 9, -15 + Math.sin(a + z) * 9); }); c.stroke(); }); c.restore();
+  }
+  function busStop(c, x, y) {   // the sign, with a small timetable on its post, and a bench
+    c.save(); c.translate(x, y); c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(26, 2, 54, 6, 0, 0, 7); c.fill(); c.fillStyle = '#4a5160'; c.fillRect(-3, -112, 6, 113); c.beginPath(); c.roundRect(-22, -140, 44, 40, 8); c.fillStyle = '#2f6fb8'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.4; c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-14, -132, 28, 18, 4); c.fill(); c.fillStyle = '#2f6fb8'; c.fillRect(-11, -129, 10, 7); c.fillRect(1, -129, 10, 7); c.fillStyle = '#fff'; [-7, 7].forEach(function (q) { c.beginPath(); c.arc(q, -112, 3.4, 0, 7); c.fill(); });
+    c.fillStyle = '#fffdf4'; c.fillRect(-13, -86, 26, 34); c.lineWidth = 1.6; c.strokeRect(-13, -86, 26, 34); c.fillStyle = '#c2282e'; c.fillRect(-13, -86, 26, 7); c.fillStyle = 'rgba(30,30,50,.6)'; for (var i = 0; i < 4; i++) c.fillRect(-9, -75 + i * 5.4, i % 2 ? 13 : 18, 2); trimBox(c, 24, -30, 62, 7, '#b07a44'); trimBox(c, 24, -48, 62, 7, '#b07a44'); c.fillStyle = '#4a5160'; [28, 78].forEach(function (q) { c.fillRect(q, -48, 4, 49); }); c.restore();
+  }
+  function towerClock(c, x, y, r) {   // it tells the real time
+    var h = M.hourNow(S), m = (h % 1) * 60; c.save(); c.translate(x, y); c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.strokeStyle = '#5a3a2a'; c.lineWidth = r * 0.13; c.stroke(); c.strokeStyle = INK; for (var i = 0; i < 12; i++) { var a = i / 12 * 6.283; c.lineWidth = i % 3 ? 1.4 : 3; c.beginPath(); c.moveTo(Math.sin(a) * r * 0.7, -Math.cos(a) * r * 0.7); c.lineTo(Math.sin(a) * r * 0.85, -Math.cos(a) * r * 0.85); c.stroke(); } c.lineCap = 'round'; [[h % 12 / 12, 0.45, 4], [m / 60, 0.7, 2.6]].forEach(function (q) { var b = q[0] * 6.283; c.lineWidth = q[2]; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(b) * r * q[1], -Math.cos(b) * r * q[1]); c.stroke(); }); c.fillStyle = '#c2282e'; c.beginPath(); c.arc(0, 0, 3, 0, 7); c.fill(); c.restore();
+  }
+  var CREWAT = { stil: [106, 446, 0.92, 1], waag: [236, 440, 0.94, 1], vlink: [476, 434, 0.94, -1], oupa: [748, 380, 0.94, -1] }, RAIL = [372, 548, 46], RAMP = { x: 604, y: 506, r: 124 };
+  function cityBlock(c, x, y, w, h, wall, trim, seed) { var r = rng(seed), i, j, cols = Math.floor((w - 12) / 25), rows = Math.floor((h - 26) / 32); c.fillStyle = wall; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x + w - 9, y, 9, h); trimBox(c, x - 5, y - 9, w + 10, 11, trim); for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) { var X = x + 11 + i * ((w - 22) / cols), Y = y + 14 + j * 32; c.fillStyle = r() < 0.25 ? '#ffe9b0' : '#6f93b4'; c.fillRect(X, Y, 14, 19); c.strokeStyle = 'rgba(40,30,50,.45)'; c.lineWidth = 1.2; c.strokeRect(X, Y, 14, 19); if (r() < 0.16) { c.fillStyle = '#c8503c'; c.fillRect(X - 2, Y + 19, 18, 5); c.fillStyle = '#5aa04a'; c.beginPath(); c.arc(X + 3, Y + 18, 4, 0, 7); c.arc(X + 11, Y + 18, 4, 0, 7); c.fill(); } } }
+  function cityBack(c) {
+    var i, r = rng(616), R = RAMP; c.fillStyle = lin(c, 0, 0, 0, 380, '#7fc0ec', '#fbeeda'); c.fillRect(0, 0, W, H); [[210, 46, 1], [560, 34, 0.8], [724, 84, 0.9]].forEach(function (q) { c.fillStyle = 'rgba(255,255,255,.9)'; [[0, 0, 22], [-24, 7, 15], [25, 7, 16], [44, 10, 10]].forEach(function (b) { c.beginPath(); c.ellipse(q[0] + b[0] * q[2], q[1] + b[1] * q[2], b[2] * q[2], b[2] * 0.7 * q[2], 0, 0, 7); c.fill(); }); });
+    for (i = 0; i < 17; i++) { var bw = 38 + r() * 24, bh = 90 + r() * 130; c.fillStyle = i % 2 ? '#b8c4dc' : '#a8b6d2'; c.fillRect(i * 50 - 14, 330 - bh, bw, bh + 40); } c.strokeStyle = '#c8806a'; c.lineWidth = 5; for (i = 0; i < 3; i++) { c.beginPath(); c.arc(620 + i * 92, 330, 46, Math.PI, 0); c.stroke(); } c.fillStyle = '#c8806a'; c.fillRect(572, 326, 240, 7);
+    cityBlock(c, 14, 148, 168, 232, '#c8674a', '#f6e2c4', 3); cityBlock(c, 408, 178, 178, 202, '#e6cfa0', '#7a5a8a', 9); cityBlock(c, 602, 206, 128, 174, '#8fa88a', '#fff0d2', 14);
+    c.fillStyle = '#b8583c'; c.fillRect(236, 124, 104, 256); c.fillStyle = 'rgba(0,0,0,.13)'; c.fillRect(322, 124, 18, 256); trimBox(c, 228, 116, 120, 12, '#fff0d2'); trimBox(c, 228, 204, 120, 9, '#fff0d2'); c.fillStyle = '#4a6a72'; c.beginPath(); c.moveTo(226, 118); c.lineTo(288, 36); c.lineTo(350, 118); c.closePath(); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.6; c.stroke(); c.fillStyle = '#ffd23f'; c.fillRect(286, 18, 4, 22); c.beginPath(); c.arc(288, 16, 5, 0, 7); c.fill(); [[252, 232], [300, 232], [252, 282], [300, 282]].forEach(function (q) { c.fillStyle = '#5a7a9a'; c.beginPath(); c.moveTo(q[0], q[1] + 34); c.lineTo(q[0], q[1] + 10); c.arc(q[0] + 11, q[1] + 11, 11, Math.PI, 0); c.lineTo(q[0] + 22, q[1] + 34); c.fill(); });   // the clock tower
+    c.fillStyle = '#4a3a2a'; c.fillRect(84, 320, 30, 60); c.strokeStyle = SOFT; c.strokeRect(84, 320, 30, 60); signOn(c, 56, 292, 86, 18, 'No. 11', '#7a3a2a', '#fff0d2'); shopWindow(c, 424, 316, 98, 50, '#5a3f7a', function (c, x, y, w, h) { c.fillStyle = '#4c5566'; c.fillRect(x, y, w, h); }); shopDoor(c, 536, 314, 36, '#5a3f7a', false); awningOn(c, 416, 296, 164, 18, '#7a5a9a', '#fff6e4'); signOn(c, 432, 270, 132, 18, 'CORNER MARKET', '#5a3f7a', '#ffe9a0');
+    c.fillStyle = '#cdbf9f'; c.fillRect(0, 376, W, 30); c.fillStyle = '#a89a7c'; c.fillRect(0, 404, W, 4);
+    // the park: smooth concrete, a painted snake, the rail and the ramp
+    c.fillStyle = lin(c, 0, 406, 0, H, '#c4c8ce', '#a4a9b2'); c.fillRect(0, 407, W, H - 407); c.strokeStyle = 'rgba(80,85,100,.28)'; c.lineWidth = 1.6; [[0, 448, 604, 448], [0, 506, 604, 506], [180, 407, 120, H], [430, 407, 440, H]].forEach(function (q) { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.stroke(); }); c.lineCap = 'round'; [['#ff7ac8', 17], ['#ffd23f', 9]].forEach(function (q) { c.strokeStyle = q[0]; c.lineWidth = q[1]; c.globalAlpha = 0.75; c.beginPath(); c.moveTo(24, 540); c.bezierCurveTo(140, 500, 200, 566, 320, 534); c.bezierCurveTo(420, 508, 470, 560, 566, 532); c.stroke(); }); c.globalAlpha = 1; [['#4ab8ff', 60, 484], ['#5ad27a', 590, 430], ['#a06bff', 330, 428]].forEach(function (q) { c.fillStyle = q[0]; c.globalAlpha = 0.6; c.beginPath(); for (i = 0; i < 10; i++) { var a = i * Math.PI / 5 - 1.57, rr = i % 2 ? 6 : 15; c.lineTo(q[1] + Math.cos(a) * rr, q[2] + Math.sin(a) * rr * 0.55); } c.closePath(); c.fill(); }); c.globalAlpha = 1;
+    c.strokeStyle = '#8a929e'; c.lineWidth = 4; [420, 560].forEach(function (x) { c.beginPath(); c.moveTo(x - 40, 506); c.stroke(); }); c.beginPath(); c.moveTo(R.x, R.y + 4); c.lineTo(R.x, R.y); c.arc(R.x, R.y - R.r, R.r, Math.PI / 2, 0.06, true); c.lineTo(W + 4, R.y - R.r); c.lineTo(W + 4, R.y + 4); c.closePath(); c.fillStyle = lin(c, R.x, 0, W, 0, '#b9bec8', '#8d93a0'); c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1.6; c.stroke(); c.strokeStyle = '#e8ecf2'; c.lineWidth = 5; c.beginPath(); c.moveTo(R.x + R.r - 3, R.y - R.r); c.lineTo(W, R.y - R.r); c.stroke(); c.fillStyle = '#4a5a8a'; c.font = 'italic 900 26px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.save(); c.translate(752, 470); c.rotate(-0.1); c.fillText('ROLL ON', 0, 0); c.restore();
+    c.fillStyle = 'rgba(40,44,60,.25)'; c.beginPath(); c.ellipse(500, 414, 66, 4, 0, 0, 7); c.fill();
+  }
+  function rail(c) { c.save(); c.lineCap = 'round'; c.fillStyle = 'rgba(30,34,50,.24)'; c.beginPath(); c.ellipse((RAIL[0] + RAIL[1]) / 2, 508, 96, 5, 0, 0, 7); c.fill(); c.strokeStyle = '#5a6270'; c.lineWidth = 5; [RAIL[0] + 16, (RAIL[0] + RAIL[1]) / 2, RAIL[1] - 16].forEach(function (x) { c.beginPath(); c.moveTo(x, 506); c.lineTo(x, 506 - RAIL[2] + 3); c.stroke(); }); c.strokeStyle = '#2f3440'; c.lineWidth = 9; c.beginPath(); c.moveTo(RAIL[0], 506 - RAIL[2]); c.lineTo(RAIL[1], 506 - RAIL[2]); c.stroke(); c.strokeStyle = '#ffd23f'; c.lineWidth = 5.4; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(RAIL[0], 504 - RAIL[2]); c.lineTo(RAIL[1], 504 - RAIL[2]); c.stroke(); c.restore(); }
+  function cityHint(c, x, y, t, n) { var b = prefs.reducedMotion ? 0 : Math.abs(Math.sin(t * 3 + n)) * 5; y -= b; c.fillStyle = '#fffdf6'; c.strokeStyle = INK; c.lineWidth = 2.6; c.beginPath(); c.roundRect(x - 17, y - 17, 34, 27, 9); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - 5, y + 9); c.lineTo(x, y + 18); c.lineTo(x + 5, y + 9); c.fill(); c.stroke(); c.fillRect(x - 5, y + 5, 10, 4.5); c.fillStyle = INK; [-8, 0, 8].forEach(function (d) { c.beginPath(); c.arc(x + d, y - 3, 2.5, 0, 7); c.fill(); }); }
+  function cityScene(c, t, nowS) {
+    var s = cv.width / W; LIGHTS = []; GLOWS = [];
+    if (isNight(S.time || 0) && !SLEEP.start && !MAP.open && sofaGo()) return homeScene(c, t, nowS);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('city', cityBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; towerClock(c, 288, 162, 32); busStop(c, 34, 418);
+    // Stil's chalk
+    c.save(); c.translate(150, 470); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, 24, 9, 0, 0.4, 5.2); c.stroke(); c.beginPath(); c.moveTo(8, -13); c.lineTo(16, -7); c.lineTo(6, -3); c.stroke(); c.restore();
+    M.CREW.forEach(function (q, n) { var p = CREWAT[q.id], clap = SKB && SKB.down && SKB.landed; drawFriend(c, q.id, p[0], p[1], t + n * 2.3, p[2], { flip: p[3], wave: clap || !S.city.met[q.id] && (t + n) % 5 < 1.8 }); if (!S.city.met[q.id]) cityHint(c, p[0], p[1] - 134, t, n); });
+    rail(c); if ((S.time || 0) > 0.6) [60, 392].forEach(function (x) { LIGHTS.push([x, 300, 110, 0.8]); }); if (!parkDraw(c, t, nowS)) drawKreos(c, 306, 512, t, 1.05, { wave: (t % 10) < 1.3 });
+  }
+  function sofaGo() { SKB = null; var so = M.act(S, 'citySofa'); if (!so.ok) return false; if (!isNight(S.time || 0)) S.time = Math.max(S.time || 0, kreosHome()); hkReset(); toast(so.msg); tab = 'home'; save(); render('tab-home'); return true; }   // the night goes by at Vinnig's, and the morning starts at home
+  function parkDraw(c, t, nowS) {   // the flat tricks are the same as on the street. The rail and the ramp have ways of their own
+    if (!SKB) return false; if (SKB.id !== 'grind' && SKB.id !== 'air') return skateDraw(c, t, nowS, 306);
+    var e = nowS - SKB.at, K = 1.05, y = 506, sm = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, x, h = 0, tip = 0, arms = [Math.PI - 0.35 + Math.sin(t * 9) * 0.1, 0.35 - Math.sin(t * 9) * 0.1], dip = 0, flip = 1, lean = 0, turn = 0, done = e > 5.4, snd = function (k, fn) { if (!SKB[k]) { SKB[k] = true; fn(); } }, off = 0, bx, bh, good = SKB.landed; if (done) { SKB = null; return false; }
+    if (e > 4.2) { var wk = (e - 4.2) / 1.2, sx = SKB.lastX || 460; drawKreos(c, sx + (306 - sx) * wk, y + 6 * wk, t, K, { flip: sx > 306 ? -1 : 1, walk: t * 8 }); helmet(c, sx + (306 - sx) * wk, y + 6 * wk, K, 0); return true; }
+    if (SKB.id === 'grind') {
+      var a0 = 1.6, x0 = -60 + a0 * 220, on = 0.42, L = RAIL, tE = a0 + on, slide = good ? 0.95 : 0.5, xs = L[0] + 10, xe = good ? L[1] - 8 : L[0] + 92; dip = e > a0 - 0.4 && e < a0 ? sm((e - a0 + 0.4) / 0.3) : 0;
+      if (e < a0) x = -60 + e * 220; else if (e < tE) { var u = (e - a0) / on; snd('pop', function () { fxSound('knock', 0, 0, 1); fxSound('whiff', 0.05); }); x = x0 + (xs - x0) * u; h = Math.sin(u * Math.PI * 0.72) / Math.sin(Math.PI * 0.72) * L[2] * sm(u * 1.4); tip = u < 0.2 ? -0.6 * u / 0.2 : -0.6 * (1 - sm((u - 0.2) / 0.6)); }
+      else if (e < tE + slide) { snd('gr', function () { fxSound('clink'); fxSound('whiff', 0.1); }); var v = (e - tE) / slide; x = xs + (xe - xs) * v; h = L[2]; arms = [Math.PI + 0.25 + Math.sin(t * 13) * (good ? 0.12 : 0.4), -0.25 + Math.sin(t * 13) * (good ? 0.12 : 0.4)]; dip = 0.45; lean = Math.sin(t * 9) * (good ? 0.04 : 0.14); for (var i = 0; i < 7; i++) { c.fillStyle = ['#ffd23f', '#ff9a3c', '#fff6c0'][i % 3]; c.beginPath(); c.arc(x - 24 - (i * 13 + t * 160) % 40, y - h - 3 - (i * 7) % 12, 2.2, 0, 7); c.fill(); } }
+      else { var w = Math.min(1, (e - tE - slide) / 0.4), q2 = e - tE - slide - 0.4; x = xe + w * (good ? 56 : 30) + (q2 > 0 && good ? (1 - Math.exp(-q2 * 2)) * 26 : 0); h = L[2] * (1 - w * w) + Math.sin(w * Math.PI) * 14; if (w >= 1) { h = 0; snd('down', function () { fxSound('knock', 0, 1, 1); fxSound(SKB.learned ? 'win' : good ? 'clink' : 'blip', 0.08); }); if (q2 < 0.4) dip = Math.sin(q2 / 0.4 * Math.PI); } if (!good) { off = 1; arms = [Math.PI + 0.7 * Math.sin(t * 16), -0.7 * Math.sin(t * 16 + 1)]; } }
+      bx = off ? x + 26 * Math.min(1, e - tE - slide) + 14 : x; bh = off ? Math.max(0, h - 30) : h;
+    } else {
+      var R = RAMP, T1 = 2.0, T2 = 2.36, up = good ? 0.95 : 0, th = 0, T3 = T2 + up, T4 = T3 + 0.36; if (e < T1) x = -60 + e / T1 * (R.x + 60); else if (e < T2 || e >= T3 && e < T4) { var g = e < T2 ? (e - T1) / 0.36 : 1 - (e - T3) / 0.36; th = (good ? 1.45 : 0.95) * Math.sin(Math.max(0, g) * Math.PI / 2); x = R.x + Math.sin(th) * R.r; h = R.r * (1 - Math.cos(th)); flip = e >= T3 ? -1 : 1; } else if (e < T3) { var z = (e - T2) / up; snd('pop', function () { fxSound('whiff'); }); th = 1.45; x = R.x + Math.sin(1.45) * R.r - Math.sin(z * Math.PI) * 8; h = R.r * (1 - Math.cos(1.45)) + Math.sin(z * Math.PI) * 92; turn = z; flip = Math.cos(sm((z - 0.25) / 0.5) * Math.PI); if (Math.abs(flip) < 0.16) flip = 0.16; arms = [Math.PI + 0.75, -0.75]; dip = 0.35 * Math.sin(z * Math.PI); } else { var q3 = e - T4; x = R.x - (1 - Math.exp(-q3 * 1.6)) * 170; flip = -1; snd('down', function () { fxSound('knock', 0, 1, 1); fxSound(SKB.learned ? 'win' : good ? 'clink' : 'blip', 0.08); }); if (q3 < 0.4) dip = Math.sin(q3 / 0.4 * Math.PI); if (!good) arms = [Math.PI + 0.7 * Math.sin(t * 16), -0.7 * Math.sin(t * 16 + 1)]; }
+      tip = -th * (e >= T2 && e < T3 ? 1 - 0.0 * turn : 1); bx = x; bh = h;
+    }
+    SKB.lastX = x; if (h < 2) { c.fillStyle = 'rgba(20,20,40,.22)'; c.beginPath(); c.ellipse(bx, y + 2, 38, 6, 0, 0, 7); c.fill(); }
+    if (SKB.id === 'air' && tip) { c.save(); c.translate(x, y - h); c.rotate(tip); drawBoard(c, 0, 0, 1.12, 0, 0); drawKreos(c, 0, -13, t, K, { flip: flip, arms: arms, dip: dip }); helmet(c, 0, -13 + 16 * dip * K, K, 0); c.restore(); }
+    else { drawBoard(c, bx, y - bh, 1.12, 0, tip); c.save(); c.translate(x, y - h - (off && h < 1 ? 0 : 13)); c.rotate(tip * 0.22); drawKreos(c, 0, 0, t, K, { flip: flip, arms: arms, lean: lean, dip: dip }); helmet(c, 0, 16 * dip * K, K, lean); c.restore(); }
+    if (good && SKB.down) { var TT = M.WHEELS.tricks.filter(function (q) { return q.id === SKB.id; })[0]; SKB.dt = SKB.dt || nowS; trickWords(c, TT.name, nowS - SKB.dt); } return true;
+  }
+  function trickWords(c, name, a) { if (a > 1.5) return; c.save(); c.globalAlpha = Math.max(0, Math.min(1, 1.5 - a)); c.font = '900 34px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 8; c.strokeStyle = INK; c.fillStyle = '#ffe14a'; c.strokeText(name + '!', 400, 214 - a * 12); c.fillText(name + '!', 400, 214 - a * 12); c.restore(); }
+  function crewTalk(id) { if (SKB) return; var C = M.CREW.filter(function (q) { return q.id === id; })[0], r = M.act(S, 'parkMeet', id); if (!r.ok) return toast(r.msg); save(); render(); if (r.first) fxSound('friend'); var T = M.WHEELS.tricks.filter(function (q) { return q.id === C.trick; })[0], why = M.parkWhy(S, T), knows = M.boardTricks(S).indexOf(T) >= 0; dialog(C.name, r.line, (knows || why ? [] : [{ label: 'Try the ' + T.name.toLowerCase(), go: true, run: function () { setTimeout(function () { doAct('parkGo', [T.id]); }, 0); } }]).concat([{ label: r.first ? 'Nice to meet you' : 'See you, ' + C.name, go: !!(knows || why) }]), FURL[id]); }
+  function cityTap(x, y) { var hit = null; M.CREW.forEach(function (q) { var p = CREWAT[q.id]; if (Math.abs(x - p[0]) < 44 && y > p[1] - 150 && y < p[1] + 14) hit = q.id; }); if (hit) return crewTalk(hit); if (x > 8 && x < 124 && y > 270 && y < 424) { if (x < 62) return busGo(); return toast('No. 11. That’s Vinnig’s building. Nobody’s answering. Vinnig must be out on deliveries.'); } if (x > 408 && x < 586 && y > 260 && y < 380) return toast('The corner market is shut. A note on the door says: “Back soon, with better vegetables.”'); if (x > 230 && x < 346 && y < 380) return toast('It’s ' + clockWords(M.hourNow(S)) + '. The next bus home leaves at ' + (M.nextBus(S) ? clockWords(M.nextBus(S)) : '… oh. There isn’t one.') + '.'); if (x > RAMP.x && y > 380) return toast('A smooth concrete ramp. Oupa poured it.'); if (x > RAIL[0] && x < RAIL[1] && y > 440) return toast('A long yellow rail, warm from the sun.'); }
+  function clockWords(h) { var H0 = Math.floor(h + 1e-6), m = Math.floor((h + 1e-6 - H0) * 60); return (H0 % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (H0 % 24 < 12 ? ' AM' : ' PM'); }
+  // the bus: the panel's timetable, and the ride
+  function busTable() { var row = function (n, L) { return '<tr><th scope="row">' + n + '</th>' + L.map(function (h) { return '<td>' + clockWords(h) + '</td>'; }).join('') + '</tr>'; }; return '<table class="bk"><caption>Timetable</caption><tbody>' + row('Leaves the shops', M.BUS.out) + row('Leaves the city', M.BUS.back) + '</tbody></table>'; }
+  function busPanel() {
+    var why = M.busWhy(S), inCity = placeOf() === 'city'; return '<div class="card" id="sec-bus"><h3>The bus stop <small>it’s ' + clockWords(M.hourNow(S)) + '</small></h3><p>' + (inCity ? 'The bus home is already paid for. If Kreos misses the last one, Vinnig has a sofa.' : 'The number 11 goes to the city. The ride takes half an hour, and a ticket there and back costs ' + M.BUS.fare + ' coins.') + '</p>' + busTable() + (why ? '<p><b>' + why + '</b></p>' + (inCity && !M.nextBus(S) ? '<div class="row"><button class="btn go" data-ui="sofa">Go to Vinnig’s sofa</button></div>' : '') : '<div class="row"><button class="btn go" data-ui="bus">' + (inCity ? 'Wait for the next bus home' : 'Wait for the next bus') + '</button></div>') + '</div>' + (inCity ? '' : '<div class="row links"><button class="btn" data-go="home">Go home</button></div>');
+  }
+  function cityPanel() {
+    var known = M.boardTricks(S), left = M.parkLeft(S), h = '<div class="card" id="sec-park"><h3>The skate park <small>' + known.length + ' of ' + M.WHEELS.tricks.length + ' tricks</small></h3><p>' + (M.CREW.every(function (q) { return S.city.met[q.id]; }) ? 'The whole crew is here, same as always.' : 'Four skaters are looking this way. Tap one to say hello.') + '</p>';
+    M.CREW.forEach(function (q) { var T = M.WHEELS.tricks.filter(function (z) { return z.id === q.trick; })[0], met = S.city.met[q.id], knows = known.indexOf(T) >= 0, why = M.parkWhy(S, T), n = S.city.tries[T.id] || 0; h += '<div class="shop-row"><p><b>' + (met ? q.name : 'Somebody new') + '</b> <small>' + q.animal + '</small><br>' + (!met ? 'Go over and say hello.' : knows ? 'Taught Kreos the ' + T.name.toLowerCase() + '.' : why || '<b>' + T.name + '.</b> ' + T.tip + ' <small>' + (T.need - n) + (T.need - n === 1 ? ' try' : ' tries') + ' to go.</small>') + '</p><div class="row">' + (!met ? '<button class="btn go" data-crew="' + q.id + '">Say hello</button>' : knows ? btn('Show off', 'parkGo', [T.id]) : why ? '<button class="btn" data-crew="' + q.id + '">Talk</button>' : btn('Practice', 'parkGo', [T.id], 'go')) + '</div></div>'; });
+    return h + (known.length ? '<p class="note">' + left + ' of ' + M.PARK.tries + ' tries left today. ' + (known.length > 0 ? 'Every skater here has fallen off more often than Kreos has tried.' : '') + '</p>' : '') + '</div>' + busPanel();
+  }
+  var BUSOUT = [{ set: 'stop', len: 5, say: 'The bus pulled in exactly on time. Kreos counted the coins twice.' }, { set: 'ride', leg: 0, len: 6, say: 'It smelled of warm seats, and somebody’s sandwich. The barn got smaller and smaller, until it was a dot.' }, { set: 'ride', leg: 1, len: 6, say: 'One bridge. Two bridges. By the eleventh, Kreos had stopped counting, and was just looking.' }, { set: 'ride', leg: 2, len: 6.5, say: 'And there was the clock tower, telling everybody the same thing at once.' }], BUSBACK = [{ set: 'stop', city: true, len: 4.5, say: 'The bus home was half empty. Kreos had the whole window.' }, { set: 'ride', leg: 1, back: true, len: 5.5, say: 'Eleven bridges, backward.' }, { set: 'ride', leg: 0, back: true, len: 6, say: 'And then a dot, that turned into a barn.' }];
+  function busGo() {
+    var why = M.busWhy(S); if (why) return toast(why); if (SKB) SKB = null; var first = !S.city.trips || (placeOf() === 'city' && S.city.trips === 1), h = M.nextBus(S), r = M.act(S, 'busRide'); if (!r.ok) return toast(r.msg); hkReset(); PCARD = null; tab = tabsAt()[0]; advance(r.wait / 24); save(); render('tab-' + tab); if (placeOf() !== (r.out ? 'city' : 'shops')) return;
+    var P = r.out ? BUSOUT : BUSBACK; if (!first) P = [Object.assign({}, r.out ? BUSOUT[3] : BUSBACK[2], { len: 4.5, say: r.out ? 'The ' + clockWords(h) + ' bus, and the same good seat by the window.' : 'The ' + clockWords(h) + ' bus home. Kreos’s legs were tired, and it was the good kind of tired.' })]; rscGo(P, function () { toast(r.msg); render(); });
+  }
+  function rideWindow(c, P, e, t) {   // from the seat by the window
+    var D = (prefs.reducedMotion ? 2 : e) * 150 * (P.back ? -1 : 1), i, hill = function (y, a, col, sp, sd) { c.fillStyle = col; c.beginPath(); c.moveTo(-5, H + 5); for (var x = -5; x <= W + 10; x += 10) c.lineTo(x, y + Math.sin((x + D * sp) * 0.007 + sd) * a + Math.sin((x + D * sp) * 0.017 + sd * 3) * a * 0.4); c.lineTo(W + 5, H + 5); c.fill(); }, late = S.time > 0.45;
+    c.save(); c.beginPath(); c.roundRect(120, 62, 640, 330, 26); c.clip(); c.fillStyle = lin(c, 0, 60, 0, 400, late ? '#8a9ae0' : '#7fc0ec', late ? '#ffd0a0' : '#fbeeda'); c.fillRect(0, 0, W, H); byeCloud(c, ((500 - D * 0.1) % 900 + 900) % 900, 120, 1.1, 0.5);
+    if (P.leg === 0) { hill(270, 22, '#a9cf9a', 0.2, 1); var bs = P.back ? Math.min(1, e / 5) : Math.max(0, 1 - e / 5), bk = 0.12 + bs * 0.5; c.save(); c.translate(430 - (1 - bs) * 40, 300 + bs * 20); c.scale(bk, bk); c.translate(-88, -180); barnArt(c, 0, 180, 4); c.restore(); hill(318, 16, '#8fc07a', 0.7, 2); rscRow(c, D, 170, function (x, n) { rscPine(c, x, 372, 1 + (n % 3) * 0.2, '#4a8a4a'); }); hill(372, 7, '#6fa84e', 1.2, 3); }
+    else if (P.leg === 1) { hill(260, 26, '#a9cf9a', 0.15, 4); hill(300, 14, '#8fb890', 0.3, 2); c.fillStyle = lin(c, 0, 300, 0, 400, '#5aa8d0', '#2f7aa4'); c.fillRect(0, 304, W, 120); c.fillStyle = 'rgba(255,255,255,.5)'; for (i = 0; i < 26; i++) c.fillRect(((i * 171 - D * 0.8) % 900 + 900) % 900 - 40, 312 + (i * 23) % 70, 30, 2); rscRow(c, D * 1.2, 300, function (x) { c.strokeStyle = '#a84a3a'; c.lineWidth = 11; c.beginPath(); c.arc(x, 330, 136, Math.PI, 0); c.stroke(); c.lineWidth = 4; for (var z = -5; z < 6; z++) { c.beginPath(); c.moveTo(x + z * 24, 332); c.lineTo(x + z * 24, 330 - Math.sqrt(Math.max(0, 18496 - z * z * 576))); c.stroke(); } c.fillStyle = '#8a3a2e'; c.fillRect(x - 160, 328, 320, 16); c.fillRect(x - 144, 330, 16, 80); }); }
+    else { hill(300, 10, '#a8c0a0', 0.2, 1); var k = 0.62 + Math.min(1, e / 6) * 0.42; c.save(); c.translate(440, 372); c.scale(k, k); for (i = 0; i < 15; i++) { var bh = 90 + (i * 67) % 150, X = (i - 7) * 62 - D * 0.04; c.fillStyle = ['#a8b6d2', '#c8a08a', '#b8c4dc', '#d8c098'][i % 4]; c.fillRect(X, -bh, 56, bh + 60); c.fillStyle = 'rgba(255,240,190,.75)'; for (var wy = 12; wy < bh - 8; wy += 20) for (var wx = 8; wx < 46; wx += 14) if ((i * 7 + wy + wx) % 3) c.fillRect(X + wx, -bh + wy, 7, 10); } c.fillStyle = '#b8583c'; c.fillRect(-46, -270, 92, 330); c.fillStyle = '#4a6a72'; c.beginPath(); c.moveTo(-56, -268); c.lineTo(0, -344); c.lineTo(56, -268); c.fill(); towerClock(c, 0, -226, 32); c.restore(); hill(376, 6, '#8d93a0', 1, 3); }
+    c.restore(); c.fillStyle = '#f2c65a'; c.beginPath(); c.rect(0, 0, W, H); c.roundRect(120, 62, 640, 330, 26); c.fill('evenodd'); c.strokeStyle = '#4a5160'; c.lineWidth = 9; c.beginPath(); c.roundRect(120, 62, 640, 330, 26); c.stroke(); c.strokeStyle = '#e8ecf2'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#4a5160'; c.fillRect(436, 62, 7, 330); c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.moveTo(180, 66); c.lineTo(250, 66); c.lineTo(170, 388); c.lineTo(126, 388); c.fill();
+    c.strokeStyle = '#c0c6d0'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, 52); c.lineTo(W, 52); c.stroke(); [230, 520, 690].forEach(function (x, n) { var sw = prefs.reducedMotion ? 0 : Math.sin(t * 3 + n) * 0.09; c.save(); c.translate(x, 52); c.rotate(sw); c.strokeStyle = '#6a4a2a'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 24); c.stroke(); c.strokeStyle = '#f6f0e0'; c.lineWidth = 5; c.beginPath(); c.arc(0, 36, 12, 0, 7); c.stroke(); c.restore(); });
+    var jog = prefs.reducedMotion ? 0 : Math.sin(t * 13) * 1.2; c.fillStyle = '#3a6a9a'; c.beginPath(); c.roundRect(36, 250 + jog, 170, 300, 26); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); drawKreos(c, 214, 500 + jog, t, 1.75, { flip: 1, lean: 0.05, arms: [Math.PI - 1.15, 1.0] }); c.fillStyle = '#3a6a9a'; c.beginPath(); c.roundRect(20, 444 + jog, 330, 120, 20); c.fill(); c.stroke();
+  }
+  function busStopScene(c, P, e, t) { var s = cv.width / W; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(P.city ? placeLayer('city', cityBack) : placeLayer('shops', shopsBack), 0, 0); c.restore(); if (P.city) { towerClock(c, 288, 162, 32); rail(c); } var go = e > 3.4 ? Math.pow(e - 3.4, 2) * 240 : 0, inn = Math.min(1, e / 1.7), bx = P.city ? 400 + Math.pow(1 - inn, 2) * 620 - go : 340 - Math.pow(1 - inn, 2) * 620 + go; if (!P.city) busStop(c, 74, 452); if (e < 2.7) drawKreos(c, P.city ? 330 : 236, 446, t, 0.96, {}); drawBus(c, bx, 462, 1.35, t, e < 1.7 || e > 3.4, !P.city); }
   // ---------- wheels: the bike, the skateboard, tricks on the street and the delivery ride ----------
   function drawBike(c, x, y, k, col, turn, basket) {   // side on, facing right. x, y: on the ground, between the wheels
     c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = 'round'; c.lineJoin = 'round';
@@ -8581,9 +8699,9 @@ var BSET = null;
   // a trick on the street: Kreos rolls in from the left, pops up in the middle, and rolls on (or hops off). SKB: { id, landed, learned, at }
   var SKB = null, SKLEN = 5.6;
   function skateShow(r) { if (prefs.reducedMotion) return; SKB = { id: r.trick, landed: r.landed, learned: r.learned, at: performance.now() / 1000, pop: false, down: false }; }
-  function skateDraw(c, t, nowS) {
+  function skateDraw(c, t, nowS, back) {   // back: where he walks back to
     if (!SKB) return false; var e = nowS - SKB.at; if (e > SKLEN) { SKB = null; return false; } var K = 1.05, y = 506, up = 1.7, air = 0.9, j = (e - up) / air, q = e - up - air, in1 = j > 0 && j < 1, end = -60 + (up + air) * 200, on = q < 0 ? -60 + e * 200 : end, off = !SKB.landed && j >= 1, sm = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, flip = 1, spin = 0, arms = [Math.PI - 0.35 + Math.sin(t * 9) * 0.1, 0.35 - Math.sin(t * 9) * 0.1];
-    var ease = q > 0 ? 1 - Math.exp(-q * 1.9) : 0, x = on + ease * 90, bx = x; if (e > 4.4) { var wk = (e - 4.4) / 1.2, sx = end + (off ? 26 : 87); drawKreos(c, sx + (322 - sx) * wk, y, t, K, { flip: -1, walk: t * 8 }); helmet(c, sx + (322 - sx) * wk, y, K, 0); return true; }   // and he walks back
+    var ease = q > 0 ? 1 - Math.exp(-q * 1.9) : 0, x = on + ease * 90, bx = x; if (e > 4.4) { var wk = (e - 4.4) / 1.2, sx = end + (off ? 26 : 87); var hx = back || 322; drawKreos(c, sx + (hx - sx) * wk, y, t, K, { flip: -1, walk: t * 8 }); helmet(c, sx + (hx - sx) * wk, y, K, 0); return true; }   // and he walks back
     if (!SKB.pop && j > 0) { SKB.pop = true; fxSound('knock', 0, 0, 1); fxSound('whiff', 0.05); } if (!SKB.down && j >= 1) { SKB.down = true; fxSound('knock', 0, 1, 1); fxSound(SKB.learned ? 'win' : SKB.landed ? 'clink' : 'blip', 0.08); }
     // the pop. He crouches; the tail snaps down on the street, so the nose comes up; he jumps, and slides his front foot forward, which levels the board out
     // under him at the top; and they come down together, with bent knees
@@ -8593,8 +8711,8 @@ var BSET = null;
     if (in1) { var ar = sm(j / 0.2) * (1 - sm((j - 0.75) / 0.25)); arms = [Math.PI - 0.35 + 0.95 * ar, 0.35 - 0.95 * ar]; } else if (dip) arms = [Math.PI - 0.35 - 0.5 * dip, 0.35 + 0.5 * dip];
     if (off) { bx = on + ease * 110; bh = 0; tip = 0; x = on + Math.min(1, q / 0.35) * 26; kh = q < 0.35 ? Math.sin(q / 0.35 * Math.PI) * 14 : 0; arms = q < 0.9 ? [Math.PI + 0.7 * Math.sin(t * 16), -0.7 * Math.sin(t * 16 + 1)] : null; flip = 1; }
     var sh = 1 - bh / 170; c.fillStyle = 'rgba(20,20,40,' + (0.24 * sh).toFixed(2) + ')'; c.beginPath(); c.ellipse(bx, y + 2, 38 * sh, 6 * sh, 0, 0, 7); c.fill(); if (in1 && j < 0.4) for (var i = 0; i < 6; i++) { c.fillStyle = 'rgba(240,226,190,' + (0.8 * (1 - j / 0.4)).toFixed(2) + ')'; c.beginPath(); c.arc(end - air * 200 - 32 - i * 5 - j * 40 * (i % 3), y - 2 - (i % 3) * 6 * j * 4, 3 + j * 5, 0, 7); c.fill(); }   // the tail kicks up a little dust
-    drawBoard(c, bx, y - bh, 1.12, spin, tip); c.save(); c.translate(x, off ? y - kh : y - kh - 13); c.rotate(off ? 0 : tip * 0.22); c.scale(1 + 0.07 * dip, 1 - 0.17 * dip); drawKreos(c, 0, 0, t, K, arms ? { flip: flip, arms: arms, lean: lean } : { flip: 1, wave: true }); helmet(c, 0, 0, K, arms ? lean : 0); c.restore();
-    if (SKB.landed && j >= 1 && e < up + air + 1.5) { var T = M.WHEELS.tricks.filter(function (z) { return z.id === SKB.id; })[0], a = q; c.save(); c.globalAlpha = Math.max(0, Math.min(1, 1.5 - a)); c.font = '900 34px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 8; c.strokeStyle = INK; c.fillStyle = '#ffe14a'; c.strokeText(T.name + '!', 400, 214 - a * 12); c.fillText(T.name + '!', 400, 214 - a * 12); c.restore(); }
+    drawBoard(c, bx, y - bh, 1.12, spin, tip); c.save(); c.translate(x, off ? y - kh : y - kh - 13); c.rotate(off ? 0 : tip * 0.22); drawKreos(c, 0, 0, t, K, arms ? { flip: flip, arms: arms, lean: lean, dip: dip } : { flip: 1, wave: true }); helmet(c, 0, 16 * dip * K, K, arms ? lean : 0); c.restore();
+    if (SKB.landed && j >= 1) trickWords(c, M.WHEELS.tricks.filter(function (z) { return z.id === SKB.id; })[0].name, q);
     return true;
   }
   // the delivery ride: down the lane past friends' houses, hopping over what's in the way. The deliveries are only made at the end, so nothing gets lost if he stops halfway
@@ -8957,7 +9075,7 @@ var BSET = null;
     if (BYE && (p !== BYE.place || MAP.open || !$('dialog').hidden)) byeOver();   // he went somewhere else: it waits for him
     if (BYE) { byeScene(c, nowS); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (RSC && (p !== RSC.place || MAP.open || !$('dialog').hidden)) rscStop();
-    if (RSC) { rscScene(c, nowS); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
+    if (RSC) { rscFrame(c, nowS); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (KCUT && (p !== 'cave' || MAP.open || !$('dialog').hidden)) krakenOver();
     if (KCUT) { krakenScene(c, t, nowS); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (RIDE && (p !== 'garden' || MAP.open || !$('dialog').hidden)) rideOff();
@@ -8965,12 +9083,12 @@ var BSET = null;
     if (OVER && (p !== OVER.place || MAP.open)) overEnd();   // he went somewhere else from the map
     if (OVER) { overScene(low, t, nowS); if (FLAT) pixelate(c, 1); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (p !== 'garden') INBARN = false;   // however he left (bedtime too), he's not in the barn any more
-    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(low, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else if (p === 'garden') gardenScene(c, t, nowS); else homeScene(c, t, nowS);
+    if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(low, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else if (p === 'city') cityScene(c, t, nowS); else if (p === 'garden') gardenScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
-    if (p === 'market' || p === 'forest' || p === 'shops' || p === 'garden' && !INBARN) weatherFx(c, t);
-    INDOORS = p !== 'market' && p !== 'forest' && p !== 'shops' && (p !== 'garden' || INBARN); if (p !== 'cave' && p !== 'village') tint(c, lightTime(), t); INDOORS = false;   // the cave has its own dark
+    if (p === 'market' || p === 'forest' || p === 'shops' || p === 'city' || p === 'garden' && !INBARN) weatherFx(c, t);
+    INDOORS = p !== 'market' && p !== 'forest' && p !== 'shops' && p !== 'city' && (p !== 'garden' || INBARN); if (p !== 'cave' && p !== 'village') tint(c, lightTime(), t); INDOORS = false;   // the cave has its own dark
     if (p !== 'village') placeGlow(c);
     if (FLAT && RPG()) {
       var bk = battleOn() ? S.realm.foe.id : null; if (bk !== BSTART.key) { BSTART = { key: bk, at: bk ? nowS : -99 }; BCUR = 0; } var be = nowS - BSTART.at, burst = be < 0.55 && !prefs.reducedMotion;   // a battle starts: the picture breaks up into big blocks for a moment
