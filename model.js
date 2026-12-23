@@ -1688,7 +1688,7 @@
     for (f = 0; f < 6; f++) put(f, 'towerup' + f, 'towerup', 10, 5, { n: f }); for (f = 1; f < 7; f++) put(f, 'towerdown' + f, 'towerdown', 3, 7, { n: f });
     for (f = 1; f < 6; f++) { put(f, 'listen' + f, 'listen', 4, 5, { n: f }); put(f, 'mural' + f, 'mural', 7, 4, { n: f }); put(f, 'page' + f, 'sign', f % 2 ? 11 : 7, 10, { text: PAGES[f], paper: true, about: null });
       if (open < f) { put(f, 'lutebars' + f, 'lutebars', 14, 10, { n: f }); for (y = 7; y < T.fh; y++) for (x = 11; x < 19; x++) { var k = (floorRow(f) + y) * w + x, qg = T.at(f, x + 0.5, y + 0.5); if (m.t[k] === 1 && qg.an > 20) m.solid[k] = 1; } } }
-    if (open === 6) { [1, 3, 5].forEach(function (f) { put(f, 'trace' + f, 'sign', 7, 10, { trace: f, text: TRACES[f], about: null }); }); put(6, 'roof', 'roof', 10, 5); }   // he has landed: what he left behind on the way, and the ladder to the roof
+    if (open === 6) { [1, 3, 5].forEach(function (f) { put(f, 'trace' + f, 'sign', 7, 10, { trace: f, text: TRACES[f], about: null }); }); put(6, 'roof', 'roof', 14, 5); }   // he has landed: what he left behind on the way, and the ladder to the roof
     m.start = { x: 10, y: floorRow(0) + 11.6 }; m.land = 'mountains'; return m;
   }
   // the reunion (1.26). With the saddle in the barn, the band in Homespun plays the dragon's lament (lament: the day), he lands on the tower, Kreos
