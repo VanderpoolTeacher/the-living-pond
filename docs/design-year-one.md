@@ -734,7 +734,7 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 ## The bus to the city (1.27)
 
-**Built in 1.27:** Vinnig's news, the stop and timetable (out 10 AM and 2 PM, back 1 PM and 5 PM), the window-seat ride, the sofa, the city street and the skate park. The fare is 10 coins for there and back, paid on the way out, so nobody can be stranded. The clock on the tower tells the game's real time.
+**Built in 1.27:** Vinnig's news, the stop and timetable (out 10 AM and 2 PM, back 1 PM and 5 PM; since 1.38 every two hours, out 8 AM to 6 PM and back 9 AM to 9 PM), the window-seat ride, the sofa, the city street and the skate park. The fare is 10 coins for there and back, paid on the way out, so nobody can be stranded. The clock on the tower tells the game's real time.
 
 **The skate park crew (first draft, to be revised with Michael):** Stil the skunk (one-eighty, 4 tries), Waag the goat (kickflip, 5), Vlink the lynx (rail slide, 5), Oupa the panda (ramp air, 6, after two other park tricks). Say hello first; six tries a day; not in rain or snow. The rail slide and the ramp air only work at the park.
 

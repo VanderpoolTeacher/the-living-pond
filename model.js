@@ -2556,7 +2556,7 @@
   // ---- the bus to the city (1.27) ----
   // Vinnig brings the news. The timetable is real (hours of the day): Kreos waits for the next bus, and the clock moves on to it. The fare is for
   // there and back, so nobody can get stuck. If he misses the last one, he sleeps on Vinnig's sofa and takes the first bus home
-  var BUS = { fare: 10, out: [10, 14], back: [13, 17], ride: 0.5, stops: ['home', 'market', 'shops'] };
+  var BUS = { fare: 10, out: [8, 10, 12, 14, 16, 18], back: [9, 11, 13, 15, 17, 19, 21], ride: 0.5, stops: ['home', 'market', 'shops'] };
   function freshCity() { return { news: 0, trips: 0, met: {}, tries: {}, day: 0, today: 0, run: { best: 0, stars: 0, n: 0, who: 'KRE', board: [] }, finds: {}, time: {} }; }
   function busOpen(s) { return !!s.city.news; }
   function hourNow(s) { return 5 + (s.time || 0) * 24; }
