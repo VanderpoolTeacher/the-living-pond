@@ -431,3 +431,4 @@ body.keysonly, body.keysonly * { cursor: none !important; }
 .bk .bk-t { border-top: 2px solid var(--line); font-weight: 800; }
 .bk .bk-p { border-top: 2px solid var(--line); border-bottom: 5px double var(--line); font-size: 18px; } .bk .bk-p th, .bk .bk-p td { padding: 7px 6px; font-weight: 900; }
 .bk .up { color: #14702f; } .bk .down { color: #a33a12; }
+.save.up { bottom: auto; left: auto; top: 10px; right: 10px; }

@@ -2462,7 +2462,7 @@
   // little more every day they meet (lines), and the last time leaves a postcard from home (s.folk[id]: n lines heard, d the last day)
   var FOLK = [
     { id: 'vinnig', name: 'Vinnig', animal: 'red panda', trait: 'Quick', from: 'city', place: 'the city', card: 'Greetings from the city!',
-      lines: ['Hey! I’m Vinnig. I ride deliveries all over the city. I took the early bus out here, because somebody said this is where the good tomatoes come from.', 'It’s only a small city. One clock tower, eleven bridges, and a flat roof on every block. You know what’s up on those roofs? Nothing! All that sun, and nobody growing a thing.', 'I told my whole street about your farm, and now everybody wants to meet you. Here, keep this, so you know what to look for when you come.'], after: 'The roofs are still empty, Kreos. Just saying!' },
+      lines: ['Hey! I’m Vinnig. I ride deliveries all over the city. I took the early bus out here, because somebody said this is where the good tomatoes come from.', 'It’s only a small city. One clock tower, eleven bridges, and a flat roof on every block. You know what’s up on those roofs? Nothing! All that sun, and nobody growing a thing.', 'I told my whole street about your farm, and now everybody wants to meet you. Here, keep this, so you know what to look for when you come.'], after: 'You skate? There’s a skate park in the city! Ramps, a rail, the lot. Everybody there knows a trick I don’t.' },
     { id: 'sonnig', name: 'Sonnig', animal: 'quokka', trait: 'Cheerful', from: 'beach', place: 'the beach town', card: 'Wish you were here!',
       lines: ['Oh, hello! I’m Sonnig, from the beach town. I came in for kite string. The wind out there eats kites for breakfast.', 'When the tide goes out, it leaves little pools in the rocks, full of crabs and stars and tiny fish. They’re like your pond, only the sea comes and checks on them twice a day.', 'We have a boardwalk, and a lighthouse that hasn’t been lit in years. Somebody should do something about that. Here’s a postcard! Sorry about the sand.'], after: 'High tide’s at supper time. I have to run!' },
     { id: 'rustig', name: 'Rustig', animal: 'moose', trait: 'Calm', from: 'camp', place: 'the campground', card: 'The campfire is lit.',
@@ -2477,17 +2477,18 @@
   };
   // ---- the bike and skate shop (1.25) ----
   // It opens the day after the news, once Kreos has filled WHEELS.goal orders for the grocer, who brings the news. A helmet comes with everything.
-  // The bike takes deliveries round to friends' houses, once a day, and halves the way to the cave. The skateboard has three tricks to learn
+  // The bike takes deliveries round to friends' houses, once a day, and halves the way to the cave. The skateboard's first trick, the ollie, is learned on the
+  // street. The others (park) are taught by new friends at the city's skate park, which isn't built yet. Anyone who learned them before 1.26 keeps them
   var WHEELS = { goal: 3, fresh: 3, stops: 3, dayGoes: 3, tipMax: 6, colors: { red: ['Red', '#d8392e'], blue: ['Blue', '#2f7fd0'], green: ['Green', '#3f9a4c'], yellow: ['Yellow', '#f0b51e'], purple: ['Purple', '#7d4fc4'], pink: ['Pink', '#ee6fa6'] },
     bike: { name: 'Bike', cost: 240, text: 'Comes with a basket and a helmet. Kreos can deliver to friends’ houses, and get to the cave in half the time.' },
-    board: { name: 'Skateboard', cost: 120, text: 'Comes with a helmet. Kreos can learn three tricks, right here on the street.' },
-    tricks: [{ id: 'ollie', name: 'Ollie', at: 3, tip: 'Pop the tail, and slide the front foot up. The board comes along!' }, { id: 'spin', name: 'One-eighty', at: 7, tip: 'An ollie, with a half turn. Look where you want to land.' }, { id: 'kickflip', name: 'Kickflip', at: 12, tip: 'An ollie with a flick of the toes. The board spins, and Kreos doesn’t.' }] };
+    board: { name: 'Skateboard', cost: 120, text: 'Comes with a helmet. Kreos can learn his first trick, right here on the street.' },
+    tricks: [{ id: 'ollie', name: 'Ollie', at: 3, tip: 'Pop the tail, and slide the front foot up. The board comes along!' }, { id: 'spin', name: 'One-eighty', at: 7, park: true, tip: 'An ollie, with a half turn. Look where you want to land.' }, { id: 'kickflip', name: 'Kickflip', at: 12, park: true, tip: 'An ollie with a flick of the toes. The board spins, and Kreos doesn’t.' }] };
   function freshWheels() { return { tip: 0, open: 0, bike: 0, color: 'red', board: 0, goes: 0, skated: 0, today: 0, round: 0, rounds: 0 }; }
   function wheelsOpen(s) { return !!s.wheels.open; }
   function wheelsDue(s) { return !s.wheels.tip && groceryOpen(s) && s.garden.orders >= WHEELS.goal; }
   function wheelsHear(s) { s.wheels.tip = s.day; log(s, 'The grocer says a bike and skate shop is opening at the shopping center tomorrow.'); }
   function boardTricks(s) { return s.wheels.board ? WHEELS.tricks.filter(function (T) { return s.wheels.goes >= T.at; }) : []; }
-  function boardNext(s) { return WHEELS.tricks.filter(function (T) { return s.wheels.goes < T.at; })[0] || null; }
+  function boardNext(s) { return WHEELS.tricks.filter(function (T) { return s.wheels.goes < T.at && !T.park; })[0] || null; }
   function goesLeft(s) { return WHEELS.dayGoes - (s.wheels.skated === s.day ? s.wheels.today : 0); }
   function roundStops(s) {   // who has asked for what today: only things Kreos has, and never what the grocer ordered. pays: more than the market, because it comes to the door
     var left = {}, L = CROP_ORDER.filter(function (k) { left[k] = standStock(s, k); return left[k] > 0; }); left.eggs = Math.floor(s.inv.eggs || 0); if (left.eggs > 0) L.push('eggs'); var out = [];
@@ -2511,7 +2512,7 @@
   A.skateGo = function (s, id) {   // id: a trick he knows already, just for fun. Without one, he practices the next
     var W = s.wheels, wx = weather(s), T = boardNext(s), known = boardTricks(s).filter(function (q) { return q.id === id; })[0]; if (!W.board) return no('Kreos needs a skateboard for that.'); if (wx && /^(rain|snow)$/.test(wx.id)) return no('The street is too ' + (wx.id === 'rain' ? 'wet' : 'slippery') + ' to skate today.');
     if (known) { var rk = ok(known.name + '! Kreos makes it look easy.'); rk.trick = known.id; rk.landed = true; return rk; } if (id) return no('Kreos hasn’t learned that one yet.');
-    if (!T) return no('Kreos knows every trick. Pick one to show off.'); if (goesLeft(s) < 1) return no('Three tries a day is plenty. Legs need a rest, too.');
+    if (!T) return no('That’s all the street can teach. Vinnig says the best skaters are at the skate park in the city.'); if (goesLeft(s) < 1) return no('Three tries a day is plenty. Legs need a rest, too.');
     W.today = (W.skated === s.day ? W.today : 0) + 1; W.skated = s.day; W.goes++; var done = W.goes >= T.at, r = ok(done ? 'Kreos landed it! The ' + T.name.toLowerCase() + ' is learned.' : ['Wobble, wobble… and a hop off. So close!', 'The board went one way, and Kreos went the other. Up again!', 'Nearly! The wheels touched down, and then slipped away.'][W.goes % 3]);
     if (done) log(s, 'Kreos learned a skateboard trick: the ' + T.name.toLowerCase() + '.'); r.trick = T.id; r.landed = done; r.learned = done; return r;
   };
