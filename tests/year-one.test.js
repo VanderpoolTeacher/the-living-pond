@@ -1216,6 +1216,19 @@ test('the realm: creatures beaten stay away for this dream, and Kreos can run fr
   var s = dreamer(9), f = M.realmHere(s).foes[0]; M.act(s, 'realmMeet', f.id); assert.ok(M.act(s, 'realmRun', 0.1).ran); assert.ok(M.realmLeft(s, f));
   M.act(s, 'realmMeet', f.id); s.cave.foeHp = 1; M.act(s, 'caveFight', 'attack', 0.9, [0.9, 0.9, 0.9, 0.9, 0.9]); assert.ok(!M.realmLeft(s, f)); M.act(s, 'wakeUp'); M.act(s, 'enterDream', 'warrior'); assert.ok(M.realmLeft(s, f));
 });
+test('the realm: every time Kreos comes out, the creatures are somewhere else, and always where he can reach them', function () {
+  var deal = function (s) { return M.realmFoes(s).map(function (f) { return f.kind + f.x + ',' + f.y; }); }, counts = {};
+  [3, 9, 21, 40].forEach(function (seed) {
+    var s = dreamer(seed), last = null; for (var i = 0; i < 6; i++) {
+      var m = M.realmHere(s), D = deal(s), L = M.realmFoes(s), ids = {}; counts[L.length] = 1; assert.deepStrictEqual(deal(s), D, 'they stay put while he is out');
+      assert.deepStrictEqual(M.realmFoes(M.validate(JSON.parse(JSON.stringify(s))).state), L, 'and through a save');
+      if (last) assert.ok(D.filter(function (k) { return last.indexOf(k) >= 0; }).length < 4, 'new places'); last = D;
+      L.forEach(function (f) { assert.ok(!ids[f.id]); ids[f.id] = 1; assert.ok(M.realmOpen(m, f.x, f.y)); m.towns.forEach(function (T) { assert.ok(!(f.x > T.x - 5 && f.x < T.x + T.w + 5 && f.y > T.y - 5 && f.y < T.y + T.h + 5), 'not by a village'); }); m.things.forEach(function (q) { if (/cave|castle|door/.test(q.type)) assert.ok(Math.hypot(q.x - f.x, q.y - f.y) > 6, 'not right by a door'); }); });
+      M.act(s, 'wakeUp'); M.act(s, 'enterDream', 'warrior'); }
+  }); assert.ok(Object.keys(counts).length > 6, 'not always as many');
+  var b = dreamer(9), f = M.realmFoes(b)[5]; M.act(b, 'realmMeet', f.id); b.cave.foeHp = 1; M.act(b, 'caveFight', 'attack', 0.9, [0.9, 0.9, 0.9, 0.9, 0.9]); var c = M.realmHere(b).things.filter(function (q) { return q.type === 'cave'; })[0], d0 = deal(b); b.realm.x = c.x + 0.5; b.realm.y = c.y + 1.5; assert.ok(M.act(b, 'realmTouch', c.id).ok);
+  var up = M.realmHere(b).things.filter(function (q) { return q.type === 'up'; })[0]; b.realm.x = up.x + 0.5; b.realm.y = up.y + 1.5; assert.ok(M.act(b, 'realmTouch', up.id).ok); assert.strictEqual(b.realm.map, 'world'); assert.notDeepStrictEqual(deal(b), d0, 'a trip into the cave is enough'); assert.ok(!M.realmLeft(b, f), 'the beaten one stays gone');
+});
 test('the dragon egg: guarded by the Crystal Wyrm, carried home, then on the dresser', function () {
   var s = M.demo(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; s.gear.lantern = 1; M.act(s, 'pickStick'); M.act(s, 'enterCave', 'warrior'); var room = M.caveMap(s.cave.seed).rooms.filter(function (R) { return R.chest; })[0]; assert.strictEqual(M.eggHere(s), false); assert.strictEqual(M.act(s, 'takeEgg').ok, false);
   s.cave.at = room.id; s.cave.foeHp = 1; assert.ok(M.eggHere(s)); assert.strictEqual(M.caveFoe(s), 'wyrm'); assert.strictEqual(M.act(s, 'takeEgg').ok, false);
@@ -1232,8 +1245,8 @@ test('dragon lore: told in the villages and the castle, and three pages solve th
   assert.ok(/DRAGON egg/.test(M.act(s, 'wakeUp').msg)); assert.strictEqual(M.eggName(s), 'dragon egg'); var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.fantasy.lore, s.fantasy.lore); assert.strictEqual(v.fantasy.knows, s.fantasy.knows);
 });
 test('creatures keep up with Kreos: tougher as he levels, fewer weak ones, and a few tough ones', function () {
-  var s = dreamer(21), all = M.realmHere(s).foes.length, kinds = function () { return M.realmFoes(s).map(function (f) { return M.CREATURES[f.kind]; }); }, tough = function (L) { return L.filter(function (K) { return K.tough; }).length; };
-  assert.strictEqual(kinds().length, all); assert.strictEqual(tough(kinds()), 0); var last = all + 1, hp = M.foeHp(s, 'puff'), weak = function (L) { return L.filter(function (K) { return K.xp <= 9 && !K.tough; }).length / L.length; }, w0 = weak(kinds());
+  var s = dreamer(21), all = M.realmFoes(s).length, kinds = function () { return M.realmFoes(s).map(function (f) { return M.CREATURES[f.kind]; }); }, tough = function (L) { return L.filter(function (K) { return K.tough; }).length; };
+  assert.ok(all > 55 && all < 92, 'about the usual number: ' + all); assert.strictEqual(tough(kinds()), 0); var last = all + 1, hp = M.foeHp(s, 'puff'), weak = function (L) { return L.filter(function (K) { return K.xp <= 9 && !K.tough; }).length / L.length; }, w0 = weak(kinds());
   [6, 9, 12].forEach(function (lv) { s.fantasy.xp = M.xpFor(lv); s.realm.lv = lv; var L = kinds(), n = tough(L); assert.ok(L.length < last, lv + ': ' + L.length); last = L.length; assert.ok(n > 2 && n < L.length * 0.6, lv + ': ' + n + '/' + L.length); assert.deepStrictEqual(M.realmFoes(s), M.realmFoes(s)); });
   assert.ok(weak(kinds()) < w0); assert.ok(M.foeHp(s, 'puff') > hp && M.foeHit(s, 'puff') > M.CREATURES.puff.hit);
 });
@@ -1541,6 +1554,34 @@ test('catching in the garage, flying lessons in the barn, and toy dragons at the
   assert.strictEqual(M.tricksKnown(s), M.TRICKS.length); r = play(); assert.ok(r.lesson.t > 0 && r.lesson.q === 2, 'now he shows off his flying'); assert.strictEqual(copy().fantasy.dragon.fly, all);
   assert.ok(M.SIZES[3].at - M.SIZES[2].at < M.SIZES[1].at && M.SIZES[3].at - M.SIZES[2].at < M.SIZES[2].at - M.SIZES[1].at, 'the barn is the shortest stretch');
   s.fantasy.dragon.good = 0; s.place = 'home'; assert.ok(!play().lesson, 'no lessons in the house');
+});
+test('the farm stand: friends come to the garden and buy what is picked, and the grocer’s order is kept aside', function () {
+  var s = at(22, 'garden'), copy = function () { return M.validate(JSON.parse(JSON.stringify(s))).state; }; s.grocery.tip = s.grocery.open = 1; s.garden.veg = { built: 1, beds: [null, null, null, null, null, null] }; s.garden.crops = {}; s.garden.order = null; s.time = 0.5;
+  assert.ok(!M.marketDay(s)); assert.strictEqual(M.standDue(s), null, 'nothing picked, nobody comes'); s.garden.crops = { carrots: 6 }; s.garden.order = { until: 99, items: { carrots: 6 }, got: {} }; assert.strictEqual(M.standDue(s), null, 'the grocer’s carrots are not for sale');
+  s.garden.crops = { carrots: 40 }; s.time = 0.05; assert.strictEqual(M.standDue(s), null, 'too early'); s.time = 0.13; assert.ok(M.standDue(s)); assert.ok(M.act(s, 'standSell').ok); assert.strictEqual(M.standDue(s), null, 'the next one comes later'); s.time = 0.53;
+  var coins = s.coins, sold = 40 - s.garden.crops.carrots, price = M.cropPrice(s, 'carrots'), first = M.standToday(s).got; assert.strictEqual(first, sold * (price + M.STAND.fresh)); while (M.standDue(s)) assert.ok(M.act(s, 'standSell').ok);
+  var D = M.standToday(s); assert.strictEqual(D.n, M.STAND.visits); assert.strictEqual(s.coins - coins, D.got - first); assert.strictEqual(M.cropPrice(s, 'carrots'), price, 'the market price stays up'); assert.ok(s.garden.crops.carrots >= 6); assert.ok(D.miss.every(function (k) { return k !== 'carrots'; }));
+  assert.ok(s.books.tx.some(function (l) { return l.w === 'farm' && l.k === 'carrots' && l.c > 0; }), 'in the books'); assert.deepStrictEqual(copy().garden.came, s.garden.came); assert.ok(!M.act(s, 'standSell').ok); s.place = 'market'; assert.ok(!M.act(s, 'standSell').ok);
+});
+test('the hoop is gone: old saves keep their other tricks', function () {
+  var s = dreamer(13); s.fantasy.egg = 1; s.grocery.tip = s.grocery.open = 1; s.house.junk = s.house.junk.map(function () { return true; }); s.garden.barn = { start: 1, n: 12, done: 1, lem: 0 };
+  [[3, 3], [10, 10], [12, 12], [14, 12], [15, 12], [17, 14], [18, 15]].forEach(function (p) { s.fantasy.dragon = { day: 1, name: 'Ember', good: 60, on: 0, did: {}, fly: p[0] }; var c = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(c.fantasy.dragon.fly, p[1]); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(c))).state.fantasy.dragon.fly, p[1], 'only once'); });
+});
+test('the goodbye: the grown dragon goes home to the tower, and his tear opens the way to a saddle', function () {
+  var s = dreamer(13), copy = function () { return M.validate(JSON.parse(JSON.stringify(s))).state; }; M.act(s, 'wakeUp'); s.fantasy.egg = 1; s.grocery.tip = s.grocery.open = 1; s.house.junk = s.house.junk.map(function () { return true; }); s.garden.barn = { start: 1, n: 12, done: 1, lem: 0 }; s.place = 'home';
+  var D = s.fantasy.dragon = { day: 1, name: 'Ember', good: M.SIZES[3].at - 1, on: 0, did: {}, fly: 15, t5: true }; assert.ok(!M.leaveReady(s), 'not grown yet'); D.good++; D.fly = 14; assert.ok(!M.leaveReady(s), 'one trick to go'); assert.ok(!M.act(s, 'dragonLeave').ok); D.fly = 15; assert.ok(M.leaveReady(s)); assert.strictEqual(M.dragonPlace(s), 'garden');
+  assert.ok(M.act(s, 'dragonLeave').ok); assert.ok(M.dragonLeft(s)); assert.ok(!M.leaveReady(s), 'only once'); assert.strictEqual(M.dragonPlace(s), 'tower'); assert.strictEqual(M.dragonHeard(s), null); assert.ok(/tower/.test(M.act(s, 'careDragon', 'feed').msg)); assert.strictEqual(copy().fantasy.dragon.left, s.day); assert.strictEqual(copy().fantasy.dragon.fly, 15, 'he keeps his tricks');
+  assert.ok(M.act(s, 'enterDream', 'warrior').ok, 'the shell still hums'); M.act(s, 'wakeUp');
+  var start = M.caveMap(s.cave.seed).start, go = function (role, stick) { s.place = 'forest'; s.woods.found = 1; s.woods.at = M.woodsMap(s.cave.seed).cave; s.woods.stick = stick; return M.act(s, 'enterCave', role); };
+  assert.ok(!go('warrior', 0).ok, 'needs a stick'); assert.ok(go('explorer', 0).ok); assert.ok(!M.act(s, 'caveMove', 'd').ok, 'only somebody with a stick sees it'); M.act(s, 'leaveCave');
+  assert.ok(go('magician', 1).ok); assert.strictEqual(s.cave.at, start); var step = function (d) { return M.act(s, 'caveMove', d, 0.01); }, win = function (kind) { assert.strictEqual(M.caveFoe(s), kind); assert.ok(!step('s').ok, kind + ' is in the way'); s.cave.foeHp = 1; assert.strictEqual(M.act(s, 'caveFight', 'attack', 0.9).won, kind); assert.strictEqual(M.caveFoe(s), null); }, read = function (id, n) { var r = M.act(s, 'seePainting'); assert.ok(r.ok && r.first && r.lore === id, r.msg); assert.strictEqual(M.stonesRead(s), n); assert.ok(!M.act(s, 'seePainting').first); };
+  assert.ok(step('d').ok); assert.ok(step('n').ok); win('glowworm'); step('w'); assert.ok(!M.act(s, 'seePainting').ok, 'not in the middle of a battle'); win('dripling'); read('tear', 1); step('e'); assert.strictEqual(M.caveFoe(s), null, 'beaten ones stay away'); s.day += 30; assert.strictEqual(M.caveFoe(s), null); s.day -= 30;
+  step('n'); s.cave.hp = 1; step('s'); step('n'); assert.strictEqual(s.cave.hp, M.maxHp(s), 'the pool'); assert.ok(/1 of them is/.test(step('n').msg)); assert.ok(!M.act(s, 'tellDoor', 'bow').ok, 'not listening yet'); step('w'); win('stonesentinel'); read('bow', 2); step('e'); step('e'); win('runeflitter'); read('keeper', 3); step('s'); win('rockgnawer'); read('flight', 4); step('n'); step('w');
+  assert.ok(/waiting for a story/.test(step('n').msg)); assert.ok(M.act(s, 'tellDoor', 'bow').right); var wrong = M.act(s, 'tellDoor', 'keeper'); assert.ok(wrong.ok && !wrong.right && wrong.msg.indexOf(M.STORY[1].hint) > 0); assert.strictEqual(s.fantasy.door, 0, 'from the beginning again');
+  M.STORY.forEach(function (Q, n) { assert.ok(!M.doorOpen(s)); assert.strictEqual(M.act(s, 'tellDoor', Q.id).open, n === 3); }); assert.strictEqual(copy().fantasy.door, 4);
+  assert.ok(step('n').ok); win('keeper'); assert.ok(!M.saddleHere(s)); assert.ok(step('n').ok); assert.ok(M.saddleHere(s)); assert.ok(M.act(s, 'takeSaddle').ok); assert.ok(!M.act(s, 'takeSaddle').ok); assert.ok(M.act(s, 'seePainting').first); assert.strictEqual(copy().fantasy.saddle, s.day); assert.ok(copy().cave.beaten[97] && copy().cave.seen[98], 'kept in the save'); assert.ok(copy().fantasy.lore.rider);
+  ['s', 's', 's', 's', 's'].forEach(function (d) { assert.ok(step(d).ok); }); assert.strictEqual(s.cave.at, start);
+  delete s.fantasy.dragon.left; delete s.fantasy.saddle; assert.ok(!M.act(s, 'caveMove', 'd').ok, 'closed until he goes');
 });
 test('the garden wagon: sold once there is a garden, and kept in the save', function () {
   var s = at(22, 'shops'); s.time = 0.2; s.coins = 200; s.grocery.tip = 0; s.grocery.open = 0; assert.ok(M.gearSold(s).indexOf('wagon') < 0); assert.ok(!M.act(s, 'buyGear', 'wagon').ok);
