@@ -738,7 +738,9 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 **The skate park crew (first draft, to be revised with Michael):** Stil the skunk (one-eighty, 4 tries), Waag the goat (kickflip, 5), Vlink the lynx (rail slide, 5), Oupa the panda (ramp air, 6, after two other park tricks). Say hello first; six tries a day; not in rain or snow. The rail slide and the ramp air only work at the park.
 
-**Laid out as nine blocks (1.28), at Michael's request:** three by three, with the clock tower square and the bus stop in the middle. Top: No. 11 (Vinnig's building), the library, the theater. Middle: the market, the clock tower, the skate park. Bottom: the riverside, the bakery, an empty lot. Kreos walks the streets between them. The skate park is the only block with an inside so far.
+**Laid out as nine blocks (1.28), at Michael's request:** three by three, with the clock tower square and the bus stop in the middle. Top: No. 11 (Vinnig's building), the library, the theater. Middle: the market, the clock tower, the skate park. Bottom: the riverside, the bakery, an empty lot. Kreos walks the streets between them. Every block has its own street view, with a "You are here" board in the lower right corner that opens the overview. Only the skate park has things to do so far.
+
+**The ride (1.28):** one long side-scrolling road with parallax layers: shops, market, house, pond, barn, woods, eleven bridges, the edge of town, the clock tower. The first ride each way is the whole story with captions; later ones are about ten seconds. Coming back, Kreos can get off at home, the market or the shops.
 
 **Still to do:** the corner market (shut for now), Vinnig's building, and the city's job.
 

@@ -2482,15 +2482,16 @@
   // ---- the bus to the city (1.27) ----
   // Vinnig brings the news. The timetable is real (hours of the day): Kreos waits for the next bus, and the clock moves on to it. The fare is for
   // there and back, so nobody can get stuck. If he misses the last one, he sleeps on Vinnig's sofa and takes the first bus home
-  var BUS = { fare: 10, out: [10, 14], back: [13, 17], ride: 0.5 };
+  var BUS = { fare: 10, out: [10, 14], back: [13, 17], ride: 0.5, stops: ['home', 'market', 'shops'] };
   function freshCity() { return { news: 0, trips: 0, met: {}, tries: {}, day: 0, today: 0 }; }
   function busOpen(s) { return !!s.city.news; }
   function hourNow(s) { return 5 + (s.time || 0) * 24; }
   function nextBus(s) { var h = hourNow(s) - 0.02; return (s.place === 'city' ? BUS.back : BUS.out).filter(function (q) { return q >= h; })[0] || 0; }
   function busWhy(s) { return !busOpen(s) ? 'No bus stops here yet.' : !nextBus(s) ? s.place === 'city' ? 'The last bus home has gone. Vinnig has a very comfortable sofa.' : 'The last bus to the city has gone for today.' : s.place !== 'city' && s.coins < BUS.fare ? 'A ticket, there and back, costs ' + BUS.fare + ' coins.' : ''; }
-  A.busRide = function (s) {   // wait: how long until the bus, and then how long it takes, in hours
+  A.busRide = function (s, to) {   // to: on the way back, the bus stops at home, the market and the shops
+      // wait: how long until the bus, and then how long it takes, in hours
     var why = busWhy(s); if (why) return no(why); var h = nextBus(s), r = ok(''), out = s.place !== 'city'; r.wait = Math.max(0, h - hourNow(s)) + BUS.ride; r.out = out;
-    if (out) { pay(s, 'bus', -BUS.fare, { w: 'farm', x: 'Bus to the city' }); s.city.trips++; r.first = s.city.trips === 1; if (r.first) log(s, 'Kreos took the bus to the city for the first time.'); } dropStick(s); s.place = out ? 'city' : 'shops'; r.msg = out ? 'The city! The clock on the tower says when to go home.' : 'Back at the shopping center.'; return r;
+    if (out) { pay(s, 'bus', -BUS.fare, { w: 'farm', x: 'Bus to the city' }); s.city.trips++; r.first = s.city.trips === 1; if (r.first) log(s, 'Kreos took the bus to the city for the first time.'); } dropStick(s); r.to = s.place = out ? 'city' : BUS.stops.indexOf(to) >= 0 ? to : 'shops'; r.msg = out ? 'The city! The clock on the tower says when to go home.' : { home: 'Home again!', market: 'Here’s the market.', shops: 'Back at the shopping center.' }[r.to]; return r;
   };
   A.citySofa = function (s) { s.place = 'home'; return ok('Kreos missed the last bus, so he slept on Vinnig’s sofa and took the first one home in the morning.'); };
   // the skate park, and the crew who are always there. Each knows one trick (WHEELS.tricks, park) and teaches it to anybody who says hello
