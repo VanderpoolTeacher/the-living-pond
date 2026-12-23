@@ -374,6 +374,7 @@
     var ml = /^level (\d+)$/.exec(id); if (ml) { F.xp = xpFor(clamp(+ml[1], 1, LEVELS.max)); return 'level ' + level(s) + ' in make-believe'; }
     if (id === 'lore' || id === 'dragon lore') { LORE.forEach(function (L) { F.lore[L.id] = F.lore[L.id] || s.day; }); return 'every page of dragon lore'; }
     var fl = /^flying (\d+)$/.exec(id); if (fl && F.dragon) { F.dragon.fly = clamp(+fl[1], 0, TRICKS.length * GOES); F.dragon.t5 = true; F.dragon.on = 0; return F.dragon.fly + ' flying lessons'; }
+    if (id === 'goodbye' || id === 'saddle') { F.egg = F.egg || s.day; F.dragon = F.dragon || { day: s.day, name: 'Ember', good: 0, on: 0, did: {} }; F.dragon.name = F.dragon.name || 'Ember'; F.dragon.good = SIZES[SIZES.length - 1].at; F.dragon.fly = TRICKS.length * GOES; F.dragon.t5 = true; F.dragon.met = { garage: true, garden: true }; delete F.dragon.left; delete F.saddle; s.grocery.tip = s.grocery.tip || s.day; s.grocery.open = s.grocery.open || s.day; s.house.junk = s.house.junk.map(function () { return true; }); s.garden.barn = { start: 1, n: BARN.days, done: 1, lem: 0 }; if (id === 'saddle') { F.dragon.left = s.day; s.woods.found = s.woods.found || s.day; return 'the way down in the old cave. Go in with a stick'; } return 'his last night. Go home, and wait for dark'; }
     var dg = /^dragon (\d+)$/.exec(id); if (dg) { F.egg = F.egg || s.day; F.dragon = F.dragon || { day: s.day, name: 'Ember', good: 0, on: 0, did: {} }; F.dragon.good = clamp(+dg[1], 0, 999); return 'a dragon with ' + F.dragon.good + ' good days behind him: ' + dragonInches(s) + ' inches long'; }
     if (id === 'hatching song' || id === 'song') { F.egg = F.egg || s.day; F.dragon = null; var rs = debugJump(s, 'wastes song'); if (!s.realm) { s.realm = freshRealm(s.cave.seed); } s.realm.song = s.realm.song || s.day; s.realm.lute = s.realm.lute || { name: 'Fennimore', day: s.day, down: s.day }; if (!s.realm.band.stumpwood) s.realm.band.stumpwood = { got: s.day, done: s.day, part: [32768, 8256, 1160, 260, 1] }; return 'the hatching song. Play it to the egg at night'; }
     if (id === 'mysterious egg' || id === 'dragon egg' || id === 'egg') { F.egg = F.egg || s.day; return 'the mysterious egg. It’s on the dresser in his bedroom, where you can see it at night'; }   // issue #73
@@ -828,7 +829,7 @@
   }
   function freshCave(seed) { return { seed: seed, at: -1, hp: CAVE.hp, role: null, beaten: {}, seen: {}, foeHp: 0, guard: false, chest: 0, gem: false }; }
   function woodsTile(s) { var Wm = woodsMap(s.cave.seed); return Wm.tiles[s.woods && s.woods.at >= 0 ? s.woods.at : Wm.start]; }
-  function caveRoom(s) { return s.cave.at >= 0 ? caveMap(s.cave.seed).rooms[s.cave.at] : null; }
+  function caveRoom(s) { return s.cave.at >= 0 ? caveAt(s.cave.seed, s.cave.at) : null; }
   function caveFoe(s) {
     if (s.place === 'village') return s.realm && s.realm.foe ? s.realm.foe.kind : null;
     var R = caveRoom(s), c = s.cave; if (!R || c.role === 'explorer') return null;
@@ -845,7 +846,7 @@
   // the treasure the hand-drawn map leads to: buried by the pond's back gate, where the woods begin
   var TREASURE = { coins: 25, name: 'An old tin chest', text: 'Under the X by the back gate, Kreos dug up an old tin chest. Inside: 25 old coins and a brass compass. The compass needle doesn’t point north. It points at the back gate, into the woods.' };
   // actions that only work at one place; every other farm job needs Kreos at the pond
-  var AT = { buyMaterials: 'market', sellGood: 'market', sellCrop: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', putStick: 'forest', enterCave: 'forest', enterDream: 'home', realmLore: 'village', realmStep: 'village', realmMeet: 'village', realmRun: 'village', realmTouch: 'village', realmJobTake: 'village', realmJobGive: 'village', realmShoes: 'village', towerHear: 'village', nameLute: 'village', luteDown: 'village', learnSong: 'village', realmBand: 'village', realmForge: 'village', realmRetry: 'village', buyKit: 'village', wakeUp: ['village', 'cave'], wearKit: ['village', 'cave'], toggleCharm: ['village', 'cave'], leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: ['cave', 'village'], openChest: 'cave', takeEgg: 'cave', buyFantasy: ['cave', 'village'], trainPal: ['village'], setParty: ['village'], buildPal: ['cave', 'village'], palPart: ['cave', 'village'], pickBuddy: ['cave', 'village'], drinkPotion: ['cave', 'village'], buyGear: 'shops', buySeeds: 'shops', fillOrder: 'shops', buildGarden: 'garden', plantBed: 'garden', plantAll: 'garden', waterGarden: 'garden', feedGarden: 'garden', pickBed: 'garden', pickGarden: 'garden', buyBarn: 'garden', standSell: 'garden', lemonade: 'garden', toIsle: 'village', hatchEgg: 'home', careDragon: 'home', nameDragon: 'home' };
+  var AT = { buyMaterials: 'market', sellGood: 'market', sellCrop: 'market', buyUpgrade: 'market', buyDecor: 'market', setDelivery: 'market', setSupplies: 'market', placeDecor: 'home', fixRepair: 'home', cleanJunk: 'garage', bringIn: 'garage', fixGarage: 'garage', makeToy: 'garage', stallToy: 'market', friendLook: 'market', takeOffer: 'market', pickStick: 'forest', putStick: 'forest', enterCave: 'forest', takeSaddle: 'cave', dragonLeave: ['home', 'garden'], enterDream: 'home', realmLore: 'village', realmStep: 'village', realmMeet: 'village', realmRun: 'village', realmTouch: 'village', realmJobTake: 'village', realmJobGive: 'village', realmShoes: 'village', towerHear: 'village', nameLute: 'village', luteDown: 'village', learnSong: 'village', realmBand: 'village', realmForge: 'village', realmRetry: 'village', buyKit: 'village', wakeUp: ['village', 'cave'], wearKit: ['village', 'cave'], toggleCharm: ['village', 'cave'], leaveCave: 'cave', woodsMove: 'forest', woodsEnter: 'forest', caveMove: 'cave', caveFight: ['cave', 'village'], openChest: 'cave', takeEgg: 'cave', buyFantasy: ['cave', 'village'], trainPal: ['village'], setParty: ['village'], buildPal: ['cave', 'village'], palPart: ['cave', 'village'], pickBuddy: ['cave', 'village'], drinkPotion: ['cave', 'village'], buyGear: 'shops', buySeeds: 'shops', fillOrder: 'shops', buildGarden: 'garden', plantBed: 'garden', plantAll: 'garden', waterGarden: 'garden', feedGarden: 'garden', pickBed: 'garden', pickGarden: 'garden', buyBarn: 'garden', standSell: 'garden', lemonade: 'garden', toIsle: 'village', hatchEgg: 'home', careDragon: 'home', nameDragon: 'home' };
   var ANYWHERE = { travel: true, setFeed: true, setToyPrice: true };
   function openRepairs(s) {
     if (!townOpen(s)) return [];
@@ -1465,6 +1466,7 @@
     if (role !== 'explorer' && !s.woods.stick) return no('Kreos needs a stick to play a ' + role + '. Look on the ground in the woods.');
     var c = s.cave; c.role = role; c.hp = maxHp(s); c.at = caveMap(c.seed).start; c.seen[c.at] = true; c.foeHp = 0; c.guard = false; c.wild = null; c.summoned = false; delete c.fx;
     s.place = 'cave';
+    if (deepOpen(s) && !s.fantasy.saddle) return ok('The ground shook. Where the tear had landed, the floor slid open, and light came up from far below!');
     return ok(role === 'explorer' ? 'Kreos stepped into the cave to look around.' : 'Kreos held up his stick and stepped into the cave as a ' + role + '!');
   };
   // the dragon egg is a second way into the make-believe world (issue #73): at night, at home, Kreos dreams himself
@@ -1473,7 +1475,7 @@
   function toVillage(s) { var c = s.cave; c.at = -1; c.hp = maxHp(s); c.foeHp = 0; c.guard = false; c.wild = null; c.summoned = false; delete c.fx; s.place = 'village'; toPlace(s, 'world', realmMap(s.realm.seed, 'world').start); }
   A.wakeUp = function (s) {
     if (!s.cave.dream) return no('Kreos is already awake.');
-    s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.cave.dream = false; if (s.realm) { s.realm.foe = null; s.realm.retry = null; } s.place = 'home'; return ok(workOut(s) || 'Kreos woke up in his own bed. What a dream! ' + (s.fantasy.dragon ? dragonName(s).replace(/^t/, 'T') + (dragonPlace(s) === 'garden' ? ' is still humming, out in the barn.' : ' is right there beside him.') : 'The egg is still glowing.'));
+    s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.cave.dream = false; if (s.realm) { s.realm.foe = null; s.realm.retry = null; } s.place = 'home'; return ok(workOut(s) || 'Kreos woke up in his own bed. What a dream! ' + (s.fantasy.dragon ? dragonName(s).replace(/^t/, 'T') + (dragonLeft(s) ? ' is far away, but the eggshell is still humming.' : dragonPlace(s) === 'garden' ? ' is still humming, out in the barn.' : ' is right there beside him.') : 'The egg is still glowing.'));
   };
   // the Gear Maker's stall in the village
   A.buyKit = function (s, id) {
@@ -1500,7 +1502,7 @@
     if (s.place !== 'home') return no('The egg is in Kreos’s bedroom.');
     if (role !== 'warrior' && role !== 'magician') return no('Pick warrior or magician for the dream.');
     var c = s.cave; if (!s.realm) s.realm = freshRealm(c.seed); s.realm.trip++; c.role = role; c.dream = true; toVillage(s);   // the realm is made the first time, and kept
-    var Dn = s.fantasy.dragon; return ok((Dn ? (Dn.name || 'The baby dragon') + (dragonPlace(s) === 'garden' ? ' hummed out in the barn, so low that Kreos felt it in his toes' : ' curled up close, and hummed') : 'The egg glowed brighter and brighter') + ', and Kreos drifted into the Imagination Realm as a ' + role + '!');
+    var Dn = s.fantasy.dragon; return ok((Dn && Dn.left ? 'Far away, ' + Dn.name + ' hummed, and the eggshell hummed along' : Dn ? (Dn.name || 'The baby dragon') + (dragonPlace(s) === 'garden' ? ' hummed out in the barn, so low that Kreos felt it in his toes' : ' curled up close, and hummed') : 'The egg glowed brighter and brighter') + ', and Kreos drifted into the Imagination Realm as a ' + role + '!');
   };
   A.leaveCave = function (s) {
     s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.place = 'forest';
@@ -1509,14 +1511,15 @@
   A.caveMove = function (s, dir, roll) {
     var c = s.cave, R = caveRoom(s); if (!R) return no('Kreos isn’t in the cave.');
     if (caveFoe(s)) return no('The ' + CREATURES[caveFoe(s)].name + ' is in the way!');
-    var to = R.doors[dir]; if (to === undefined) return no('There is only rock that way.');
-    var N = caveMap(c.seed).rooms[to];
+    var to = dir === 'd' && R.id === caveMap(c.seed).start && deepOpen(s) ? 90 : R.doors[dir]; if (to === undefined) return no('There is only rock that way.');
+    var N = caveAt(c.seed, to);
     if (N.dark && !hasLight(s)) return no('It is pitch dark that way. Kreos needs a lantern or a flashlight from the hardware store to go deeper.');
-    c.at = to; c.seen[to] = true; c.guard = false; c.wild = null; c.summoned = false; delete c.fx;
+    c.at = to; if (!N.deep) c.seen[to] = true; c.guard = false; c.wild = null; c.summoned = false; delete c.fx;
     // make-believe creatures also wander the tunnels: sometimes one pops up in a room, more often deeper in
     var r2 = typeof roll === 'number' ? (roll * 9.73) % 1 : 1;
-    if (c.role !== 'explorer' && !caveFoe(s) && !N.chest && to !== caveMap(c.seed).start && r2 < Math.min(0.45, 0.2 + N.depth * 0.05)) c.wild = { at: to, kind: CREATURE_ORDER[Math.floor(((roll * 31.7) % 1) * CREATURE_ORDER.length)] };
+    if (c.role !== 'explorer' && !N.deep && !caveFoe(s) && !N.chest && to !== caveMap(c.seed).start && r2 < Math.min(0.45, 0.2 + N.depth * 0.05)) c.wild = { at: to, kind: CREATURE_ORDER[Math.floor(((roll * 31.7) % 1) * CREATURE_ORDER.length)] };
     var f = caveFoe(s), msg = 'Kreos tiptoed ' + { n: 'north', s: 'south', e: 'east', w: 'west' }[dir] + '.';
+    if (N.deep) msg = N.say || (s.fantasy.saddle ? 'Only an empty stone now, and the light from the tear.' : 'Something is waiting on a stone, in the middle of all that light.'); else if (R.deep) msg = 'Kreos climbed back up into the old cave.';
     if (c.role === 'explorer' && N.chest) msg = 'The deepest part of the cave. Just rocks and a drip, drip, drip. Pretending might turn up something more.';
     if (f) {
       c.foeHp = foeHp(s, f); calm(c); msg = 'A ' + CREATURES[f].name + '! ' + CREATURES[f].text.charAt(0).toUpperCase() + CREATURES[f].text.slice(1) + '.';
@@ -1692,11 +1695,29 @@
   // he grows on. Nothing bad ever happens on the other days: he just doesn't grow. SIZES: how many good days each size takes (15 in the house, 25 in the garage, and only 10 in the barn: he shoots up)
   var CARE = { feed: 'Feed him', play: 'Play with him', brush: 'Brush his scales' }, CARE_ORDER = ['feed', 'play', 'brush'], DRAGON = { need: 2, snack: 2 }, SIZES = [{ at: 0, name: 'baby dragon', long: 12 }, { at: 15, name: 'little dragon', long: 24 }, { at: 40, name: 'young dragon', long: 60 }, { at: 50, name: 'grown dragon', long: 192 }];
   function careOf(d) { var o = {}; CARE_ORDER.forEach(function (k) { if (d && d[k]) o[k] = true; }); return o; }
+  // when he's grown and knows every trick, he goes home to the tower, one night. left: the day he went
+  function dragonLeft(s) { return !!(s.fantasy.dragon && s.fantasy.dragon.left); }
+  function leaveReady(s) { var D = s.fantasy.dragon; return !!D && !!D.name && !D.left && dragonSize(s) === SIZES.length - 1 && tricksKnown(s) === TRICKS.length && dragonPlace(s) === 'garden'; }
+  A.dragonLeave = function (s) {
+    if (!leaveReady(s)) return no('He isn’t going anywhere yet.'); s.fantasy.dragon.left = s.day; s.place = 'home'; log(s, 'Said goodbye to ' + dragonName(s) + '. He flew home to the tower.');
+    return ok('Kreos went back to bed. On the dresser, very softly, the eggshell was humming.');
+  };
+  // where his tear landed, a way down opened in the first room of the cave. Only somebody holding a stick sees it: three rooms, and a saddle at the end
+  var DEEP = [{ id: 90, x: -1, y: -1, depth: 4, dark: false, foe: null, chest: false, deep: 1, doors: { s: 0, n: 91 }, say: 'Down, and down. It ought to be dark, but the walls shine wherever the tear ran.' },
+    { id: 91, x: -1, y: -1, depth: 5, dark: false, foe: null, chest: false, deep: 2, doors: { s: 90, e: 92 }, say: 'Old pictures cover the wall. A dragon, and somebody small on its back.' },
+    { id: 92, x: -1, y: -1, depth: 6, dark: false, foe: null, chest: false, deep: 3, doors: { w: 91 }, say: '' }];
+  function caveAt(seed, id) { return id >= 90 ? DEEP[id - 90] : caveMap(seed).rooms[id]; }
+  function deepOpen(s) { return dragonLeft(s) && s.cave.role !== 'explorer'; }
+  function saddleHere(s) { return s.place === 'cave' && s.cave.at === 92 && !s.fantasy.saddle; }
+  A.takeSaddle = function (s) {
+    if (!saddleHere(s)) return no('There’s no saddle here.'); s.fantasy.saddle = s.day; log(s, 'Found a dragon saddle, deep under the old cave.');
+    return ok('A dragon saddle! It’s very old, and it’s just the right size for one koala. Now all Kreos needs is the dragon.');
+  };
   function dragonPlace(s) {   // where he spends his days: the house, then the garage, then the barn. He waits for each one to be ready (the junk cleared, the barn built)
-    var n = dragonSize(s); return n >= 2 && barnStep(s) === 4 ? 'garden' : n >= 1 && !junkLeft(s) ? 'garage' : 'home';
+    if (dragonLeft(s)) return 'tower'; var n = dragonSize(s); return n >= 2 && barnStep(s) === 4 ? 'garden' : n >= 1 && !junkLeft(s) ? 'garage' : 'home';
   }
   // he's gone quiet: he has moved out to the garage (or the barn) and Kreos hasn't found him there yet. Kreos hears something
-  function dragonHeard(s) { var D = s.fantasy.dragon, p = D ? dragonPlace(s) : 'home'; return p !== 'home' && s.place !== p && !(D.met && D.met[p]) ? p : null; }
+  function dragonHeard(s) { var D = s.fantasy.dragon, p = D ? dragonPlace(s) : 'home'; return p !== 'home' && p !== 'tower' && s.place !== p && !(D.met && D.met[p]) ? p : null; }
   function dragonMet(s, at) { var D = s.fantasy.dragon; if (D && at !== 'home' && dragonPlace(s) === at) { D.met = D.met || {}; D.met[at] = true; } }
   function dragonSize(s) { var g = s.fantasy.dragon ? s.fantasy.dragon.good || 0 : 0, n = 0; SIZES.forEach(function (z, i) { if (g >= z.at) n = i; }); return n; }
   function dragonInches(s) { var g = s.fantasy.dragon ? s.fantasy.dragon.good || 0 : 0, n = dragonSize(s), a = SIZES[n], b = SIZES[n + 1]; return Math.round((b ? a.long + (b.long - a.long) * (g - a.at) / (b.at - a.at) : a.long) * 2) / 2; }   // exactly one ruler at first, and sixteen feet when he’s grown
@@ -1716,7 +1737,7 @@
   }
   function tricksKnown(s) { return Math.min(TRICKS.length, Math.floor((s.fantasy.dragon && s.fantasy.dragon.fly || 0) / GOES)); }
   A.careDragon = function (s, what, how) {
-    var D = s.fantasy.dragon, n = dragonName(s), m; if (!D) return no('There’s nobody to look after yet.'); if (CARE_ORDER.indexOf(what) < 0) return no('He tipped his head to one side.'); if (caredToday(s)[what]) return no({ feed: 'He’s full! He can eat again tomorrow.', play: 'He’s all played out for today.', brush: 'His scales are shining already.' }[what]);
+    var D = s.fantasy.dragon, n = dragonName(s), m; if (!D) return no('There’s nobody to look after yet.'); if (D.left) return no(n + ' has gone home to the tower.'); if (CARE_ORDER.indexOf(what) < 0) return no('He tipped his head to one side.'); if (caredToday(s)[what]) return no({ feed: 'He’s full! He can eat again tomorrow.', play: 'He’s all played out for today.', brush: 'His scales are shining already.' }[what]);
     if (what === 'feed') { m = dragonMeal(s); if (m) s.garden.crops[m]--; else if (s.coins >= DRAGON.snack) pay(s, 'home', -DRAGON.snack, { x: 'Dragon snack', n: 1 }); else return no('A dragon snack costs ' + DRAGON.snack + ' coins. Or grow him something in the garden!'); }
     if (D.on !== s.day) { D.on = s.day; D.did = {}; } D.did[what] = true; var c = Object.keys(D.did).length, r = ok(cap(n) + ({ feed: m ? ' ate it all up: ' + CROPS[m].name.toLowerCase() + ', straight from the garden!' : ' ate a dragon snack in one gulp.', play: how === 'fetch' ? ' ran after the stick, and brought back a bigger one.' : ' bounced the ball right back to Kreos. Twice! Then he kept it.', brush: ' hummed the whole time, and his scales shone.' }[what]) + (c === DRAGON.need ? ' What a good day! His scales are tingling.' : '')); r.care = what; r.fetch = what === 'play' && how === 'fetch';
     var L = what === 'play' && dragonPlace(s) !== 'home' ? lessonNow(s) : null; if (L && !(L.done && !L.t && how === 'fetch')) {   // once he can catch, it's fetch some days in the garage
@@ -3016,7 +3037,7 @@
       s.woods.at = (s.place === 'forest' || s.place === 'cave') && okT(wd.at) ? wd.at : woodsMap(s.cave.seed).start;
       if (s.place === 'cave') s.woods.at = woodsMap(s.cave.seed).cave;
       var fo = obj.fantasy || {}, F = s.fantasy = freshFantasy(), num = function (v, hi) { return clamp(Math.floor(Number(v)) || 0, 0, hi); }; F.egg = num(fo.egg, 1e6); F.dragon = F.egg && fo.dragon && num(fo.dragon.day, 1e6) ? { day: num(fo.dragon.day, 1e6), name: luteName(fo.dragon.name), good: num(fo.dragon.good, 1e6), on: num(fo.dragon.on, 1e6), did: careOf(fo.dragon.did) } : null; if (F.dragon && num(fo.dragon.fly, 99)) { var fly = num(fo.dragon.fly, 99); if (fo.dragon.t5 !== true) fly = fly > 15 ? fly - 3 : Math.min(fly, 12); F.dragon.fly = Math.min(fly, TRICKS.length * GOES); F.dragon.t5 = true; }   // t5: counted since there were five tricks. Before 1.23 the fifth of six was a hoop, lessons 13 to 15
-      if (F.dragon && fo.dragon.met) ['garage', 'garden'].forEach(function (k) { if (fo.dragon.met[k]) { F.dragon.met = F.dragon.met || {}; F.dragon.met[k] = true; } }); F.carry = F.egg ? 0 : num(fo.carry, 1e6); F.knows = F.egg ? num(fo.knows, 1e6) : 0; LORE.forEach(function (L) { var lv2 = fo.lore && num(fo.lore[L.id], 1e6); if (lv2) F.lore[L.id] = lv2; });
+      if (F.dragon && num(fo.dragon.left, 1e6)) F.dragon.left = num(fo.dragon.left, 1e6); if (F.dragon && F.dragon.left && num(fo.saddle, 1e6)) F.saddle = num(fo.saddle, 1e6); if (F.dragon && fo.dragon.met) ['garage', 'garden'].forEach(function (k) { if (fo.dragon.met[k]) { F.dragon.met = F.dragon.met || {}; F.dragon.met[k] = true; } }); F.carry = F.egg ? 0 : num(fo.carry, 1e6); F.knows = F.egg ? num(fo.knows, 1e6) : 0; LORE.forEach(function (L) { var lv2 = fo.lore && num(fo.lore[L.id], 1e6); if (lv2) F.lore[L.id] = lv2; });
       F.coins = num(fo.coins, 1e6); F.potions = num(fo.potions, 999);
       BEASTS.forEach(function (k) { if (fo.pieces) F.pieces[k] = num(fo.pieces[k], 9999); if (fo.met && fo.met[k]) F.met[k] = clamp(Math.floor(fo.met[k]) || 1, 1, 1e6); if (fo.won && fo.won[k]) F.won[k] = num(fo.won[k], 1e6); });
       PART_ORDER.forEach(function (k) { if (fo.parts) F.parts[k] = num(fo.parts[k], 999); });
@@ -3076,7 +3097,7 @@
         .filter(function (j) { return j && typeof j.text === 'string'; })
         .map(function (j) { return { day: clamp(Math.floor(j.day), 1, 1e6), text: j.text.slice(0, 400) }; });
     } catch (e) { return no('That save is missing parts.'); }
-    if (s.fantasy.dragon && s.fantasy.dragon.fly > GOES && dragonPlace(s) !== 'garden') s.fantasy.dragon.fly = GOES;   // flying used to be taught in the garage: he starts it fresh in the barn
+    if (s.fantasy.dragon && s.fantasy.dragon.fly > GOES && dragonPlace(s) !== 'garden' && !dragonLeft(s)) s.fantasy.dragon.fly = GOES;   // flying used to be taught in the garage: he starts it fresh in the barn
     return { ok: true, state: s };
   }
 
@@ -3101,10 +3122,10 @@
 
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, visitorLeaves: visitorLeaves, daylight: daylight, FRIENDS_FROM: FRIENDS_FROM, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
-    PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, shopsOpen: shopsOpen, shopsClosedMsg: shopsClosedMsg, closeMarket: closeMarket, timeLabel: timeLabel,
+    dragonLeft: dragonLeft, leaveReady: leaveReady, deepOpen: deepOpen, caveAt: caveAt, saddleHere: saddleHere, DEEP: DEEP, PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, shopsOpen: shopsOpen, shopsClosedMsg: shopsClosedMsg, closeMarket: closeMarket, timeLabel: timeLabel,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');
-      var here = s.place || 'pond', need = name === 'careDragon' ? dragonPlace(s) : AT[name] || (ANYWHERE[name] ? null : 'pond');
+      var here = s.place || 'pond', need = name === 'careDragon' && !dragonLeft(s) ? dragonPlace(s) : AT[name] || (ANYWHERE[name] ? null : 'pond');
       if (Array.isArray(need)) need = need.indexOf(here) >= 0 ? null : need[0];
       if (need && here !== need) return no('Kreos is at ' + PLACES[here].name + '. Open the map and go to ' + PLACES[need].name + ' first.');
       return A[name].apply(null, [s].concat([].slice.call(arguments, 2)));

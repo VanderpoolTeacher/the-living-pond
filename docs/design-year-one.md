@@ -726,7 +726,9 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - **Sizes**: baby (1 foot), little at 15 good days (2 feet), young at 40 (5 feet), grown at 50 (16 feet), so the barn is the shortest stretch. `drake()` draws the last three from one number, so he changes a little every good day. He keeps the three gems from his egg.
 - **Singing**: every few taps he sings the student's own hatching song. Never by himself.
 - **Inchworth** has different things to say at each size, and tells the legend of the first Star Knight, who flew.
-- **Still to come**: flying to the tower on the grown dragon.
+- **The goodbye** (1.24, `leaveReady`, `BYE`, `byeParts`): the first night after he's grown and knows every trick, going to bed (or into the barn) starts it. The two of them talk in the barn, he flies home to the tower, looks back, and a tear lands at the old cave. After that the eggshell on the dresser hums at night, and that's how Kreos dreams. His ball stays in the barn.
+- **The saddle** (1.24, `DEEP`, `deepOpen`, `takeSaddle`): with a stick (as a warrior or a magician), a way down shows in the cave's first room. Three rooms, no creatures, old pictures on the walls, and the first Star Knight's saddle at the end. It hangs in the barn. Debug: `goodbye`, `saddle`.
+- **Still to come**: Kreos takes the saddle to the tower, and they fly.
 - Debug: `dragon 0`, `dragon 20`, `dragon 60`, `dragon 120` sets his good days.
 
 The barn can be entered once it's finished (the shelves show the real harvest), the street of shops is redrawn, and there are sounds for drifting off to the realm and for waking.
