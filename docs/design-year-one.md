@@ -732,7 +732,16 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - **The bike and skate shop** (1.25, `WHEELS`, `s.wheels`): opens in the third shop the day after the grocer's news, once Kreos has filled three of the grocer's orders (1.26; it used to need the barn and the farm stand). A helmet comes with everything. *The bike* (240, six colors) makes deliveries once a day from the garden: up to three friends, 3 coins over the market price, and a side-scrolling ride where hopping over bumps earns tips (`rideScene`, `bikeRound`). It also halves the trip to the cave. *The skateboard* (120) has one trick to learn on the shops street, the ollie, with three tries a day. The one-eighty and the kickflip are drawn already, and wait for the city's skate park (1.26). The pop is drawn the way it really goes (`skateDraw`): crouch, tail down, nose up, level at the top, land with bent knees. No bikes in snow, no skateboard in rain or snow. Debug: `bikes`.
 - **Visitors from out of town** (1.25, `FOLK`, `s.folk`, `folkTalk`): the first look at the wider world. Once the grocery store is open, one a day comes to the shops (two once the bike and skate shop is there). Vinnig the red panda rides deliveries in **the city**, Sonnig the quokka lives in **the beach town**, and Rustig the moose looks after **the campground**. The names are Afrikaans, like Oulik and Kwaai: quick, sunny and restful. Each talks a little more every day they meet, and the third time leaves a postcard from home. Each one mentions something that needs doing there (empty rooftops, an unlit lighthouse, a place by the fire), so the places have a reason to open later.
 
-## The bus to the city (planned)
+## The bus to the city (1.27)
+
+**Built in 1.27:** Vinnig's news, the stop and timetable (out 10 AM and 2 PM, back 1 PM and 5 PM), the window-seat ride, the sofa, the city street and the skate park. The fare is 10 coins for there and back, paid on the way out, so nobody can be stranded. The clock on the tower tells the game's real time.
+
+**The skate park crew (first draft, to be revised with Michael):** Stil the skunk (one-eighty, 4 tries), Waag the goat (kickflip, 5), Vlink the lynx (rail slide, 5), Oupa the panda (ramp air, 6, after two other park tricks). Say hello first; six tries a day; not in rain or snow. The rail slide and the ramp air only work at the park.
+
+**Still to do:** the corner market (shut for now), Vinnig's building, and the city's job.
+
+**One look for the imagination realm:** the lament, the roof reunion and the flight are drawn in the realm's big pixels, with its blue word window. Only the part over the farm is smooth, because that is the real world. From the lament until the dragon and Kreos meet again, and any time he isn't visiting, the dragon sits on top of the tower.
+
 
 The first way out into the wider world. It joins what's already there: Vinnig and the postcard.
 
