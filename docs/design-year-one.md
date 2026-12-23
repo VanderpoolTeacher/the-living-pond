@@ -849,7 +849,7 @@ Michael's idea. Finding the throne room no longer frees the dwarves. It starts a
 - **The way down:** Garnet's little door in the throne hall. After the first visit, a mine cart by the top of the Long Stair goes straight there.
 - **Torches:** Kreos has only a small light of his own. Thick dark blocks eight tunnels, and a torch in the stand beside each one drives it back for good. Garnet gives him 3, five crates hold 2 each, and every miner gives one back. The great anvil also makes four from 1 iron and 1 emberglass. A test checks that the crates alone are always enough.
 - **Away from a torch, it's harder to hit things.** A light charm helps.
-- **Seven miners:** Mica, Basalt, Gneiss, Pumice, Quartz, Jasper and Topaz. Each is guarded by a Slag Golem. Beat it, light the torch, and the glass cracks. They wait by the fire, and all seven are needed to pull up the iron gate.
+- **Seven miners:** Mica, Basalt, Gneiss, Pumice, Quartz, Jasper and Topaz. Each is guarded by a Slag Golem. Beat it, light the torch, and the glass cracks. **Each one joins Kreos (1.48):** they walk behind him in a line, chat when he talks to them, and take turns helping in every fight down there. All seven are needed to pull up the iron gate.
 - **Emberjaw:** after each move Kreos makes, the next miner helps: water, a wall, soup, a hammer, a lamp, a rope, emberglass. Halfway through it swallows the light, until Quartz opens the lamp. It isn't killed. It shrinks to a small sleepy spark, and lives under Gneiss's soup pot.
 - **Then the King is free,** the hats give the diggers away, and everybody comes home. 500 coins and 3 potions.
 - New monsters: Soot Moth, Coal Crab, Lava Snail, Cinder Hound, Smokeling, Slag Golem, Emberjaw.
