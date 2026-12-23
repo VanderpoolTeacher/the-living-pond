@@ -1473,7 +1473,7 @@
   function toVillage(s) { var c = s.cave; c.at = -1; c.hp = maxHp(s); c.foeHp = 0; c.guard = false; c.wild = null; c.summoned = false; delete c.fx; s.place = 'village'; toPlace(s, 'world', realmMap(s.realm.seed, 'world').start); }
   A.wakeUp = function (s) {
     if (!s.cave.dream) return no('Kreos is already awake.');
-    s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.cave.dream = false; if (s.realm) { s.realm.foe = null; s.realm.retry = null; } s.place = 'home'; return ok(workOut(s) || 'Kreos woke up in his own bed. What a dream! ' + (s.fantasy.dragon ? dragonName(s).replace(/^t/, 'T') + ' is right there beside him.' : 'The egg is still glowing.'));
+    s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.cave.dream = false; if (s.realm) { s.realm.foe = null; s.realm.retry = null; } s.place = 'home'; return ok(workOut(s) || 'Kreos woke up in his own bed. What a dream! ' + (s.fantasy.dragon ? dragonName(s).replace(/^t/, 'T') + (dragonPlace(s) === 'garden' ? ' is still humming, out in the barn.' : ' is right there beside him.') : 'The egg is still glowing.'));
   };
   // the Gear Maker's stall in the village
   A.buyKit = function (s, id) {
@@ -1500,7 +1500,7 @@
     if (s.place !== 'home') return no('The egg is in Kreos’s bedroom.');
     if (role !== 'warrior' && role !== 'magician') return no('Pick warrior or magician for the dream.');
     var c = s.cave; if (!s.realm) s.realm = freshRealm(c.seed); s.realm.trip++; c.role = role; c.dream = true; toVillage(s);   // the realm is made the first time, and kept
-    var Dn = s.fantasy.dragon; return ok((Dn ? (Dn.name || 'The baby dragon') + ' curled up close, and hummed' : 'The egg glowed brighter and brighter') + ', and Kreos drifted into the Imagination Realm as a ' + role + '!');
+    var Dn = s.fantasy.dragon; return ok((Dn ? (Dn.name || 'The baby dragon') + (dragonPlace(s) === 'garden' ? ' hummed out in the barn, so low that Kreos felt it in his toes' : ' curled up close, and hummed') : 'The egg glowed brighter and brighter') + ', and Kreos drifted into the Imagination Realm as a ' + role + '!');
   };
   A.leaveCave = function (s) {
     s.cave.at = -1; s.cave.guard = false; s.cave.foeHp = 0; s.cave.wild = null; s.place = 'forest';
@@ -1689,8 +1689,8 @@
   // hatching: at night, once Kreos knows the song, he can play it to the egg, all the way to the end. It wakes up as a dragon, for good
   function canHatch(s) { return !!(s.fantasy.egg && !s.fantasy.dragon && s.realm && s.realm.song); }
   // looking after him. Each day he can be fed, played with and brushed. A day with at least two of those is a good day, and good days are what
-  // he grows on. Nothing bad ever happens on the other days: he just doesn't grow. SIZES: how many good days each size takes
-  var CARE = { feed: 'Feed him', play: 'Play with him', brush: 'Brush his scales' }, CARE_ORDER = ['feed', 'play', 'brush'], DRAGON = { need: 2, snack: 2 }, SIZES = [{ at: 0, name: 'baby dragon', long: 12 }, { at: 15, name: 'little dragon', long: 24 }, { at: 40, name: 'young dragon', long: 60 }, { at: 90, name: 'grown dragon', long: 192 }];
+  // he grows on. Nothing bad ever happens on the other days: he just doesn't grow. SIZES: how many good days each size takes (15 in the house, 25 in the garage, and only 10 in the barn: he shoots up)
+  var CARE = { feed: 'Feed him', play: 'Play with him', brush: 'Brush his scales' }, CARE_ORDER = ['feed', 'play', 'brush'], DRAGON = { need: 2, snack: 2 }, SIZES = [{ at: 0, name: 'baby dragon', long: 12 }, { at: 15, name: 'little dragon', long: 24 }, { at: 40, name: 'young dragon', long: 60 }, { at: 50, name: 'grown dragon', long: 192 }];
   function careOf(d) { var o = {}; CARE_ORDER.forEach(function (k) { if (d && d[k]) o[k] = true; }); return o; }
   function dragonPlace(s) {   // where he spends his days: the house, then the garage, then the barn. He waits for each one to be ready (the junk cleared, the barn built)
     var n = dragonSize(s); return n >= 2 && barnStep(s) === 4 ? 'garden' : n >= 1 && !junkLeft(s) ? 'garage' : 'home';
@@ -1702,26 +1702,27 @@
   function dragonInches(s) { var g = s.fantasy.dragon ? s.fantasy.dragon.good || 0 : 0, n = dragonSize(s), a = SIZES[n], b = SIZES[n + 1]; return Math.round((b ? a.long + (b.long - a.long) * (g - a.at) / (b.at - a.at) : a.long) * 2) / 2; }   // exactly one ruler at first, and sixteen feet when he’s grown
   function caredToday(s) { var D = s.fantasy.dragon; return D && D.on === s.day ? D.did : {}; }
   function dragonMeal(s) { var C = s.garden.crops, L = CROP_ORDER.filter(function (k) { return CROPS[k].kind === 'veg' && C[k] > 0; }).sort(function (a, b) { return C[b] - C[a]; }); return L[0] || null; }   // something from the garden, if there is any
-  // in the garage, playing is a flying lesson. Six tricks, one after another, and each takes three goes: a mess, nearly, and there it is.
+  // in the garage he learns to catch, and in the barn, where there's room, he learns to fly. Six tricks, one after another, and each takes three goes: a mess, nearly, and there it is.
   // 'grab' comes first: Kreos throws a ball up, and he jumps and misses, 5 times, then 4, then 3, before he catches it
   var TRICKS = [
     { id: 'grab', name: 'Grab it!', say: ['{n} jumped and missed. Five times! Then he caught it, and looked very surprised.', '{n} missed four times, and caught it on the fifth. He’s getting higher!', '{n} only missed three times. Then he snatched it right out of the air!'] },
     { id: 'flap', name: 'Flap', say: ['Kreos flapped his arms. {n} flapped one wing, then the other, then fell over.', '{n} is flapping both wings at once now. There’s dust everywhere.', '{n} flapped so hard that his feet left the floor!'] },
     { id: 'hop', name: 'Big hop', say: ['Kreos hopped. {n} hopped. He forgot to open his wings.', '{n} opened his wings at the top of the hop. That’s the idea!', '{n} hopped, spread his wings, and came down as slowly as a leaf!'] },
-    { id: 'glide', name: 'Glide', say: ['{n} ran, jumped, and rolled the rest of the way.', '{n} glided halfway across the garage, and skidded the other half.', '{n} glided from one end of the garage to the other!'] },
+    { id: 'glide', name: 'Glide', say: ['{n} ran, jumped, and rolled the rest of the way.', '{n} glided halfway across the barn, and skidded the other half.', '{n} glided from one end of the barn to the other!'] },
     { id: 'hoop', name: 'Through the hoop', say: ['Kreos hung up a hoop. {n} ran under it, very proudly.', '{n} flew into the hoop. The hoop came with him.', '{n} sailed straight through the hoop!'] },
-    { id: 'hover', name: 'Stay up', say: ['{n} stayed up while Kreos counted to one.', '{n} wobbled in the air while Kreos counted to three.', '{n} went up to the rafters and stayed there! One day this garage won’t be big enough.'] }], GOES = 3;
+    { id: 'hover', name: 'Stay up', say: ['{n} stayed up while Kreos counted to one.', '{n} wobbled in the air while Kreos counted to three.', '{n} went up to the rafters and stayed there! One day even this barn won’t be big enough.'] }], GOES = 3;
   function lessonNow(s) {   // the next lesson: which trick, and how it will go. Once he knows them all, he shows off a different one each day
-    var f = s.fantasy.dragon.fly || 0; return f < TRICKS.length * GOES ? { t: Math.floor(f / GOES), q: f % GOES, done: false } : { t: s.day % TRICKS.length, q: GOES - 1, done: true };
+    var f = s.fantasy.dragon.fly || 0, barn = dragonPlace(s) === 'garden'; if (f >= GOES && !barn) return { t: 0, q: GOES - 1, done: true };   // he can catch. The rest waits for the barn
+    return f < TRICKS.length * GOES ? { t: Math.floor(f / GOES), q: f % GOES, done: false } : { t: 1 + s.day % (TRICKS.length - 1), q: GOES - 1, done: true };
   }
   function tricksKnown(s) { return Math.min(TRICKS.length, Math.floor((s.fantasy.dragon && s.fantasy.dragon.fly || 0) / GOES)); }
   A.careDragon = function (s, what, how) {
     var D = s.fantasy.dragon, n = dragonName(s), m; if (!D) return no('There’s nobody to look after yet.'); if (CARE_ORDER.indexOf(what) < 0) return no('He tipped his head to one side.'); if (caredToday(s)[what]) return no({ feed: 'He’s full! He can eat again tomorrow.', play: 'He’s all played out for today.', brush: 'His scales are shining already.' }[what]);
     if (what === 'feed') { m = dragonMeal(s); if (m) s.garden.crops[m]--; else if (s.coins >= DRAGON.snack) pay(s, 'home', -DRAGON.snack, { x: 'Dragon snack', n: 1 }); else return no('A dragon snack costs ' + DRAGON.snack + ' coins. Or grow him something in the garden!'); }
     if (D.on !== s.day) { D.on = s.day; D.did = {}; } D.did[what] = true; var c = Object.keys(D.did).length, r = ok(cap(n) + ({ feed: m ? ' ate it all up: ' + CROPS[m].name.toLowerCase() + ', straight from the garden!' : ' ate a dragon snack in one gulp.', play: how === 'fetch' ? ' ran after the stick, and brought back a bigger one.' : ' bounced the ball right back to Kreos. Twice! Then he kept it.', brush: ' hummed the whole time, and his scales shone.' }[what]) + (c === DRAGON.need ? ' What a good day! His scales are tingling.' : '')); r.care = what; r.fetch = what === 'play' && how === 'fetch';
-    if (what === 'play' && dragonPlace(s) === 'garage') {
-      var L = lessonNow(s), T = TRICKS[L.t]; r.fetch = false; r.lesson = { t: L.t, q: L.q }; r.msg = cap(T.say[L.q].replace('{n}', n)) + (c === DRAGON.need ? ' What a good day! His scales are tingling.' : '');
-      if (!L.done) { D.fly = (D.fly || 0) + 1; if (L.q === GOES - 1) log(s, cap(n) + ' learned a flying trick in the garage: ' + T.name.toLowerCase() + '.'); }
+    var L = what === 'play' && dragonPlace(s) !== 'home' ? lessonNow(s) : null; if (L && !(L.done && !L.t && how === 'fetch')) {   // once he can catch, it's fetch some days in the garage
+      var T = TRICKS[L.t]; r.fetch = false; r.lesson = { t: L.t, q: L.q }; r.msg = cap(T.say[L.q].replace('{n}', n)) + (c === DRAGON.need ? ' What a good day! His scales are tingling.' : '');
+      if (!L.done) { D.fly = (D.fly || 0) + 1; if (L.q === GOES - 1) log(s, cap(n) + (L.t ? ' learned a flying trick in the barn: ' + T.name.toLowerCase() + '.' : ' learned to catch a ball right out of the air.')); }
     }
     return r;
   };
@@ -3056,6 +3057,7 @@
         .filter(function (j) { return j && typeof j.text === 'string'; })
         .map(function (j) { return { day: clamp(Math.floor(j.day), 1, 1e6), text: j.text.slice(0, 400) }; });
     } catch (e) { return no('That save is missing parts.'); }
+    if (s.fantasy.dragon && s.fantasy.dragon.fly > GOES && dragonPlace(s) !== 'garden') s.fantasy.dragon.fly = GOES;   // flying used to be taught in the garage: he starts it fresh in the barn
     return { ok: true, state: s };
   }
 

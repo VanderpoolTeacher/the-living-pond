@@ -721,9 +721,9 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 ## The dragon grows up (1.21)
 
 - **Hatching is a cut scene**: seven pictures in the bedroom, about 32 seconds, tap to go on, Escape to skip. With reduced motion it goes straight to the naming.
-- **He lives with Kreos.** By day he's in the living room (drawn in order of depth with Kreos and the furniture), or in the barn when Kreos goes in. At night he sleeps in a dog bed with his name on it.
+- **He lives with Kreos.** By day he's in the living room (drawn in order of depth with Kreos and the furniture), or in the barn when Kreos goes in. At night he sleeps in a dog bed with his name on it. Once he lives in the barn he's too big for it, and sleeps out there in the hay (`barnNights`, `barnSleeper`). Kreos sees the barn glow through the bedroom window; tapping the window, or "Dream with" his name, starts the dream.
 - **Care**: feed (a garden vegetable, or a 2-coin snack), play, brush, once each a day. Any two make a good day. Good days are what he grows on; a missed day never takes anything away.
-- **Sizes**: baby (1 foot), little at 15 good days (2 feet), young at 40 (5 feet), grown at 90 (16 feet). `drake()` draws the last three from one number, so he changes a little every good day. He keeps the three gems from his egg.
+- **Sizes**: baby (1 foot), little at 15 good days (2 feet), young at 40 (5 feet), grown at 50 (16 feet), so the barn is the shortest stretch. `drake()` draws the last three from one number, so he changes a little every good day. He keeps the three gems from his egg.
 - **Singing**: every few taps he sings the student's own hatching song. Never by himself.
 - **Inchworth** has different things to say at each size, and tells the legend of the first Star Knight, who flew.
 - **Still to come**: flying to the tower on the grown dragon.
@@ -731,7 +731,7 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 The barn can be entered once it's finished (the shelves show the real harvest), the street of shops is redrawn, and there are sounds for drifting off to the realm and for waking.
 
-1.21.2: his days move as he grows: baby in the house, little in the garage (once it's cleared), young and grown in the barn (once it's built). `dragonPlace(s)` decides. He still comes in to his dog bed at night. Kreos has his own part in playing, feeding and brushing (`carePose`, `careProps`). Nothing says where he has gone: at home Kreos says "Hey! I hear something in the garage" (or out in the barn) until he goes to look (`dragonHeard`, saved in `dragon.met`). Going in and out of the rooms dips to dark, so nobody from the next room shows in this one. Names on the farm map show only on hover or keyboard focus, and the shops have a "You are here" board.
+1.21.2: his days move as he grows: baby in the house, little in the garage (once it's cleared), young and grown in the barn (once it's built). `dragonPlace(s)` decides. He comes in to his dog bed at night until he moves to the barn. Kreos has his own part in playing, feeding and brushing (`carePose`, `careProps`). Nothing says where he has gone: at home Kreos says "Hey! I hear something in the garage" (or out in the barn) until he goes to look (`dragonHeard`, saved in `dragon.met`). Going in and out of the rooms dips to dark, so nobody from the next room shows in this one. Names on the farm map show only on hover or keyboard focus, and the shops have a "You are here" board.
 
 ## Who buys what, and Kreos's books (1.22)
 
@@ -742,6 +742,6 @@ The barn can be entered once it's finished (the shelves show the real harvest), 
 - The watering can lives under a tap beside the top of the garden path.
 - The stall has a second row for the harvest once there's a garden (`harvestDisplay`), with toys in front of it.
 - **Garden wagon** (hardware store, 60 coins, once the grocery store is open): picking takes half the time, on screen and on the clock.
-- **Flying lessons**: in the garage, playing with the dragon is a lesson (`TRICKS`, three goes each, `dragon.fly`). The first is a catch: he misses 5, then 4, then 3 times before he grabs the ball. Every later lesson starts with the ball too (3 to 5 misses), and then goes on to the trick. Debug: `flying N`.
+- **Lessons** (`TRICKS`, three goes each, `dragon.fly`): in the garage he learns to catch, and in the barn he learns to fly (1.22.2; flying used to be in the garage, so a dragon who isn't in the barn yet starts it fresh). The catch: he misses 5, then 4, then 3 times before he grabs the ball. Every later lesson starts with the ball too (3 to 5 misses), and then goes on to the trick. Debug: `flying N`.
 - **Toy dragons**: a body at the toy bench once the dragon has hatched. Two materials, worth 5 more, and every shopper likes them.
 - **The realm** once all five strings are playing: everybody has new lines (`TUNED`), and other ones again after Kreos learns how the song ends.
