@@ -855,6 +855,7 @@ Michael's idea. Finding the throne room no longer frees the dwarves. It starts a
 - New monsters: Soot Moth, Coal Crab, Lava Snail, Cinder Hound, Smokeling, Slag Golem, Emberjaw.
 - Saves that had already sat down on the throne go back to just before it, so nobody misses the chapter.
 - The throne is smaller, and stands by the left wall of the hall, facing right.
+- No glowing mushrooms in the battles down there (1.47).
 - Debug words: `throne room`, `deep mines`, `emberjaw`.
 
 The dwarves got their own look in 1.45: short, wide, big noses, yellow hats with a lamp, and beards or braids.
