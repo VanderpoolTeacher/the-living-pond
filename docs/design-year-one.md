@@ -800,6 +800,7 @@ The barn can be entered once it's finished (the harvest goes to the farm stand, 
 ## Under-Peak, the dwarven kingdom (1.29)
 
 - **The dragon comes to where Kreos is (1.40, `placeKind`):** calling him shows the land Kreos is standing in, with the same backdrop a battle there has (forest, desert, mountains, marsh, hills, plains, each part of the wastelands, gray or mended). Close to a town or the castle, that's in the picture too. The landing matches the same way.
+- **Glowcaps stay behind (1.43):** the glowcaps by the lake in Under-Peak are drawn on the ground, under Kreos and everybody else (`drawCaps`). Only their light goes over the top.
 - **Mushrooms stay behind (1.41):** in the Rootwork and the knights' path under it, the mushrooms are drawn behind Kreos and everybody else, and they're shorter, so nobody gets lost behind one.
 - **Quick dwarven roads (1.40):** the hallways under the mountain (and the paths at the Star Gate and on the far side) shared a floor tile with deep snow, so Kreos walked them at about half speed. They're now as quick as any path (`roadTile`).
 
@@ -809,6 +810,8 @@ After the first dragon flight, everybody in the realm has seen the dragon, and e
 - **The map** (`peakMap`, 144 by 112, the biggest cavern in the game): the Long Stair, the city square, the old mines, the great forges, the stone library, the hearth hall, the glowcap lake, the bridge, and the throne hall.
 - **The mines** have 16 veins of iron, moonstone and emberglass. A vein rests for two days after mining.
 - **The pickaxe (1.42):** Kreos can't mine with bare paws. The miners' pickaxe is in a glowing chest in front of the mines, beside the road and the sign. Saves that had already mined count as having it. The dwarven pickaxe from the anvil is still the better one.
+- **Stone doors (1.44, `runeSlab`):** every door the dwarves made is a slab of stone with runes cut into it: the houses, the throne hall and the round gate's frame. Leaving the throne hall used to put Kreos inside the rock between its two doors; now he comes out on the bridge.
+- **Mining takes a while (1.44):** five swings, four and a half seconds, with either pickaxe. The dwarven one gives more, not faster. Everything else waits while he works.
 - **The great anvil** makes new hearts for the three Great Lamps, a pickaxe (every vein gives double), and, later, coins.
 - **The lamps** light the cavern a little more each time. All three open the throne hall.
 - **Seven rune stones** tell the dwarves' own story.
