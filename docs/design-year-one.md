@@ -734,17 +734,17 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 ## The bus to the city (planned)
 
-The first way out into the wider world. It joins what's already there: Vinnig, the postcard, and the empty rooftops.
+The first way out into the wider world. It joins what's already there: Vinnig and the postcard.
 
 1. **Vinnig's news.** On the visit after the postcard: "Guess what? They added a stop! Right here, at the end of this street. I may have asked. Eleven times."
 2. **The stop.** A sign, a bench and a timetable at the left end of the shops street. The bus is a new thing on the street: it pulls in, waits, and leaves on time.
 3. **The timetable** is real, and has to be read. Out at 10 AM and 2 PM, back at 1 PM and 5 PM. The fare is 5 coins each way. Kreos works out how long he has in the city.
 4. **The ride.** A short scene from the window seat: the farm, the hills, the eleven bridges, and the clock tower getting bigger. Skippable, and short after the first time.
-5. **The city, first visit.** One street with three places: the clock tower square (the bus stop), a corner market that pays more for vegetables but wants different ones each week, and Vinnig's building, with stairs to the roof.
-6. **The job there: a rooftop garden.** Vinnig's roof is flat, sunny and empty. Kreos brings pond mud on the bus, a little each trip, builds planters and plants with the neighbors. City children who have never picked a tomato come up to look. One more roof turns green each time.
+5. **The city, first visit.** One street with three places: the clock tower square (the bus stop), a corner market that pays more for vegetables but wants different ones each week, and Vinnig's building.
+6. **The job there: to be decided** once the city is built.
 7. **Missing the last bus** is never a punishment: Kreos sleeps on Vinnig's sofa, and takes the first bus home.
 
-Build order: the news, the stop, the timetable and the ride; then the street and its market; then the rooftops. The beach town and the campground can use the same bus later, on a longer line.
+Build order: the news, the stop, the timetable and the ride; then the street and its market. The job comes after that. The beach town and the campground can use the same bus later, on a longer line.
 
 ## The reunion (1.26)
 
