@@ -1084,7 +1084,7 @@ var BSET = null;
     if (b.dataset.book) { var bq = b.dataset.book.split(':'); LEDGER[bq[0]] = bq[1]; return render(b.id); }
     if (b.dataset.guide) { GUIDE = b.dataset.guide; OLDER = false; return render(b.id); }
     if (b.dataset.supplies) { if (b.getAttribute('aria-pressed') !== 'true') doAct('setSupplies', [+b.dataset.supplies]); return render(b.id); }
-    if (b.dataset.ui === 'egg') return touchEgg(); if (b.dataset.ui === 'round') return rideGo(); if (b.dataset.ui === 'bus') return busGo(); if (b.dataset.ui === 'sofa') return sofaGo(); if (b.dataset.ui === 'streets') return planLeave(); if (b.dataset.ui === 'saddle') return caveBusy() ? null : saddleTake(); if (b.dataset.ui === 'painting') return paintingSee(); if (b.dataset.ui === 'stonedoor') return caveGo('n'); if (b.dataset.ui === 'namedragon') return dragonNaming();
+    if (b.dataset.ui === 'egg') return touchEgg(); if (b.dataset.ui === 'round') return rideGo(); if (b.dataset.ui === 'bus') return busGo(); if (b.dataset.ui === 'sofa') return sofaGo(); if (b.dataset.ui === 'streets') return planLeave(); if (b.dataset.ui === 'free') return freeGo(); if (b.dataset.ui === 'saddle') return caveBusy() ? null : saddleTake(); if (b.dataset.ui === 'painting') return paintingSee(); if (b.dataset.ui === 'stonedoor') return caveGo('n'); if (b.dataset.ui === 'namedragon') return dragonNaming();
     if (b.dataset.ui === 'barn') return INBARN ? barnIn(false) : toBarn();
     if (b.dataset.ui === 'hero') return heroMenu();
     if (b.dataset.ui === 'realmmap' || b.dataset.ui === 'realmatlas') { var whole = b.dataset.ui === 'realmatlas', change = RW.map && !!RW.whole !== whole; RW.whole = whole; if (!change) toggleMap(true); return; } if (b.dataset.ui === 'realmrun') return realmRunGo(); if (b.dataset.ui === 'realmtalk') return realmTalk(RW.people[+b.dataset.who]);
@@ -1142,7 +1142,7 @@ var BSET = null;
   var SLEEP = { start: 0, done: false, ff: 0, indoors: false };
   var EXIT = { x: 860, y: 200, lookX: 900 };
   function goToSleep() {
-    if (SLEEP.start || BYE || RIDE || RSC) return; if (placeOf() === 'home' && byeReady()) return byeGo();
+    if (SLEEP.start || BYE || RIDE || FREE || RSC) return; if (placeOf() === 'home' && byeReady()) return byeGo();
     if (prefs.reducedMotion) { endDay(); return; }
     release(); startSleep();
   }
@@ -1750,7 +1750,7 @@ var BSET = null;
   cv.addEventListener('click', function (e) {
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     x = roomX(x);   // the living room is drawn flipped
-    if (BYE) return byeNext(); if (RSC) return rscNext(); if (KCUT) return krakenNext(); if (RIDE) return x > W - 104 && y < 48 ? rideEnd() : rideHop(); if (HATCH) return hatchNext();
+    if (BYE) return byeNext(); if (RSC) return rscNext(); if (KCUT) return krakenNext(); if (RIDE) return x > W - 104 && y < 48 ? rideEnd() : rideHop(); if (FREE) return FREE.over ? null : x > W - 104 && y < 54 ? freeStop() : freeJump(); if (HATCH) return hatchNext();
     if (waking() && !isNight(S.time || 0)) { WAKE = -99; return; }   // a tap gets him up
     if (placeOf() === 'garage') return garageTap(x, y);
     if (placeOf() === 'forest') return woodsTap(x, y);
@@ -3401,7 +3401,7 @@ var BSET = null;
     function arm(s, ang) {
       var L = p.armLen, w = p.armW; c.save(); c.translate(s * p.shX, p.shY); c.rotate(ang);
       c.beginPath(); c.moveTo(0, -w); c.bezierCurveTo(L * 0.4, -w - 1.2, L * 0.8, -w, L, -w * 0.8); c.arc(L, 0, w * 0.8, -Math.PI / 2, Math.PI / 2); c.bezierCurveTo(L * 0.8, w, L * 0.4, w + 1.2, 0, w); c.closePath(); fill(kRain ? RAIN.kreos : KC.fur);
-      c.beginPath(); c.arc(L + 1, 0, w * 0.75, 0, TAU); fill(KC.dark); c.restore();
+      c.beginPath(); c.arc(L + 1, 0, w * 0.75, 0, TAU); fill(KC.dark); if (GUARDS) kneePad(c, L * 0.52, 0, 0.62); c.restore();
     }
     if (pose.can !== undefined) { waving = false; armR = pose.walk !== undefined ? 0.75 + step * 0.08 : 0.75 - pose.can * 0.6; }   // one arm out in front, holding the watering can
     if (pose.arms) { waving = false; armL = pose.arms[0]; armR = pose.arms[1]; tilt = pose.lean || 0; }
@@ -3425,9 +3425,9 @@ var BSET = null;
     if (angel) { var lie = angelPhase(angelTe).lie; c.translate(0, -12 * lie); c.rotate(-Math.PI / 2 * lie); }
     // round shadow under the feet, shrinking a little as the feet lift
     c.fillStyle = 'rgba(20,60,10,.28)'; c.beginPath(); c.ellipse(0, 1, 27 - Math.max(lift[0], lift[1]) * 0.6, 7, 0, 0, TAU); c.fill();
-    [-1, 1].forEach(function (s, j) { c.beginPath(); c.ellipse(s * p.footDx + (pose.walk !== undefined ? (j ? -step : step) * 3 : 0), -p.fry + 2.5 - lift[j], p.frx, p.fry, 0, 0, TAU); fill(KC.dark); });
+    var kn = pose.kneel || 0; if (kn < 0.5) [-1, 1].forEach(function (s, j) { c.beginPath(); c.ellipse(s * p.footDx + (pose.walk !== undefined ? (j ? -step : step) * 3 : 0), -p.fry + 2.5 - lift[j], p.frx, p.fry, 0, 0, TAU); fill(KC.dark); });
     if (kRain) boots(c, p, step, lift, pose.walk !== undefined, mix(RAIN.kreos, '#e04e40', 0.5));
-    c.save(); c.translate(0, bob * 0.4); if (pose.dip) c.scale(1 + 0.12 * pose.dip, 1 - 0.27 * pose.dip);   // crouching: the body bends, and the head only rides down with it
+    c.save(); c.translate(0, bob * 0.4 + 11 * kn); if (pose.dip) c.scale(1 + 0.12 * pose.dip, 1 - 0.27 * pose.dip);   // crouching: the body bends, and the head only rides down with it
     var w = p.bodyW, tp = p.bodyTop, bt = p.bodyBot;
     if (pose.costume === 'warrior' && pose.shieldBack) {   // his hands are full (a light and the sword), so the shield goes on his back, peeking out behind him
       var sbx = w * 0.95 * (flipNow || pose.flip || 1), sby = tp + 6, sbr = w * 0.62; c.beginPath(); c.arc(sbx, sby, sbr, 0, TAU); c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(sbx - sbr, sby - sbr, sbr * 2, sbr * 2); c.fillStyle = 'rgba(160,40,30,.45)'; c.fillRect(sbx - sbr, sby - sbr, sbr * 2, sbr * 2); c.restore();
@@ -3455,6 +3455,7 @@ var BSET = null;
       c.fillStyle = '#ffd54a'; c.fillRect(-w * 0.9, (tp + bt) / 2 + 4, w * 1.8, 4);
       [[-w * 0.55, tp + 16, 3.5], [w * 0.5, tp + 24, 3], [-w * 0.45, bt - 6, 3], [w * 0.6, bt - 10, 3.5]].forEach(function (q) { c.beginPath(); for (var si = 0; si < 10; si++) { var rr = si % 2 ? q[2] * 0.4 : q[2], an = si * Math.PI / 5; c.lineTo(q[0] + Math.cos(an) * rr, q[1] + Math.sin(an) * rr); } c.fill(); });
     }
+    if (GUARDS) [-1, 1].forEach(function (s, j) { kneePad(c, s * p.footDx * (kn > 0.5 ? 1.25 : 1), p.bodyBot - 4 - (kn > 0.5 ? 3 : 0), 0.86); });
     arm(-1, armL); if (!waving) arm(1, armR); if (pose.can !== undefined) waterCan(c, p.shX + Math.cos(armR) * p.armLen, p.shY + Math.sin(armR) * p.armLen, pose.can);
     if (pose.costume === 'warrior' && !pose.shieldBack) {   // a round cardboard shield on his arm, painted, with an iron boss
       var shx = -w * 0.95 * (flipNow || pose.flip || 1), shy = (tp + bt) / 2 + 2, sr = w * 0.62; c.beginPath(); c.arc(shx, shy, sr, 0, TAU); c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(shx - sr, shy - sr, sr * 2, sr * 2); c.fillStyle = 'rgba(160,40,30,.45)'; c.fillRect(shx - sr, shy - sr, sr * 2, sr * 2); c.restore();
@@ -3464,7 +3465,7 @@ var BSET = null;
     }
     c.restore();
     if (kWint && !kRain) scarf(c, p, bob, WRAP.kreos);
-    c.save(); c.translate(0, p.headY + bob + (pose.dip ? 16 * pose.dip : 0)); c.rotate(tilt);
+    c.save(); c.translate(0, p.headY + bob + 11 * kn + (pose.dip ? 16 * pose.dip : 0)); c.rotate(tilt);
     [-1, 1].forEach(function (s) {
       c.beginPath(); c.arc(s * p.earDx, p.earDy, p.earR, 0, TAU); fill(KC.fur);
       c.beginPath(); c.ellipse(s * (p.earDx + 1), p.earDy + 1, p.earR * 0.53, p.earR * 0.63, s * 0.2, 0, TAU); fill(KC.pink);
@@ -5822,6 +5823,7 @@ var BSET = null;
     if (BYE && !typing && $('dialog').hidden) { if (e.key === 'Escape') { e.preventDefault(); return byeNext(true); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return e.repeat ? null : byeNext(); } }
     if (RSC && !typing && $('dialog').hidden) { if (e.key === 'Escape') { e.preventDefault(); return rscOver(); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return e.repeat ? null : rscNext(); } if (k) { e.preventDefault(); return; } }
     if (KCUT && !typing && $('dialog').hidden) { if (e.key === 'Escape') { e.preventDefault(); return krakenOver(); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return e.repeat ? null : krakenNext(); } if (k) { e.preventDefault(); return; } }
+    if (FREE && !typing && $('dialog').hidden) { if (e.key === 'Escape') { e.preventDefault(); return freeStop(); } if (e.key === ' ' || e.key === 'Enter' || k === 'n') { e.preventDefault(); return e.repeat ? null : freeJump(); } if (k) { e.preventDefault(); return; } }
     if (RIDE && !typing && $('dialog').hidden) { if (e.key === 'Escape') { e.preventDefault(); return rideEnd(); } if (e.key === ' ' || e.key === 'Enter' || k === 'n') { e.preventDefault(); return e.repeat ? null : rideHop(); } if (k) { e.preventDefault(); return; } }
     if (HATCH && !HATCH.asked && !typing && $('dialog').hidden) { if (e.key === 'Escape') { e.preventDefault(); return hatchNext(true); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return e.repeat ? null : hatchNext(); } }
     if (CUT && !typing && $('dialog').hidden && $('hero').hidden) {   // a cut scene: Enter or Space goes on, Escape skips it
@@ -5840,7 +5842,7 @@ var BSET = null;
     if (e.target.closest && e.target.closest('.tabs')) return;   // arrows still move between tabs
     e.preventDefault(); KEYS[k] = true;
   });
-  document.addEventListener('keyup', function (e) { var k = { ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e', w: 'n', s: 's', a: 'w', d: 'e', W: 'n', S: 's', A: 'w', D: 'e' }[e.key]; if (k) KEYS[k] = false; });
+  document.addEventListener('keyup', function (e) { if (FREE && (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w')) freeDrop(); var k = { ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e', w: 'n', s: 's', a: 'w', d: 'e', W: 'n', S: 's', A: 'w', D: 'e' }[e.key]; if (k) KEYS[k] = false; });
   window.addEventListener('blur', function () { KEYS = {}; });
   var KW_LAST = 0;
   function keyWalk() {
@@ -8919,7 +8921,8 @@ var BSET = null;
     rail(c); if ((S.time || 0) > 0.6) [60, 392].forEach(function (x) { LIGHTS.push([x, 300, 110, 0.8]); }); if (!parkDraw(c, t, nowS)) drawKreos(c, 180, 512, t, 1.05, { wave: (t % 10) < 1.3 }); cityBoard(c, t);
   }
   function sofaGo() { if (SLEEP.start) return; SKB = null; hkReset(); toast('Vinnig had already made up the sofa. The first bus home leaves in the morning.'); goToSleep(); }   // the night goes by at Vinnig's (endDay brings him home)
-  function parkDraw(c, t, nowS) {   // the flat tricks are the same as on the street. The rail and the ramp have ways of their own
+  function parkDraw(c, t, nowS) { GUARDS = true; try { return parkDraw1(c, t, nowS); } finally { GUARDS = false; } }
+  function parkDraw1(c, t, nowS) {   // the flat tricks are the same as on the street. The rail and the ramp have ways of their own
     if (!SKB) return false; if (SKB.id !== 'grind' && SKB.id !== 'air') { c.save(); c.translate(-140, 0); var sd = skateDraw(c, t, nowS, 320); c.restore(); return sd; }
     var e = nowS - SKB.at, K = 1.05, y = 506, sm = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, x, h = 0, tip = 0, arms = [Math.PI - 0.35 + Math.sin(t * 9) * 0.1, 0.35 - Math.sin(t * 9) * 0.1], dip = 0, flip = 1, lean = 0, turn = 0, done = e > 5.4, snd = function (k, fn) { if (!SKB[k]) { SKB[k] = true; fn(); } }, off = 0, bx, bh, good = SKB.landed; if (done) { SKB = null; return false; }
     if (e > 4.2) { var wk = (e - 4.2) / 1.2, sx = SKB.lastX || 460; drawKreos(c, sx + (180 - sx) * wk, y + 6 * wk, t, K, { flip: sx > 180 ? -1 : 1, walk: t * 8 }); helmet(c, sx + (180 - sx) * wk, y + 6 * wk, K, 0); return true; }
@@ -8931,6 +8934,9 @@ var BSET = null;
       bx = off ? x + 26 * Math.min(1, e - tE - slide) + 14 : x; bh = off ? Math.max(0, h - 30) : h;
     } else {
       var R = RAMP, T1 = 2.0, T2 = 2.36, up = good ? 0.95 : 0, th = 0, T3 = T2 + up, T4 = T3 + 0.36; if (e < T1) x = -60 + e / T1 * (R.x + 60); else if (e < T2 || e >= T3 && e < T4) { var g = e < T2 ? (e - T1) / 0.36 : 1 - (e - T3) / 0.36; th = (good ? 1.45 : 0.95) * Math.sin(Math.max(0, g) * Math.PI / 2); x = R.x + Math.sin(th) * R.r; h = R.r * (1 - Math.cos(th)); flip = e >= T3 ? -1 : 1; } else if (e < T3) { var z = (e - T2) / up; snd('pop', function () { fxSound('whiff'); }); th = 1.45; x = R.x + Math.sin(1.45) * R.r - Math.sin(z * Math.PI) * 8; h = R.r * (1 - Math.cos(1.45)) + Math.sin(z * Math.PI) * 92; turn = z; flip = Math.cos(sm((z - 0.25) / 0.5) * Math.PI); if (Math.abs(flip) < 0.16) flip = 0.16; arms = [Math.PI + 0.75, -0.75]; dip = 0.35 * Math.sin(z * Math.PI); } else { var q3 = e - T4; x = R.x - (1 - Math.exp(-q3 * 1.6)) * 170; flip = -1; snd('down', function () { fxSound('knock', 0, 1, 1); fxSound(SKB.learned ? 'win' : good ? 'clink' : 'blip', 0.08); }); if (q3 < 0.4) dip = Math.sin(q3 / 0.4 * Math.PI); if (!good) arms = [Math.PI + 0.7 * Math.sin(t * 16), -0.7 * Math.sin(t * 16 + 1)]; }
+      if (!good && e >= T2) {   // too slow at the top: off the board, and down on both knee pads
+        var fe = e - T2, q5 = Math.min(1, fe / 0.5), th5 = 0.95 * (1 - q5 * q5), fx = q5 < 1 ? R.x + Math.sin(th5) * R.r : R.x - (1 - Math.exp(-(fe - 0.5) * 2.4)) * 96, fh = q5 < 1 ? R.r * (1 - Math.cos(th5)) : 0; snd('ouch', function () { fxSound('smash', 0.05); fxSound('whiff', 0.1); }); drawBoard(c, R.x - (1 - Math.exp(-fe * 1.5)) * 210, y, 1.12, 0, 0); c.save(); c.translate(fx, y - fh); c.rotate(-th5); kneeSlide(c, 0, 0, t, K, Math.min(1.8, fe * 0.72), -1); c.restore(); SKB.lastX = fx; return true;
+      }
       tip = -th * (e >= T2 && e < T3 ? 1 - 0.0 * turn : 1); bx = x; bh = h;
     }
     SKB.lastX = x; if (h < 2) { c.fillStyle = 'rgba(20,20,40,.22)'; c.beginPath(); c.ellipse(bx, y + 2, 38, 6, 0, 0, 7); c.fill(); }
@@ -8947,11 +8953,12 @@ var BSET = null;
   function busPanel() {
     var why = M.busWhy(S), inCity = placeOf() === 'city'; return '<div class="card" id="sec-bus"><h3>The bus stop <small>it’s ' + clockWords(M.hourNow(S)) + '</small></h3><p>' + (inCity ? 'The bus home is already paid for. If Kreos misses the last one, Vinnig has a sofa.' : 'The number 11 goes to the city. The ride takes half an hour, and a ticket there and back costs ' + M.BUS.fare + ' coins.') + '</p>' + busTable() + (why ? '<p><b>' + why + '</b></p>' + (inCity && !M.nextBus(S) ? '<div class="row"><button class="btn go" data-ui="sofa">Go to Vinnig’s sofa</button></div>' : '') : '<div class="row"><button class="btn go" data-ui="bus">' + (inCity ? 'Bus home' : 'Wait for the next bus') + '</button>' + (inCity ? '<button class="btn" data-stop="market">Bus to the market</button><button class="btn" data-stop="shops">Bus to the shops</button>' : '') + '</div>') + '</div>' + (inCity ? '' : '<div class="row links"><button class="btn" data-go="home">Go home</button></div>');
   }
+  function freeCard() { var R = S.city.run, why = M.freeWhy(S), all = M.boardTricks(S).length === M.WHEELS.tricks.length; return '<div class="card" id="sec-free"><h3>Free skate' + (R.best ? ' <small>best run ' + R.best + ' m</small>' : '') + '</h3><p>' + (all ? 'Kreos knows every trick in the park. The whole city is one long sidewalk now: jump over what’s in the way, slide along what isn’t, and see how far he can go.' : 'When Kreos knows every trick in the park, the whole city is open to skate.') + '</p>' + (all ? why ? '<p><b>' + why + '</b></p>' : '<div class="row"><button class="btn go" data-ui="free">Skate the city</button></div>' : '') + '</div>'; }
   function cityPanel() {
     if (CITYAT === 'map') return planPanel(); if (CITYAT !== 'skate') return spotPanel();
     var known = M.boardTricks(S), left = M.parkLeft(S), h = '<div class="card" id="sec-park"><h3>The skate park <small>' + known.length + ' of ' + M.WHEELS.tricks.length + ' tricks</small></h3><p>' + (M.CREW.every(function (q) { return S.city.met[q.id]; }) ? 'The whole crew is here, same as always.' : 'Four skaters are looking this way. Tap one to say hello.') + '</p>';
     M.CREW.forEach(function (q) { var T = M.WHEELS.tricks.filter(function (z) { return z.id === q.trick; })[0], met = S.city.met[q.id], knows = known.indexOf(T) >= 0, why = M.parkWhy(S, T), n = S.city.tries[T.id] || 0; h += '<div class="shop-row"><p><b>' + (met ? q.name : 'Somebody new') + '</b> <small>' + q.animal + '</small><br>' + (!met ? 'Go over and say hello.' : knows ? 'Taught Kreos the ' + T.name.toLowerCase() + '.' : why || '<b>' + T.name + '.</b> ' + T.tip + ' <small>' + (T.need - n) + (T.need - n === 1 ? ' try' : ' tries') + ' to go.</small>') + '</p><div class="row">' + (!met ? '<button class="btn go" data-crew="' + q.id + '">Say hello</button>' : knows ? btn('Show off', 'parkGo', [T.id]) : why ? '<button class="btn" data-crew="' + q.id + '">Talk</button>' : btn('Practice', 'parkGo', [T.id], 'go')) + '</div></div>'; });
-    return h + (known.length ? '<p class="note">' + left + ' of ' + M.PARK.tries + ' tries left today. ' + (known.length > 0 ? 'Every skater here has fallen off more often than Kreos has tried.' : '') + '</p>' : '') + '</div>' + CITYBACK;
+    return h + (known.length ? '<p class="note">' + left + ' of ' + M.PARK.tries + ' tries left today. ' + (known.length > 0 ? 'Every skater here has fallen off more often than Kreos has tried.' : '') + '</p>' : '') + '</div>' + freeCard() + CITYBACK;
   }
   var BUSIN = { set: 'stop', len: 5, say: 'The bus pulled in exactly on time. Kreos counted the coins twice.' }, BUSUP = { set: 'stop', city: true, len: 4.5, say: 'The bus home was half empty. Kreos had the whole window.' };
   var LEGS = [   // a, b: from where to where along the road. out and back: what there is to say about it, each way
@@ -9000,6 +9007,86 @@ var BSET = null;
     row(1.7, 260, function (x, n, w) { if (w > ROAD.river - 200 && w < ROAD.river + ROAD.bridge + 200) return; if (w > ROAD.streets + 400) { c.fillStyle = '#2c3244'; c.fillRect(x, 432, 6, 40); c.fillRect(x + 130, 432, 6, 40); c.fillRect(x, 436, 136, 5); return; } c.fillStyle = n % 2 ? '#3f7f3c' : '#4a8f44'; c.beginPath(); c.arc(x, 470, 30, 0, 7); c.arc(x + 32, 474, 36, 0, 7); c.arc(x + 70, 472, 26, 0, 7); c.fill(); c.fillStyle = ['#ffd23f', '#ff7ac8', '#fff6e4'][n % 3]; [[2, 446], [30, 444], [56, 450]].forEach(function (q) { c.beginPath(); c.arc(x + q[0], q[1], 4.4, 0, 7); c.fill(); }); });
   }
   function busStopScene(c, P, e, t) { var s = cv.width / W; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(P.city ? placeLayer('citysquare', squareBack) : placeLayer('shops', shopsBack), 0, 0); c.restore(); if (P.city) { towerClock(c, 288, 162, 32); busStop(c, 660, 420); } var go = e > 3.4 ? Math.pow(e - 3.4, 2) * 240 : 0, inn = Math.min(1, e / 1.7), bx = P.city ? 400 + Math.pow(1 - inn, 2) * 620 - go : 340 - Math.pow(1 - inn, 2) * 620 + go; if (!P.city) busStop(c, 74, 452); if (e < 2.7) drawKreos(c, P.city ? 330 : 236, 446, t, 0.96, {}); drawBus(c, bx, 462, 1.35, t, e < 1.7 || e > 3.4, !P.city); }
+  // ---------- free skate (1.30): once Kreos knows every trick, the whole city is his. An endless run along the sidewalks ----------
+  // FREE: { D: how far, v: speed, h, vy: height, on: the thing he's sliding along, pads: falls left, obs, stars, ... }. Space, Up or a tap jumps (hold it to go higher);
+  // again in the air is a trick; landing on a rail, a bench or a planter is a slide. A fall costs a set of pads. Three falls, and it's time for a rest
+  var FREE = null, FREEX = 210, FREEY = 462, FOB = { cone: [26, 32], hydrant: [28, 42], can: [36, 52], box: [36, 62], ducks: [96, 22], works: [120, 14], bench: [112, 36, 1], rail: [230, 48, 1], planter: [130, 34, 1], steps: [190, 40, 1] };
+  function freeGo() {
+    var why = M.freeWhy(S); if (why) return toast(why); if (SKB) SKB = null; KEYS = {}; var n = performance.now() / 1000; FREE = { D: 0, v: 250, h: 0, vy: 0, pads: 3, stars: 0, obs: [], pick: [], next: 950, last: n, t0: n, fall: -9, trick: null, tn: 0, on: null, pop: null, crew: 1500, cn: 0, folk: [], over: false, dust: -9 };
+    $('save-status').style.visibility = 'hidden'; $('next-day').hidden = true; $('say').textContent = 'Free skate! Press Space to jump, and hold it to jump higher. Press it again in the air for a trick. Press Escape to stop.'; canvasFocus();
+  }
+  function canvasFocus() { try { cv.focus({ preventScroll: true }); } catch (e) {} }
+  function freeOff() { FREE = null; $('save-status').style.visibility = ''; }
+  function freeJump() {
+    var F = FREE, n = performance.now() / 1000; if (!F || F.over || n - F.fall < 1.15) return; if (F.h < 1 || F.on || n - F.left < 0.09 && F.vy <= 0) { F.on = null; F.vy = 760; F.h = Math.max(F.h, 1); F.trick = null; F.dust = n; F.left = -9; fxSound('knock', 0, 0, 1); fxSound('whiff', 0.04); return; }
+    if (!F.trick && F.h > 14) { F.trick = { id: ['kickflip', 'spin'][F.tn++ % 2], at: n }; fxSound('whiff'); }
+  }
+  function freeDrop() { if (FREE && FREE.vy > 330) FREE.vy = 330; }   // let go early for a small hop
+  function freeStop() { var F = FREE; if (!F) return; if (!F.over && F.D < 400) return freeOff(); freeDone(); }
+  function meters(D) { return Math.floor(D / 40); }
+  function freeDone() {
+    var F = FREE, m = meters(F.D); F.over = true; var r = M.act(S, 'freeSkate', m, F.stars), B = S.city.run; save(); fxSound(r.best ? 'win' : 'dream'); dialog(r.best ? 'A new best run!' : 'A good run', 'Kreos skated ' + m + ' meters, and picked up ' + F.stars + (F.stars === 1 ? ' star. ' : ' stars. ') + (r.best ? r.msg : 'The best run so far is ' + B.best + ' meters. ' + r.msg), [{ label: 'Skate again', go: true, run: function () { freeOff(); setTimeout(function () { freeGo(); }, 0); } }, { label: 'Back to the park', run: function () { freeOff(); advance(1 / 72); render(); } }]);
+  }
+  function freeAdd(F) {   // what comes next. Further on, two things come close together
+    var far = meters(F.D), L = ['cone', 'hydrant', 'cone', 'can', 'bench', 'rail'].concat(far > 60 ? ['ducks', 'planter', 'works', 'steps'] : [], far > 150 ? ['box', 'rail', 'can', 'steps'] : []), k = L[Math.floor(Math.random() * L.length)]; if (k === F.was && Math.random() < 0.7) k = 'cone'; F.was = k; var x = F.next, w = FOB[k][0], top = FOB[k][2]; F.obs.push({ kind: k, x: x, w: w, h: FOB[k][1], top: top });
+    if (top) for (var i = 0; i < Math.floor(w / 46); i++) F.pick.push({ x: x + 28 + i * 44, h: FOB[k][1] + 44 }); else if (Math.random() < 0.75) [-1, 0, 1].forEach(function (i) { F.pick.push({ x: x + w / 2 + i * 52, h: 118 - Math.abs(i) * 26 }); }); var gap = F.v * (1.12 + Math.random() * 0.95) + 60; if (top && far > 100 && Math.random() < 0.4) { F.obs.push({ kind: 'cone', x: x + w + F.v * 0.95, w: 26, h: 32 }); gap += F.v * 0.95; } F.next = x + w + gap;
+  }
+  function freeStep(F, dt, n) {
+    var down = n - F.fall < 1.15; F.v = down ? 90 + 40 * Math.max(0, 1 - (n - F.fall)) : Math.min(prefs.reducedMotion ? 360 : 540, Math.max(F.v, 230) + dt * 5.2); F.D += F.v * dt; var X = F.D;
+    while (F.next < F.D + 1500) freeAdd(F); F.obs = F.obs.filter(function (o) { return o.x + o.w > F.D - 420; }); F.pick = F.pick.filter(function (o) { return !o.got && o.x > F.D - 420 || o.got && n - o.got < 0.4; });
+    if (F.on) { if (X > F.on.x + F.on.w + 12) { F.on = null; F.vy = 0; F.left = n; F.trick = null; } else { F.h = F.on.h; F.slide = (F.slide || 0) + dt; if (F.slide > 0.42) { F.slide -= 0.42; F.stars++; F.pop = { say: 'Slide!', at: n }; fxSound('clink'); } } }
+    if (!F.on && (F.h > 0 || F.vy > 0)) { var was = F.h; F.vy -= 2000 * dt; F.h += F.vy * dt; if (F.vy <= 0) F.obs.forEach(function (o) { if (o.top && !F.on && X > o.x - 14 && X < o.x + o.w + 6 && was >= o.h - 12 && F.h <= o.h) { F.on = o; F.h = o.h; F.vy = 0; F.slide = 0; freeLand(F, n); fxSound('clink'); } }); if (!F.on && F.h <= 0) { F.h = 0; F.vy = 0; F.dust = n; fxSound('knock', 0, 1, 1); freeLand(F, n); } }
+    if (!down && n - F.fall > 2.4 && !F.on) F.obs.forEach(function (o) { if (!o.hit && X + 13 > o.x && X - 13 < o.x + o.w && F.h < o.h - 9) { o.hit = n; F.fall = n; F.h = 0; F.vy = 0; F.trick = null; F.pads--; F.pop = { say: ['Oof!', 'Whoops!', 'Thump!'][F.pads] || 'Oof!', at: n }; fxSound('smash'); fxSound('knock', 0.15, 1, 1); } });
+    F.pick.forEach(function (o) { if (!o.got && Math.abs(o.x - X) < 26 && Math.abs(o.h - F.h - 46) < 50) { o.got = n; F.stars++; fxSound('blip'); } });
+    if (F.D > F.crew) { F.folk.push({ id: M.CREW[F.cn % 4].id, x: F.D + 900, say: ['Look where you want to go!', 'JUMP! JUMP! JUMP!', 'Smooth…', 'Ha! Don’t rush it!'][F.cn % 4] }); F.cn++; F.crew += 5200; } F.folk = F.folk.filter(function (q) { return q.x > F.D - 500; });
+    if (F.pads <= 0 && n - F.fall > 1.3) freeDone();
+  }
+  function freeLand(F, n) { if (F.trick) { if (n - F.trick.at > 0.26) { F.stars += 2; F.pop = { say: F.trick.id === 'spin' ? 'One-eighty!' : 'Kickflip!', at: n }; fxSound('coins'); } F.trick = null; } }
+  function freeThing(c, o, x, t) {   // one obstacle. x: its left side
+    var y = FREEY + 3, w = o.w, i, shade = function (s) { c.fillStyle = 'rgba(20,20,40,.22)'; c.beginPath(); c.ellipse(x + w / 2, y + 1, w * 0.56, 5, 0, 0, 7); c.fill(); }; c.save(); c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 2.2; if (o.kind !== 'works') shade(); if (o.hit) { var e = performance.now() / 1000 - o.hit; if (/^(cone|can|box)$/.test(o.kind)) { c.translate(x + w / 2, y); c.rotate(Math.min(1.45, e * 6)); c.translate(-x - w / 2, -y); } }
+    if (o.kind === 'cone') { c.fillStyle = '#ff7a2a'; c.beginPath(); c.moveTo(x + 5, y - 5); c.lineTo(x + 11, y - 34); c.lineTo(x + 15, y - 34); c.lineTo(x + 21, y - 5); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.fillRect(x + 8.6, y - 21, 9, 6); c.fillStyle = '#e0601a'; c.fillRect(x, y - 6, 26, 6); c.strokeRect(x, y - 6, 26, 6); }
+    else if (o.kind === 'hydrant') { c.fillStyle = '#d8342c'; c.beginPath(); c.roundRect(x + 5, y - 34, 18, 34, 4); c.fill(); c.stroke(); c.beginPath(); c.arc(x + 14, y - 34, 9, Math.PI, 0); c.fill(); c.stroke(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x + 14, y - 22, 5, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#a8241e'; c.fillRect(x, y - 25, 6, 8); c.fillRect(x + 22, y - 25, 6, 8); c.fillRect(x + 2, y - 5, 24, 5); }
+    else if (o.kind === 'can') { c.fillStyle = '#4a8a5a'; c.beginPath(); c.moveTo(x + 2, y - 44); c.lineTo(x + 34, y - 44); c.lineTo(x + 30, y); c.lineTo(x + 6, y); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = 'rgba(20,50,30,.5)'; [11, 18, 25].forEach(function (q) { c.beginPath(); c.moveTo(x + q, y - 42); c.lineTo(x + q, y - 2); c.stroke(); }); c.strokeStyle = INK; c.fillStyle = '#2f6a40'; c.beginPath(); c.roundRect(x - 1, y - 52, 38, 9, 4); c.fill(); c.stroke(); }
+    else if (o.kind === 'box') { c.fillStyle = '#2f6fb8'; c.beginPath(); c.roundRect(x + 1, y - 62, 34, 52, 4); c.fill(); c.stroke(); c.fillStyle = '#e8f4fb'; c.fillRect(x + 6, y - 56, 24, 22); c.fillStyle = INK; c.fillRect(x + 9, y - 52, 18, 3); c.fillRect(x + 9, y - 46, 12, 2); c.fillStyle = '#23262d'; c.fillRect(x + 5, y - 10, 4, 10); c.fillRect(x + 27, y - 10, 4, 10); }
+    else if (o.kind === 'ducks') [0, 1, 2, 3].forEach(function (n) { var X = x + 14 + n * 24, k = n ? 0.7 : 1.15, wd = prefs.reducedMotion ? 0 : Math.abs(Math.sin(t * 7 + n)) * 2, Y = y - 6 * k - wd; c.fillStyle = n ? '#ffe066' : '#fff8e8'; c.beginPath(); c.ellipse(X, Y, 11 * k, 7 * k, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(X - 8 * k, Y - 9 * k, 5.4 * k, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ff9a2e'; c.fillRect(X - 18 * k, Y - 9 * k, 6 * k, 3 * k); c.fillStyle = INK; c.fillRect(X - 10 * k, Y - 11 * k, 2, 2); });
+    else if (o.kind === 'works') { c.fillStyle = '#3a3038'; c.beginPath(); c.moveTo(x, y - 2); c.lineTo(x + w, y - 2); c.lineTo(x + w - 8, y + 20); c.lineTo(x + 8, y + 20); c.fill(); c.fillStyle = '#1a141c'; c.fillRect(x + 10, y + 4, w - 20, 14); [x - 4, x + w - 12].forEach(function (q, n) { c.fillStyle = '#ffd23f'; c.fillRect(q, y - 14, 16, 12); c.strokeRect(q, y - 14, 16, 12); c.fillStyle = INK; c.fillRect(q + 3, y - 14, 4, 12); c.fillRect(q + 10, y - 14, 3, 12); }); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x + w / 2, y + 6, 10, Math.PI, 0); c.fill(); c.stroke(); }
+    else if (o.kind === 'bench') { trimBox(c, x, y - 36, w, 8, '#b07a44'); c.fillStyle = '#4a5160'; [12, w - 18].forEach(function (q) { c.fillRect(x + q, y - 28, 6, 28); }); }
+    else if (o.kind === 'rail') { c.strokeStyle = '#5a6270'; c.lineWidth = 5; [16, w / 2, w - 16].forEach(function (q) { c.beginPath(); c.moveTo(x + q, y); c.lineTo(x + q, y - 45); c.stroke(); }); c.lineCap = 'round'; c.strokeStyle = '#2f3440'; c.lineWidth = 9; c.beginPath(); c.moveTo(x, y - 48); c.lineTo(x + w, y - 48); c.stroke(); c.strokeStyle = '#ffd23f'; c.lineWidth = 5; c.stroke(); }
+    else if (o.kind === 'planter') { for (i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#5aa04a' : '#4a8f44'; c.beginPath(); c.arc(x + 14 + i * 20.5, y - 32, 11, Math.PI, 0); c.fill(); c.fillStyle = ['#ff7ac8', '#ffd23f', '#fff'][i % 3]; c.beginPath(); c.arc(x + 14 + i * 20.5, y - 39, 3.6, 0, 7); c.fill(); } trimBox(c, x, y - 34, w, 34, '#c8a080'); }
+    else if (o.kind === 'steps') { [[0, 14], [18, 27], [36, 40]].forEach(function (q) { trimBox(c, x + q[0], y - q[1], w - q[0] * 2, q[1], '#c4c8ce'); }); }
+    c.restore();
+  }
+  function freeStreet(c, D, t) {   // the sidewalk going by, a new part of the city every so often: shops, the park, the river
+    var late = S.time > 0.45, at = function (x, k) { return FREEX + (x - D) * k; }, row = function (k, gap, fn) { for (var i = Math.floor((D * k - 420) / gap); i < (D * k + 1000) / gap; i++) fn(i * gap - D * k + FREEX, ((i % 977) + 977) % 977, i * gap / k); }, zone = function (w) { return Math.floor(Math.max(0, w) / 7000) % 3; }, i;
+    c.fillStyle = lin(c, 0, 0, 0, 380, late ? '#8a9ae0' : '#7fc0ec', late ? '#ffd0a0' : '#fbeeda'); c.fillRect(0, 0, W, H); row(0.03, 340, function (x, n) { byeCloud(c, x, 60 + (n % 3) * 34, 0.9, 0.4); }); row(0.1, 54, function (x, n) { var h = 90 + (n * 67) % 130; c.fillStyle = n % 2 ? '#a9b4d4' : '#9ba9cc'; c.fillRect(x, 330 - h, 48, h + 60); });
+    row(0.35, 138, function (x, n, w) { var h = 130 + (n * 53) % 120; c.fillStyle = ['#c0a89c', '#9fb0c4', '#c8b894', '#a8a0b8'][n % 4]; c.fillRect(x, 392 - h, 122, h); c.fillStyle = 'rgba(255,238,180,.75)'; for (var a = 14; a < h - 14; a += 24) for (var b = 12; b < 110; b += 24) if ((a + b + n) % 5) c.fillRect(x + b, 392 - h + a, 11, 14); });
+    row(0.8, 232, function (x, n, w) { var z = zone(w); if (z === 0) { var h = 200 + (n * 47) % 80; c.drawImage(spr('ride-b' + n % 6, 330, 480, function (g) { g.scale(1.5, 1.5); cityBlock(g, 6, 12, 200, 300, ['#c8674a', '#e6cfa0', '#8fa88a', '#b88aa0', '#d99a5c', '#8aa0b8'][n % 6], ['#f6e2c4', '#7a5a8a', '#fff0d2'][n % 3], 40 + n % 6); }), 0, 0, 330, h * 1.5, x, 402 - h, 220, h); c.fillStyle = '#4c5566'; c.fillRect(x + 24, 350, 100, 40); c.fillStyle = '#4a3a2a'; c.fillRect(x + 146, 342, 34, 60); awningOn(c, x + 14, 326, 180, 20, ['#e0463c', '#3f8fd8', '#7a5a9a', '#4aa35a'][n % 4], '#fff6e4'); }
+      else if (z === 1) { c.fillStyle = '#8fc46a'; c.fillRect(x - 2, 366, 236, 40); planTree(c, x + 50, 400, 3.6 + (n % 3) * 0.6); planTree(c, x + 170, 400, 2.8); c.fillStyle = '#ff7ac8'; [92, 104, 116].forEach(function (q) { c.beginPath(); c.arc(x + q, 392, 4, 0, 7); c.fill(); }); }
+      else { c.fillStyle = lin(c, 0, 330, 0, 404, '#6ab4d8', '#3f8ab4'); c.fillRect(x - 2, 330, 236, 74); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 20 + (n * 31) % 90, 350, 40, 2.4); c.fillRect(x + 120, 372, 50, 2.4); c.strokeStyle = '#a84a3a'; c.lineWidth = 8; c.beginPath(); c.arc(x + 116, 336, 104, Math.PI, 0); c.stroke(); c.fillStyle = '#4a5160'; for (i = 0; i < 6; i++) c.fillRect(x + i * 40, 368, 5, 36); c.fillRect(x - 2, 370, 236, 5); } });
+    c.fillStyle = '#d5c9ae'; c.fillRect(0, 402, W, 86); c.fillStyle = '#a89a7c'; c.fillRect(0, 402, W, 4); c.strokeStyle = 'rgba(120,100,70,.35)'; c.lineWidth = 2; row(1, 90, function (x) { c.beginPath(); c.moveTo(x + 14, 406); c.lineTo(x - 14, 486); c.stroke(); }); c.fillStyle = '#8d857a'; c.fillRect(0, 486, W, 9); c.fillStyle = '#6d7480'; c.fillRect(0, 495, W, H); c.fillStyle = '#f4e4a0'; row(1, 110, function (x) { c.fillRect(x, 530, 56, 5); }); row(1, 640, function (x) { streetLamp(c, x, 408, late); });
+  }
+  function freeScene(c, t, nowS) {
+    var F = FREE, s = cv.width / W, dt = Math.min(0.034, nowS - F.last), i; F.last = nowS; if (!F.over && $('dialog').hidden && !document.hidden) freeStep(F, dt, nowS); F = FREE; if (!F) return; LIGHTS = []; GLOWS = []; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; freeStreet(c, F.D, t); var sx = function (x) { return FREEX + x - F.D; };
+    F.folk.forEach(function (q) { var x = sx(q.x); if (x > -80 && x < W + 80) { drawFriend(c, q.id, x, 420, t, 0.72, { wave: true, flip: -1 }); if (x < W - 40 && x > 60) bubbleAt(c, x, 292, [q.say, friendName(q.id)]); } }); F.obs.forEach(function (o) { var x = sx(o.x); if (x < W + 40 && x + o.w > -60) freeThing(c, o, x, t); });
+    F.pick.forEach(function (o, n) { var x = sx(o.x), e = o.got ? (nowS - o.got) / 0.4 : 0; if (x < -20 || x > W + 20) return; c.save(); c.translate(x, FREEY - o.h - e * 30 + (prefs.reducedMotion ? 0 : Math.sin(t * 4 + n) * 3)); c.globalAlpha = 1 - e; c.fillStyle = '#ffd23f'; c.strokeStyle = '#8a5a00'; c.lineWidth = 2; c.beginPath(); for (var k = 0; k < 10; k++) { var a = k * Math.PI / 5 - 1.57, r = k % 2 ? 5.4 : 12; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); c.restore(); });
+    // Kreos
+    var fe = nowS - F.fall, K = 0.92, y = FREEY, air = F.h > 1 && !F.on; c.fillStyle = 'rgba(20,20,40,' + (0.26 * (1 - Math.min(0.8, F.h / 190))).toFixed(2) + ')'; c.beginPath(); c.ellipse(FREEX, y + 4, 36, 6, 0, 0, 7); c.fill(); GUARDS = true;
+    if (fe < 1.15 || F.over && F.pads <= 0) { fe = Math.min(fe, F.pads <= 0 ? 0.8 : 9); drawBoard(c, FREEX + 60 + Math.min(1, fe) * 70, y, 1.05, 0, 0); kneeSlide(c, FREEX + 20, y, t, K, fe, 1); }
+    else if (nowS - F.fall < 2.4 && Math.floor(nowS * 9) % 2 && !prefs.reducedMotion) { /* blinks for a moment after a fall */ }
+    else { var te = F.trick ? Math.min(1, (nowS - F.trick.at) / 0.34) : 0, flip = F.trick && F.trick.id === 'spin' ? Math.cos(te * Math.PI * 2) : 1, tip = air ? Math.max(-0.5, Math.min(0.28, -F.vy / 1500)) : 0, since = nowS - F.dust, dip = F.on ? 0.4 : !air && since < 0.24 ? Math.sin(since / 0.24 * Math.PI) * 0.8 : 0, arms = air || F.on ? [Math.PI + 0.55 + Math.sin(t * 12) * 0.12, -0.55 + Math.sin(t * 12) * 0.12] : [Math.PI - 0.35 + Math.sin(t * 9) * 0.1, 0.35 - Math.sin(t * 9) * 0.1]; if (Math.abs(flip) < 0.16) flip = 0.16;
+      drawBoard(c, FREEX, y - F.h, 1.05, F.trick && F.trick.id === 'kickflip' ? te : 0, tip); c.save(); c.translate(FREEX, y - F.h - 12 - (F.trick && F.trick.id === 'kickflip' ? Math.sin(te * Math.PI) * 12 : 0)); c.rotate(tip * 0.3); drawKreos(c, 0, 0, t, K, { flip: flip, arms: arms, dip: dip, lean: tip * 0.3 }); helmet(c, 0, 16 * dip * K, K, tip * 0.3); c.restore(); if (F.on) for (i = 0; i < 7; i++) { c.fillStyle = ['#ffd23f', '#ff9a3c', '#fff6c0'][i % 3]; c.beginPath(); c.arc(FREEX - 24 - (i * 13 + t * 160) % 44, y - F.h - 2 - (i * 7) % 13, 2.4, 0, 7); c.fill(); } }
+    GUARDS = false; if (F.pop && nowS - F.pop.at < 0.9) { var pe = nowS - F.pop.at; c.save(); c.globalAlpha = Math.min(1, (0.9 - pe) * 3); c.font = '900 26px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.strokeStyle = INK; c.fillStyle = '#ffe14a'; c.strokeText(F.pop.say, FREEX + 10, y - F.h - 134 - pe * 26); c.fillText(F.pop.say, FREEX + 10, y - F.h - 134 - pe * 26); c.restore(); }
+    // how it's going
+    var pill = function (x, w, fn) { c.fillStyle = 'rgba(20,24,44,.82)'; c.beginPath(); c.roundRect(x, 12, w, 34, 17); c.fill(); c.fillStyle = '#fff'; c.font = '800 17px "Avenir Next", system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left'; fn(x, w); }; pill(14, 118, function (x) { c.fillText(meters(F.D) + ' m', x + 16, 30); }); pill(140, 88, function (x) { c.fillStyle = '#ffd23f'; c.fillText('★', x + 14, 30); c.fillStyle = '#fff'; c.fillText(F.stars, x + 38, 30); }); pill(236, 112, function (x) { for (i = 0; i < 3; i++) kneePad(c, x + 24 + i * 32, 29, 1.25, i < F.pads); }); if (S.city.run.best) pill(356, 142, function (x) { c.fillText('Best ' + S.city.run.best + ' m', x + 16, 30); }); pill(W - 90, 76, function (x) { c.fillText('Stop', x + 19, 30); });
+    if (nowS - F.t0 < 6 && !F.over) { c.save(); c.globalAlpha = Math.min(1, 6 - (nowS - F.t0)); c.fillStyle = 'rgba(20,24,44,.82)'; c.beginPath(); c.roundRect(150, 70, 500, 58, 16); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 17px "Avenir Next", system-ui, sans-serif'; c.fillText('Space or tap to jump. Hold Space to jump higher.', 400, 90); c.fillText('In the air, again for a trick. Land on rails to slide!', 400, 112); c.restore(); }
+  }
+  // the pads (1.30): Kreos wears them on his knees and elbows whenever he's on a board. GUARDS is on while a skating picture is drawn
+  var GUARDS = false;
+  function kneePad(c, x, y, k, on) { c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = on === false ? 'rgba(255,255,255,.16)' : '#8c52ff'; c.beginPath(); c.roundRect(-8, -9, 16, 18, 6); c.fill(); if (on !== false) { c.strokeStyle = '#3a2070'; c.lineWidth = 1.4; c.stroke(); c.fillStyle = '#ffd23f'; c.beginPath(); c.ellipse(0, 0, 5.2, 6, 0, 0, 7); c.fill(); c.strokeStyle = '#8a6414'; c.stroke(); } c.restore(); }
+  function kneeSlide(c, x, y, t, k, e, dir) {   // a good fall: down on both knee pads, sliding, and then up again
+    var up = Math.max(0, Math.min(1, (e - 0.85) / 0.3)), shake = e < 0.85 ? Math.sin(t * 22) * 0.12 : 0; if (e < 0.75) for (var i = 0; i < 8; i++) { c.fillStyle = 'rgba(235,228,210,' + (0.7 * (1 - e / 0.75)).toFixed(2) + ')'; c.beginPath(); c.arc(x - dir * (18 + i * 9 + e * 30), y - 3 - (i % 3) * 5 * e, 4 + e * 6, 0, 7); c.fill(); }
+    drawKreos(c, x, y, t, k, { flip: dir, arms: up > 0.5 ? [Math.PI - 0.4, -0.9] : [Math.PI + 0.35 + shake, -0.35 - shake], lean: shake * 0.5, kneel: 1 - up }); helmet(c, x, y + 11 * (1 - up) * k, k, shake * 0.5); if (e > 0.2 && e < 0.95) for (var j = 0; j < 3; j++) { var a = t * 4 + j * 2.1; c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x + Math.cos(a) * 34 * k, y - 118 * k + Math.sin(a) * 8, 4, 0, 7); c.fill(); }
+  }
   // ---------- wheels: the bike, the skateboard, tricks on the street and the delivery ride ----------
   function drawBike(c, x, y, k, col, turn, basket) {   // side on, facing right. x, y: on the ground, between the wheels
     c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = 'round'; c.lineJoin = 'round';
@@ -9023,7 +9110,8 @@ var BSET = null;
   // a trick on the street: Kreos rolls in from the left, pops up in the middle, and rolls on (or hops off). SKB: { id, landed, learned, at }
   var SKB = null, SKLEN = 5.6;
   function skateShow(r) { if (prefs.reducedMotion) return; SKB = { id: r.trick, landed: r.landed, learned: r.learned, at: performance.now() / 1000, pop: false, down: false }; }
-  function skateDraw(c, t, nowS, back) {   // back: where he walks back to
+  function skateDraw(c, t, nowS, back) { GUARDS = true; try { return skateDraw1(c, t, nowS, back); } finally { GUARDS = false; } }
+  function skateDraw1(c, t, nowS, back) {   // back: where he walks back to
     if (!SKB) return false; var e = nowS - SKB.at; if (e > SKLEN) { SKB = null; return false; } var K = 1.05, y = 506, up = 1.7, air = 0.9, j = (e - up) / air, q = e - up - air, in1 = j > 0 && j < 1, end = -60 + (up + air) * 200, on = q < 0 ? -60 + e * 200 : end, off = !SKB.landed && j >= 1, sm = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, flip = 1, spin = 0, arms = [Math.PI - 0.35 + Math.sin(t * 9) * 0.1, 0.35 - Math.sin(t * 9) * 0.1];
     var ease = q > 0 ? 1 - Math.exp(-q * 1.9) : 0, x = on + ease * 90, bx = x; if (e > 4.4) { var wk = (e - 4.4) / 1.2, sx = end + (off ? 26 : 87); var hx = back || 322; drawKreos(c, sx + (hx - sx) * wk, y, t, K, { flip: -1, walk: t * 8 }); helmet(c, sx + (hx - sx) * wk, y, K, 0); return true; }   // and he walks back
     if (!SKB.pop && j > 0) { SKB.pop = true; fxSound('knock', 0, 0, 1); fxSound('whiff', 0.05); } if (!SKB.down && j >= 1) { SKB.down = true; fxSound('knock', 0, 1, 1); fxSound(SKB.learned ? 'win' : SKB.landed ? 'clink' : 'blip', 0.08); }
@@ -9403,6 +9491,8 @@ var BSET = null;
     if (KCUT && (p !== 'cave' || MAP.open || !$('dialog').hidden)) krakenOver();
     if (KCUT) { krakenScene(c, t, nowS); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (RIDE && (p !== 'garden' || MAP.open || !$('dialog').hidden)) rideOff();
+    if (FREE && (p !== 'city' || MAP.open)) freeOff();
+    if (FREE) { freeScene(c, t, nowS); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (RIDE) { rideScene(c, t, nowS); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (OVER && (p !== OVER.place || MAP.open)) overEnd();   // he went somewhere else from the map
     if (OVER) { overScene(low, t, nowS); if (FLAT) pixelate(c, 1); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
