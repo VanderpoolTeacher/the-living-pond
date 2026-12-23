@@ -2228,7 +2228,7 @@
   function mapOf(R, key) { if (key === 'isle') return realmMap(played(R, 'darklake') ? 1 : 0, key); if (key === 'wastes' && R.beaten && R.beaten.wastesboss) return realmMap(R.kseed && R.kseed[key] || Math.imul(R.seed ^ 0x6a09e667, 2246822519) >>> 0, played(R, 'darklake') ? 'mended' : 'calm'); if (key === 'tower') return realmMap(Math.min(5, R.climb || 0), key); return realmMap(seedOwn(key) ? R.kseed && R.kseed[key] || Math.imul(R.seed ^ 0x6a09e667, 2246822519) >>> 0 : R.seed, key); }
   function realmHere(s) { return mapOf(s.realm, s.realm.map); }
   function blank(key) { var C = REALM, n = ({ world: C.w * C.h, castle: C.cw * C.ch, wastes: WASTE.w * WASTE.h, tower: ROUND.w * ROUND.h, isle: ISLE.w * ISLE.h }[key] || C.dw * C.dh) / C.block / C.block; return new Array(n + 1).join('0'); }
-  function freshRealm(seed) { var seen = {}; MAPS.forEach(function (k) { seen[k] = blank(k); }); return { seed: (Math.imul(seed ^ 0x3c6ef372, 1597334677) >>> 0), map: 'world', x: 0, y: 0, lv: 1, trip: 0, looked: 0, told: 0, key: 0, boss: 0, royal: 0, foe: null, retry: null, opened: {}, beaten: {}, seen: seen, kseed: {}, kfreed: [], allHome: false, seals: {}, relics: {}, notes: {}, clues: {}, waste: 0, hushed: 0, tower: 0, plan: 0, door: 0, climb: 0, lute: null, song: 0, band: {}, crossed: 0, party: [] }; }
+  function freshRealm(seed) { var seen = {}; MAPS.forEach(function (k) { seen[k] = blank(k); }); return { seed: (Math.imul(seed ^ 0x3c6ef372, 1597334677) >>> 0), map: 'world', x: 0, y: 0, lv: 1, trip: 0, mix: 0, looked: 0, told: 0, key: 0, boss: 0, royal: 0, foe: null, retry: null, opened: {}, beaten: {}, seen: seen, kseed: {}, kfreed: [], allHome: false, seals: {}, relics: {}, notes: {}, clues: {}, waste: 0, hushed: 0, tower: 0, plan: 0, door: 0, climb: 0, lute: null, song: 0, band: {}, crossed: 0, party: [] }; }
   function reveal(s) {
     var R = s.realm, m = realmHere(s), B = REALM.block, cols = m.w / B, rows = m.h / B, a = R.seen[R.map].split(''), sight = R.map === 'world' ? REALM.sight : R.map === 'castle' ? 30 : 5, n = 0;
     for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) if (a[y * cols + x] === '0' && Math.hypot((x + 0.5) * B - R.x, (y + 0.5) * B - R.y) < sight + 1) { a[y * cols + x] = '1'; n++; }
@@ -2242,13 +2242,36 @@
   // who's about right now. The map's own creatures, thinned out as Kreos gets stronger: the weaker a creature, the more
   // of them stay away, and here and there a tough one takes over instead. It depends on the level he came in at (R.lv)
   var TOUGH_AT = { plains: 'stormkite', forest: 'brute', desert: 'whirl', mountains: 'ogre', marsh: 'lurker', hills: 'cragjaw', d1: 'shade', d2: 'gilded' };
+  // Out in the open, nobody keeps to one spot. Every time Kreos comes out into the realm (or the Hushed Wastes) the creatures are
+  // dealt out again (R.mix): new places, a few more or a few less, some stretches busy and some empty, some in twos and threes,
+  // and here and there one that has wandered in from another land. Bosses never move
+  var ROAMS = { world: 1, wastes: 1 }, WASTE_FOES = [null, ['wiltling', 'dustbunny'], ['stumpgrump', 'twigstrider'], ['loosethread', 'ragcrow'], ['dusttwister', 'crackcrawler'], ['inkblot', 'gloomfin']];
+  function roamers(s) {
+    var R = s.realm, m = realmHere(s), id = R.map + '/' + R.trip + '/' + R.mix; if (m.roam && m.roam.id === id) return m.roam.list;
+    var r = seeded((Math.imul(R.seed ^ 0x51ed270b, 2654435761) ^ Math.imul(R.trip * 7919 + (R.mix || 0) * 104729 + 1, 1597334677)) >>> 0), w = m.w, h = m.h, wild = R.map === 'world', st = m.start;
+    if (!m.reach) m.reach = flood(m, Math.floor(st.x), Math.floor(st.y)); var list = m.foes.filter(function (f) { return f.boss; }), busy = {}, n = Math.round((wild ? REALM.foes : WASTE.foes) * (0.8 + r() * 0.4)), made = [];
+    var good = function (x, y, gap) {
+      if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2 || !m.reach[y * w + x] || (wild ? false : !WASTE_FOES[m.b[y * w + x]])) return false;
+      if (m.towns.some(function (T) { return x >= T.x - 6 && y >= T.y - 6 && x < T.x + T.w + 6 && y < T.y + T.h + 6; })) return false;
+      if (!wild && (Math.hypot(x - 14, y - 62) < 14 || Math.hypot(x - 94, y - 63) < 15)) return false;
+      if (m.things.some(function (q) { return Math.hypot(q.x - x, q.y - y) < (/^(sign|chest|spring|find|clue)$/.test(q.type) ? 3 : 8); }) || (m.castle && Math.hypot(x - m.castle.x, y - m.castle.y) < 10)) return false;
+      return !list.concat(made).some(function (q) { return Math.hypot(q.x - x, q.y - y) < (q.boss ? 8 : gap); });
+    };
+    for (var tries = 0; made.length < n && tries < 30000; tries++) {
+      var x = Math.floor(r() * w), y = Math.floor(r() * h), B = Math.floor(x / 12) + ',' + Math.floor(y / 12); if (busy[B] === undefined) { var u = r(); busy[B] = u < 0.22 ? 0.06 : u > 0.75 ? 1 : 0.45; } if (r() > busy[B] || !good(x, y, 4.5)) continue;
+      var L = wild ? LAND_FOES[LANDS[r() < 0.12 ? Math.floor(r() * LANDS.length) : m.b[y * w + x]]] : WASTE_FOES[m.b[y * w + x]], k = L[Math.floor(r() * L.length)], v = r(), pack = v < 0.05 ? 3 : v < 0.2 ? 2 : 1;
+      made.push({ id: 'w' + made.length, kind: k, x: x + 0.5, y: y + 0.5 });
+      for (var j = 1; j < pack && made.length < n; j++) for (var a = 0; a < 12; a++) { var X = x + Math.round((r() - 0.5) * 6), Y = y + Math.round((r() - 0.5) * 6); if (good(X, Y, 1.8)) { made.push({ id: 'w' + made.length, kind: k, x: X + 0.5, y: Y + 0.5 }); break; } }
+    }
+    m.roam = { id: id, list: list.concat(made) }; return m.roam.list;
+  }
   function realmFoes(s) {
     var R = s.realm, m = realmHere(s), lv = R.lv || 1, V = vaultOf(R.map) || pathOf(R.map), hash = function (id, n) { var h = (R.seed ^ n) >>> 0; for (var i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
     var tough = lv < 4 ? 0 : 0.07 + (lv - 4) * 0.011, thin = Math.min(0.6, Math.max(0, (lv - 3) * 0.075));
-    return m.foes.map(function (f) {
+    return (ROAMS[R.map] && m.foes.length ? roamers(s) : m.foes).map(function (f) {
       if (R.map === 'wastes' && !f.boss && played(R, WASTE_ORDER[CREATURES[f.kind].region - 1]) && hash(f.id, 41) < 0.6) return null;   // where the music is back, most of them have calmed down
       if (f.boss || pathOf(R.map) || trekOf(R.map)) return f;   // a knights' path keeps every one of its mini bosses, just as they are
-      var a = hash(f.id + '/' + R.trip, 7), b = hash(f.id, 977), xp = CREATURES[f.kind].xp;
+      var deal = '/' + R.trip + (ROAMS[R.map] ? '/' + R.mix : ''), a = hash(f.id + deal, 7), b = hash(f.id + (ROAMS[R.map] ? deal : ''), 977), xp = CREATURES[f.kind].xp;
       if (a < tough) { var k = TOUGH_AT[V ? V.land : R.map === 'world' ? LANDS[m.b[Math.floor(f.y) * m.w + Math.floor(f.x)]] : R.map]; return { id: f.id, kind: k, x: f.x, y: f.y }; }
       return b < thin * (xp <= 9 ? 1.35 : xp <= 13 ? 1 : 0.75) ? null : f;
     }).filter(Boolean);
@@ -2262,7 +2285,7 @@
   function allKnightsHome(R) { return [0, 1, 2, 3, 4].every(function (n) { return knightHome(R, n); }); }
   function passOpen(R) { return [0, 1, 2, 3, 4].every(function (n) { return R.seals && R.seals[n]; }); }
   function onTrek(s) { return s.place === 'village' && !!s.realm && !!trekOf(s.realm.map); }
-  function toPlace(s, key, p) { var R = s.realm; if (pathOf(R.map) && key !== R.map && knightOrder(R).length === 5) R.allHome = true; R.map = key; R.x = p.x; R.y = p.y; R.foe = null; R.lv = level(s); reveal(s); }
+  function toPlace(s, key, p) { var R = s.realm; if (pathOf(R.map) && key !== R.map && knightOrder(R).length === 5) R.allHome = true; R.map = key; if (ROAMS[key]) R.mix = ((R.mix || 0) + 1) % 1e6; R.x = p.x; R.y = p.y; R.foe = null; R.lv = level(s); reveal(s); }
   A.realmStep = function (s, x, y) {
     var R = s.realm, m = realmHere(s); if (R.foe) return no('Not in the middle of a battle!');
     if (typeof x !== 'number' || typeof y !== 'number' || !realmOpen(m, x, y)) return no('Kreos can’t walk there.');
@@ -3083,7 +3106,7 @@
       KIT_ORDER.concat(BEST_ORDER, PATH_KIT, FORGE_KIT).forEach(function (k) { if (fo.kit && fo.kit[k]) F.kit[k] = clamp(Math.floor(fo.kit[k]) || 1, 1, 1e6); });
       SLOTS.forEach(function (sl) { var w = fo.wear && fo.wear[sl]; if (F.kit[w] && KIT[w].slot === slotKind(sl) && (sl === 'charm' || slotKind(sl) !== 'charm' || F.kit.holder) && SLOTS.every(function (q) { return F.wear[q] !== w; })) F.wear[sl] = w; });
       var ro = obj.realm; if (ro && typeof ro.seed === 'number') {
-        var RR = s.realm = freshRealm(0), okp = function (k) { var n0 = Math.floor(k); return n0 >= 1 ? Math.min(n0, 1e6) : 0; }; RR.seed = Math.floor(Math.abs(ro.seed)) % 4294967296; RR.trip = okp(ro.trip); RR.key = okp(ro.key); RR.boss = okp(ro.boss); RR.lv = clamp(okp(ro.lv) || level(s), 1, LEVELS.max); RR.royal = Math.min(3, okp(ro.royal));
+        var RR = s.realm = freshRealm(0), okp = function (k) { var n0 = Math.floor(k); return n0 >= 1 ? Math.min(n0, 1e6) : 0; }; RR.seed = Math.floor(Math.abs(ro.seed)) % 4294967296; RR.trip = okp(ro.trip); RR.mix = okp(ro.mix); RR.key = okp(ro.key); RR.boss = okp(ro.boss); RR.lv = clamp(okp(ro.lv) || level(s), 1, LEVELS.max); RR.royal = Math.min(3, okp(ro.royal));
         if (Array.isArray(ro.kfreed)) ro.kfreed.forEach(function (n) { if ([0, 1, 2, 3, 4].indexOf(n) >= 0 && RR.kfreed.indexOf(n) < 0) RR.kfreed.push(n); }); RR.allHome = ro.allHome === true; [0, 1, 2, 3, 4].forEach(function (n) { if (ro.seals && ro.seals[n]) RR.seals[n] = okp(ro.seals[n]) || 1; }); RELIC_ORDER.forEach(function (k) { if (ro.relics && ro.relics[k]) RR.relics[k] = okp(ro.relics[k]) || 1; }); RR.looked = okp(ro.looked) || 0; RR.told = okp(ro.told) || 0; RR.crossed = okp(ro.crossed); RR.waste = okp(ro.waste); RR.tower = okp(ro.tower); RR.plan = RR.tower ? okp(ro.plan) : 0; RR.door = RR.tower ? okp(ro.door) : 0; RR.climb = RR.door ? clamp(Math.floor(Number(ro.climb)) || 0, 0, 5) : 0; RR.lute = RR.climb === 5 && ro.lute && luteName(ro.lute.name) ? { name: luteName(ro.lute.name), day: okp(ro.lute.day) || 1, down: okp(ro.lute.down) } : null; RR.song = RR.lute ? okp(ro.song) : 0; BAND_READY.forEach(function (k) { var d = RR.tower && ro.band && ro.band[k]; if (d && okp(d.got)) { RR.band[k] = { got: okp(d.got), done: partOk(k, d.part) ? okp(d.done) : 0, part: partOk(k, d.part) ? d.part.slice() : null }; } }); WASTE_ORDER.forEach(function (k) { ['notes', 'clues'].forEach(function (g) { var d = ro[g] && okp(ro[g][k]); if (d) RR[g][k] = d; }); }); RR.hushed = allNotes(RR) ? okp(ro.hushed) : 0; if (Array.isArray(ro.party)) ro.party.forEach(function (n) { if ([0, 1, 2, 3, 4].indexOf(n) >= 0 && RR.party.indexOf(n) < 0) RR.party.push(n); }); RR.party.sort();
         MAPS.forEach(function (k) { var ks = ro.kseed && Math.floor(ro.kseed[k]); if (seedOwn(k) && ks >= 1 && ks <= 4294967295) RR.kseed[k] = ks; });
         MAPS.forEach(function (k) { var v = ro.seen && ro.seen[k]; if (typeof v === 'string' && v.length === RR.seen[k].length && /^[01]+$/.test(v)) RR.seen[k] = v; var Mk = mapOf(RR, k); Mk.things.forEach(function (q) { if (ro.opened && okp(ro.opened[q.id])) RR.opened[q.id] = okp(ro.opened[q.id]); }); Mk.foes.forEach(function (q) { if (ro.beaten && okp(ro.beaten[q.id])) RR.beaten[q.id] = okp(ro.beaten[q.id]); }); });

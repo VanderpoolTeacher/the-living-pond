@@ -1216,6 +1216,19 @@ test('the realm: creatures beaten stay away for this dream, and Kreos can run fr
   var s = dreamer(9), f = M.realmHere(s).foes[0]; M.act(s, 'realmMeet', f.id); assert.ok(M.act(s, 'realmRun', 0.1).ran); assert.ok(M.realmLeft(s, f));
   M.act(s, 'realmMeet', f.id); s.cave.foeHp = 1; M.act(s, 'caveFight', 'attack', 0.9, [0.9, 0.9, 0.9, 0.9, 0.9]); assert.ok(!M.realmLeft(s, f)); M.act(s, 'wakeUp'); M.act(s, 'enterDream', 'warrior'); assert.ok(M.realmLeft(s, f));
 });
+test('the realm: every time Kreos comes out, the creatures are somewhere else, and always where he can reach them', function () {
+  var deal = function (s) { return M.realmFoes(s).map(function (f) { return f.kind + f.x + ',' + f.y; }); }, counts = {};
+  [3, 9, 21, 40].forEach(function (seed) {
+    var s = dreamer(seed), last = null; for (var i = 0; i < 6; i++) {
+      var m = M.realmHere(s), D = deal(s), L = M.realmFoes(s), ids = {}; counts[L.length] = 1; assert.deepStrictEqual(deal(s), D, 'they stay put while he is out');
+      assert.deepStrictEqual(M.realmFoes(M.validate(JSON.parse(JSON.stringify(s))).state), L, 'and through a save');
+      if (last) assert.ok(D.filter(function (k) { return last.indexOf(k) >= 0; }).length < 4, 'new places'); last = D;
+      L.forEach(function (f) { assert.ok(!ids[f.id]); ids[f.id] = 1; assert.ok(M.realmOpen(m, f.x, f.y)); m.towns.forEach(function (T) { assert.ok(!(f.x > T.x - 5 && f.x < T.x + T.w + 5 && f.y > T.y - 5 && f.y < T.y + T.h + 5), 'not by a village'); }); m.things.forEach(function (q) { if (/cave|castle|door/.test(q.type)) assert.ok(Math.hypot(q.x - f.x, q.y - f.y) > 6, 'not right by a door'); }); });
+      M.act(s, 'wakeUp'); M.act(s, 'enterDream', 'warrior'); }
+  }); assert.ok(Object.keys(counts).length > 6, 'not always as many');
+  var b = dreamer(9), f = M.realmFoes(b)[5]; M.act(b, 'realmMeet', f.id); b.cave.foeHp = 1; M.act(b, 'caveFight', 'attack', 0.9, [0.9, 0.9, 0.9, 0.9, 0.9]); var c = M.realmHere(b).things.filter(function (q) { return q.type === 'cave'; })[0], d0 = deal(b); b.realm.x = c.x + 0.5; b.realm.y = c.y + 1.5; assert.ok(M.act(b, 'realmTouch', c.id).ok);
+  var up = M.realmHere(b).things.filter(function (q) { return q.type === 'up'; })[0]; b.realm.x = up.x + 0.5; b.realm.y = up.y + 1.5; assert.ok(M.act(b, 'realmTouch', up.id).ok); assert.strictEqual(b.realm.map, 'world'); assert.notDeepStrictEqual(deal(b), d0, 'a trip into the cave is enough'); assert.ok(!M.realmLeft(b, f), 'the beaten one stays gone');
+});
 test('the dragon egg: guarded by the Crystal Wyrm, carried home, then on the dresser', function () {
   var s = M.demo(); s.cave.seed = 1; s.place = 'forest'; s.woods.at = M.woodsMap(1).cave; s.gear.lantern = 1; M.act(s, 'pickStick'); M.act(s, 'enterCave', 'warrior'); var room = M.caveMap(s.cave.seed).rooms.filter(function (R) { return R.chest; })[0]; assert.strictEqual(M.eggHere(s), false); assert.strictEqual(M.act(s, 'takeEgg').ok, false);
   s.cave.at = room.id; s.cave.foeHp = 1; assert.ok(M.eggHere(s)); assert.strictEqual(M.caveFoe(s), 'wyrm'); assert.strictEqual(M.act(s, 'takeEgg').ok, false);
@@ -1232,8 +1245,8 @@ test('dragon lore: told in the villages and the castle, and three pages solve th
   assert.ok(/DRAGON egg/.test(M.act(s, 'wakeUp').msg)); assert.strictEqual(M.eggName(s), 'dragon egg'); var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.fantasy.lore, s.fantasy.lore); assert.strictEqual(v.fantasy.knows, s.fantasy.knows);
 });
 test('creatures keep up with Kreos: tougher as he levels, fewer weak ones, and a few tough ones', function () {
-  var s = dreamer(21), all = M.realmHere(s).foes.length, kinds = function () { return M.realmFoes(s).map(function (f) { return M.CREATURES[f.kind]; }); }, tough = function (L) { return L.filter(function (K) { return K.tough; }).length; };
-  assert.strictEqual(kinds().length, all); assert.strictEqual(tough(kinds()), 0); var last = all + 1, hp = M.foeHp(s, 'puff'), weak = function (L) { return L.filter(function (K) { return K.xp <= 9 && !K.tough; }).length / L.length; }, w0 = weak(kinds());
+  var s = dreamer(21), all = M.realmFoes(s).length, kinds = function () { return M.realmFoes(s).map(function (f) { return M.CREATURES[f.kind]; }); }, tough = function (L) { return L.filter(function (K) { return K.tough; }).length; };
+  assert.ok(all > 55 && all < 92, 'about the usual number: ' + all); assert.strictEqual(tough(kinds()), 0); var last = all + 1, hp = M.foeHp(s, 'puff'), weak = function (L) { return L.filter(function (K) { return K.xp <= 9 && !K.tough; }).length / L.length; }, w0 = weak(kinds());
   [6, 9, 12].forEach(function (lv) { s.fantasy.xp = M.xpFor(lv); s.realm.lv = lv; var L = kinds(), n = tough(L); assert.ok(L.length < last, lv + ': ' + L.length); last = L.length; assert.ok(n > 2 && n < L.length * 0.6, lv + ': ' + n + '/' + L.length); assert.deepStrictEqual(M.realmFoes(s), M.realmFoes(s)); });
   assert.ok(weak(kinds()) < w0); assert.ok(M.foeHp(s, 'puff') > hp && M.foeHit(s, 'puff') > M.CREATURES.puff.hit);
 });

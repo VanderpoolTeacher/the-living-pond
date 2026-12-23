@@ -7047,8 +7047,9 @@ var BSET = null;
     return out;
   }
   function placeName() { var R = S.realm, T = M.townAt(S); if (R.map === 'castle') return 'Castle Inchworth'; if (R.map === 'tower') return 'The Tower'; if (R.map === 'isle') return 'The Tower’s Island'; var V = M.vaultOf(R.map); if (V) return V.name; if (M.pathOf(R.map)) return M.PATH_NAME; if (R.map === 'wastes') return { meadow: 'The Bright Meadow', dustflats: 'The Golden Flats', stumpwood: 'The Singing Wood', threadbare: 'Homespun', darklake: 'The Starlit Lake' }[M.songHere(S)] || M.WASTE_NAMES[M.wasteRegion(rmap(), R.x, R.y)]; if (M.trekOf(R.map)) return M.trekOf(R.map).name; if (R.map !== 'world') return 'The Cave, level ' + (R.map === 'd1' ? 1 : 2); if (T) return T.name; var m = rmap(); return { plains: 'The Plains', forest: 'The Forest', desert: 'The Desert', mountains: 'The Mountains', marsh: 'The Marsh', hills: 'The Hills' }[M.LANDS[m.b[Math.floor(R.y) * m.w + Math.floor(R.x)]]]; }
+  function rkey() { var R = S.realm; return R.seed + R.map + '/' + R.trip + '/' + R.mix; }
   function realmLoad(nowS) {
-    var R = S.realm, key = R.seed + R.map + '/' + R.trip; if (RW.key === key && Math.hypot(R.x - RW.x, R.y - RW.y) < 2) return; var m = rmap(), sub = RW.key && RW.key.split('/')[0] !== key.split('/')[0];
+    var R = S.realm, key = rkey(); if (RW.key === key && Math.hypot(R.x - RW.x, R.y - RW.y) < 2) return; var m = rmap(), sub = RW.key && RW.key.split('/')[0] !== key.split('/')[0];
     RW.key = key; RW.x = R.x; RW.y = R.y; RW.path = []; RW.then = null; RW.say = null; RW.mapImg = null; RW.grace = nowS + 1.5; RW.people = peopleHere(); RW.pk = peopleKey(); RW.fade = nowS; if (sub) RW.chunks = {}; PALF.room = -1; RW.hot = null;
     m.things.forEach(function (q) { if (/cave|castle|gate|up|down|door/.test(q.type) && Math.hypot(q.x + 0.5 - R.x, q.y + 0.5 - R.y) < 1.4) RW.hot = q.id; });   // just came through it: don't go straight back
     RW.foes = M.realmFoes(S).filter(function (f) { return M.realmLeft(S, f); }).map(function (f) { return { f: f, x: f.x, y: f.y, vx: 0, vy: 0, next: 0 }; });
@@ -7191,8 +7192,8 @@ var BSET = null;
   }
   function realmStep(dt, nowS) {
     var m = rmap(), dx = (KEYS.e ? 1 : 0) - (KEYS.w ? 1 : 0), dy = (KEYS.s ? 1 : 0) - (KEYS.n ? 1 : 0), t = m.t[Math.floor(RW.y) * m.w + Math.floor(RW.x)], sp = 4.6 * (t === 5 ? M.vaultOf(S.realm.map) ? M.vaultOf(S.realm.map).pace : M.withKnight(S, 2) ? 1 : 0.55 : t === 1 || t === 6 ? 1.3 : 1) * (M.kit(S, 'speed') ? 1.35 : 1) * (M.songHere(S) === 'threadbare' ? 1.2 : 1) * (M.homeCharms(S).length ? 1.3 : 1) * (S.realm.map === 'isle' ? ISLEK : 1) * dt, ox = RW.x, oy = RW.y, keyed = dx || dy; RW.moving = false;
-    if (keyed) { RW.path = []; RW.then = null; var L = Math.hypot(dx, dy); if (!(S.realm.map === 'tower' && dy && stairStep(m, dy, sp))) realmMove(dx / L * sp, dy / L * sp); if (RW.key !== S.realm.seed + S.realm.map + '/' + S.realm.trip || !keyed || RW.stepped) { RW.stepped = false; return; } }
-    else if (RW.path.length) { var left = sp; while (left > 0 && RW.path.length) { var p = RW.path[0], d = Math.hypot(p[0] - RW.x, p[1] - RW.y); if (d <= left) { RW.x = p[0]; RW.y = p[1]; left -= d; RW.path.shift(); } else { dx = p[0] - RW.x; RW.x += (p[0] - RW.x) / d * left; RW.y += (p[1] - RW.y) / d * left; left = 0; } } if (!RW.path.length && RW.then) { var go = RW.then; RW.then = null; go(); if (realmStill() || RW.key !== S.realm.seed + S.realm.map + '/' + S.realm.trip) return; } }
+    if (keyed) { RW.path = []; RW.then = null; var L = Math.hypot(dx, dy); if (!(S.realm.map === 'tower' && dy && stairStep(m, dy, sp))) realmMove(dx / L * sp, dy / L * sp); if (RW.key !== rkey() || !keyed || RW.stepped) { RW.stepped = false; return; } }
+    else if (RW.path.length) { var left = sp; while (left > 0 && RW.path.length) { var p = RW.path[0], d = Math.hypot(p[0] - RW.x, p[1] - RW.y); if (d <= left) { RW.x = p[0]; RW.y = p[1]; left -= d; RW.path.shift(); } else { dx = p[0] - RW.x; RW.x += (p[0] - RW.x) / d * left; RW.y += (p[1] - RW.y) / d * left; left = 0; } } if (!RW.path.length && RW.then) { var go = RW.then; RW.then = null; go(); if (realmStill() || RW.key !== rkey()) return; } }
     if (Math.hypot(RW.x - ox, RW.y - oy) > 0.001) { RW.moving = true; if (Math.abs(RW.x - ox) > 0.01 * Math.abs(RW.y - oy) + 0.002) HK.dir = RW.x > ox ? 1 : -1; }
     // walking into things
     if (RW.hot) { var h = m.things.filter(function (q) { return q.id === RW.hot; })[0]; if (!h || Math.hypot(h.x + 0.5 - RW.x, h.y + 0.5 - RW.y) > 1.6) RW.hot = null; }
@@ -7970,7 +7971,7 @@ var BSET = null;
   var RT = 0;
   function realmScene(c, t, nowS) {
     var dt = Math.min(0.05, nowS - RT); RT = nowS; LIGHTS = []; GLOWS = []; realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS); if (CUT) { RW.map = false; cutScene(c, t, nowS); if (CUT) return; }
-    if (RW.fight) { RW.fight = false; RW.grace = nowS + 2; LOOT = null; PALF.room = -1; var left = {}; rmap().foes.forEach(function (f) { left[f.id] = M.realmLeft(S, f); }); RW.foes = RW.foes.filter(function (o) { return left[o.f.id]; }); RW.foes.forEach(function (o) { if (Math.hypot(o.x - RW.x, o.y - RW.y) < 2.5) { o.x = o.f.x; o.y = o.f.y; } }); render(); }
+    if (RW.fight) { RW.fight = false; RW.grace = nowS + 2; LOOT = null; PALF.room = -1; RW.foes = RW.foes.filter(function (o) { return M.realmLeft(S, o.f); }); RW.foes.forEach(function (o) { if (Math.hypot(o.x - RW.x, o.y - RW.y) < 2.5) { o.x = o.f.x; o.y = o.f.y; } }); render(); }
     if (!RW.name || RW.banner < 0) { RW.name = placeName(); RW.banner = nowS; } if (!realmStill()) realmStep(dt, nowS); else RW.moving = false; if (!RPG() || S.realm.foe) { realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS); } realmLoad(nowS); realmView(c, t, nowS);
   }
   function pixWords(c, s, x, y, size, col, al) { c.save(); c.font = '700 ' + size + 'px ' + PIX; c.textAlign = al || 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'miter'; c.strokeStyle = '#120a24'; c.lineWidth = 5; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); c.restore(); }
