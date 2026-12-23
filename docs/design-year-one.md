@@ -840,3 +840,21 @@ Michael's idea. The old brass key in the city park opens the little door at the 
 - No time passes at home while Kreos is away in another time. A door full of light leads back.
 - **Six small things done in other times change today:** starting the clock (the statue in the park is of Kreos), planting the old acorn (an oak on the empty lot, and a tree city in the future), giving Dons the blue feather (the museum), answering Pit's letter (the fountain), bringing home Krummel's recipe (the bakery opens), and returning Bip's very late book (the library opens).
 - Debug word: `time travel`.
+
+## The Deep Mines (1.46)
+
+Michael's idea. Finding the throne room no longer frees the dwarves. It starts a new chapter.
+
+- **The story:** lighting the three Great Lamps cracks the black glass round a miner called Garnet, who crawls out of a little door in the throne hall. The dwarves dug too deep and woke Emberjaw, a fire monster that eats light. It ate the lamps, and shut everybody in black glass. The "sad song" in Inchworth's tale was the King blowing his horn for help. A few got away up the Long Stair, and forgot: they're the diggers.
+- **The way down:** Garnet's little door in the throne hall. After the first visit, a mine cart by the top of the Long Stair goes straight there.
+- **Torches:** Kreos has only a small light of his own. Thick dark blocks eight tunnels, and a torch in the stand beside each one drives it back for good. Garnet gives him 3, five crates hold 2 each, and every miner gives one back. The great anvil also makes four from 1 iron and 1 emberglass. A test checks that the crates alone are always enough.
+- **Away from a torch, it's harder to hit things.** A light charm helps.
+- **Seven miners:** Mica, Basalt, Gneiss, Pumice, Quartz, Jasper and Topaz. Each is guarded by a Slag Golem. Beat it, light the torch, and the glass cracks. They wait by the fire, and all seven are needed to pull up the iron gate.
+- **Emberjaw:** after each move Kreos makes, the next miner helps: water, a wall, soup, a hammer, a lamp, a rope, emberglass. Halfway through it swallows the light, until Quartz opens the lamp. It isn't killed. It shrinks to a small sleepy spark, and lives under Gneiss's soup pot.
+- **Then the King is free,** the hats give the diggers away, and everybody comes home. 500 coins and 3 potions.
+- New monsters: Soot Moth, Coal Crab, Lava Snail, Cinder Hound, Smokeling, Slag Golem, Emberjaw.
+- Saves that had already sat down on the throne go back to just before it, so nobody misses the chapter.
+- The throne is smaller, and stands by the left wall of the hall, facing right.
+- Debug words: `throne room`, `deep mines`, `emberjaw`.
+
+The dwarves got their own look in 1.45: short, wide, big noses, yellow hats with a lamp, and beards or braids.
