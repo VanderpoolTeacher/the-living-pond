@@ -810,6 +810,7 @@ After the first dragon flight, everybody in the realm has seen the dragon, and e
 - **The map** (`peakMap`, 144 by 112, the biggest cavern in the game): the Long Stair, the city square, the old mines, the great forges, the stone library, the hearth hall, the glowcap lake, the bridge, and the throne hall.
 - **The mines** have 16 veins of iron, moonstone and emberglass. A vein rests for two days after mining.
 - **The pickaxe (1.42):** Kreos can't mine with bare paws. The miners' pickaxe is in a glowing chest in front of the mines, beside the road and the sign. Saves that had already mined count as having it. The dwarven pickaxe from the anvil is still the better one.
+- **Dwarves look like dwarves (1.45, `dwarfPix`):** shorter and wider than the townsfolk, with a big nose, big boots, a yellow hat with a lamp, and a beard or braids. Each has their own hair and tool (`DWARVES`). The diggers, the road workers and Foreman Pebble look this way from the start: nobody has ever noticed.
 - **Stone doors (1.44, `runeSlab`):** every door the dwarves made is a slab of stone with runes cut into it: the houses, the throne hall and the round gate's frame. Leaving the throne hall used to put Kreos inside the rock between its two doors; now he comes out on the bridge.
 - **Mining takes a while (1.44):** five swings, four and a half seconds, with either pickaxe. The dwarven one gives more, not faster. Everything else waits while he works.
 - **The great anvil** makes new hearts for the three Great Lamps, a pickaxe (every vein gives double), and, later, coins.
@@ -839,3 +840,26 @@ Michael's idea. The old brass key in the city park opens the little door at the 
 - No time passes at home while Kreos is away in another time. A door full of light leads back.
 - **Six small things done in other times change today:** starting the clock (the statue in the park is of Kreos), planting the old acorn (an oak on the empty lot, and a tree city in the future), giving Dons the blue feather (the museum), answering Pit's letter (the fountain), bringing home Krummel's recipe (the bakery opens), and returning Bip's very late book (the library opens).
 - Debug word: `time travel`.
+
+## The Deep Mines (1.46)
+
+Michael's idea. Finding the throne room no longer frees the dwarves. It starts a new chapter.
+
+- **The story:** lighting the three Great Lamps cracks the black glass round a miner called Garnet, who crawls out of a little door in the throne hall. The dwarves dug too deep and woke Emberjaw, a fire monster that eats light. It ate the lamps, and shut everybody in black glass. The "sad song" in Inchworth's tale was the King blowing his horn for help. A few got away up the Long Stair, and forgot: they're the diggers.
+- **The way down:** Garnet's little door in the throne hall. After the first visit, a mine cart by the top of the Long Stair goes straight there.
+- **Torches:** Kreos has only a small light of his own. Thick dark blocks eight tunnels, and a torch in the stand beside each one drives it back for good. Garnet gives him 3, five crates hold 2 each, and every miner gives one back. The great anvil also makes four from 1 iron and 1 emberglass. A test checks that the crates alone are always enough.
+- **Away from a torch, it's harder to hit things.** A light charm helps.
+- **Seven miners:** Mica, Basalt, Gneiss, Pumice, Quartz, Jasper and Topaz. Each is guarded by a Slag Golem. Beat it, light the torch, and the glass cracks. Everybody stands still while he tells his piece of what happened (1.52), and then **each one joins Kreos (1.48):** they walk behind him in a line, chat when he talks to them, and take turns helping in every fight down there. Each has a move of his own that you can see, with his name and his own number, after Kreos and before the creature hits back (1.50). All seven are needed to pull up the iron gate, by its chain, on “One! Two! HEAVE!” After that it stays up (1.52).
+- **One turn at a time (1.51):** in every battle, the next move has to wait until this turn has been played out, so nobody can skip past the miners or the hit back by tapping fast. The menu is dim until it is Kreos's turn.
+- **The way to Emberjaw (1.50):** past the iron gate is one long tunnel with no torch stands. Burnt footprints go down it, and Kreos's own light gets smaller as he walks. The cave at the end is pitch dark, until two eyes open. Emberjaw climbs out of the ground, the lake of fire lights up, and the battle starts. If Kreos loses, he comes back to just outside the gate.
+- **Emberjaw:** after each move Kreos makes, the next miner helps: water, a wall, soup, a hammer, a lamp, a rope, emberglass. Halfway through it swallows the light, until Quartz opens the lamp. It isn't killed. It shrinks to a small sleepy spark, and lives under Gneiss's soup pot.
+- Once the dwarves are home, there are no more creatures in Under-Peak (1.52). The Deep Mines still have theirs.
+- The people in the story scenes are drawn with the game's own pictures, and Kreos wears what he's really wearing (1.52).
+- **Then the King is free,** the hats give the diggers away, and everybody comes home. 500 coins and 3 potions.
+- New monsters: Soot Moth, Coal Crab, Lava Snail, Cinder Hound, Smokeling, Slag Golem, Emberjaw.
+- Saves that had already sat down on the throne go back to just before it, so nobody misses the chapter.
+- The throne is smaller, and stands by the left wall of the hall, facing right.
+- No glowing mushrooms in the battles down there (1.47).
+- Debug words: `throne room`, `deep mines`, `emberjaw`.
+
+The dwarves got their own look in 1.45: short, wide, big noses, yellow hats with a lamp, and beards or braids.
