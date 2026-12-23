@@ -738,7 +738,13 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 **The skate park crew (first draft, to be revised with Michael):** Stil the skunk (one-eighty, 4 tries), Waag the goat (kickflip, 5), Vlink the lynx (rail slide, 5), Oupa the panda (ramp air, 6, after two other park tricks). Say hello first; six tries a day; not in rain or snow. The rail slide and the ramp air only work at the park.
 
+**Laid out as nine blocks (1.28), at Michael's request:** three by three, with the clock tower square and the bus stop in the middle. Top: No. 11 (Vinnig's building), the library, the theater. Middle: the market, the clock tower, the skate park. Bottom: the riverside, the bakery, an empty lot. Kreos walks the streets between them. Every block has its own street view, with a "You are here" board in the lower right corner that opens the overview. Only the skate park has things to do so far.
+
+**The ride (1.28):** one long side-scrolling road with parallax layers: shops, market, house, pond, barn, woods, eleven bridges, the edge of town, the clock tower. The first ride each way is the whole story with captions; later ones are about ten seconds. Coming back, Kreos can get off at home, the market or the shops.
+
 **Still to do:** the corner market (shut for now), Vinnig's building, and the city's job.
+
+**Calling the dragon (1.28)** plays a short scene: he flies in, lands, Kreos hops on, they take off, fly, and land at the new place.
 
 **One look for the imagination realm:** the lament, the roof reunion and the flight are drawn in the realm's big pixels, with its blue word window. Only the part over the farm is smooth, because that is the real world. From the lament until the dragon and Kreos meet again, and any time he isn't visiting, the dragon sits on top of the tower.
 
@@ -789,3 +795,16 @@ The barn can be entered once it's finished (the harvest goes to the farm stand, 
 - **Depth in the garden** (1.26, `gardenScene`): everything on the ground is sorted by where its feet are, so nobody's head ends up under the crops behind them.
 - **Farm stand** (1.23, `STAND`, `standDue`, `standSell`): on the lane in front of the beds, 8 AM to 6 PM. Three friends a day (five on market day) walk up while Kreos is in the garden, say what they came for, and buy one to three of what he's picked. They pay a coin more than the market, and it doesn't bring the market's price down. Without what they wanted, they take something else, and the stand's card remembers what people asked for. What the grocer ordered is kept aside.
 - The hoop trick is gone (1.23): five tricks, and old saves keep the others (`dragon.t5`).
+
+## Under-Peak, the dwarven kingdom (1.29)
+
+After the first dragon flight, everybody in the realm has seen the dragon, and everybody hears tapping under the mountains (`TAPPING`, new lines for the whole cast). Inchworth tells the tale of the dwarves as a storybook scene, and teaches Kreos the knock: three, wait, then one more.
+
+- **The gate** is in the Hollow King's throne room, on the Deep Road. The dragon can land at the Far Gate, a short walk away.
+- **The map** (`peakMap`, 144 by 112, the biggest cavern in the game): the Long Stair, the city square, the old mines, the great forges, the stone library, the hearth hall, the glowcap lake, the bridge, and the throne hall.
+- **The mines** have 16 veins of iron, moonstone and emberglass. A vein rests for two days after mining.
+- **The great anvil** makes new hearts for the three Great Lamps, a pickaxe (every vein gives double), and, later, coins.
+- **The lamps** light the cavern a little more each time. All three open the throne hall.
+- **Seven rune stones** tell the dwarves' own story.
+- **Where they went:** the diggers and Foreman Pebble are their great-great-grandchildren. That's why they wear yellow hats. At the end the diggers move in, and the cast has new lines again (`HOMEAGAIN`).
+- Debug words, inside a dream: `dwarves` (the king has the tale to tell) and `under-peak` (straight in).
