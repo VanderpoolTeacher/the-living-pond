@@ -1528,13 +1528,19 @@ test('no name is used twice at the top of game.js (it froze the pond once)', fun
     var d = 0, t = '', q = null; (v[1] + ',').split('').some(function (c) { if (q) { if (c === q) q = null; t += c; return false; } if (c === '"' || c === "'") { q = c; t += c; return false; } if ('([{'.indexOf(c) >= 0) d++; if (')]}'.indexOf(c) >= 0) d--; if ((c === ',' || c === ';') && !d) { var n = /^\s*(\w+)\s*(=|$)/.exec(t); if (n) add(n[1]); t = ''; return c === ';'; } t += c; return false; }); });
   assert.deepStrictEqual(twice, []);
 });
-test('flying lessons in the garage, and toy dragons at the workbench', function () {
+test('catching in the garage, flying lessons in the barn, and toy dragons at the workbench', function () {
   var s = dreamer(13); M.act(s, 'wakeUp'); s.place = 'garage'; s.house.junk = s.house.junk.map(function () { return true; }); s.house.kit = s.house.workshop = 12; s.house.setup = M.SETUP.length; s.inv.materials = 9; s.coins = 50;
   assert.ok(!M.act(s, 'makeToy', { body: 'dragon' }).ok, 'no dragon to copy yet'); assert.ok(M.toyBodies(s).indexOf('dragon') < 0);
   s.fantasy.egg = 1; s.fantasy.dragon = { day: s.day, name: 'Ember', good: M.SIZES[1].at, on: 0, did: {} }; var r = M.act(s, 'makeToy', { body: 'dragon' }); assert.ok(r.ok, r.msg); assert.strictEqual(s.inv.materials, 7, 'wood for the wings too'); assert.strictEqual(s.toys[0].value, M.TOY.base + M.TOY.dragon.value); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.toys[0].body, 'dragon');
-  for (var i = 0; i < M.TRICKS.length * M.GOES; i++) { s.fantasy.dragon.on = 0; r = M.act(s, 'careDragon', 'play'); assert.deepStrictEqual(r.lesson, { t: Math.floor(i / 3), q: i % 3 }); assert.ok(/Ember/.test(r.msg)); }
-  assert.strictEqual(M.tricksKnown(s), M.TRICKS.length); s.fantasy.dragon.on = 0; r = M.act(s, 'careDragon', 'play'); assert.strictEqual(r.lesson.q, 2, 'now he shows off'); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.fantasy.dragon.fly, M.TRICKS.length * M.GOES);
-  s.fantasy.dragon.good = 0; s.place = 'home'; s.fantasy.dragon.on = 0; assert.ok(!M.act(s, 'careDragon', 'play').lesson, 'only in the garage');
+  var play = function (how) { s.fantasy.dragon.on = 0; return M.act(s, 'careDragon', 'play', how); }, copy = function () { return M.validate(JSON.parse(JSON.stringify(s))).state; }, all = M.TRICKS.length * M.GOES, i;
+  for (i = 0; i < M.GOES; i++) assert.deepStrictEqual(play().lesson, { t: 0, q: i }, 'in the garage he learns to catch');
+  for (i = 0; i < 4; i++) assert.deepStrictEqual(play().lesson, { t: 0, q: 2 }, 'and nothing more: no flying in here'); assert.strictEqual(s.fantasy.dragon.fly, M.GOES); assert.ok(play('fetch').fetch, 'or fetch');
+  s.fantasy.dragon.fly = all; assert.strictEqual(copy().fantasy.dragon.fly, M.GOES, 'an old save that learned to fly in the garage starts it fresh'); s.fantasy.dragon.fly = M.GOES;
+  s.grocery.tip = s.grocery.open = 1; s.garden.veg = { day: 1, beds: [null, null, null, null, null, null] }; s.garden.barn = { start: 1, n: 12, done: 1, lem: 0 }; s.fantasy.dragon.good = M.SIZES[2].at; s.place = 'garden';
+  for (i = M.GOES; i < all; i++) { r = play(); assert.deepStrictEqual(r.lesson, { t: Math.floor(i / 3), q: i % 3 }); assert.ok(/Ember|hop/.test(r.msg)); assert.ok(!/garage/.test(r.msg), r.msg); }
+  assert.strictEqual(M.tricksKnown(s), M.TRICKS.length); r = play(); assert.ok(r.lesson.t > 0 && r.lesson.q === 2, 'now he shows off his flying'); assert.strictEqual(copy().fantasy.dragon.fly, all);
+  assert.ok(M.SIZES[3].at - M.SIZES[2].at < M.SIZES[1].at && M.SIZES[3].at - M.SIZES[2].at < M.SIZES[2].at - M.SIZES[1].at, 'the barn is the shortest stretch');
+  s.fantasy.dragon.good = 0; s.place = 'home'; assert.ok(!play().lesson, 'no lessons in the house');
 });
 test('the garden wagon: sold once there is a garden, and kept in the save', function () {
   var s = at(22, 'shops'); s.time = 0.2; s.coins = 200; s.grocery.tip = 0; s.grocery.open = 0; assert.ok(M.gearSold(s).indexOf('wagon') < 0); assert.ok(!M.act(s, 'buyGear', 'wagon').ok);
