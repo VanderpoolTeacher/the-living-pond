@@ -810,6 +810,8 @@ After the first dragon flight, everybody in the realm has seen the dragon, and e
 - **The map** (`peakMap`, 144 by 112, the biggest cavern in the game): the Long Stair, the city square, the old mines, the great forges, the stone library, the hearth hall, the glowcap lake, the bridge, and the throne hall.
 - **The mines** have 16 veins of iron, moonstone and emberglass. A vein rests for two days after mining.
 - **The pickaxe (1.42):** Kreos can't mine with bare paws. The miners' pickaxe is in a glowing chest in front of the mines, beside the road and the sign. Saves that had already mined count as having it. The dwarven pickaxe from the anvil is still the better one.
+- **Stone doors (1.44, `runeSlab`):** every door the dwarves made is a slab of stone with runes cut into it: the houses, the throne hall and the round gate's frame. Leaving the throne hall used to put Kreos inside the rock between its two doors; now he comes out on the bridge.
+- **Mining takes a while (1.44):** five swings, four and a half seconds, with either pickaxe. The dwarven one gives more, not faster. Everything else waits while he works.
 - **The great anvil** makes new hearts for the three Great Lamps, a pickaxe (every vein gives double), and, later, coins.
 - **The lamps** light the cavern a little more each time. All three open the throne hall.
 - **Seven rune stones** tell the dwarves' own story.
