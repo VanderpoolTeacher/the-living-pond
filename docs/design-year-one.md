@@ -818,6 +818,9 @@ After the first dragon flight, everybody in the realm has seen the dragon, and e
 
 - **Boardslides and star shadows (1.36):** Michael's playtest notes. Kreos can jump onto a rail, bench, planter or steps from the row beside it: steer toward it in the air and he comes down on top, with the board across it (two stars). The arrow still being held doesn't push him off the far side; pressing it again does. Some long rails have a cone or a hydrant right in front, so the side is the way on. Every star casts a shadow on the row it's in.
 
+- **Downhill (1.37):** Michael's idea. After 300 meters comes a clear stretch and a yellow hill sign, and then the street tips down for the rest of the run. Kreos goes about 40% faster. The same obstacles, spaced for the speed. This replaces the one steady speed of 1.33 on the hill only; the flat part still never speeds up. Debug word: `downhill` (the next free skate starts just before the hill, and the distance before it isn't counted).
+- **Hydrants (1.37):** only ever in the row next to the road, right along the curb, on the flat and on the hill.
+
 ## Time travel in the clock tower (1.34)
 
 Michael's idea. The old brass key in the city park opens the little door at the foot of the clock tower. Inside, Tik the mole looks after the clock, and a brass dial has four stops: long, long ago (dinosaurs), a hundred years ago, today, and a hundred years from now.
