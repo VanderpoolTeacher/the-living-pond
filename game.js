@@ -1127,7 +1127,8 @@ var BSET = null;
     else if (t.dataset.toggle === 'duckAccess') doAct('duckAccess', [t.checked]);
   });
   var LASTK = null;
-  function endDay() {
+  function endDay() { if (placeOf() === 'city') { M.act(S, 'citySofa'); tab = 'home'; }   // a night on Vinnig's sofa, and the first bus home
+   
     var before = {}; M.ORDER.forEach(function (k) { before[k] = S.fish[k].n; });
     release(); var r = M.nextDay(S);
     S.time = Math.max(S.time || 0, kreosOut() - 0.01);   // wake just before Kreos heads out: no long dark winter mornings to wait through
@@ -8619,14 +8620,14 @@ var BSET = null;
   function cityHint(c, x, y, t, n) { var b = prefs.reducedMotion ? 0 : Math.abs(Math.sin(t * 3 + n)) * 5; y -= b; c.fillStyle = '#fffdf6'; c.strokeStyle = INK; c.lineWidth = 2.6; c.beginPath(); c.roundRect(x - 17, y - 17, 34, 27, 9); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - 5, y + 9); c.lineTo(x, y + 18); c.lineTo(x + 5, y + 9); c.fill(); c.stroke(); c.fillRect(x - 5, y + 5, 10, 4.5); c.fillStyle = INK; [-8, 0, 8].forEach(function (d) { c.beginPath(); c.arc(x + d, y - 3, 2.5, 0, 7); c.fill(); }); }
   function cityScene(c, t, nowS) {
     var s = cv.width / W; LIGHTS = []; GLOWS = [];
-    if (isNight(S.time || 0) && !SLEEP.start && !MAP.open && sofaGo()) return homeScene(c, t, nowS);
+    if (isNight(S.time || 0) && !SLEEP.start && !MAP.open) { sofaGo(); if (placeOf() !== 'city') return homeScene(c, t, nowS); }
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('city', cityBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; towerClock(c, 288, 162, 32); busStop(c, 34, 418);
     // Stil's chalk
     c.save(); c.translate(150, 470); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, 24, 9, 0, 0.4, 5.2); c.stroke(); c.beginPath(); c.moveTo(8, -13); c.lineTo(16, -7); c.lineTo(6, -3); c.stroke(); c.restore();
     M.CREW.forEach(function (q, n) { var p = CREWAT[q.id], clap = SKB && SKB.down && SKB.landed; drawFriend(c, q.id, p[0], p[1], t + n * 2.3, p[2], { flip: p[3], wave: clap || !S.city.met[q.id] && (t + n) % 5 < 1.8 }); if (!S.city.met[q.id]) cityHint(c, p[0], p[1] - 134, t, n); });
     rail(c); if ((S.time || 0) > 0.6) [60, 392].forEach(function (x) { LIGHTS.push([x, 300, 110, 0.8]); }); if (!parkDraw(c, t, nowS)) drawKreos(c, 306, 512, t, 1.05, { wave: (t % 10) < 1.3 });
   }
-  function sofaGo() { SKB = null; var so = M.act(S, 'citySofa'); if (!so.ok) return false; if (!isNight(S.time || 0)) S.time = Math.max(S.time || 0, kreosHome()); hkReset(); toast(so.msg); tab = 'home'; save(); render('tab-home'); return true; }   // the night goes by at Vinnig's, and the morning starts at home
+  function sofaGo() { if (SLEEP.start) return; SKB = null; hkReset(); toast('Vinnig had already made up the sofa. The first bus home leaves in the morning.'); goToSleep(); }   // the night goes by at Vinnig's (endDay brings him home)
   function parkDraw(c, t, nowS) {   // the flat tricks are the same as on the street. The rail and the ramp have ways of their own
     if (!SKB) return false; if (SKB.id !== 'grind' && SKB.id !== 'air') return skateDraw(c, t, nowS, 306);
     var e = nowS - SKB.at, K = 1.05, y = 506, sm = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, x, h = 0, tip = 0, arms = [Math.PI - 0.35 + Math.sin(t * 9) * 0.1, 0.35 - Math.sin(t * 9) * 0.1], dip = 0, flip = 1, lean = 0, turn = 0, done = e > 5.4, snd = function (k, fn) { if (!SKB[k]) { SKB[k] = true; fn(); } }, off = 0, bx, bh, good = SKB.landed; if (done) { SKB = null; return false; }
