@@ -808,3 +808,9 @@ After the first dragon flight, everybody in the realm has seen the dragon, and e
 - **Seven rune stones** tell the dwarves' own story.
 - **Where they went:** the diggers and Foreman Pebble are their great-great-grandchildren. That's why they wear yellow hats. At the end the diggers move in, and the cast has new lines again (`HOMEAGAIN`).
 - Debug words, inside a dream: `dwarves` (the king has the tale to tell) and `under-peak` (straight in).
+
+## Pads, falls and free skate (1.30)
+
+- **Pads:** Kreos wears a helmet, knee pads and elbow pads whenever he's on a skateboard. In the city he keeps them on the whole time, on the streets and in the park (once he owns a board), and back home at the shops for the rest of any day he has skated.
+- **Falls:** a miss on the ramp is a slide down on both knee pads, and up again. Even once he knows the ramp air, it gets him about one time in five.
+- **Free skate:** opens at the skate park when he knows all five tricks. An endless run along the sidewalks. The sidewalk is three lanes deep: the up and down arrows (or a swipe) steer, and things are staggered across it (slaloms, pairs, things right across). Jump with Space or a tap (hold for higher), a trick in the air, and slides along rails, benches, planters and steps. Three sets of pads: the third fall ends the run. It gets faster, and more kinds of obstacles come in at 60 and 150 meters. Only the best run is kept: no coins, so it's for fun. Debug word: `free skate`.
