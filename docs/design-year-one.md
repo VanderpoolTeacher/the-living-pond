@@ -799,6 +799,9 @@ The barn can be entered once it's finished (the harvest goes to the farm stand, 
 
 ## Under-Peak, the dwarven kingdom (1.29)
 
+- **The dragon comes to where Kreos is (1.40, `placeKind`):** calling him shows the land Kreos is standing in, with the same backdrop a battle there has (forest, desert, mountains, marsh, hills, plains, each part of the wastelands, gray or mended). Close to a town or the castle, that's in the picture too. The landing matches the same way.
+- **Quick dwarven roads (1.40):** the hallways under the mountain (and the paths at the Star Gate and on the far side) shared a floor tile with deep snow, so Kreos walked them at about half speed. They're now as quick as any path (`roadTile`).
+
 After the first dragon flight, everybody in the realm has seen the dragon, and everybody hears tapping under the mountains (`TAPPING`, new lines for the whole cast). Inchworth tells the tale of the dwarves as a storybook scene, and teaches Kreos the knock: three, wait, then one more.
 
 - **The gate** is in the Hollow King's throne room, on the Deep Road. The dragon can land at the Far Gate, a short walk away.
