@@ -299,7 +299,7 @@ var BSET = null;
       h += '<div class="card" id="sec-' + kind + '"><h3>' + D.name + '</h3>' + (winter ? '' : seeds.length ? '<div class="chips" role="group" aria-label="Seeds to plant">' + seeds.map(function (k) { return '<button class="chip" id="sd-' + k + '" data-seed="' + k + '" aria-pressed="' + (k === sd) + '">' + cropName(k) + ' <small>×' + S.garden.seeds[k] + '</small></button>'; }).join('') + '</div>' : empty ? '<p class="note">No seeds to plant. The grocery store sells them.</p>' : '') +
         '<div class="beds">' + G.beds.map(function (b, i) { var soon = notYet(kind, i), gone = waitingPick(kind, i), dryYet = stillDry(kind, i); if (soon) b = null; if (gone) b = gone; var r = !gone && M.bedReady(b), pc = b ? Math.min(100, Math.round(b.g / M.CROPS[b.k].need * 100)) : 0, lab = b ? cropName(b.k) : 'Empty'; return '<button class="bed' + (r ? ' ripe' : '') + '" id="bed-' + kind + i + '" data-bed="' + kind + ':' + i + '" aria-label="Bed ' + (i + 1) + ': ' + lab + (b ? r ? ', ripe' : ', about ' + M.bedDays(S, b) + ' days left' + (b.w && !dryYet || rain ? ', watered' : ', dry') : '') + '"><b>' + lab + '</b><small>' + (soon ? 'Kreos is coming' : gone ? 'picking…' : b ? r ? 'Pick me!' : M.bedDays(S, b) + (M.bedDays(S, b) === 1 ? ' day' : ' days') + (b.w && !dryYet || rain ? ' 💧' : '') + (b.c ? ' +mud' : '') : winter ? 'resting' : sd ? 'tap to plant' : '') + '</small>' + (b ? '<i style="width:' + pc + '%"></i>' : '') + '</button>'; }).join('') + '</div>' +
         '<div class="row">' + (ripe ? btn('Pick what’s ripe', 'pickGarden', [kind], 'go') : '') + (dry ? btn('Water', 'waterGarden', [kind], ripe ? '' : 'go') : '') + (empty && sd ? btn('Plant every empty bed', 'plantAll', [kind, sd]) : '') + (grow.some(function (b) { return !b.c; }) ? btn('Add pond mud (1)', 'feedGarden', [kind]) : '') + '</div></div>'; });
-    if (INBARN) h = (dragonHere() ? dragonCard() : '') + barnCard() + h; else h += barnCard(); var cw = cropsWaiting(), inB = function (k) { return (S.garden.crops[k] || 0) - (cw[k] || 0); }, bask = M.CROP_ORDER.filter(function (k) { return inB(k) > 0; }); if (bask.length) h += '<div class="card"><h3>In the basket</h3><p>' + bask.map(function (k) { return M.many(inB(k), k); }).join(', ') + '.</p></div>';
+    if (INBARN) h = (dragonHere() ? dragonCard() : '') + barnCard() + h; else h += standCard() + barnCard(); var cw = cropsWaiting(), inB = function (k) { return (S.garden.crops[k] || 0) - (cw[k] || 0); }, bask = M.CROP_ORDER.filter(function (k) { return inB(k) > 0; }); if (bask.length) h += '<div class="card"><h3>In the basket</h3><p>' + bask.map(function (k) { return M.many(inB(k), k); }).join(', ') + '.</p></div>';
     return h + '<div class="row links"><button class="btn go" data-go="market">Go to the market</button><button class="btn" data-go="shops">Go to the shops</button><button class="btn" data-go="pond">Go to the pond</button><button class="btn" data-go="home">Go home</button></div>';
   }
   function barnWords() { var b = S.garden.barn, st = M.barnStep(S), wx = M.weather(S), left = M.BARN.days - (b ? b.n : 0); return st === 4 ? 'The barn’s rain barrel waters the garden every day.' : (wx && /^(rain|snow)$/.test(wx.id) ? 'Slim and Kwaai are waiting for dry weather. ' : M.BARN.steps[st] + ' ') + 'About ' + left + ' more dry day' + (left === 1 ? '' : 's') + '.'; }
@@ -4212,12 +4212,13 @@ var BSET = null;
   // once there's a garden, Kreos's stall has a second row in front, for the harvest. The toys go in front of that
   function harvestRow() { return !!(S.garden.veg || S.garden.flowers); }
   var ROWY = 398;
-  function harvestDisplay(c, mid, toys) {
-    var w = 226, x = mid - w / 2, y = ROWY, r = rng(163), L = M.CROP_ORDER.filter(function (k) { return S.garden.crops[k] > 0; }).sort(function (a, b) { return S.garden.crops[b] - S.garden.crops[a]; }).slice(0, 5);
+  function harvestDisplay(c, mid, toys, at, have, price) {   // at, have and price: the same row of crates at the farm stand, with what's there and what it costs
+    have = have || function (k) { return S.garden.crops[k] || 0; };
+    var w = 226, x = mid - w / 2, y = at === undefined ? ROWY : at, r = rng(163), L = M.CROP_ORDER.filter(function (k) { return have(k) > 0; }).sort(function (a, b) { return have(b) - have(a); }).slice(0, 5).sort(function (a, b) { return M.CROP_ORDER.indexOf(a) - M.CROP_ORDER.indexOf(b); });
     c.fillStyle = 'rgba(40,30,15,.3)'; c.beginPath(); c.ellipse(mid + 4, y + 17, w * 0.54, 8, 0, 0, 7); c.fill();
     c.beginPath(); c.moveTo(x + 5, y - 9); c.lineTo(x + w - 5, y - 9); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fillStyle = '#ecc795'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 0.9; c.stroke(); plank(c, x, y, w, toys ? 44 : 16, '#d8a866', '#a3733e', r, false);
     for (var i = 0; i < 5; i++) { var k = L[i], cx0 = x + 5 + i * 43.6; if (k) crate(c, cx0, y - 29, 41, CRATECOL[k][0], CRATECOL[k][1]); else { c.fillStyle = '#6b4626'; c.fillRect(cx0, y - 24, 41, 20); c.fillStyle = '#c08a4c'; c.fillRect(cx0, y - 18, 41, 14); c.strokeStyle = SOFT; c.lineWidth = 1; c.strokeRect(cx0, y - 24, 41, 20); }
-      if (k) { var tx = cx0 + 20.5; c.fillStyle = '#fffaf0'; c.beginPath(); if (c.roundRect) c.roundRect(tx - 11, y + 1, 22, 13, 3); else c.rect(tx - 11, y + 1, 22, 13); c.fill(); c.strokeStyle = 'rgba(60,35,15,.5)'; c.lineWidth = 0.8; c.stroke(); c.fillStyle = '#18202b'; c.font = '800 11px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(M.cropPrice(S, k), tx, y + 8); } }
+      if (k) { var tx = cx0 + 20.5; c.fillStyle = '#fffaf0'; c.beginPath(); if (c.roundRect) c.roundRect(tx - 11, y + 1, 22, 13, 3); else c.rect(tx - 11, y + 1, 22, 13); c.fill(); c.strokeStyle = 'rgba(60,35,15,.5)'; c.lineWidth = 0.8; c.stroke(); c.fillStyle = '#18202b'; c.font = '800 11px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((price || M.cropPrice)(S, k), tx, y + 8); } }
   }
   function toyDisplay(c, mid) {
     var toys = S.toys.filter(function (x) { return x.stall; }); if (!toys.length) return;
@@ -5159,25 +5160,21 @@ var BSET = null;
   }
   function careBall(c, x, y, r, rot) { c.save(); c.translate(x, y); c.rotate(rot); c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = '#e8483c'; c.fill(); c.save(); c.clip(); c.fillStyle = '#fff4dc'; c.fillRect(-r, -r * 0.28, r * 2, r * 0.56); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, 0, r * 0.42, 0, 7); c.fill(); c.restore(); c.strokeStyle = SOFT; c.lineWidth = 1.3; c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); c.restore(); }
   function lessonRun(D, e) {   // where he is, how high, how open his wings are, which way up
-    var t = LESSON.t - 1, q = LESSON.q, o = { x: D.x, lift: 0, up: 0.15 + 0.08 * Math.sin(e * 6), rot: 0, right: D.right, run: undefined, fly: false, hoop: null }, u = (e - LGO) / (LEND - LGO), sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, arc = function (v) { return Math.pow(Math.max(0, Math.sin(Math.max(0, Math.min(1, v)) * Math.PI)), 0.6); }, v, f, big = D.k * (0.75 + D.u * 0.4);
+    var t = LESSON.t - 1, q = LESSON.q, o = { x: D.x, lift: 0, up: 0.15 + 0.08 * Math.sin(e * 6), rot: 0, right: D.right, run: undefined, fly: false }, u = (e - LGO) / (LEND - LGO), sm = function (v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, arc = function (v) { return Math.pow(Math.max(0, Math.sin(Math.max(0, Math.min(1, v)) * Math.PI)), 0.6); }, v, f, big = D.k * (0.75 + D.u * 0.4);
     if (t < 0) { if (e >= LEND) { o.lift = Math.abs(Math.sin((e - LEND) * 6)) * 9; o.up = 0.5 + 0.3 * Math.sin(e * 9); return o; } if (e < LGO) return o; var Gr = grabAt(D, e); o.x = Gr.x; o.lift = Gr.lift; o.rot = Gr.rot; o.up = Gr.lift > 3 ? 0.6 + 0.4 * Math.sin(e * 22) : 0.15; o.fly = Gr.lift > 10; return o; }
-    if (t === 2 || t === 3) { var R = fetchRun(D, 0), mid = (R.end + D.x) / 2; if (t === 3) o.hoop = { x: mid, y: D.y - big * (58 + D.u * 26), on: false }; }
-    if (u >= 1) { if (q === 2) { o.lift = Math.abs(Math.sin((e - LEND) * 6)) * 9; o.up = 0.55 + 0.3 * Math.sin(e * 9); } if (t === 3 && q === 1) o.hoop.on = true; return o; }
+    if (t === 2) var R = fetchRun(D, 0);
+    if (u >= 1) { if (q === 2) { o.lift = Math.abs(Math.sin((e - LEND) * 6)) * 9; o.up = 0.55 + 0.3 * Math.sin(e * 9); } return o; }
     if (u < 0) return o;
     if (t === 0) { f = Math.sin(e * [8, 11, 15][q]); o.up = [0.3 + 0.3 * f, 0.45 + 0.45 * f, 0.5 + 0.5 * f][q]; o.lift = q === 2 ? 20 * big * arc((u - 0.35) / 0.65) + f * 2 : q === 1 ? Math.max(0, f) * 3 : 0; o.fly = o.lift > 8; if (q === 0) o.rot = Math.sin(e * 8) * 0.07 + (u > 0.8 ? sm((u - 0.8) / 0.08) * 0.5 * (1 - sm((u - 0.92) / 0.08)) : 0); }
     else if (t === 1) { v = u * 3 % 1; o.lift = [14, 30, 56][q] * big * (0.7 + 0.15 * Math.floor(u * 3)) * arc(v); o.up = q ? 0.25 + 0.75 * Math.sin(v * Math.PI) : 0.05; o.fly = q > 0 && v > 0.15 && v < 0.85; }
-    else if (t === 4) { v = q === 0 ? Math.min(1, u / 0.3) * (1 - sm((u - 0.42) / 0.1)) : sm(u / 0.3) * (1 - sm((u - 0.8) / 0.2)); o.lift = [40, 90, 190][q] * big * v; o.x += Math.sin((e - LGO) * [7, 4, 2.03][q]) * [8, 12, 46][q] * v; o.rot = Math.sin(e * 5) * [0.2, 0.11, 0.04][q] * v; o.up = 0.5 + 0.5 * Math.sin(e * 15); o.fly = v > 0.15; }
+    else if (t === 3) { v = q === 0 ? Math.min(1, u / 0.3) * (1 - sm((u - 0.42) / 0.1)) : sm(u / 0.3) * (1 - sm((u - 0.8) / 0.2)); o.lift = [40, 90, 190][q] * big * v; o.x += Math.sin((e - LGO) * [7, 4, 2.03][q]) * [8, 12, 46][q] * v; o.rot = Math.sin(e * 5) * [0.2, 0.11, 0.04][q] * v; o.up = 0.5 + 0.5 * Math.sin(e * 15); o.fly = v > 0.15; }
     else {   // a run-up from the far end of the garage
       if (u < 0.3) { v = sm(u / 0.3); o.x = D.x + (R.end - D.x) * v; o.right = R.out > 0; o.run = e * 17; return o; } o.right = R.out < 0; if (u < 0.36) { o.x = R.end; return o; }
-      v = (u - 0.36) / 0.64; o.x = R.end + (D.x - R.end) * v; var to = t === 3 ? (q ? 0.97 : 0) : [0.45, 0.62, 0.97][q], hi = t === 3 ? 44 + D.u * 8 : [26, 36, 58][q];
-      if (v > 0.16 && v < to) { o.lift = hi * big * arc((v - 0.16) / (to - 0.16)); o.up = 0.85 + 0.15 * Math.sin(e * 8); o.fly = true; o.rot = -0.12 + 0.24 * (v - 0.16) / (to - 0.16); } else { o.run = e * 19; if (v >= to && t === 2) { if (q === 0) { o.rot = sm((v - to) / (1 - to)) * 6.283; o.run = undefined; o.up = 0; } else if (q === 1) { o.run = undefined; o.up = 0.7; o.rot = -0.14; } } }
-      if (o.hoop && q === 1 && v > 0.55) o.hoop.on = true; if (!o.right) o.rot = -o.rot;
+      v = (u - 0.36) / 0.64; o.x = R.end + (D.x - R.end) * v; var to = [0.45, 0.62, 0.97][q], hi = [26, 36, 58][q];
+      if (v > 0.16 && v < to) { o.lift = hi * big * arc((v - 0.16) / (to - 0.16)); o.up = 0.85 + 0.15 * Math.sin(e * 8); o.fly = true; o.rot = -0.12 + 0.24 * (v - 0.16) / (to - 0.16); } else { o.run = e * 19; if (v >= to) { if (q === 0) { o.rot = sm((v - to) / (1 - to)) * 6.283; o.run = undefined; o.up = 0; } else if (q === 1) { o.run = undefined; o.up = 0.7; o.rot = -0.14; } } }
+      if (!o.right) o.rot = -o.rot;
     }
     return o;
-  }
-  function lessonHoop(c, D, LE, front) {   // hanging from the rafters. The near half is drawn over him and the far half behind him
-    var h = LE.hoop; if (!h) return; var r = D.k * (30 + D.u * 34), x = h.on ? LE.x : h.x, y = h.on ? D.y - LE.lift - D.k * (18 + D.u * 24) : h.y; if (!front && !h.on) { c.strokeStyle = '#6b4a22'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, y - r); c.stroke(); }
-    c.lineCap = 'butt'; [['#7a1f16', 9], ['#e8483c', 6.4]].forEach(function (z) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.ellipse(x, y, r * 0.42, r, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); c.stroke(); }); c.strokeStyle = '#fff4dc'; c.lineWidth = 6.4; c.setLineDash([r * 0.22, r * 0.3]); c.beginPath(); c.ellipse(x, y, r * 0.42, r, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : Math.PI * 1.5); c.stroke(); c.setLineDash([]);
   }
   function lessonProps(c, D, e, kx, ky, k) {   // sounds, the dust he kicks up, stars when he's dizzy, sparkles when he's done it
     if (LESSON.id === 'grab') {
@@ -5187,7 +5184,7 @@ var BSET = null;
     }
     if (LESSON.after) careBall(c, kx - (D.x > kx ? 1 : -1) * 34 * k, ky - 8, 9.5 * k, 0.4);   // put down for now
     var LE = lessonRun(D, e), q = LESSON.q, i, u; for (i = 0; i < 3; i++) if (e > LGO + 0.1 + i * 0.9 && e < LEND) careRing('w' + i, 'whiff');
-    var air = e > LGO && e < LEND && LE.lift < 26 && (LESSON.id === 'flap' || LESSON.id === 'hover'), land = e > LEND - 0.5 && e < LEND + 0.5 && LESSON.id !== 'hoop'; if (air || land) for (i = 0; i < 10; i++) { u = (e * 1.5 + i * 0.1) % 1; c.fillStyle = 'rgba(214,204,182,' + (0.6 * (1 - u)).toFixed(2) + ')'; c.beginPath(); c.arc(LE.x + (i % 2 ? 1 : -1) * (18 + u * 70) * D.k * 0.8, D.y - 3 - u * 16 * (1 + i % 3 * 0.5), 3 + u * 9, 0, 7); c.fill(); }
+    var air = e > LGO && e < LEND && LE.lift < 26 && (LESSON.id === 'flap' || LESSON.id === 'hover'), land = e > LEND - 0.5 && e < LEND + 0.5; if (air || land) for (i = 0; i < 10; i++) { u = (e * 1.5 + i * 0.1) % 1; c.fillStyle = 'rgba(214,204,182,' + (0.6 * (1 - u)).toFixed(2) + ')'; c.beginPath(); c.arc(LE.x + (i % 2 ? 1 : -1) * (18 + u * 70) * D.k * 0.8, D.y - 3 - u * 16 * (1 + i % 3 * 0.5), 3 + u * 9, 0, 7); c.fill(); }
     if (e < LEND) return; if (q === 2) { careRing('end', 'win'); for (i = 0; i < 9; i++) { u = ((e - LEND) * 0.9 + i * 0.12) % 1; sparkle(c, (kx + D.x) / 2 + Math.cos(i * 2.4) * (34 + u * 90), ky - 90 * k + Math.sin(i * 2.4) * (16 + u * 54), 9 * (1 - u) + 2, 1 - u); } } else careRing('end', q ? 'friend' : 'blip');
     if (q === 0) { var H = dragonHead(D); for (i = 0; i < 4; i++) { var a = e * 4 + i * 1.571; sparkle(c, H[0] + Math.cos(a) * 24, H[1] - 26 * D.k * 0.8 + Math.sin(a) * 7, 6, 1); } }
   }
@@ -5239,7 +5236,7 @@ var BSET = null;
     var LE = DRAGONDID === 'lesson' && LESSON && nowS - DRAGONAT < CARELEN.lesson && !prefs.reducedMotion ? lessonRun(dragonSpot(), lessonPart(nowS - DRAGONAT)) : null, D0 = dragonSpot(); if (LE && INBARN) LE.lift = Math.min(LE.lift, Math.max(60, D0.y - 34 - D0.k * (62 + D0.u * 92)));   // under the rafters, however big he is
     var D = FE ? FE.D : LE ? Object.assign({}, D0, { x: LE.x, right: LE.right }) : D0, x = D.x, y = D.y, k = D.k, e = nowS - DRAGONAT, sing = nowS - DSONG.at < DSONG.len, busy = e < (CARELEN[DRAGONDID] || 2.6) || sing, i, rm = prefs.reducedMotion, dx = 0, right = D.right, hop = busy && !rm && D.m >= 0 ? Math.abs(Math.sin(t * 5)) * 4 * (1 - D.u * 0.6) : 0, hd = dragonHead(D), hx = hd[0] - x, hy = hd[1] - y, mid = D.m < 0 ? -28 * k : -k * (18 + D.u * 24), wide = k * (26 + D.u * 26);
     c.save(); c.fillStyle = 'rgba(40,25,10,.25)'; c.beginPath(); c.ellipse(x + dx, y + 1, D.m < 0 ? 26 * k : k * (26 + D.u * 34), k * (6 + D.u * 3), 0, 0, 7); c.fill(); c.restore();
-    if (LE && D.m >= 0) { c.save(); lessonHoop(c, D, LE, false); var cy = k * (18 + D.u * 24); c.translate(x, y - LE.lift - cy); c.rotate(LE.rot); drake(c, 0, cy, t, k, D.m, { flip: !right, run: LE.run, up: LE.up, fly: LE.fly }); c.restore(); c.save(); lessonHoop(c, D, LE, true); c.restore(); }
+    if (LE && D.m >= 0) { c.save(); var cy = k * (18 + D.u * 24); c.translate(x, y - LE.lift - cy); c.rotate(LE.rot); drake(c, 0, cy, t, k, D.m, { flip: !right, run: LE.run, up: LE.up, fly: LE.fly }); c.restore(); }
     else if (D.m < 0) babyDragon(c, x + dx, y, t, k, busy || D.run ? 'happy' : 'sit', !right); else drake(c, x + dx, y - hop, rm ? 0 : t, k, D.m, { flip: !right, run: FE ? FE.run : D.run && !rm ? t * 14 : undefined, up: busy ? 0.4 + (rm ? 0 : Math.sin(t * 9) * 0.25) : 0.08 + (rm ? 0 : Math.sin(t * 1.1) * 0.04) });
     if (sing) { var L = M.songNotes(S.realm); L.forEach(function (q) { var u = (nowS - DSONG.at - 0.15 - q[1] * 0.29) / 1.5; if (u < 0 || u > 1) return; c.save(); c.globalAlpha = 1 - u; c.fillStyle = PADSETS.stumpwood[q[0]][1]; c.strokeStyle = SOFT; c.lineWidth = 0.8; c.font = '900 24px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.translate(x + hx + Math.sin(u * 6 + q[1]) * 14, y + hy - 22 - u * 60 - q[0] * 3); if (placeOf() === 'home') c.scale(-1, 1); c.fillText('♪', 0, 0); c.strokeText('♪', 0, 0); c.restore(); }); }   // (the living room is drawn flipped)
     if (e > 1.35 && e < 2.8 && DRAGONDID === 'feed') for (i = 0; i < 9; i++) { var u = (e * 1.4 + i * 0.13) % 1; c.fillStyle = i % 2 ? '#f59a3a' : '#6cc24a'; c.fillRect(x + hx * 1.3 + (i - 4) * 4 + Math.sin(i) * u * 12, y + hy + 10 + u * 28 * k, 3.4, 3.4); }
@@ -8116,7 +8113,7 @@ var BSET = null;
   // walking about: tap the ground, or use the arrow keys. Round the beds and the barn, never over them
   function gardenObst() {
     var o = []; M.GARDEN_ORDER.forEach(function (kind) { if (S.garden[kind]) for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); o.push({ r: [p[0] - 54 + KFOOT.x, p[1] - 40 + KFOOT.y, p[0] + 54 - KFOOT.x, p[1] + 43 - KFOOT.y] }); } });
-    var st = M.barnStep(S); if (st >= 0) { o.push({ r: [34, 90, st === 4 ? 268 : 228, 186] }); if (st < 4) o.push({ r: [246, 126, 324, 184] }); } return o;
+    var st = M.barnStep(S); if (st >= 0) { o.push({ r: [34, 90, st === 4 ? 268 : 228, 186] }); if (st < 4) o.push({ r: [246, 126, 324, 184] }); } if (harvestRow()) o.push({ r: [588, 512, 790, 548] }); return o;
   }
   function gkGo(x, y) { GK.path = prefs.reducedMotion ? [] : findPath([GK.x, GK.y], [x, y], gardenObst(), GDNBOX); if (prefs.reducedMotion) { var q = findPath([GK.x, GK.y], [x, y], gardenObst(), GDNBOX).pop(); if (q) { GK.x = q[0]; GK.y = q[1]; } } }
   function gardenKeys(dt) {
@@ -8215,6 +8212,7 @@ var BSET = null;
     if (INBARN) return onDragon(x, y) ? dragonTap() : barnTap(x, y); if (M.barnStep(S) === 4 && x > 30 && x < 290 && y > 28 && y < 192) return toBarn();
     if (crewHere() && Math.abs(x - LEMAT[0]) < 32 && y > LEMAT[1] - 52 && y < LEMAT[1] + 10) { if (M.lemonadeToday(S)) return toast(GK.job && GK.job.lem ? 'On the way!' : 'Slim and Kwaai have had their lemonade today.'); return doAct('lemonade', []); }
     if (S.garden.barn && x > 30 && x < 330 && y > 40 && y < 212) { var bc = $('sec-barn'); if (bc) bc.scrollIntoView({ block: 'nearest' }); return toast(barnWords()); }
+    if (harvestRow() && x > 592 && x < 788 && y > 474) { var sc = $('sec-stand'); if (sc) sc.scrollIntoView({ block: 'nearest' }); return toast(standWords()); }
     var hit = null; M.GARDEN_ORDER.forEach(function (kind) { for (var i = 0; i < 6; i++) { var p = bedAt(kind, i); if (Math.abs(x - p[0]) < GBED.w / 2 && y > p[1] - 38 && y < p[1] + GBED.h / 2 + 4) hit = [kind, i]; } }); if (!hit) { gkPause(); return gkGo(x, y); }
     if (!S.garden[hit[0]]) { var el = $('sec-' + hit[0]); if (el) el.scrollIntoView({ block: 'nearest' }); return toast('Kreos could build the ' + M.GARDENS[hit[0]].name.toLowerCase() + ' here.'); } bedTap(hit[0], hit[1]);
   }
@@ -8347,7 +8345,7 @@ var BSET = null;
     barnSite(c, t); gardenBeds(c, t, false, function (y) { return y <= GK.y; }); GK.was = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.was[k] = S.garden[k].beds.map(function (b) { return !!b && b.w; }); }); GK.snap = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.snap[k] = S.garden[k].beds.slice(); }); GK.had = {}; M.GARDEN_ORDER.forEach(function (k) { if (S.garden[k]) GK.had[k] = S.garden[k].beds.map(Boolean); });
     M.GARDEN_ORDER.forEach(function (kind) { var x = kind === 'veg' ? 206 : 600; c.save(); plank(c, x - 78, 196, 156, 26, '#fbf0d4', '#a3733e', rng(kind.length), false); c.fillStyle = INK; c.font = '900 14px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(M.GARDENS[kind].name.toUpperCase(), x, 209.5, 148); c.restore(); });
     if (S.garden.flowers && !prefs.reducedMotion && S.garden.flowers.beds.some(M.bedReady) && !isNight(S.time || 0) && M.season(S).id !== 'winter') for (var i = 0; i < 3; i++) { var bx = 600 + Math.sin(t * 0.5 + i * 2.1) * 130, by = 300 + Math.sin(t * 0.8 + i * 1.7) * 55, f = Math.abs(Math.sin(t * 11 + i)); c.fillStyle = ['#ff9a2a', '#ffe066', '#9ad0ff'][i]; [[-1, 1], [1, 1]].forEach(function (w) { c.beginPath(); c.ellipse(bx + w[0] * 5 * f, by, 6 * f + 1, 7, w[0] * 0.4, 0, 7); c.fill(); }); c.fillStyle = INK; c.fillRect(bx - 1, by - 5, 2, 11); }   // butterflies, once something's in bloom
-var wag = !!S.gear.wagon; if (wag) { wagonStep(); if (WAGON.y <= GK.y) drawWagon(c); } gardenKreos(c, t, nowS); if (wag && WAGON.y > GK.y) drawWagon(c); gardenBeds(c, t, false, function (y) { return y > GK.y; });
+    standStep(nowS); var wag = !!S.gear.wagon; if (wag) { wagonStep(); if (WAGON.y <= GK.y) drawWagon(c); } if (GV && GV.y <= GK.y) standFriend(c, t); gardenKreos(c, t, nowS); if (INBARN) return; if (GV && GV.y > GK.y) standFriend(c, t); if (wag && WAGON.y > GK.y) drawWagon(c); gardenBeds(c, t, false, function (y) { return y > GK.y; }); farmStand(c); standSays(c, nowS);
   }
   function gardenKreos(c, t, nowS) {
     var dt = Math.min(0.05, nowS - (GK.last || nowS)); GK.last = nowS; var keyed = gardenKeys(dt); gkNext(nowS, !keyed && !GK.path.length); if (S.garden.veg || S.garden.flowers) { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }
@@ -8358,7 +8356,44 @@ var wag = !!S.gear.wagon; if (wag) { wagonStep(); if (WAGON.y <= GK.y) drawWagon
     var left = 140 * dt, walk = keyed || GK.path.length > 0; while (left > 0 && GK.path.length) { var q = GK.path[0], dx = q[0] - GK.x, dy = q[1] - GK.y, d = Math.hypot(dx, dy); if (Math.abs(dx) > 1) GK.dir = dx < 0 ? -1 : 1; if (d <= left) { GK.x = q[0]; GK.y = q[1]; left -= d; GK.path.shift(); } else { GK.x += dx / d * left; GK.y += dy / d * left; left = 0; } }
     if (!walk && GK.job && GK.at < 0) GK.at = nowS;
     var e = GK.job && GK.at > 0 ? nowS - GK.at : 9, busy = e < 1.3; if (GK.job && e >= 1.3 && GK.at > 0) GK.job = null;
-    drawKreos(c, GK.x, GK.y, t, 0.72, walk ? { walk: t * 6.5, flip: GK.dir } : busy ? { work: true, flip: GK.dir } : { wave: (t % 11) < 1.2 });
+    drawKreos(c, GK.x, GK.y, t, 0.72, walk ? { walk: t * 6.5, flip: GK.dir } : busy ? { work: true, flip: GK.dir } : { wave: (t % 11) < 1.2 || !!GV && GV.phase === 'talk' });
+  }
+  // ---- the farm stand, on the lane in front of the beds: friends walk up and buy what Kreos has picked ----
+  var STANDAT = [690, 508], STANDBY = [552, 532], GV = null, GVLAST = 0, GVNEXT = 0;   // STANDBY: where a customer stands. GV: the customer who's here now
+  function standHas(k) { return M.standStock(S, k) - (cropsWaiting()[k] || 0); }   // not what he's still out picking
+  function standWords() { var D = M.standToday(S); return !M.CROP_ORDER.some(function (k) { return standHas(k) > 0; }) ? 'The farm stand is empty. Pick something, and friends will come by to buy it.' : D.open ? 'The farm stand is open. Friends come by all day to buy what Kreos has picked.' : 'The farm stand is open from ' + clockLabel(M.STAND.from) + ' to ' + clockLabel(M.STAND.to) + '.'; }
+  function standCard() {
+    if (!harvestRow()) return ''; var D = M.standToday(S), miss = D.miss.map(function (k) { return M.CROPS[k].name.toLowerCase(); });
+    return '<div class="card" id="sec-stand"><h3>Farm stand <small>' + clockLabel(M.STAND.from) + ' to ' + clockLabel(M.STAND.to) + '</small></h3><p>' + standWords().replace(/^The farm stand is open\. /, '') + ' Friends pay ' + M.STAND.fresh + ' coin more than at the market, because it’s so fresh.</p>' + (D.got ? '<p><b>Today:</b> ' + D.n + (D.n === 1 ? ' customer, ' : ' customers, ') + D.got + ' coins.</p>' : '') + (miss.length ? '<p><b>People also asked for:</b> ' + miss.join(' and ') + '. Maybe plant some?</p>' : '') + (S.garden.order ? '<p class="note">What the grocer ordered is kept aside.</p>' : '') + '</div>';
+  }
+  function standStep(nowS) {
+    var dt = Math.min(0.1, nowS - GVLAST), quiet = !MAP.open && !SLEEP.start && $('dialog').hidden, V = GV; if (nowS - GVLAST > 2) { GV = V = null; GVNEXT = nowS + 2.5; } GVLAST = nowS;   // he was away: whoever was on the way comes again
+    if (!V) {
+      if (!quiet || nowS < GVNEXT || isNight(S.time || 0) || Object.keys(cropsWaiting()).length) return; var due = M.standDue(S); if (!due) return;
+      GV = { id: due.id, want: due.want, x: prefs.reducedMotion ? STANDBY[0] : -50, y: STANDBY[1], dir: 1, phase: 'in', at: nowS }; return;
+    }
+    if (V.phase === 'in' || V.phase === 'out') {
+      var to = V.phase === 'in' ? STANDBY[0] : -60, d = to - V.x, st = (prefs.reducedMotion ? 1e4 : 135) * dt; V.dir = d < 0 ? -1 : 1; if (Math.abs(d) > st) { V.x += V.dir * st; return; } V.x = to; if (V.phase === 'out') { GV = null; GVNEXT = nowS + 1.5; return; }
+      V.phase = 'ask'; V.dir = 1; V.at = nowS; V.say = ['Hi, Kreos! Do you', 'have any ' + M.CROPS[V.want].name.toLowerCase() + '?']; $('say').textContent = friendName(V.id) + ': ' + V.say.join(' '); return;
+    }
+    if (V.phase === 'ask' && nowS - V.at > 2 && quiet) {
+      var r = M.act(S, 'standSell'); V.at = nowS; if (!r.ok) { V.say = null; V.phase = 'out'; return; }
+      V.phase = 'talk'; V.k = r.crop; V.say = r.wanted ? [r.words + ', please!', '+' + r.coins + ' coins'] : ['No? Then ' + r.words + '!', '+' + r.coins + ' coins']; fxSound('coins'); toast(r.msg); save(); render();
+    } else if (V.phase === 'talk' && nowS - V.at > 2.6) { V.phase = 'out'; V.say = null; }
+  }
+  function standFriend(c, t) {
+    var V = GV, walk = V.phase === 'in' || V.phase === 'out'; drawFriend(c, V.id, V.x, V.y, t, 0.74, walk ? { flip: V.dir, walk: t * 7 } : { flip: V.dir, wave: V.phase === 'talk' });
+    if (V.k) { c.save(); c.translate(V.x + V.dir * 22, V.y - 34); c.scale(0.62, 0.62); crate(c, -20, 0, 41, CRATECOL[V.k][0], CRATECOL[V.k][1]); c.restore(); }   // carrying it home
+  }
+  function farmStand(c) {
+    if (!harvestRow()) return; c.save(); c.translate(STANDAT[0], STANDAT[1]); c.scale(0.8, 0.8); harvestDisplay(c, 0, true, 0, standHas, M.standPrice);
+    c.fillStyle = INK; c.font = '900 15px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FARM STAND', 0, 30, 200); c.restore();
+  }
+  function standSays(c, nowS) {
+    var V = GV; if (!V || !V.say) return; var k = prefs.reducedMotion ? 1 : Math.min(1, (nowS - V.at) / 0.2), pop = k < 1 ? 0.6 + 0.4 * k : 1, hx = V.x, hy = V.y - 86, r = 15, bh = 56;
+    c.save(); c.font = '800 16px "Avenir Next", Montserrat, system-ui, sans-serif'; var bw = Math.max(c.measureText(V.say[0]).width, c.measureText(V.say[1]).width) + 34, x = Math.max(12, Math.min(W - bw - 12, hx - bw / 2)), y = hy - bh - 14;
+    c.globalAlpha = k; c.translate(hx, hy); c.scale(pop, pop); c.translate(-hx, -hy); c.lineJoin = 'round'; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + bw, y, x + bw, y + bh, r); c.arcTo(x + bw, y + bh, x, y + bh, r); c.lineTo(hx + 10, y + bh); c.lineTo(hx, y + bh + 13); c.lineTo(hx - 10, y + bh); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + bw, y, r); c.closePath();
+    c.fillStyle = '#fffdf6'; c.fill(); c.strokeStyle = '#1a1208'; c.lineWidth = 2.6; c.stroke(); c.fillStyle = '#1a1208'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(V.say[0], x + bw / 2, y + 19); if (V.phase === 'talk') c.fillStyle = '#1d7a34'; c.fillText(V.say[1], x + bw / 2, y + 39); c.restore();
   }
   // a frame while Kreos is at home or at the market: the place's scene, the weather, the time of day and lights
   function placeFrame(c, t, nowS, now) {

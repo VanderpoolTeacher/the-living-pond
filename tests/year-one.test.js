@@ -1542,6 +1542,18 @@ test('catching in the garage, flying lessons in the barn, and toy dragons at the
   assert.ok(M.SIZES[3].at - M.SIZES[2].at < M.SIZES[1].at && M.SIZES[3].at - M.SIZES[2].at < M.SIZES[2].at - M.SIZES[1].at, 'the barn is the shortest stretch');
   s.fantasy.dragon.good = 0; s.place = 'home'; assert.ok(!play().lesson, 'no lessons in the house');
 });
+test('the farm stand: friends come to the garden and buy what is picked, and the grocer’s order is kept aside', function () {
+  var s = at(22, 'garden'), copy = function () { return M.validate(JSON.parse(JSON.stringify(s))).state; }; s.grocery.tip = s.grocery.open = 1; s.garden.veg = { built: 1, beds: [null, null, null, null, null, null] }; s.garden.crops = {}; s.garden.order = null; s.time = 0.5;
+  assert.ok(!M.marketDay(s)); assert.strictEqual(M.standDue(s), null, 'nothing picked, nobody comes'); s.garden.crops = { carrots: 6 }; s.garden.order = { until: 99, items: { carrots: 6 }, got: {} }; assert.strictEqual(M.standDue(s), null, 'the grocer’s carrots are not for sale');
+  s.garden.crops = { carrots: 40 }; s.time = 0.05; assert.strictEqual(M.standDue(s), null, 'too early'); s.time = 0.13; assert.ok(M.standDue(s)); assert.ok(M.act(s, 'standSell').ok); assert.strictEqual(M.standDue(s), null, 'the next one comes later'); s.time = 0.53;
+  var coins = s.coins, sold = 40 - s.garden.crops.carrots, price = M.cropPrice(s, 'carrots'), first = M.standToday(s).got; assert.strictEqual(first, sold * (price + M.STAND.fresh)); while (M.standDue(s)) assert.ok(M.act(s, 'standSell').ok);
+  var D = M.standToday(s); assert.strictEqual(D.n, M.STAND.visits); assert.strictEqual(s.coins - coins, D.got - first); assert.strictEqual(M.cropPrice(s, 'carrots'), price, 'the market price stays up'); assert.ok(s.garden.crops.carrots >= 6); assert.ok(D.miss.every(function (k) { return k !== 'carrots'; }));
+  assert.ok(s.books.tx.some(function (l) { return l.w === 'farm' && l.k === 'carrots' && l.c > 0; }), 'in the books'); assert.deepStrictEqual(copy().garden.came, s.garden.came); assert.ok(!M.act(s, 'standSell').ok); s.place = 'market'; assert.ok(!M.act(s, 'standSell').ok);
+});
+test('the hoop is gone: old saves keep their other tricks', function () {
+  var s = dreamer(13); s.fantasy.egg = 1; s.grocery.tip = s.grocery.open = 1; s.house.junk = s.house.junk.map(function () { return true; }); s.garden.barn = { start: 1, n: 12, done: 1, lem: 0 };
+  [[3, 3], [10, 10], [12, 12], [14, 12], [15, 12], [17, 14], [18, 15]].forEach(function (p) { s.fantasy.dragon = { day: 1, name: 'Ember', good: 60, on: 0, did: {}, fly: p[0] }; var c = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(c.fantasy.dragon.fly, p[1]); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(c))).state.fantasy.dragon.fly, p[1], 'only once'); });
+});
 test('the garden wagon: sold once there is a garden, and kept in the save', function () {
   var s = at(22, 'shops'); s.time = 0.2; s.coins = 200; s.grocery.tip = 0; s.grocery.open = 0; assert.ok(M.gearSold(s).indexOf('wagon') < 0); assert.ok(!M.act(s, 'buyGear', 'wagon').ok);
   s.grocery.tip = 1; s.grocery.open = 1; assert.ok(M.gearSold(s).indexOf('wagon') >= 0); assert.ok(M.act(s, 'buyGear', 'wagon').ok); assert.strictEqual(s.coins, 200 - M.GEAR.wagon.cost); assert.ok(M.validate(JSON.parse(JSON.stringify(s))).state.gear.wagon); assert.ok(!M.hasLight(Object.assign({}, s, { gear: { wagon: 1 } })));
