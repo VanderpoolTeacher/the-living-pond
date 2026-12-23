@@ -727,7 +727,8 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 - **Singing**: every few taps he sings the student's own hatching song. Never by himself.
 - **Inchworth** has different things to say at each size, and tells the legend of the first Star Knight, who flew.
 - **The goodbye** (1.24, `leaveReady`, `BYE`, `byeParts`): the first night after he's grown and knows every trick, going to bed (or into the barn) starts it. The two of them talk in the barn, he flies home to the tower, looks back, and a tear lands at the old cave. After that the eggshell on the dresser hums at night, and that's how Kreos dreams. His ball stays in the barn.
-- **The saddle** (1.24, `DEEP`, `deepOpen`, `takeSaddle`): with a stick (as a warrior or a magician), a way down shows in the cave's first room. Three rooms, no creatures, old pictures on the walls, and the first Star Knight's saddle at the end. It hangs in the barn. Debug: `goodbye`, `saddle`.
+- **The saddle** (1.24, `DEEP`, `STORY`, `seePainting`, `tellDoor`, `takeSaddle`): with a stick (as a warrior or a magician), a way down shows in the cave's first room. Nine rooms of cave paintings. The paint is alive: five creatures step out of the walls, and once beaten they stay beaten. Four faded paintings tell the story of the first Star Knight. Looking at one brings back its colors and all his hearts, and adds a page of dragon lore. The stone door asks for the story in order (bow, flight, tear, saddle), with a hint for a wrong answer. Behind it: the Stone Dragon (`keeper`), then the saddle, and a painting with an empty place in it. The saddle hangs in the barn. Debug: `goodbye`, `saddle`.
+- **Music in the garden** comes from the pond's record player.
 - **Still to come**: Kreos takes the saddle to the tower, and they fly.
 - Debug: `dragon 0`, `dragon 20`, `dragon 60`, `dragon 120` sets his good days.
 
