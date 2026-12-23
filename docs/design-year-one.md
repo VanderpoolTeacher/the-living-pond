@@ -744,6 +744,8 @@ In the realm a dialogue box only appears once Kreos stands still, and goes away 
 
 **Still to do:** the corner market (shut for now), Vinnig's building, and the city's job.
 
+**Calling the dragon (1.28)** plays a short scene: he flies in, lands, Kreos hops on, they take off, fly, and land at the new place.
+
 **One look for the imagination realm:** the lament, the roof reunion and the flight are drawn in the realm's big pixels, with its blue word window. Only the part over the farm is smooth, because that is the real world. From the lament until the dragon and Kreos meet again, and any time he isn't visiting, the dragon sits on top of the tower.
 
 
