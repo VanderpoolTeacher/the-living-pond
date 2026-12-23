@@ -3401,7 +3401,7 @@ var BSET = null;
     function arm(s, ang) {
       var L = p.armLen, w = p.armW; c.save(); c.translate(s * p.shX, p.shY); c.rotate(ang);
       c.beginPath(); c.moveTo(0, -w); c.bezierCurveTo(L * 0.4, -w - 1.2, L * 0.8, -w, L, -w * 0.8); c.arc(L, 0, w * 0.8, -Math.PI / 2, Math.PI / 2); c.bezierCurveTo(L * 0.8, w, L * 0.4, w + 1.2, 0, w); c.closePath(); fill(kRain ? RAIN.kreos : KC.fur);
-      c.beginPath(); c.arc(L + 1, 0, w * 0.75, 0, TAU); fill(KC.dark); if (GUARDS) kneePad(c, L * 0.52, 0, 0.62); c.restore();
+      c.beginPath(); c.arc(L + 1, 0, w * 0.75, 0, TAU); fill(KC.dark); if (GUARDS || GEAR) kneePad(c, L * 0.52, 0, 0.62); c.restore();
     }
     if (pose.can !== undefined) { waving = false; armR = pose.walk !== undefined ? 0.75 + step * 0.08 : 0.75 - pose.can * 0.6; }   // one arm out in front, holding the watering can
     if (pose.arms) { waving = false; armL = pose.arms[0]; armR = pose.arms[1]; tilt = pose.lean || 0; }
@@ -3455,7 +3455,7 @@ var BSET = null;
       c.fillStyle = '#ffd54a'; c.fillRect(-w * 0.9, (tp + bt) / 2 + 4, w * 1.8, 4);
       [[-w * 0.55, tp + 16, 3.5], [w * 0.5, tp + 24, 3], [-w * 0.45, bt - 6, 3], [w * 0.6, bt - 10, 3.5]].forEach(function (q) { c.beginPath(); for (var si = 0; si < 10; si++) { var rr = si % 2 ? q[2] * 0.4 : q[2], an = si * Math.PI / 5; c.lineTo(q[0] + Math.cos(an) * rr, q[1] + Math.sin(an) * rr); } c.fill(); });
     }
-    if (GUARDS) [-1, 1].forEach(function (s, j) { kneePad(c, s * p.footDx * (kn > 0.5 ? 1.25 : 1), p.bodyBot - 4 - (kn > 0.5 ? 3 : 0), 0.86); });
+    if (GUARDS || GEAR) [-1, 1].forEach(function (s, j) { kneePad(c, s * p.footDx * (kn > 0.5 ? 1.25 : 1), p.bodyBot - 4 - (kn > 0.5 ? 3 : 0), 0.86); });
     arm(-1, armL); if (!waving) arm(1, armR); if (pose.can !== undefined) waterCan(c, p.shX + Math.cos(armR) * p.armLen, p.shY + Math.sin(armR) * p.armLen, pose.can);
     if (pose.costume === 'warrior' && !pose.shieldBack) {   // a round cardboard shield on his arm, painted, with an iron boss
       var shx = -w * 0.95 * (flipNow || pose.flip || 1), shy = (tp + bt) / 2 + 2, sr = w * 0.62; c.beginPath(); c.arc(shx, shy, sr, 0, TAU); c.save(); c.clip(); c.fillStyle = cardFill(c); c.fillRect(shx - sr, shy - sr, sr * 2, sr * 2); c.fillStyle = 'rgba(160,40,30,.45)'; c.fillRect(shx - sr, shy - sr, sr * 2, sr * 2); c.restore();
@@ -3478,7 +3478,7 @@ var BSET = null;
     [-1, 1].forEach(function (s) { c.beginPath(); c.moveTo(s * 3, -12); c.lineTo(s * 22, -13); c.quadraticCurveTo(s * 23, -2, s * 16, 0); c.quadraticCurveTo(s * 6, 1, s * 4, -6); c.closePath(); fill(KC.lens); });
     c.beginPath(); c.moveTo(-4, -10); c.lineTo(4, -10); c.strokeStyle = KC.lens; c.lineWidth = 2.2; c.stroke();
     c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(-18, -12); c.lineTo(-12, -12); c.lineTo(-16, -2); c.lineTo(-20, -2); c.fill(); c.beginPath(); c.moveTo(8, -12); c.lineTo(14, -12); c.lineTo(10, -2); c.lineTo(6, -2); c.fill();
-    if (pose.costume) costumeHat(c, pose.costume); else if (kRain) souwester(c, 25, 24, RAIN.kreos, -22); else if (kWint) woollyHat(c, 25, 24, WRAP.kreos, -22);   // brim above the sunglasses (their top edge is at -13)
+    if (GUARDS || GEAR) { if (GEAR) { c.scale(1 / f, 1 / f); helmet(c, 0, -p.headY, 1, 0); } } else if (pose.costume) costumeHat(c, pose.costume); else if (kRain) souwester(c, 25, 24, RAIN.kreos, -22); else if (kWint) woollyHat(c, 25, 24, WRAP.kreos, -22);   // brim above the sunglasses (their top edge is at -13)
     c.restore();
     if (waving) { c.save(); c.translate(0, bob * 0.4); arm(1, armR); c.restore(); }
     if (tk) trickProps(c, tk.id, te, p, bob, armR, armL, TAU, tk);
@@ -8749,7 +8749,7 @@ var BSET = null;
       c.fillStyle = 'rgba(22,32,54,.62)'; c.fillRect(q[0], q[1], q[2], q[3]); c.fillRect(q[4] + 7, q[5] + 8, q[6] - 14, 50); var sx = q[4] + q[6] / 2; c.fillStyle = '#23405e'; c.fillRect(sx - 22, q[5] + 23, 44, 16); c.strokeStyle = '#fffdf4'; c.lineWidth = 1.4; c.strokeRect(sx - 22, q[5] + 23, 44, 16); c.fillStyle = '#fffdf4'; c.font = '900 10px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CLOSED', sx, q[5] + 31.5, 40);
     });
     var late = (S.time || 0) > 0.6; [324, 574].forEach(function (x) { streetLamp(c, x, 418, late); if (late) LIGHTS.push([x, 294, 120, 1]); }); if (late && !shut) { LIGHTS.push([135, 326, 110, 0.7]); LIGHTS.push([259, 330, 60, 0.6]); if (S.grocery.open) LIGHTS.push([420, 330, 100, 0.7]); if (S.wheels.open) LIGHTS.push([656, 330, 100, 0.7]); }
-    if (M.busOpen(S)) busStop(c, 74, 452); folkDraw(c, t); if (!skateDraw(c, t, nowS)) drawKreos(c, 322, 506, t, 1.05, { wave: (t % 10) < 1.3 });
+    if (M.busOpen(S)) busStop(c, 74, 452); folkDraw(c, t); if (!skateDraw(c, t, nowS)) geared(GEARDAY === S.day, function () { drawKreos(c, 322, 506, t, 1.05, { wave: (t % 10) < 1.3 }); });
     if (PCARD) postcard(c, W / 2, H / 2 - 6, PCARD, 1.06, prefs.reducedMotion ? 1 : Math.min(1, (nowS - PCARDAT) / 0.35));
   }
   // ---- visitors from out of town. Tap one to say hello ----
@@ -8888,7 +8888,7 @@ var BSET = null;
     c.strokeStyle = 'rgba(120,100,70,.28)'; c.lineWidth = 2; for (i = 0; i < 9; i++) { c.beginPath(); c.moveTo(i * 100 + 20, b.id === 'river' ? 508 : 470); c.lineTo(i * 108 - 24, 524); c.stroke(); } if (b.id === 'river') { c.fillStyle = '#cdbf9f'; c.fillRect(0, 490, W, 40); } c.fillStyle = '#8d857a'; c.fillRect(0, 522, W, 7); c.fillStyle = '#6d7480'; c.fillRect(0, 529, W, H);
   }
   function spotScene(c, t) {
-    var k = CITYAT, sq = k === 'square', x = k === 'river' ? 330 : 236, y = sq ? 462 : 500; if (sq) { towerClock(c, 288, 162, 32); busStop(c, 560, 424); x = 400; } drawKreos(c, x, y, t, 1, { wave: (t % 10) < 1.3 }); if ((S.time || 0) > 0.6) [120, 400, 640].forEach(function (q) { LIGHTS.push([q, 330, 120, 0.8]); });
+    var k = CITYAT, sq = k === 'square', x = k === 'river' ? 330 : 236, y = sq ? 462 : 500; if (sq) { towerClock(c, 288, 162, 32); busStop(c, 560, 424); x = 400; } geared(S.wheels.board, function () { drawKreos(c, x, y, t, 1, { wave: (t % 10) < 1.3 }); }); if ((S.time || 0) > 0.6) [120, 400, 640].forEach(function (q) { LIGHTS.push([q, 330, 120, 0.8]); });
   }
   function spotTap(x, y) { if (onCityBoard(x, y)) return planLeave(); if (CITYAT === 'square') { if (x > 520 && x < 660 && y > 270 && y < 436) return busGo(); if (x > 226 && x < 350 && y < 410) return toast(planSay(blockOf('square'))); return; } if (y < 440) toast(planSay(blockOf(CITYAT))); }
   function planSay(b) { return b.say || 'It’s ' + clockWords(M.hourNow(S)) + '. ' + (M.nextBus(S) ? 'The next bus home leaves at ' + clockWords(M.nextBus(S)) + '.' : 'The last bus home has gone.'); }
@@ -8903,7 +8903,7 @@ var BSET = null;
   function planScene(c, t, nowS) {
     var G = CWALK, dt = Math.min(0.05, nowS - G.last), walk = 0, dir = G.dir || 1; G.last = nowS; if (G.path.length && !MAP.open) { var q = G.path[0], dx = q.x - G.x, dy = q.y - G.y, L = Math.hypot(dx, dy), st = 190 * dt; if (Math.abs(dx) > 1) G.dir = dir = dx < 0 ? -1 : 1; if (L <= st) { G.x = q.x; G.y = q.y; G.path.shift(); if (!G.path.length) { G.at = G.to; var fn = G.then; G.then = null; if (fn) fn(); if (placeOf() !== 'city' || CITYAT !== 'map' || RSC) return; } } else { G.x += dx / L * st; G.y += dy / L * st; } walk = t * 9; }
     var car = function (col, along, at, sp, off, back) { var n = 900, v = prefs.reducedMotion ? 300 : t * sp, p = ((v + off) % n + n) % n - 50; if (back) p = 850 - p - 50; c.save(); c.translate(along ? p : at, along ? at : p * 0.75); if (along) { if (Math.abs(p - G.x) < 60 && Math.abs(at - G.y) < 30) c.globalAlpha = 0.35; c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 2, 20, 4, 0, 0, 7); c.fill(); c.scale(back ? -1 : 1, 1); c.fillStyle = col; c.beginPath(); c.roundRect(-18, -11, 36, 11, 4); c.fill(); c.beginPath(); c.roundRect(-10, -19, 20, 10, 4); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.4; c.stroke(); c.fillStyle = '#cfeaf6'; c.fillRect(-6, -16, 6, 6); c.fillRect(2, -16, 5, 6); c.fillStyle = '#23262d'; [-10, 10].forEach(function (w) { c.beginPath(); c.arc(w, 0, 4.4, 0, 7); c.fill(); }); } c.restore(); };
-    var L2 = [[180, function () { car('#e0463c', true, 183, 46, 0, true); }], [364, function () { car('#3f8fd8', true, 367, 38, 420, true); }], [GY[1] + 116, function () { planTower(c); c.save(); c.translate(GX[1] + 30, GY[1] + 112); c.scale(0.5, 0.5); busStop(c, 0, 0); c.restore(); }], [G.y, function () { drawKreos(c, G.x, G.y, t, 0.44, G.path.length ? { flip: dir, walk: walk } : { wave: (t % 10) < 1.3 }); }]];
+    var L2 = [[180, function () { car('#e0463c', true, 183, 46, 0, true); }], [364, function () { car('#3f8fd8', true, 367, 38, 420, true); }], [GY[1] + 116, function () { planTower(c); c.save(); c.translate(GX[1] + 30, GY[1] + 112); c.scale(0.5, 0.5); busStop(c, 0, 0); c.restore(); }], [G.y, function () { geared(S.wheels.board, function () { drawKreos(c, G.x, G.y, t, 0.44, G.path.length ? { flip: dir, walk: walk } : { wave: (t % 10) < 1.3 }); }); }]];
     M.CREW.forEach(function (q, n) { var p = [[-86, 100], [-42, 76], [20, 74], [74, 98]][n], x = GX[2] + GW / 2 + p[0], y = GY[1] + p[1] + 12; L2.push([y, function () { drawFriend(c, q.id, x, y, t + n * 2, 0.33, { flip: n > 1 ? -1 : 1 }); }]); }); L2.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (q) { q[1](); });
     if (M.CREW.some(function (q) { return !S.city.met[q.id]; })) cityHint(c, GX[2] + GW / 2, GY[1] + 26, t, 1); if ((S.time || 0) > 0.6) [[269, 188], [531, 188], [269, 372], [531, 372], [400, 250]].forEach(function (q) { LIGHTS.push([q[0], q[1], 92, 0.8]); });
   }
@@ -8918,7 +8918,7 @@ var BSET = null;
     // Stil's chalk
     c.save(); c.translate(150, 470); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, 24, 9, 0, 0.4, 5.2); c.stroke(); c.beginPath(); c.moveTo(8, -13); c.lineTo(16, -7); c.lineTo(6, -3); c.stroke(); c.restore();
     M.CREW.forEach(function (q, n) { var p = CREWAT[q.id], clap = SKB && SKB.down && SKB.landed; drawFriend(c, q.id, p[0], p[1], t + n * 2.3, p[2], { flip: p[3], wave: clap || !S.city.met[q.id] && (t + n) % 5 < 1.8 }); if (!S.city.met[q.id]) cityHint(c, p[0], p[1] - 134, t, n); });
-    rail(c); if ((S.time || 0) > 0.6) [60, 392].forEach(function (x) { LIGHTS.push([x, 300, 110, 0.8]); }); if (!parkDraw(c, t, nowS)) drawKreos(c, 180, 512, t, 1.05, { wave: (t % 10) < 1.3 }); cityBoard(c, t);
+    rail(c); if ((S.time || 0) > 0.6) [60, 392].forEach(function (x) { LIGHTS.push([x, 300, 110, 0.8]); }); if (!parkDraw(c, t, nowS)) geared(S.wheels.board, function () { drawKreos(c, 180, 512, t, 1.05, { wave: (t % 10) < 1.3 }); }); cityBoard(c, t);
   }
   function sofaGo() { if (SLEEP.start) return; SKB = null; hkReset(); toast('Vinnig had already made up the sofa. The first bus home leaves in the morning.'); goToSleep(); }   // the night goes by at Vinnig's (endDay brings him home)
   function parkDraw(c, t, nowS) { GUARDS = true; try { return parkDraw1(c, t, nowS); } finally { GUARDS = false; } }
@@ -9081,7 +9081,8 @@ var BSET = null;
     if (nowS - F.t0 < 6 && !F.over) { c.save(); c.globalAlpha = Math.min(1, 6 - (nowS - F.t0)); c.fillStyle = 'rgba(20,24,44,.82)'; c.beginPath(); c.roundRect(150, 70, 500, 58, 16); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 17px "Avenir Next", system-ui, sans-serif'; c.fillText('Space or tap to jump. Hold Space to jump higher.', 400, 90); c.fillText('In the air, again for a trick. Land on rails to slide!', 400, 112); c.restore(); }
   }
   // the pads (1.30): Kreos wears them on his knees and elbows whenever he's on a board. GUARDS is on while a skating picture is drawn
-  var GUARDS = false;
+  var GUARDS = false, GEAR = false, GEARDAY = 0;   // GEAR: standing or walking about with everything on, the helmet too. GEARDAY: the last day he skated
+  function geared(on, fn) { GEAR = !!on; try { fn(); } finally { GEAR = false; } }   // in the city he keeps it on the whole time
   function kneePad(c, x, y, k, on) { c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = on === false ? 'rgba(255,255,255,.16)' : '#8c52ff'; c.beginPath(); c.roundRect(-8, -9, 16, 18, 6); c.fill(); if (on !== false) { c.strokeStyle = '#3a2070'; c.lineWidth = 1.4; c.stroke(); c.fillStyle = '#ffd23f'; c.beginPath(); c.ellipse(0, 0, 5.2, 6, 0, 0, 7); c.fill(); c.strokeStyle = '#8a6414'; c.stroke(); } c.restore(); }
   function kneeSlide(c, x, y, t, k, e, dir) {   // a good fall: down on both knee pads, sliding, and then up again
     var up = Math.max(0, Math.min(1, (e - 0.85) / 0.3)), shake = e < 0.85 ? Math.sin(t * 22) * 0.12 : 0; if (e < 0.75) for (var i = 0; i < 8; i++) { c.fillStyle = 'rgba(235,228,210,' + (0.7 * (1 - e / 0.75)).toFixed(2) + ')'; c.beginPath(); c.arc(x - dir * (18 + i * 9 + e * 30), y - 3 - (i % 3) * 5 * e, 4 + e * 6, 0, 7); c.fill(); }
@@ -9109,7 +9110,7 @@ var BSET = null;
   }
   // a trick on the street: Kreos rolls in from the left, pops up in the middle, and rolls on (or hops off). SKB: { id, landed, learned, at }
   var SKB = null, SKLEN = 5.6;
-  function skateShow(r) { if (prefs.reducedMotion) return; SKB = { id: r.trick, landed: r.landed, learned: r.learned, at: performance.now() / 1000, pop: false, down: false }; }
+  function skateShow(r) { GEARDAY = S.day; if (prefs.reducedMotion) return; SKB = { id: r.trick, landed: r.landed, learned: r.learned, at: performance.now() / 1000, pop: false, down: false }; }
   function skateDraw(c, t, nowS, back) { GUARDS = true; try { return skateDraw1(c, t, nowS, back); } finally { GUARDS = false; } }
   function skateDraw1(c, t, nowS, back) {   // back: where he walks back to
     if (!SKB) return false; var e = nowS - SKB.at; if (e > SKLEN) { SKB = null; return false; } var K = 1.05, y = 506, up = 1.7, air = 0.9, j = (e - up) / air, q = e - up - air, in1 = j > 0 && j < 1, end = -60 + (up + air) * 200, on = q < 0 ? -60 + e * 200 : end, off = !SKB.landed && j >= 1, sm = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, flip = 1, spin = 0, arms = [Math.PI - 0.35 + Math.sin(t * 9) * 0.1, 0.35 - Math.sin(t * 9) * 0.1];
