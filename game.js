@@ -479,16 +479,17 @@ var BSET = null;
   function mapSky(now) {
     if (now - MAPSKY.at < 250) return; MAPSKY.at = now;
     var open = M.marketOpen(S) + '/' + M.shopsOpen(S); if (MAPSKY.open !== null && MAPSKY.open !== open) { $('map').dataset.on = ''; placeView(); } MAPSKY.open = open;   // the market opened or closed
-    var r = $('map-sky'), K = skyColor(skyTime(lightTime())), lum = (K[0] + K[1] + K[2]) / 765; if (!r) return;
-    r.setAttribute('fill', 'rgb(' + K.join(',') + ')'); $('map-lights').setAttribute('opacity', Math.max(0, Math.min(1, (0.8 - lum) / 0.3)).toFixed(2));
+    var mp = $('map-pic'), K = skyColor(skyTime(lightTime())), lum = (K[0] + K[1] + K[2]) / 765, col = K.map(Math.round).join(','); if (!mp || !MAPSKY.base) return;
+    if (MAPSKY.col === col && MAPSKY.on === mp) return; MAPSKY.col = col; MAPSKY.on = mp;   // only when the light has changed
+    // The picture goes straight from one canvas to another. Never read it back out (toDataURL): if the graphics card is stuck, that wait locks the whole page
+    var c = mp.getContext('2d'), lit = Math.max(0, Math.min(1, (0.8 - lum) / 0.3)), ms; if (mp.width !== MAPSKY.base.width) { mp.width = MAPSKY.base.width; mp.height = MAPSKY.base.height; } ms = mp.width / W;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(MAPSKY.base, 0, 0); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + col + ')'; c.fillRect(0, 0, mp.width, mp.height); c.globalCompositeOperation = 'screen'; c.globalAlpha = lit;
+    if (lit > 0) MAPLIGHTS.forEach(function (l) { c.setTransform(ms, 0, 0, ms * 0.72, l[0] * ms, l[1] * ms); var g = c.createRadialGradient(0, 0, 0, 0, 0, l[2]); g.addColorStop(0, 'rgba(255,223,138,.95)'); g.addColorStop(0.45, 'rgba(255,184,77,.4)'); g.addColorStop(1, 'rgba(255,184,77,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, l[2], 0, 7); c.fill(); }); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   // the map: the pond, the house and the market, joined by footpaths
   function mapSVG() {
     var here = placeOf(), open = M.townOpen(S), F = 'font-family="Avenir Next, Montserrat, system-ui, sans-serif"';
-    var o = '<svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet"><image href="' + mapImage() + '" x="0" y="0" width="800" height="560"/>' +
-      '<rect id="map-sky" width="800" height="560" fill="#fff" style="mix-blend-mode:multiply;pointer-events:none"/>' +
-      '<defs><radialGradient id="map-glow"><stop offset="0" stop-color="#ffdf8a" stop-opacity=".95"/><stop offset=".45" stop-color="#ffb84d" stop-opacity=".4"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs>' +
-      '<g id="map-lights" opacity="0" fill="url(#map-glow)" style="mix-blend-mode:screen;pointer-events:none">' + MAPLIGHTS.map(function (l) { return '<ellipse cx="' + l[0] + '" cy="' + l[1] + '" rx="' + l[2] + '" ry="' + l[2] * 0.72 + '"/>'; }).join('') + '</g>';
+    var o = '<canvas id="map-pic" aria-hidden="true"></canvas><svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet">';
     function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
       var R = id === 'shops' ? 84 : id === 'market' ? 112 : small ? 58 : 92, pw = Math.max(small ? 60 : 80, label.length * 5.8);   // wide enough for "(closed)"
       var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !open, atCave = here === 'forest' && S.woods.found && M.woodsTile(S).cave, me = id === 'cave' ? here === id || atCave : here === id && !(id === 'forest' && atCave);   // one pin only
@@ -521,7 +522,7 @@ var BSET = null;
     pv.hidden = true; pv.innerHTML = '';   // the house and the market are drawn on the scene canvas now, like the pond
     document.body.classList.toggle('rpg', RPG()); if (RPG() && document.fonts && !placeView.font) { placeView.font = true; document.fonts.load('700 20px "Jersey 15"'); }
     var mp = $('map'); mp.hidden = !MAP.open; $('map-btn').setAttribute('aria-expanded', MAP.open ? 'true' : 'false');
-    if (MAP.open && !mp.dataset.on) { mp.innerHTML = mapSVG(); mp.dataset.on = '1'; if (LOOK) { MAPSKY.at = -1e9; MAPSKY.open = M.marketOpen(S) + '/' + M.shopsOpen(S); mapSky(0); } }
+    if (MAP.open && !mp.dataset.on) { mapTrace('drawing the map'); mp.innerHTML = mapSVG(); mp.dataset.on = '1'; MAPSKY.base = mapPicture(); if (LOOK) { MAPSKY.at = -1e9; MAPSKY.open = M.marketOpen(S) + '/' + M.shopsOpen(S); mapSky(0); } }
     if (!MAP.open) { mp.dataset.on = ''; mp.innerHTML = ''; }
     var allowed = tabsAt();
     document.querySelectorAll('.tabs button').forEach(function (b) { b.hidden = allowed.indexOf(b.dataset.tab) < 0; });
@@ -534,9 +535,13 @@ var BSET = null;
     return '<div class="card" id="sec-map"><h3>Out and about</h3><p>Kreos is outside. Where should he go?</p><div class="row"><button class="btn go" data-ui="closemap">' + IN[here] + '</button></div><div class="row">' +
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div></div>';
   }
+  function mapTrace(step) { if (!PREVIEW) return; try { if (step) localStorage.setItem('living-pond-last-step', step); else localStorage.removeItem('living-pond-last-step'); } catch (e) {} }
+  var LOCKED = null; if (PREVIEW) try { LOCKED = localStorage.getItem('living-pond-last-step'); localStorage.removeItem('living-pond-last-step'); } catch (e) {}
+  if (LOCKED) setTimeout(function () { var w = LOCKED; if (w) { toast('The page locked up last time. Last step: ' + w); console.warn('Living Pond: the page locked up at: ' + w); } }, 2500);
   function toggleMap(open) {
+    if (open && !MAP.open && !S.cave.dream) { mapTrace('opening the map from ' + placeOf()); var fr = 0, seen = function () { if (++fr < 20) { mapTrace('map open, picture ' + fr); requestAnimationFrame(seen); } else mapTrace(); }; requestAnimationFrame(seen); }
     if (S.cave.dream) { if (!S.realm.foe && !OVER) { RW.map = open !== false && !RW.map; RW.atlas = null; KEYS = {}; RW.path = []; } return; }   // the realm has its own map
-    if (open !== MAP.open) { if (open) MAP.tab = tab; MAP.open = open; tab = open ? 'map' : MAP.tab || tab; render(); } else placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); if (g) g.focus(); } else $('map-btn').focus(); }
+    if (open !== MAP.open) { if (open) MAP.tab = tab; MAP.open = open; tab = open ? 'map' : MAP.tab || tab; render(); } else placeView(); if (open) { var g = $('map').querySelector('.mp[data-go="' + placeOf() + '"]'); mapTrace('map drawn'); if (g) g.focus({ preventScroll: true }); } else $('map-btn').focus(); }
   function goTo(id) {
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); }
     var r = probe('travel', id); if (!r.ok) return toast(r.msg); INBARN = false;
@@ -8430,7 +8435,7 @@ var wag = !!S.gear.wagon; if (wag) { wagonStep(); if (WAGON.y <= GK.y) drawWagon
     });
     var off = { pond: [70, 66], market: [-60, 64], shops: [-92, 48] }[placeOf()] || [-34, 34]; drawKreos(c, at[0] + off[0], at[1] + off[1], 0, 0.5, {});
   }
-  function mapImage() { var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = Math.round(cv.width * H / W); mapArt(mc); return mc.toDataURL('image/jpeg', 0.9); }
+  function mapPicture() { var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = Math.round(cv.width * H / W); mapArt(mc); return mc; }
 
   // a soft crossfade whenever the scene changes: walking home to bed, nightfall at home, morning, travel
   var SCN = { key: null, at: -99, img: document.createElement('canvas'), len: 1.3 };
