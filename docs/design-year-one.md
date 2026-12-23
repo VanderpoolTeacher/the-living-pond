@@ -772,6 +772,7 @@ Build order: the news, the stop, the timetable and the ride; then the street wit
 5. **The flight** (`FLIGHT`, `dragonFlight`): over the lake, Homespun, the Singing Wood, the Bright Meadow, the mountains, the villages, the place where the dream runs out, and home. The same tune plays, quick and full. Kreos wakes up.
 6. **Afterwards.** He lives at the tower, sleeps over in the barn every third day (`dragonVisit`), and takes Kreos anywhere he has been in the realm when he's called (`callDragon`). The unfinished painting in the cave has a koala in it now.
 - Debug, in a dream: "lament" and "reunion".
+- **The telescope's tower** (1.35, `scopeView`): the lament, the roof, the takeoff, the dive, the lake and Homespun all use the telescope's own painting, so it is the same tower, moon, strings and lake everywhere. The evening sky over the woods, mountains and villages is the same one. The dive goes down the side of the tower from the crown to the water, and the tower gets smaller behind them.
 - **Music in the garden** comes from the pond's record player.
 - **Still to come**: Kreos takes the saddle to the tower, and they fly.
 - Debug: `dragon 0`, `dragon 20`, `dragon 60`, `dragon 120` sets his good days.
