@@ -5836,7 +5836,7 @@ var BSET = null;
     }
     if (battleOn() && !typing && $('dialog').hidden && $('hero').hidden && !(e.target.closest && e.target.closest('.tabs'))) {   // pick from the command window
       if (k) { e.preventDefault(); var nb = BCUR + { w: -1, e: 1, n: -3, s: 3 }[k]; if (nb >= 0 && nb < battleMenu().length) { BCUR = nb; fxSound('blip'); } return; }
-      if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); battlePick(BCUR); return; }
+      if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); if (!e.repeat) battlePick(BCUR); return; }
     }
     if (RPG() && !typing && !OVER && !DREAM && $('dialog').hidden && $('hero').hidden && !S.realm.foe) {   // Enter or Space talks and opens; M is the map
       if (e.key === 'm' || e.key === 'M' || (e.key === 'Escape' && RW.map)) { e.preventDefault(); return toggleMap(!RW.map); }
@@ -6544,7 +6544,10 @@ var BSET = null;
     HK.free = true; hkGo(findPath([HK.x, HK.y], CEDGE[d], caveObst(), CBOX).concat([[CEDGE[d][0] + { e: 30, w: -30, n: 0, s: 0 }[d], CEDGE[d][1] + { n: -14, s: 14, e: 0, w: 0 }[d]]]), then);
   }
   // a fight move: Kreos first walks up to the creature if he's across the room
+  // one turn at a time (1.51): Kreos moves, then a miner if there's one along, then the creature hits back, and only then can he move again. Seconds left before the next move
+  function turnLeft() { var e = performance.now() / 1000 - CFX.at, H = CFX.help, rm = prefs.reducedMotion; if (CFX.won || !(e >= 0 && e < 9)) return 0; return Math.max(0, (rm ? H ? 1.9 : 0.6 : CFX.struck > 0 ? STRIKE.at + STRIKE.len + 0.1 : H ? HELP.at + HELP.len + 0.05 : 0.9) - e); }
   function caveFightGo(move) {
+    if (turnLeft() > 0) return;
     if (RPG()) return S.realm.foe && !OVER && caveAct('caveFight', [move]);
     if (placeOf() !== 'cave' || caveBusy()) return;
     if (Math.hypot(HK.x - CKREOS[0], HK.y - CKREOS[1]) < 60 || prefs.reducedMotion) { HK.x = CKREOS[0]; HK.y = CKREOS[1]; return caveAct('caveFight', [move]); }
@@ -6561,6 +6564,7 @@ var BSET = null;
     if (name === 'caveMove') CFX = { at: -99 };
   }
   function realmRunGo() {
+    if (turnLeft() > 0) return;
     if (!S.realm || !S.realm.foe) return; var f = M.caveFoe(S), me = S.cave.hp, r = realmDo('realmRun', [Math.random()]); if (!r.ok) return; fxSound('run'); if (!r.ran) fxSound('ouch', 0.5); LOOT = null; CFX = r.ran ? { at: -99 } : { at: performance.now() / 1000, move: 'run', foe: f, dealt: 0, took: me - S.cave.hp, won: null };
   }
   // out of hearts: the hearts drop off, Kreos tips over, the creature does a little victory dance, then "Game over"
@@ -7451,7 +7455,7 @@ var BSET = null;
     });
   }
   function hitWords(c, nowS) {
-    windWarn(c, nowS);
+    if (!(turnLeft() > 0)) windWarn(c, nowS);   // the warning comes up when it's Kreos's turn again
     var e = nowS - CFX.at;
     if (e < 1.1 && e >= 0 && (CFX.missed || CFX.dealt > 0 || CFX.won) && CFX.move !== 'guard' && CFX.move !== 'run') post(c, function (c) {   // how it went, over the creature
       c.save(); c.globalAlpha = Math.min(1, (1.1 - e) / 0.4); c.font = '900 ' + (FLAT ? 36 : 26) + 'px ' + gameFont(); c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = 'rgba(20,8,40,.9)';
@@ -8745,15 +8749,15 @@ var BSET = null;
   }
   function battleCell(i) { return [BW.x + 10 + (i % 3) * 106, BW.y + 12 + Math.floor(i / 3) * 34, 104, 32]; }
   function battleAt(x, y) { if (!battleOn()) return -1; for (var i = 0; i < battleMenu().length; i++) { var q = battleCell(i); if (x >= q[0] && x < q[0] + q[2] && y >= q[1] && y < q[1] + q[3]) return i; } return x > BW.x && x < SW.x + SW.w && y > BW.y && y < BW.y + BW.h ? 9 : -1; }
-  function battlePick(i) { if (i >= battleMenu().length) return; BCUR = i; var o = battleMenu()[i]; if (o.on) o.go(); else toast(o.no); }
+  function battlePick(i) { if (i >= battleMenu().length) return; BCUR = i; if (turnLeft() > 0) return; var o = battleMenu()[i]; if (o.on) o.go(); else toast(o.no); }
   function battleUI(c, t, nowS) {
-    var f = M.caveFoe(S), K = M.CREATURES[f], P = M.buddy(S), hp = shownHp(performance.now() / 1000), mx = M.maxHp(S), lv = M.level(S), F = S.fantasy, i;
-    pixWindow(c, BW.x, BW.y, BW.w, BW.h); battleMenu().forEach(function (o, i) { var q = battleCell(i); c.font = '700 21px ' + PIX; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = o.on ? '#fff' : '#8f9bd8'; c.fillText(o.n, q[0] + 21, q[1] + 17);
-      if (i === BCUR) { var bob = prefs.reducedMotion ? 0 : Math.floor(t * 3) % 2 * 2; c.fillStyle = '#ffe066'; c.beginPath(); c.moveTo(q[0] + 4 + bob, q[1] + 8); c.lineTo(q[0] + 17 + bob, q[1] + 16); c.lineTo(q[0] + 4 + bob, q[1] + 24); c.closePath(); c.fill(); } });
+    var f = M.caveFoe(S), K = M.CREATURES[f], P = M.buddy(S), wait = turnLeft() > 0, foeNow = S.cave.foeHp + (CFX.help && CFX.help.dmg && performance.now() / 1000 - CFX.at < HELP.hit ? CFX.help.dmg : 0), hp = shownHp(performance.now() / 1000), mx = M.maxHp(S), lv = M.level(S), F = S.fantasy, i;
+    pixWindow(c, BW.x, BW.y, BW.w, BW.h); battleMenu().forEach(function (o, i) { var q = battleCell(i); c.font = '700 21px ' + PIX; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = o.on && !wait ? '#fff' : '#8f9bd8'; c.fillText(o.n, q[0] + 21, q[1] + 17);
+      if (i === BCUR && !wait) { var bob = prefs.reducedMotion ? 0 : Math.floor(t * 3) % 2 * 2; c.fillStyle = '#ffe066'; c.beginPath(); c.moveTo(q[0] + 4 + bob, q[1] + 8); c.lineTo(q[0] + 17 + bob, q[1] + 16); c.lineTo(q[0] + 4 + bob, q[1] + 24); c.closePath(); c.fill(); } });
     pixWindow(c, SW.x, SW.y, SW.w, SW.h); var bar = function (x, y, w, u, col) { pr(c, '#0a0a24', x, y, w, 12); pr(c, '#fff', x + 1, y + 1, w - 2, 10); pr(c, '#2a1a3a', x + 2, y + 2, w - 4, 8); pr(c, col, x + 2, y + 2, Math.max(0, Math.round((w - 4) * u)), 8); };
     c.font = '700 20px ' + PIX; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('KREOS', SW.x + 18, SW.y + 29); c.fillStyle = '#ffe066'; c.fillText('LV ' + lv, SW.x + 96, SW.y + 29); c.fillStyle = hp <= 2 ? '#ff8a8a' : '#fff'; c.fillText('HP ' + hp + '/' + mx, SW.x + 160, SW.y + 29); bar(SW.x + 252, SW.y + 23, 162, hp / mx, hp <= 2 ? '#ff4a5a' : '#4ae07a');
     var top = lv >= M.LEVELS.max, a = M.xpFor(lv); if (P) { c.fillStyle = '#fff'; c.fillText(P.name.toUpperCase(), SW.x + 18, SW.y + 62); } c.fillStyle = S.cave.summoned ? '#8f9bd8' : '#8affb0'; if (P) c.fillText(S.cave.summoned ? 'RESTING' : 'READY', SW.x + 160, SW.y + 62); c.fillStyle = '#c8d0ff'; c.fillText('EXP', SW.x + 252, SW.y + 62); bar(SW.x + 296, SW.y + 56, 118, top ? 1 : (F.xp - a) / (M.xpFor(lv + 1) - a), '#b48cff');
-    pixWindow(c, 12, 12, 300, 62); c.fillStyle = '#fff'; c.fillText(K.name, 30, 33); bar(30, 48, 264, Math.min(1, Math.max(0, S.cave.foeHp) / M.foeHp(S, f)), '#ff6a4a');
+    pixWindow(c, 12, 12, 300, 62); c.fillStyle = '#fff'; c.fillText(K.name, 30, 33); bar(30, 48, 264, Math.min(1, Math.max(0, foeNow) / M.foeHp(S, f)), '#ff6a4a');
   }
   // a battle down in the cave: brick walls, flagstones and torches
   UNDER.cavern = UNDER.deeps;   // the wild caves before the dwarves' road: only for the picture behind a battle
