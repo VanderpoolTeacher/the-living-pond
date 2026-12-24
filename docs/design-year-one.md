@@ -937,3 +937,4 @@ Michael's ideas.
 - The rules are the common ones for US towns, and the game says that every town has its own.
 - Debug word: `sorting`.
 - Hats and scarves come off in the hotel room, the clock tower and the barn too (they already did at home). In winter the hotel window shows snowy roofs, frost, and the far peak with its lift lights. Clicking the window goes out to the street, like the door.
+- 1.62.2: everything in the park is drawn by where it is in the park, never by where it is on the screen, and the camera stops on whole pixels. Otherwise trees and water shake as he walks. The helmet and pads are only for the skate park, the street on a day he practices, and riding.
