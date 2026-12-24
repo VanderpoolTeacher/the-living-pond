@@ -535,7 +535,6 @@ var BSET = null;
     if (M.groceryOpen(S)) o += place('garden', MAPAT.garden[0], MAPAT.garden[1], 'Garden', '', true);
     o += place('shops', MAPAT.shops[0], MAPAT.shops[1], 'Shops' + (open && !M.shopsOpen(S) ? ' (closed)' : ''), '', true);
     o += place('market', MAPAT.market[0], MAPAT.market[1], 'Market' + (open && !M.marketOpen(S) ? ' (closed)' : ''), '');
-    if (here === 'city' || M.busOpen(S)) o += place('city', 736, 128, 'City', '<g style="pointer-events:none" stroke="#18202b" stroke-width="2.4" stroke-linejoin="round"><ellipse cx="736" cy="186" rx="58" ry="9" fill="rgba(0,0,0,.22)" stroke="none"/><rect x="684" y="122" width="26" height="62" fill="#a8b6d2"/><rect x="764" y="112" width="26" height="72" fill="#c8a894"/><rect x="706" y="138" width="22" height="46" fill="#8fa88a"/><rect x="746" y="140" width="22" height="44" fill="#7a5aa8"/><rect x="724" y="112" width="26" height="72" fill="#b8583c"/><path d="M720 112L737 88L754 112Z" fill="#4a6a72"/><circle cx="737" cy="127" r="9" fill="#fff6dc"/><path d="M737 121v6h5" fill="none" stroke-width="2"/></g>', true);   // a bus ride away, off to the east (1.63)
     return o + '</svg>' + mapButtons();
   }
   // the place's name over the scene; on a narrow screen where it would wrap, just "Pond", "House" or "Market"
@@ -562,7 +561,7 @@ var BSET = null;
     var here = placeOf(), open = M.townOpen(S), shut = open && !M.marketOpen(S) ? ' (closed)' : '';
     var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage']].concat(M.groceryOpen(S) ? [['garden', 'The garden']] : [], [['market', 'The market' + shut], ['shops', 'The shops' + (open && !M.shopsOpen(S) ? ' (closed)' : '')]]) : []);
     var IN = { home: 'Back inside the house', garage: 'Back inside the garage', cave: 'Back inside the cave', pond: 'Back to the pond', forest: 'Back to the woods', market: 'Back to the market', shops: 'Back to the shops', garden: 'Back to the garden', city: 'Back to the city' };
-    return '<div class="card" id="sec-map"><h3>Out and about</h3><p>' + (here === 'city' ? 'Home is a bus ride away. ' + (M.busWhy(S) || 'The next bus leaves at ' + clockWords(M.nextBus(S)) + '.') + ' Where should Kreos go?' : 'Kreos is outside. Where should he go?') + '</p><div class="row"><button class="btn go" data-ui="closemap">' + IN[here] + '</button></div><div class="row">' +
+    return '<div class="card" id="sec-map"><h3>Out and about</h3><p>' + (here === 'city' ? 'Home is a bus ride away. ' + (M.busWhy(S) || 'The next bus leaves at ' + clockWords(M.nextBus(S)) + '.') + ' Where should Kreos go?' : 'Where should Kreos go?') + '</p><div class="row"><button class="btn go" data-ui="closemap">' + IN[here] + '</button></div><div class="row">' +
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' + (here === 'city' && MAP.whole ? '<h4 class="skb-h">Around the city</h4><div class="row">' + BLOCKS.map(function (b) { return '<button class="btn" data-go="b:' + b.id + '">' + blockName(b) + '</button>'; }).join('') + (M.libOpen(S) ? '<button class="btn" data-go="b:library">Library</button>' : '') + '</div>' : '') + '</div>';
   }
   function mapTrace(step) { if (!PREVIEW) return; try { if (step) localStorage.setItem('living-pond-last-step', step); else localStorage.removeItem('living-pond-last-step'); } catch (e) {} }
@@ -579,7 +578,7 @@ var BSET = null;
     dialog('The bus home', 'The ' + clockWords(M.nextBus(S)) + ' bus stops at ' + at + '.' + (stop === 'home' && id !== 'home' ? ' Kreos can walk to ' + { pond: 'the pond', garage: 'the garage', garden: 'the garden', forest: 'the woods', cave: 'the cave' }[id] + ' from there.' : '') + ' The ticket is already paid for.', [{ label: 'Take the bus', go: true, run: later(function () { if (placeOf() !== 'city') return; if (MAP.open) { MAP.open = false; tab = MAP.tab || 'city'; } busGo(stop); }) }, { label: 'Stay in the city' }]);
   }
   function goTo(id) {
-    if (MAP.open && MAP.whole && worldGo(id)) return;
+    if (MAP.open && (MAP.whole || /^b:/.test(id)) && worldGo(id)) return;
     if (id === placeOf()) { toggleMap(false); return toast('Kreos is already here.'); } if (placeOf() === 'city') return mapBus(id);
     var r = probe('travel', id); if (!r.ok) return toast(r.msg); INBARN = false;
     if (id === 'garage' && isNight(S.time || 0)) return toast('Kreos is asleep. The garage can wait until morning.');
@@ -10944,7 +10943,7 @@ var BSET = null;
     }
     if (sn > 0.3) { c.fillStyle = 'rgba(250,252,255,' + Math.min(1, sn).toFixed(2) + ')'; c.beginPath(); c.ellipse(x - 2 * k, y - (cover > 0.3 ? 36 : 34) * k, 8 * k, 2.6 * k, 0, 0, 7); c.fill(); }
   }
-  var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [660, 465], forest: [276, 118], shops: [716, 285], garden: [658, 172], cave: [276, 74], city: [736, 150] };
+  var MAPAT = { pond: [240, 300], home: [416, 172], garage: [532, 172], market: [660, 465], forest: [276, 118], shops: [716, 285], garden: [658, 172], cave: [276, 74] };
   function woodsAt() { return S.woods && S.woods.found ? [136, 44] : MAPAT.forest; }   // once the cave is there in the middle of the woods, the woods' own name moves over to the left
   var MAPATHS = ['M262 236C266 214 270 196 274 180', 'M346 258C380 236 400 222 428 214', 'M500 232C540 300 590 340 630 412', 'M690 408C704 384 712 364 716 336', 'M584 340C640 332 740 332 830 334', 'M352 344C440 400 510 424 556 430'];
   function mapArt(mc) {
@@ -10998,7 +10997,7 @@ var BSET = null;
     if (M.townOpen(S) && M.marketOpen(S)) [['cogi', 1, -1], ['oulik', 2, 1]].forEach(function (f) {   // in their stalls: behind the counter, under the awning
       var st = STALLS[f[1]], x = 538 + f[1] * 94; drawFriend(c, f[0], x + 41, 491, 0, 0.5, { flip: f[2] }); c.save(); c.translate(x, 480); c.scale(0.4, 0.4); stallFront(c, 0, 0, st.cols, '', 70 + f[1]); c.restore();
     });
-    if (MAPALONE) return; var off = { pond: [70, 66], market: [-60, 64], shops: [-92, 48], city: [-76, 40] }[placeOf()] || [-34, 34]; drawKreos(c, at[0] + off[0], at[1] + off[1], 0, 0.5, {});
+    if (MAPALONE || placeOf() === 'city') return;   // in the city, Kreos isn't on the farm's map var off = { pond: [70, 66], market: [-60, 64], shops: [-92, 48], city: [-76, 40] }[placeOf()] || [-34, 34]; drawKreos(c, at[0] + off[0], at[1] + off[1], 0, 0.5, {});
   }
   function mapPicture() { var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = Math.round(cv.width * H / W); mapArt(mc); return mc; }
 
