@@ -45,6 +45,7 @@ Don't rebuild these. Extend them.
 
 ## Rules that carry over
 
+- **Real science and real math.** Everything in the real world of the game (the farm, the woods, the market and the city) works the way it does in real life, and the numbers add up. Facts, measurements and formulas get checked before they go in. Only the Imagination Realm can break the rules, along with the clock tower's time travel and the talking animals.
 - All rules stay in `model.js`: deterministic, no DOM, no clock, no randomness. Every action returns `{ok, msg}`.
 - `game.js` only calls actions, shows results, saves and draws.
 - Characters have no pronouns: always use the name.
@@ -352,6 +353,7 @@ These are starting points. See decision 2.
 - During the test, the pieces show what they feel: one color for squeezed, another for stretched, with a label or pattern too so it doesn't depend on color.
 - Friends are the test load. They step onto the model bridge one at a time, smallest first. If it sags, everyone steps off safely and Kreos adds a brace. Nobody gets hurt, and no progress is lost.
 - There is a budget for materials, so the strongest bridge isn't automatically the best one.
+- **The math is real too.** The player measures the gap, adds up the weight of everyone who will be on the bridge at once, and builds for more than that, the way engineers leave a safety margin. The budget is length times price. For the same plank, twice the span means about twice the bending, and a plank twice as thick is about four times as strong, so players can see why thickness matters more than width.
 - It ties into what's already here: Vinnig's library book "Eleven Bridges" gives a hint about arches, the framing lesson (section 59) teaches the same triangles, and the park's concrete lesson (section 58) could pour the footings.
 
 **Decisions for Michael:**
@@ -363,6 +365,7 @@ These are starting points. See decision 2.
 - [ ] The test shows which pieces are squeezed and which are stretched, without relying on color alone
 - [ ] A weak bridge has a visible, fixable result, and progress is never lost
 - [ ] The finished bridge can be crossed, looks like the kind the player chose, and stays there
+- [ ] The loads, spans, strengths and costs follow real math, and the player can see the numbers
 - [ ] The game records that Kreos has learned how bridges work
 - [ ] It works by keyboard, tap and touch, and with reduced motion
 - [ ] Older saves load, and every fact has been checked

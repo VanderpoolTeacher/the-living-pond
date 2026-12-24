@@ -962,3 +962,4 @@ Section 78 of `design-city.md` (issue #144), with the building shelf from sectio
 - **The glowing book** in Imagination has no number, and won't open yet. It's saved for the elves and the forest, the next chapter of the Imagination Realm.
 - **Winter:** the free skate through the city and the pier are closed (`freeWhy`, `lookOut`).
 - Debug word: `library`.
+- 1.64.1: every book stands on the shelf. The chosen one has a gold outline, and doesn't lift up.
