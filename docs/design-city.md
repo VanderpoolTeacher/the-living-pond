@@ -339,6 +339,34 @@ These are starting points. See decision 2.
 - [x] Older saves load, and the library still opens the way it does now
 - [x] Every fact has been checked, and characters are always called by name
 
+### 79. Build a bridge
+**Problem:** The city's bridges are only scenery. Kreos rides over eleven of them on the bus and crosses one in the park, but never finds out what holds a bridge up.
+
+**Change:** Kreos designs and builds a bridge, tests it with weight, fixes what's weak, and then gets to use it. The finished bridge stays in the world.
+
+**What it teaches:** a bridge has to carry its load down to solid ground. When a beam bends, its top gets squeezed (compression) and its bottom gets stretched (tension). Triangles hold their shape and squares don't. Real builders make a small model and test it first.
+
+**Details (suggestions):**
+- The steps are: measure the gap, pick a kind of bridge, build a small model, load it until something bends, make it stronger, and then build the real one with the crew.
+- Three kinds to choose from, each with a trade-off: a **beam** (simple, best for a short gap), an **arch** (strong, but it pushes outward and needs something solid at both ends), and a **truss** (made of triangles, so it's strong for its weight, with more pieces to put together).
+- During the test, the pieces show what they feel: one color for squeezed, another for stretched, with a label or pattern too so it doesn't depend on color.
+- Friends are the test load. They step onto the model bridge one at a time, smallest first. If it sags, everyone steps off safely and Kreos adds a brace. Nobody gets hurt, and no progress is lost.
+- There is a budget for materials, so the strongest bridge isn't automatically the best one.
+- It ties into what's already here: Vinnig's library book "Eleven Bridges" gives a hint about arches, the framing lesson (section 59) teaches the same triangles, and the park's concrete lesson (section 58) could pour the footings.
+
+**Decisions for Michael:**
+1. Where does the bridge go? Suggestion: over the river in the city park, leading to a new spot that can't be reached now. Other choices: the farm or the woods, or number four of the eleven bridges, which Vinnig says rattles.
+2. Can the player draw a bridge piece by piece, or choose a kind and then add braces? Suggestion: choose a kind and add braces first, with free building as a later step.
+
+**Done when:**
+- [ ] The player can build at least three kinds of bridge and test each with weight
+- [ ] The test shows which pieces are squeezed and which are stretched, without relying on color alone
+- [ ] A weak bridge has a visible, fixable result, and progress is never lost
+- [ ] The finished bridge can be crossed, looks like the kind the player chose, and stays there
+- [ ] The game records that Kreos has learned how bridges work
+- [ ] It works by keyboard, tap and touch, and with reduced motion
+- [ ] Older saves load, and every fact has been checked
+
 ---
 
 ## Suggested build order
