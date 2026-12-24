@@ -911,3 +911,12 @@ Michael's ideas.
 - **The pier is a real part of the run now.** Its gate is at 1,000 meters, and the finish is still at 1,100, so old scores still compare. It's planks over the water, with only one kind of thing on it: big beach balls, bouncing toward Kreos. Jump them, go around, or roll right under one at the top of its bounce. One row is always clear. Debug word: `pier`.
 - **The viewer** stands at the very end. After a finished run, Kreos can look through it: first water and a sailboat, then four dolphins (one shows off), and then, a long way off, land. "I wonder what's there…" Something over there catches the sun now and then. **What it is isn't decided yet.** Once he has been there, a button at the skate park opens the viewer any time.
 - **Showing off (1.59):** Kreos walks off to the left with his board under his arm before he comes rolling in, instead of vanishing. The same on the street at the shops.
+
+**Debug words that go right there (1.59.1):** `free skate`, `downhill`, `boardwalk` and `pier` start a run at that spot. `skate park`, `viewer`, `hotel` (and `hotel plan`, `hotel build`, `hotel open`), `restaurants`, `time travel` and `city` open that place. They work from anywhere, in any weather, and open the grocery store by themselves if it's needed.
+
+## Falls and cheering (1.60)
+
+- **Skate park:** practice can end in a fall, and the ramp still gets Kreos about one time in five when he's showing off. Afterwards two of the crew call out to him, one after the other: whoever teaches that trick, then somebody else. Each has lines of their own, and all of them come down to "go again".
+- **Free skate** is as it was in 1.59: bump into something and he goes down on his pads, and the third fall ends the run. (A version with no falls was tried on the dev copy for a few minutes. Michael wanted the falls back.)
+- **The street at the shops:** a practice that doesn't work yet is a hop that's too small, not a fall.
+- What happened in a trick is only said once it's over, so the message doesn't give it away.

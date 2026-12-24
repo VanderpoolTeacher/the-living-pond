@@ -900,7 +900,8 @@ var BSET = null;
     }
     if (r.ok && name === 'caveMove') advance(HOUR / 6 / slowBy());
     if (r.ok && name === 'friendHelp' && !prefs.reducedMotion) { startHelper(args[0], r.msg); advance(HOUR); save(); render(); return; }
-    if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
+    if (r.ok && !prefs.reducedMotion && (name === 'skateGo' || name === 'parkGo')) TRICKSAY = r.msg;   // told once he has landed, or hasn't (1.60)
+    else if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
       // the clock moves on an hour when Kreos finishes the job, not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|takeEgg|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion|buyKit|wearKit|toggleCharm|realm\w+|wakeUp|playLament|dragonFlight|callDragon|dwarfTale|peakForge)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
@@ -1244,9 +1245,17 @@ var BSET = null;
     if (e.key === '/' && DEBUG && !typing && dbg.hidden) { e.preventDefault(); debugBox(true); }
   });
   dbgIn.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); debugBox(false); } });
+  // words for places in the city go right to the spot (1.59.1), from anywhere, whatever the weather or the time of day
+  var CITYJUMPS = { city: 'map', freeskate: 0, alltricks: 'skate', skatepark: 'skate', downhill: 1, boardwalk: 2, pier: 3, viewer: 'view', timetravel: 'square', time: 'square', clock: 'square', hotel: 'lot', hotelplan: 'lot', hotelbuild: 'lot', hotelopen: 'lot', restaurants: 'eats', restaurantrow: 'eats' };
+  function cityJump(text) {
+    var k = text.trim().toLowerCase().replace(/\s+/g, ''), to = CITYJUMPS.hasOwnProperty(k) ? CITYJUMPS[k] : null; if (to === null) return false; if (!M.townOpen(S)) { toast('The city opens once your pond is alive.'); return true; }
+    if (S.cave && S.cave.dream) M.act(S, 'wakeUp'); if (!M.groceryOpen(S)) M.debugJump(S, 'grocery'); var r = M.debugJump(S, /^hotel/.test(k) ? k.replace(/^hotel(.+)/, 'hotel $1') : /^(time|clock)/.test(k) ? 'time travel' : 'free skate'); if (!r.ok) { toast(r.msg); return true; }
+    if (FREE) freeOff(); if (MAP.open) MAP.open = false; $('dialog').hidden = true; SLEEP.start = 0; SKB = null; STAGE = null; RSC = null; release(); clockText = ''; hkReset(); S.place = 'city'; if (S.time < 0.08 || S.time > 0.5) S.time = 0.25; planReset(); if (typeof to === 'string') CITYAT = to; else CITYAT = 'skate'; tab = 'city'; save(); render('tab-city');
+    if (typeof to === 'number') { FREEAT = [0, HILLAT - 1300, BEACHAT - 2600, PIERGATE - 1300][to]; freeGo(true); toast(['Free skate!', 'Just before the hill.', 'Just before the boardwalk.', 'Just before the pier.'][to]); } else if (to === 'view') viewGo(); else toast(/^(time|clock)/.test(k) ? 'Kreos has the key to the clock tower.' : k === 'alltricks' ? 'Kreos knows every trick.' : 'Here we are.'); return true;
+  }
   dbg.addEventListener('submit', function (e) {
     e.preventDefault();
-    var fw = dbgIn.value.trim().toLowerCase().replace(' ', ''), fa = { downhill: HILLAT - 1300, boardwalk: BEACHAT - 2600, pier: PIERGATE - 1300 }[fw]; if (fa) { FREEAT = fa; dbgIn.value = 'free skate'; }   // the next free skate starts just before the hill, the boardwalk or the pier
+    if (cityJump(dbgIn.value)) return debugBox(false);
     var r = M.debugJump(S, dbgIn.value);
     toast(r.msg);
     if (r.ok) { SLEEP.start = 0; release(); clockText = ''; save(); render(); debugBox(false); }
@@ -9682,8 +9691,8 @@ var BSET = null;
     var plan = CITYAT === 'map'; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(plan ? placeLayer('cityplan' + (did('plant') ? 'o' : '') + (S.city.hotel.ok ? 'h' + M.hotelUp(S) + (S.city.hotel.open ? 'n' + S.city.hotel.name + S.city.hotel.price : '') : ''), cityPlan) : CITYAT === 'skate' ? placeLayer('city', skateBack) : CITYAT === 'square' ? placeLayer('plaza', plazaBack) : placeLayer(CITYAT === 'park' ? 'spot-lot0' : 'spot-' + CITYAT + (did('plant') ? 'o' : '') + (S.city.hotel.ok ? 'h' : ''), CITYAT === 'park' ? function () {} : spotBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; if (plan) return planScene(c, t, nowS); if (CITYAT !== 'skate') { spotScene(c, t, nowS); if (!(CITYAT === 'lot' && HDRAW)) cityBoard(c, t); return; } towerClock(c, 288, 162, 32);
     // Stil's chalk
     c.save(); c.translate(150, 470); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, 24, 9, 0, 0.4, 5.2); c.stroke(); c.beginPath(); c.moveTo(8, -13); c.lineTo(16, -7); c.lineTo(6, -3); c.stroke(); c.restore();
-    M.CREW.forEach(function (q, n) { var p = CREWAT[q.id], clap = SKB && SKB.down && SKB.landed; drawFriend(c, q.id, p[0], p[1], t + n * 2.3, p[2], { flip: p[3], wave: clap || !S.city.met[q.id] && (t + n) % 5 < 1.8 }); if (!S.city.met[q.id]) cityHint(c, p[0], p[1] - 134, t, n); });
-    rail(c); if ((S.time || 0) > 0.6) [60, 392].forEach(function (x) { LIGHTS.push([x, 300, 110, 0.8]); }); if (!parkDraw(c, t, nowS)) geared(S.wheels.board, function () { drawKreos(c, 180, 512, t, 1.05, { wave: (t % 10) < 1.3 }); }); cityBoard(c, t);
+    var ch = cheerNow(nowS); M.CREW.forEach(function (q, n) { var p = CREWAT[q.id], clap = SKB && SKB.down && SKB.landed || ch && ch.id === q.id; drawFriend(c, q.id, p[0], p[1], t + n * 2.3, p[2], { flip: p[3], wave: clap || !S.city.met[q.id] && (t + n) % 5 < 1.8 }); if (!S.city.met[q.id]) cityHint(c, p[0], p[1] - 134, t, n); });
+    rail(c); if ((S.time || 0) > 0.6) [60, 392].forEach(function (x) { LIGHTS.push([x, 300, 110, 0.8]); }); if (!parkDraw(c, t, nowS)) geared(S.wheels.board, function () { drawKreos(c, 180, 512, t, 1.05, { wave: (t % 10) < 1.3 }); }); cityBoard(c, t); if (ch) bubbleAt(c, CREWAT[ch.id][0], CREWAT[ch.id][1] - 128, [ch.say, friendName(ch.id)]);
   }
   function sofaGo() { if (SLEEP.start) return; SKB = null; hkReset(); toast(S.city.hotel.open ? 'The best room at the hotel is always free for Kreos. The first bus home leaves in the morning.' : 'Vinnig had already made up the sofa. The first bus home leaves in the morning.'); goToSleep(); }   // the night goes by at Vinnig's (endDay brings him home)
   function parkDraw(c, t, nowS) { GUARDS = true; try { return parkDraw1(c, t, nowS); } finally { GUARDS = false; } }
@@ -9780,8 +9789,8 @@ var BSET = null;
   // The arrows only move Kreos about inside the picture: px across it, and z (0 to 2) up and down the sidewalk. push, mv: which way he's being moved, and vx, vz: how fast.
   // Space or a tap jumps (hold it to go higher); again in the air is a trick; landing on a rail, a bench or a planter is a slide. A fall costs a set of pads. Three falls, and it's time for a rest
   var FREE = null, FREEX = 210, FREEY = 458, LANEH = 45, FOB = { cone: [26, 32], hydrant: [28, 42], can: [36, 52], box: [36, 62], ball: [30, 30], cooler: [42, 36], castle: [48, 34], bounce: [46, 46], gulls: [96, 22], surf: [150, 36, 1], ducks: [96, 22], works: [120, 14], bench: [112, 36, 1], rail: [230, 48, 1], planter: [130, 34, 1], steps: [190, 40, 1] };
-  function freeGo() {
-    var why = M.freeWhy(S); if (why) return toast(why); if (SKB) SKB = null; KEYS = {}; var n = performance.now() / 1000; FREE = { D: 0, v: prefs.reducedMotion ? 260 : 330, lane: null, z: 1, mv: 0, push: 0, px: 210, vx: 0, vz: 0, sway: 0, h: 0, vy: 0, pads: 3, stars: 0, obs: [], pick: [], next: 950, last: n, t0: n, fall: -9, trick: null, tn: 0, on: null, pop: null, crew: 1500, cn: 0, folk: [], over: false, dust: -9, skip: 0 }; if (FREEAT) { FREE.D = FREE.skip = FREEAT; FREEAT = 0; FREE.next = FREE.D + 950; FREE.crew = FREE.D + 4300; }
+  function freeGo(any) {   // any: from the debug box, in any weather
+    var why = any === true ? '' : M.freeWhy(S); if (why) return toast(why); if (SKB) SKB = null; KEYS = {}; var n = performance.now() / 1000; FREE = { D: 0, v: prefs.reducedMotion ? 260 : 330, lane: null, z: 1, mv: 0, push: 0, px: 210, vx: 0, vz: 0, sway: 0, h: 0, vy: 0, pads: 3, stars: 0, obs: [], pick: [], next: 950, last: n, t0: n, fall: -9, trick: null, tn: 0, on: null, pop: null, crew: 1500, cn: 0, folk: [], over: false, dust: -9, skip: 0 }; if (FREEAT) { FREE.D = FREE.skip = FREEAT; FREEAT = 0; FREE.next = FREE.D + 950; FREE.crew = FREE.D + 4300; }
     $('save-status').style.visibility = 'hidden'; $('next-day').hidden = true; cv.style.touchAction = 'none'; $('say').textContent = 'Free skate! The up and down arrows, and the left and right arrows move Kreos around on the sidewalk. Press Space to jump, and hold it to jump higher. Press it again in the air for a trick. Jump at a rail from beside it to slide along it. Press Escape to stop.'; canvasFocus();
   }
   var SWIPE = null, SWIPED = -999;   // a swipe up or down steers, on a touch screen
@@ -9857,6 +9866,7 @@ var BSET = null;
     F.pick.forEach(function (o) { if (!o.got && near(o) && Math.abs(o.x - X) < (o.big ? 34 : 26) && Math.abs(o.h - F.h - 46) < (o.big ? 58 : 50)) { o.got = n; F.stars += o.big ? 5 : 1; if (o.big) { F.pop = { say: 'Big star! +5', at: n }; fxSound('coins'); } else fxSound('blip'); } });
     if (F.D > F.crew && F.D < PIERGATE - 2400) { F.folk.push({ id: M.CREW[F.cn % 4].id, x: F.D + 900, say: ['Look where you want to go!', 'JUMP! JUMP! JUMP!', 'Smooth…', 'Ha! Don’t rush it!'][F.cn % 4] }); F.cn++; F.crew += 5200; } F.folk = F.folk.filter(function (q) { return q.x > F.D - 500; });
     if (F.pads <= 0 && n - F.fall > 1.3) freeDone();
+
   }
   // jumping at a rail from beside it (1.36): if he's steering its way and would come down on it, he drifts right over the top of it. The arrow he's still holding is let go of on
   // the rail (F.hold), or it would steer him straight off the other side. F.side: he came on from the side, so the board is across the rail
@@ -10035,12 +10045,19 @@ var BSET = null;
   }
   // a trick on the street: Kreos rolls in from the left, pops up in the middle, and rolls on (or hops off). SKB: { id, landed, learned, at }
   var SKB = null, SKLEN = 5.6;
-  function skateShow(r) { GEARDAY = S.day; if (prefs.reducedMotion) return; var city = placeOf() === 'city', home = city ? 180 : 322, walk = (home + 64) / 210, n = performance.now() / 1000; SKB = { id: r.trick, landed: r.landed, learned: r.learned, from: n, home: home, homeY: city ? 512 : 506, at: n + walk + (city && !/^(grind|air)$/.test(r.trick) ? -0.5 : 0.2), pop: false, down: false }; }
+  // after a fall in the park, two of the crew call out to him, one after the other: whoever teaches that trick, and somebody else (1.60)
+  var CHEER = null, CHEERS = {
+    stil: ['Again? I’ll draw it bigger.', '…That was closer. Go again.', 'I fell nine times. Then I didn’t. Again?', 'Look at me, not your feet. Try again.'], waag: ['AGAIN! That was GREAT!', 'Best fall today! Go again!', 'You ALMOST had it! Up, up, up!', 'I’ve done WORSE! Try it again!'],
+    vlink: ['Shake it off. One more try.', 'No rush. Go again.', 'You had it. Same thing, slower.', 'Smooth fall. Try it once more.'], oupa: ['Ha! Up you get. Once more.', 'Everybody falls. Try it again.', 'Wait a little longer. Try again.', 'That’s what pads are for. Again!'] };
+  function cheerUp(id, at) { var T = M.CREW.filter(function (q) { return q.trick === id; })[0] || M.CREW[0], L = M.CREW.filter(function (q) { return q !== T && S.city.met[q.id]; }), o = L[Math.floor(Math.random() * L.length)], pick = function (q) { var P = CHEERS[q.id]; CHEERN++; return { id: q.id, say: P[(CHEERN + S.day) % P.length] }; }; CHEER = { at: at, who: [pick(T)].concat(o ? [pick(o)] : []) }; }
+  var CHEERN = 0, TRICKSAY = '';
+  function cheerNow(nowS) { if (!CHEER) return null; var e = nowS - CHEER.at, n = Math.floor(e / 2.3); if (e >= 0 && !CHEER.said) { CHEER.said = true; fxSound('friend'); $('say').textContent = CHEER.who.map(function (q) { return friendName(q.id) + ': ' + q.say; }).join(' '); } if (e > CHEER.who.length * 2.3) CHEER = null; return e >= 0 && CHEER ? CHEER.who[n] : null; }
+  function skateShow(r) { GEARDAY = S.day; CHEER = null; var fell = !r.landed && placeOf() === 'city'; if (prefs.reducedMotion) { if (fell) cheerUp(r.trick, performance.now() / 1000); return; } var city = placeOf() === 'city', home = city ? 180 : 322, walk = (home + 64) / 210, n = performance.now() / 1000; SKB = { id: r.trick, landed: r.landed, learned: r.learned, from: n, home: home, homeY: city ? 512 : 506, at: n + walk + (city && !/^(grind|air)$/.test(r.trick) ? -0.5 : 0.2), pop: false, down: false }; if (fell) cheerUp(r.trick, SKB.at + 2.8); var mine = SKB, say = TRICKSAY; if (say) setTimeout(function () { if (SKB === mine) toast(say); }, (SKB.at + (r.trick === 'air' && r.landed ? 3.7 : 2.7) - n) * 1000); }
   // first he walks off the left side with his board under his arm, and then he comes rolling in from there (1.59)
   function skateOff(c, t, nowS) { var u = nowS - SKB.from, x = SKB.home - u * 210; if (x < -70) return; drawKreos(c, x, SKB.homeY, t, 1.05, { flip: -1, walk: t * 9 }); helmet(c, x, SKB.homeY, 1.05, 0); drawBoard(c, x + 16, SKB.homeY - 26, 0.86, 0, -0.45); }
   function skateDraw(c, t, nowS, back) { GUARDS = true; try { return skateDraw1(c, t, nowS, back); } finally { GUARDS = false; } }
   function skateDraw1(c, t, nowS, back) {   // back: where he walks back to
-    if (!SKB) return false; var e = nowS - SKB.at; if (e < 0) { skateOff(c, t, nowS); return true; } if (e > SKLEN) { SKB = null; return false; } var K = 1.05, y = 506, up = 1.7, air = 0.9, j = (e - up) / air, q = e - up - air, in1 = j > 0 && j < 1, end = -60 + (up + air) * 200, on = q < 0 ? -60 + e * 200 : end, off = !SKB.landed && j >= 1, sm = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, flip = 1, spin = 0, arms = [Math.PI - 0.35 + Math.sin(t * 9) * 0.1, 0.35 - Math.sin(t * 9) * 0.1];
+    if (!SKB) return false; var e = nowS - SKB.at; if (e < 0) { skateOff(c, t, nowS); return true; } if (e > SKLEN) { SKB = null; return false; } var K = 1.05, y = 506, up = 1.7, air = 0.9, j = (e - up) / air, q = e - up - air, in1 = j > 0 && j < 1, end = -60 + (up + air) * 200, on = q < 0 ? -60 + e * 200 : end, park = placeOf() === 'city', off = !SKB.landed && park && j >= 1, sm = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, flip = 1, spin = 0, arms = [Math.PI - 0.35 + Math.sin(t * 9) * 0.1, 0.35 - Math.sin(t * 9) * 0.1];
     var ease = q > 0 ? 1 - Math.exp(-q * 1.9) : 0, x = on + ease * 90, bx = x; if (e > 4.4) { var wk = (e - 4.4) / 1.2, sx = end + (off ? 26 : 87); var hx = back || 322; drawKreos(c, sx + (hx - sx) * wk, y, t, K, { flip: -1, walk: t * 8 }); helmet(c, sx + (hx - sx) * wk, y, K, 0); return true; }   // and he walks back
     if (!SKB.pop && j > 0) { SKB.pop = true; fxSound('knock', 0, 0, 1); fxSound('whiff', 0.05); } if (!SKB.down && j >= 1) { SKB.down = true; fxSound('knock', 0, 1, 1); fxSound(SKB.learned ? 'win' : SKB.landed ? 'clink' : 'blip', 0.08); }
     // the pop. He crouches; the tail snaps down on the street, so the nose comes up; he jumps, and slides his front foot forward, which levels the board out
@@ -10050,7 +10067,7 @@ var BSET = null;
     if (SKB.id === 'spin' && j > 0.1) flip = Math.cos(Math.min(1, (j - 0.1) / 0.8) * Math.PI); if (Math.abs(flip) < 0.16) flip = 0.16; if (SKB.id === 'kickflip' && in1) { spin = Math.max(0, Math.min(1, (j - 0.2) / 0.52)); if (j > 0.2) kh += 12 * Math.sin((j - 0.2) / 0.8 * Math.PI); }
     if (in1) { var ar = sm(j / 0.2) * (1 - sm((j - 0.75) / 0.25)); arms = [Math.PI - 0.35 + 0.95 * ar, 0.35 - 0.95 * ar]; } else if (dip) arms = [Math.PI - 0.35 - 0.5 * dip, 0.35 + 0.5 * dip];
     if (off) { bx = on + ease * 110; bh = 0; tip = 0; x = on + Math.min(1, q / 0.35) * 26; kh = q < 0.35 ? Math.sin(q / 0.35 * Math.PI) * 14 : 0; arms = q < 0.9 ? [Math.PI + 0.7 * Math.sin(t * 16), -0.7 * Math.sin(t * 16 + 1)] : null; flip = 1; }
-    var sh = 1 - bh / 170; c.fillStyle = 'rgba(20,20,40,' + (0.24 * sh).toFixed(2) + ')'; c.beginPath(); c.ellipse(bx, y + 2, 38 * sh, 6 * sh, 0, 0, 7); c.fill(); if (in1 && j < 0.4) for (var i = 0; i < 6; i++) { c.fillStyle = 'rgba(240,226,190,' + (0.8 * (1 - j / 0.4)).toFixed(2) + ')'; c.beginPath(); c.arc(end - air * 200 - 32 - i * 5 - j * 40 * (i % 3), y - 2 - (i % 3) * 6 * j * 4, 3 + j * 5, 0, 7); c.fill(); }   // the tail kicks up a little dust
+    if (!SKB.landed && !park && in1) { kh *= 0.28; bh *= 0.28; tip *= 0.4; spin = 0; flip = 1; } var sh = 1 - bh / 170; c.fillStyle = 'rgba(20,20,40,' + (0.24 * sh).toFixed(2) + ')'; c.beginPath(); c.ellipse(bx, y + 2, 38 * sh, 6 * sh, 0, 0, 7); c.fill(); if (in1 && j < 0.4) for (var i = 0; i < 6; i++) { c.fillStyle = 'rgba(240,226,190,' + (0.8 * (1 - j / 0.4)).toFixed(2) + ')'; c.beginPath(); c.arc(end - air * 200 - 32 - i * 5 - j * 40 * (i % 3), y - 2 - (i % 3) * 6 * j * 4, 3 + j * 5, 0, 7); c.fill(); }   // the tail kicks up a little dust
     drawBoard(c, bx, y - bh, 1.12, spin, tip); c.save(); c.translate(x, off ? y - kh : y - kh - 13); c.rotate(off ? 0 : tip * 0.22); drawKreos(c, 0, 0, t, K, arms ? { flip: flip, arms: arms, lean: lean, dip: dip } : { flip: 1, wave: true }); helmet(c, 0, 16 * dip * K, K, arms ? lean : 0); c.restore();
     if (SKB.landed && j >= 1) trickWords(c, M.WHEELS.tricks.filter(function (z) { return z.id === SKB.id; })[0].name, q);
     return true;
