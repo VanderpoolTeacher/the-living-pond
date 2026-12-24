@@ -875,4 +875,19 @@ The one exception is **calling the dragon**. The pickup and the landing happen i
 - On a pickup he lands on the clear patch and Kreos walks over to him. On a landing, Kreos hops down beside him, and the game goes on from that exact spot.
 - People who would be standing under the dragon are left out of the picture until he has gone.
 - The isle has its own fixed landing place.
+- **Never to where he already is (1.57.1):** a place isn't on the dragon's list while Kreos is in it, or near where the dragon would set him down.
+- **Only one dragon (1.56.1):** when he lives on the tower's roof, he flies down from it when he's called there, and goes back up once Kreos has hopped off. The roof is empty in between.
 
+## The hotel on the empty lot (1.57)
+
+Michael's idea: once the city has been activated, Kreos can help a developer build a hotel on the empty lot. **Activated** means that all six small things from other times have changed today (the statue, the oak, the museum, the fountain, the bakery, the library).
+
+1. **Hoog**, a giraffe with a hard hat, turns up on the lot. There's one sofa in the whole city, and it's Vinnig's. The oak that Kreos planted a hundred years ago is in the middle of the plan, so the hotel goes around it.
+2. **Ask first.** Four guests stand around the city (Sonnig at the market, Rustig at City Hall, Cogi at the arts block, Efikas at the galleries). Each one says what a good night is like, not what to build. Kreos writes it down word for word; the student works out what it means.
+3. **Draw the plan.** Three floors, four squares on each, the oak in the middle, six kinds of parts, and 100 coins. Hoog needs a front desk on the ground floor, a kitchen, five guest rooms, and nothing floating. The guests need: a terrace; a quiet top-floor room; a bed with no stairs (a ground-floor room or an elevator); a bath beside a bedroom. The elevator and the kitchen are noisy. An elevator with five rooms costs exactly 100, and six rooms without one cost 94, so there's more than one good answer.
+4. **Show it to everybody.** Each guest says what works and what doesn't. Try as often as you like; there's no penalty.
+5. **Build it.** The crane lifts the student's own plan into place, part by part: let go when the outline turns green. Four lifts a day, and the crew does two a night.
+6. **Open it.** Pick one of four names. The guests move in, and can be seen in their rooms.
+7. **Find a price.** Seven prices. Dearer rooms stand empty, so the most money is somewhere in the middle. A tenth is Kreos's, kept in an envelope (60 coins at most), and it shows in his books as "The hotel".
+
+After that, Kreos sleeps there when he misses the last bus. Debug words: `hotel`, `hotel plan`, `hotel build`, `hotel open`.
