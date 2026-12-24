@@ -1009,3 +1009,7 @@ The museum on the Arts Block is open from the start, half empty (`muIn`, `muScen
 - **Bone Room:** the small skeleton appears once Dons has the blue feather, as before. The crate is for part 3.
 - **Old Town:** six empty frames, waiting for the sketchbook in part 2.
 - 1.68.1: the floor plan is a map (`muPlan`, `planView`): the museum drawn small, with Kreos in it. Green rooms are full and dashed ones are still empty. Tapping a room, or its card, walks Kreos there; the arrow keys and Enter work too.
+
+## 1.69: Christmas at the shops (debug)
+
+Type `christmas` in the debug box: the shops open, it snows, and they're decorated (`xmasUp`, `S.xmas`): lights on the roofs, wreaths, garlands, candles upstairs, a candy-cane lamp post, and a tree with presents. The bulbs twinkle slowly and glow from late afternoon on. Type `christmas` again, or `christmas off`, to take it all down. It isn't part of the normal game. It also shows on the Whole world map and from the bus.

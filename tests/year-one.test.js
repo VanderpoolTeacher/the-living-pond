@@ -1780,3 +1780,7 @@ test('the museum: an arch stands when the stones make 180 degrees, the keystone 
   assert.ok(!M.act(s, 'musLend').ok); s.house.find = 'map'; s.house.dug = 0; assert.ok(/still needs the map/.test(M.act(s, 'musLend').msg)); s.house.find = 'fossil'; assert.ok(M.act(s, 'musLend').ok); assert.ok(!M.act(s, 'musLend').ok); assert.strictEqual(s.house.find, 'fossil', 'never lost'); assert.ok(M.act(s, 'musMeet').ok);
   s.city.news = 1; s.grocery = { total: 300, tip: 90, open: 91 }; var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.city.mus, s.city.mus); var old = JSON.parse(JSON.stringify(s)); delete old.city.mus; assert.deepStrictEqual(M.validate(old).state.city.mus, { met: 0, lent: 0, arch: {} }); assert.ok(M.act(s, 'musBack').ok); assert.strictEqual(s.city.mus.lent, 0);
 });
+test('debug: christmas puts the decorations up at the shops, and takes them down', function () {
+  var s = at(100, 'home'), r = M.debugJump(s, 'Christmas'); assert.ok(r.ok, r.msg); assert.strictEqual(s.place, 'shops'); assert.strictEqual(M.season(s).id, 'winter'); assert.ok(M.snowDepth(s) >= 1); assert.ok(s.xmas && M.shopsOpen(s) && s.wheels.open);
+  assert.ok(M.validate(JSON.parse(JSON.stringify(s))).state.xmas); assert.ok(M.debugJump(s, 'christmas').ok); assert.ok(!s.xmas); assert.ok(!M.debugJump(s, 'christmas off').ok);
+});
