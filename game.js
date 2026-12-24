@@ -4706,7 +4706,8 @@ var BSET = null;
       }));
     });
   }
-  function garageObstacles() { return [].concat(inPlace('bench') ? [{ r: [222 + GDX, 300, 474 + GDX, 358] }] : []).concat(inPlace('paint1') ? [{ r: [24 + GDX, 300, (inPlace('paint2') ? 182 : 106) + GDX, 350] }] : []); }
+  function bikeSpot() { return M.JUNK.some(function (J, i) { return !S.house.junk[i] && !J.up && J.x < 260 && J.y > 380; }) ? [664, 326, 1.15, -1] : [116, 446, 1.45, 1]; }   // the bike lives in here (1.76.1): on the floor by the house door, or just inside the big one while there's still junk in the way
+  function garageObstacles() { return [].concat(S.wheels.bike && bikeSpot()[0] < 300 ? [{ r: [40, 430, 194, 450] }] : []).concat(inPlace('bench') ? [{ r: [222 + GDX, 300, 474 + GDX, 358] }] : []).concat(inPlace('paint1') ? [{ r: [24 + GDX, 300, (inPlace('paint2') ? 182 : 106) + GDX, 350] }] : []); }
   function junkHidden(i) { return S.house.junk[i] || (GJ && GJ.name === 'cleanJunk' && GJ.args[0] === i && GJ.stage === 'carry'); }
   function junkAt(x, y) {
     if (placeOf() !== 'garage' || S.house.workshop) return -1;
@@ -4961,13 +4962,13 @@ var BSET = null;
     hkStep(); garageStep(); dragonFollow(nowS);
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     weatherOut(c, t, GDOOR.x, GDOOR.y + 31, GDOOR.w, GDOOR.h - 31);   // below the rolled-up door
-    if (S.wheels.bike) { c.save(); c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 6); c.clip(); myBike(c, 686, 297, 1.05, -1); c.restore(); }   // the bike, parked just outside
     if (S.house.find && !(GJ && GJ.find)) { if (S.city.mus.lent) { paint(c, '#fffdf6', 92 + GDX, SHELF_Y - 38, 44, 40); c.fillStyle = '#cfe0ea'; c.fillRect(96 + GDX, SHELF_Y - 34, 36, 28); drawFind(c, S.house.find, 114 + GDX, SHELF_Y - 7, 0.52, -1); } else drawFind(c, S.house.find, 114 + GDX, SHELF_Y + 2, 1.05, nowS - FINDTAP); }
     var items = [{ y: HK.y, d: function () {
       c.save(); if (HK.y < 306) { c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 8); c.clip(); }   // out in the yard: only seen through the door
       garageKreos(c, t); c.restore();
     } }];
     items.push({ y: 344, d: function () { CANS.forEach(function (p, i) { if (inPlace(i < 2 ? 'paint1' : 'paint2')) paintCan(c, p[0] + GDX, 340, p[1]); }); } });
+    if (S.wheels.bike) { var bs = bikeSpot(); items.push({ y: bs[1], d: function () { myBike(c, bs[0], bs[1], bs[2], bs[3]); } }); }
     if (inPlace('bench')) items.push({ y: 350, d: function () { c.save(); c.translate(GDX, 0); workbench(c); if (inPlace('jars')) benchJars(c); if (GJ && GJ.name === 'makeToy' && GJ.stage === 'work') { var x = M.toySpec(GJ.args[0]); c.drawImage(toyPix(x), 354, 214, 84, 54); } c.restore(); } });
     if (ws) {
       var shelf = S.toys.filter(function (x) { return !x.stall && !(GJ && GJ.toy && GJ.toy.id === x.id); }).slice(0, M.TOY.maxToys);   // toys on the stall are at the market
@@ -11543,7 +11544,7 @@ var BSET = null;
     // everything standing on the ground, from the back to the front (y: where its feet are), so nobody's head ends up under the crops behind them
     var L = [], put = function (y, fn) { L.push({ y: y, n: L.length, fn: fn }); }; M.GARDEN_ORDER.forEach(function (kind) { put(268, function () { gardenSign(c, kind === 'veg' ? 64 : 738, 268, M.GARDENS[kind].name); }); });
     // (the tap goes in front of the sunflowers beside it, so it can always be found)
-    [346, 450].forEach(function (row) { put(row, function () { gardenBeds(c, t, false, function (y) { return y === row; }); }); }); put(530, function () { farmStand(c); }); if (S.wheels.bike) put(512, function () { myBike(c, 92, 512, 0.95, 1); }); if (S.garden.veg || S.garden.flowers) put(347, function () { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }); if (wag) put(WAGON.y, function () { drawWagon(c); }); if (GV) put(GV.y, function () { if (GV) standFriend(c, t); }); put(GK.y, function () { gardenKreos(c, t, nowS); });
+    [346, 450].forEach(function (row) { put(row, function () { gardenBeds(c, t, false, function (y) { return y === row; }); }); }); put(530, function () { farmStand(c); }); if (S.garden.veg || S.garden.flowers) put(347, function () { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }); if (wag) put(WAGON.y, function () { drawWagon(c); }); if (GV) put(GV.y, function () { if (GV) standFriend(c, t); }); put(GK.y, function () { gardenKreos(c, t, nowS); });
     L.sort(function (a, b) { return a.y - b.y || a.n - b.n; }).forEach(function (q) { if (!INBARN) q.fn(); }); if (INBARN) return; butterflies(c, t); standSays(c, nowS);
   }
   function gardenKreos(c, t, nowS) {
@@ -11702,7 +11703,6 @@ var BSET = null;
     if (M.townOpen(S) && M.marketOpen(S)) [['cogi', 1, -1], ['oulik', 2, 1]].forEach(function (f) {   // in their stalls: behind the counter, under the awning
       var st = STALLS[f[1]], x = 538 + f[1] * 94; drawFriend(c, f[0], x + 41, 491, 0, 0.5, { flip: f[2] }); c.save(); c.translate(x, 480); c.scale(0.4, 0.4); stallFront(c, 0, 0, st.cols, '', 70 + f[1]); c.restore();
     });
-    if (S.wheels.bike) myBike(c, 556, 212, 0.36, 1);   // the bike, by the garage
     if (MAPALONE || placeOf() === 'city') return;   // in the city, Kreos isn't on the farm's map var off = { pond: [70, 66], market: [-60, 64], shops: [-92, 48], city: [-76, 40] }[placeOf()] || [-34, 34]; drawKreos(c, at[0] + off[0], at[1] + off[1], 0, 0.5, {});
   }
   function mapPicture() { var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = Math.round(cv.width * H / W); mapArt(mc); return mc; }

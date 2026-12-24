@@ -991,7 +991,7 @@ From a check of the older parts of the game against the "real science and real m
 
 ## 1.67: The bike is there to see
 
-- **Parked:** once Kreos has a bike, it stands in the yard outside the garage door, at the start of the garden path, and by the garage on the farm map, in the color the player picked (`myBike`).
+- **Parked:** once Kreos has a bike, it's kept in the garage, out of the rain, in the color the player picked (`myBike`, `bikeSpot`): on the floor by the house door, or just inside the big door while there's still junk in the way (1.76.1; it used to stand in the yard, the garden and on the farm map).
 - **To the cave:** going straight to the cave shows Kreos riding up on it (`onBike`, `WBIKE`), and it waits there.
 - **In the city:** Kreos rides between the blocks, and gets there faster. The bike comes along on the rack at the front of the bus, the way many real city buses carry them.
 - **Snow:** nobody rides while snow is falling or lying an inch deep (`canRide`). Kreos walks, and the trip to the cave takes the full time. Deliveries wait too.
