@@ -1073,3 +1073,10 @@ Michael's idea. "Long, long ago", through the clock tower, is part of the Imagin
 - **After the hall:** Ouma Steen asks Kreos to keep watch, as often as you like, and remembers the best one.
 - Debug words: `dinosaurs`, `dino 2` to `dino 5` (that building is next), `dino town` (all of it is built).
 - Later, maybe: the new raiders in the bestiary. Names are working names (issue 153).
+
+## 1.77: Inside the great hall
+
+- **Going in:** once all five buildings of Firststone are up, tap the great hall, press Enter at its door, use the panel, or choose "Go inside" right after the last raid.
+- **Inside (`hallScene`, `HALLTHINGS`):** everybody's home for supper. There's the picture of Kreos on the wall, the fire, the arch, Dons and the drum, fern soup, Skrik's lost crown, and the one with the long neck at the window.
+- **What's real:** a wooden frame holds an arch up until the top stone is in. Hot air rises, and takes the smoke out through the roof. A sound is air, shaking.
+- Ouma Steen can be asked for a night watch from in here, too.
