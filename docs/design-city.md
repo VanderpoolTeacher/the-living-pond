@@ -330,14 +330,14 @@ These are starting points. See decision 2.
 2. Can Kreos go there during the day from the library, or does he take the book home and dream it that night? Suggestion: he borrows it and dreams it, which matches how the realm works now.
 
 **Done when:**
-- [ ] Kreos can walk around inside the library by keyboard, tap and touch, once it has reopened
-- [ ] Each section has a sign, its own look, and several short books or magazines to read
-- [ ] There is a catalog that leads the player to the right shelf
-- [ ] Recreation has skate magazines
-- [ ] Books can be borrowed and returned, and the save remembers which ones Kreos has read
-- [ ] The Imagination section leads to a new part of the Imagination Realm, and Kreos can get back
-- [ ] Older saves load, and the library still opens the way it does now
-- [ ] Every fact has been checked, and characters are always called by name
+- [x] Kreos can walk around inside the library by keyboard, tap and touch, once it has reopened
+- [x] Each section has a sign, its own look, and several short books or magazines to read
+- [x] There is a catalog that leads the player to the right shelf
+- [x] Recreation has skate magazines
+- [x] Books can be borrowed and returned, and the save remembers which ones Kreos has read
+- [ ] The Imagination section leads to a new part of the Imagination Realm, and Kreos can get back (the book is there, glowing, and waits for the elves)
+- [x] Older saves load, and the library still opens the way it does now
+- [x] Every fact has been checked, and characters are always called by name
 
 ---
 

@@ -948,3 +948,17 @@ Michael's ideas.
 - **The Map button works in the city.** It opens the real-world map, with Kreos in the city at the eastern edge. Picking any place there offers the next bus: the market and the shops have stops, and everything else is a walk from the house. The city is on the map from everywhere once the bus runs.
 - 1.63.2: walking down through the park gate goes out to the city map.
 - 1.63.3: the galleries (`galleryArt`) and the clock tower (`bigTower`) are in the same manner. There is one drawing of the tower, used in the square, on the map, on the bus ride, behind the park, from the hotel window and in the other times. Its little door is at the foot, where Kreos taps to go in.
+
+## 1.64: The library
+
+Section 78 of `design-city.md` (issue #144), with the building shelf from section 64 (issue #129).
+
+- **Getting in:** the library opens once the red book from the future is back on its shelf (`libOpen`, the `shelve` time travel step). Then tapping it goes inside.
+- **The room** (`libScene`): one open floor to walk around, with bookcases for Construction, Government, Art, Recreation, Nature, Local History and Imagination, reading tables, a catalog, and Blaai the owl at the desk.
+- **The books** are in `library.js`: 27 written for the game (24 books and 3 skate magazines) and 5 old stories whose words come from `books.js`. Pages are under 60 words. The numbers on the backs are real Dewey numbers, and books stand in order. The true facts have been checked; what characters say about themselves is made up.
+- **The catalog** looks up a subject, a title or a name, and lights up the sign over the right shelf. It doesn't walk there for you: finding it is the point.
+- **Reading** (`libRead`) keeps the furthest page. The last page finishes the book. Finishing a section earns a bookmark. Some pages in Local History and Nature only turn up after the matching thing is done in another time, and a finished book then says "New page!".
+- **Borrowing:** a library card on the first visit, and 3 books at a time (`LIBMOST`), which can be read at home. There are no fines.
+- **The glowing book** in Imagination has no number, and won't open yet. It's saved for the elves and the forest, the next chapter of the Imagination Realm.
+- **Winter:** the free skate through the city and the pier are closed (`freeWhy`, `lookOut`).
+- Debug word: `library`.
