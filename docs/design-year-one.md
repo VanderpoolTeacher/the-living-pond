@@ -1073,3 +1073,28 @@ Michael's idea. "Long, long ago", through the clock tower, is part of the Imagin
 - **After the hall:** Ouma Steen asks Kreos to keep watch, as often as you like, and remembers the best one.
 - Debug words: `dinosaurs`, `dino 2` to `dino 5` (that building is next), `dino town` (all of it is built).
 - Later, maybe: the new raiders in the bestiary. Names are working names (issue 153).
+
+## 1.77: Inside the great hall
+
+- **Going in:** once all five buildings of Firststone are up, tap the great hall, press Enter at its door, use the panel, or choose "Go inside" right after the last raid.
+- **Inside (`hallScene`, `HALLTHINGS`):** everybody's home for supper. There's the picture of Kreos on the wall, the fire, the arch, Dons and the drum, fern soup, Skrik's lost crown, and the one with the long neck at the window.
+- **What's real:** a wooden frame holds an arch up until the top stone is in. Hot air rises, and takes the smoke out through the roof. A sound is air, shaking.
+- Ouma Steen can be asked for a night watch from in here, too.
+- 1.77.1: **nobody walks on water.** Every time has a real crossing (`eraCross`): logs tied together long, long ago, a plank bridge with rails a hundred years ago, and a glowing one a hundred years from now.
+- 1.77.1: **the clock tower is still being built a hundred years ago (`towerWork`).** Tok's clock is in, but there's no roof or bell yet: scaffolding, a hoist, and a stack of bricks.
+- 1.77.2: **the hills a hundred years ago** have a few log cabins and some trees, not a row of tall houses. Some cabins are still being built (`logCabin`).
+- 1.77.3: **the three old shops (`oldShop`)** are built the way people built then, and nothing is quite straight. The hat shop is logs. The bakery is stone and timber, with a stone chimney. The wheel shop is rough gray boards under wide eaves. All three have wooden shingles, small panes, plank doors with iron straps, and signs painted by hand. The sketchbook's facts still match what's there. Each is drawn once and kept.
+
+## 1.78: A hundred years from now, rebuilt
+
+- **`futureBack`:** evening, and everything glows. Twisting towers with gardens on them, bridges between them, a sky train, flying pods, a moon with a town on it, a lift that goes all the way up to space, and a street of dark glass with light running through it. The street lamps are flowers: by day, the petals would drink the sun.
+- **The places are the same ones:** the Big Library (a glass dome with a tree and flying books in it), the old clock tower (still brick, with rings of light), the Kreos Room (with Kreos as a hologram on the roof), and the Great Oak, with lanterns, stairs and seven houses. If nobody planted the acorn, there's a sign made of light: "Something will go here."
+- **Fish made of light** swim over the street. It's still the Living Pond.
+- What doesn't move is drawn once and kept (`futPix`). Reduced motion holds everything still.
+
+## 1.79: Inside the clock, rebuilt
+
+- **The gears really mesh (`cogAt`):** every tooth is the same size, so a gear with half the teeth turns twice as fast, and neighbors turn opposite ways. They move once a second, with the pendulum.
+- **The face from behind:** sunlight comes through it, the city shows through it, and the numbers and hands are backward.
+- **The time machine:** four round windows, and each one shows the real place it leads to (`clockWindows`): they're drawn again when something there has changed. The names are under them, and the red lever points at where Kreos is.
+- **Also in here:** Tik's shelf, small clocks that all tell the right time, the pendulum in its case, the door marked OUT, and the yellow Leave button.
