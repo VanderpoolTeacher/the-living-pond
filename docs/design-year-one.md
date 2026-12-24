@@ -991,9 +991,9 @@ From a check of the older parts of the game against the "real science and real m
 
 ## 1.67: The bike is there to see
 
-- **Parked:** once Kreos has a bike, it stands in the yard outside the garage door, at the start of the garden path, and by the garage on the farm map, in the color the player picked (`myBike`).
+- **Parked:** once Kreos has a bike, it's kept in the garage, out of the rain, in the color the player picked (`myBike`, `bikeSpot`): on the floor by the house door, or just inside the big door while there's still junk in the way (1.76.1; it used to stand in the yard, the garden and on the farm map).
 - **To the cave:** going straight to the cave shows Kreos riding up on it (`onBike`, `WBIKE`), and it waits there.
-- **In the city:** Kreos rides between the blocks, and gets there faster. The bike comes along on the rack at the front of the bus, the way many real city buses carry them.
+- **In the city:** Kreos rides between the blocks, and gets there faster. The bike comes along on the rack at the front of the bus, the way many real city buses carry them. Since 1.76.2 you can see it there, both ways, whenever the bike is making the trip. If it snowed on the way out, the bike stayed in the garage (`nobike`), so it isn't in the city, and it isn't on the bus home.
 - **Snow:** nobody rides while snow is falling or lying an inch deep (`canRide`). Kreos walks, and the trip to the cave takes the full time. Deliveries wait too.
 - With reduced motion, the bike is simply there, parked.
 - 1.67.1: **the city by bike (`bikeCity`).** It's 6 miles from the house at 12 miles an hour, so half an hour, free, with no timetable. The market is 7 miles from the city and the shops are 8, so those take 35 and 40 minutes. By daylight only, never in snow, and after one trip on the bus to learn the way. If Kreos rode in, the bus home takes the bike on its rack for 5 coins one way (`busHome`), or for whatever Kreos has.
@@ -1051,3 +1051,25 @@ Three lobbies on one engine (`ofIn`, `ofScene`, `OFCS`). Debug words: `police`, 
 - **The building permit** (section 61) is only talked about so far. It doesn't stop anybody from building.
 - **The mayor** is out. The door is there, for later.
 - **Working names** (issue 153): Officer Speur the bloodhound, Captain Blus the elephant, Stempel the tortoise.
+
+## 1.75: swinging with Kwaai, and a check of the facts
+
+- **The swings in the city park:** Kwaai is on one and the other is free. Tap it, press Enter beside it, or use the panel. While Kreos has the lost mitten, Kwaai gets that first.
+- **It's a real pendulum.** `a' = -(g / length) * sin(angle)`, with a little friction, on 1.7 meter chains: a little over two and a half seconds there and back. A pump all the way back adds height. A pump at any other time slows the swing. Six good pumps finish it, and the height has a limit.
+- **The science:** Kwaai is much heavier, and still keeps time with Kreos, because the time depends on the length of the chains and not on the weight.
+- **Reduced motion:** no moving scene. The swing happens in words.
+- **Facts checked and changed:** a chirping smoke alarm *usually* means the battery, and if it keeps chirping, the alarm is too old. Cooking is the leading cause of home fires, not "most". A hydrant needs about 3 feet on every side. Koala prints are hard to tell from ours even under a microscope. Corner stones help to tie two walls together. Overlapped bricks are stronger than stacked ones.
+- **Time travel is the Imagination Realm.** Every trip with the clock tower's dial goes there, and the game says so: on the way in, on the sign while Kreos is there, and in the panel. Today is the real world. So the trips may bend science, and the city may not. This part of the realm does know about the real city, unlike the dream's villages.
+
+## 1.76: Firststone, the dinosaurs' town
+
+Michael's idea. "Long, long ago", through the clock tower, is part of the Imagination Realm, and somebody there needs help.
+
+- **The story:** Ouma Steen, an old armored dinosaur in a yellow hat, is building the very first town. Every night it's carried off by painted cardboard, sent by Skrik, who doesn't like things that last.
+- **Five buildings, in order (`DINO.builds` in model.js):** the well, the wall, the drum tower, the water channel and the great hall. Each has a reason it works (water in the ground, a wide base, the speed of sound, water runs downhill, the arch), and each helps in the raids after it: a bigger bag, raiders slowed on foot, a warning of who's next, and splashes from the one with the long neck.
+- **A raid (`raidScene`):** the building goes up while Kreos keeps the raiders off with shells of water. Tap a raider, or walk with the arrows and press Space. The big shell on the left fills the bag. A raider that gets through carries off stones, and there are five to lose. Losing costs nothing, and the next try is slower.
+- **Why water:** cardboard goes soft when it's wet. Nobody gets hurt: the cardboard flops off home, and the dinosaurs run.
+- **From the old lands:** Gem Slime, Pipe Puff, Straw Stalker, Moss Golem, Tape Knight, Fold-wing Flapper, Stormkite. **New cardboard:** Tube Wiggler, Carton Stomper, Flat Rex, Pteroflap. **Evil dinosaurs:** Gryp the thief, Bonker the hard-headed, and Skrik, the boss with the crown. Water doesn't make a dinosaur soft, so they take more splashes.
+- **After the hall:** Ouma Steen asks Kreos to keep watch, as often as you like, and remembers the best one.
+- Debug words: `dinosaurs`, `dino 2` to `dino 5` (that building is next), `dino town` (all of it is built).
+- Later, maybe: the new raiders in the bestiary. Names are working names (issue 153).

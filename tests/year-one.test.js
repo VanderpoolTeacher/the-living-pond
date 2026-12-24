@@ -1815,3 +1815,22 @@ test('City Hall: a form comes back until it is safe, and then there is a show', 
   assert.strictEqual(P('juggle', 'midnight', 20, 'clear').fix, 'when'); var r = P('juggle', 'ten', 60, 'clear'); assert.strictEqual(r.fix, 'crowd'); assert.ok(/60 × 1.5 = 90/.test(r.msg) && /10 × 6 = 60/.test(r.msg), r.msg); assert.strictEqual(P('juggle', 'ten', 40, 'chairs').fix, 'way'); assert.strictEqual(P('opera', 'ten', 40, 'clear').fix, 'act'); assert.strictEqual(s.city.civ.permit, null);
   assert.ok(P('juggle', 'ten', 40, 'clear').ok); assert.ok(!P('dance', 'ten', 20, 'clear').ok, 'one at a time'); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.city.civ, s.city.civ); var c = s.coins; r = M.act(s, 'civShow'); assert.ok(r.ok); assert.strictEqual(s.coins, c + 10); assert.strictEqual(s.city.civ.permit, null); assert.strictEqual(s.city.civ.shows, 1); assert.ok(!M.act(s, 'civShow').ok, 'one permit, one show');
 });
+
+test('swinging with Kwaai: not before the mitten is home, and it is counted and saved', function () {
+  var s = at(100, 'city'); s.city.news = 1; s.grocery = { total: 300, tip: 90, open: 91 }; assert.ok(M.act(s, 'parkSwing').ok); s.city.finds.mitten = 100; assert.ok(!M.act(s, 'parkSwing').ok); assert.ok(M.act(s, 'mittenBack').ok); var said = {}; for (var i = 0; i < 3; i++) said[M.act(s, 'parkSwing').msg] = 1; assert.strictEqual(Object.keys(said).length, 3); assert.strictEqual(s.city.swing, 4);
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.strictEqual(v.city.swing, 4); var old = JSON.parse(JSON.stringify(s)); delete old.city.swing; assert.strictEqual(M.validate(old).state.city.swing, 0); assert.ok(Math.abs(2 * Math.PI * Math.sqrt(1.7 / 9.8) - 2.62) < 0.01, 'a 1.7 meter swing: a little more than two and a half seconds');
+});
+
+test('Firststone: five buildings in order, a lost raid costs nothing, and it is saved', function () {
+  var s = at(100, 'city'); s.city.news = 1; s.grocery = { total: 300, tip: 90, open: 91 }; assert.strictEqual(M.dinoPail(s), 6); assert.ok(!M.act(s, 'dinoDone', 'hall', 5).ok); assert.ok(!M.act(s, 'dinoDone', 'watch', 5).ok); var r = M.act(s, 'dinoDone', 'well', 0); assert.ok(r.ok && !r.won); assert.strictEqual(s.city.dino.n, 0); assert.ok(M.dinoPace(s) > M.DINO.pace[0], 'gentler after a loss');
+  M.DINO.builds.forEach(function (B) { assert.ok(M.dinoRaid(s, B.id)); assert.ok(M.act(s, 'dinoDone', B.id, 3).won); }); assert.strictEqual(s.city.dino.n, 5); assert.strictEqual(M.dinoPail(s), 10); assert.ok(M.act(s, 'dinoDone', 'watch', 4).won); assert.strictEqual(s.city.dino.best, 4);
+  var used = {}; M.DINO.builds.forEach(function (B) { B.raid.forEach(function (q, i) { assert.ok(M.DINO.kinds[q[1]], q[1]); used[q[1]] = 1; assert.ok(!i || q[0] > B.raid[i - 1][0]); assert.ok(Math.abs(q[2]) === 1); }); }); assert.strictEqual(Object.keys(used).length, Object.keys(M.DINO.kinds).length, 'everybody turns up'); Object.keys(M.DINO.kinds).forEach(function (k) { if (M.DINO.kinds[k].old) assert.ok(M.CREATURES[k], k); });
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.city.dino, s.city.dino); var old = JSON.parse(JSON.stringify(s)); delete old.city.dino; assert.strictEqual(M.validate(old).state.city.dino.n, 0);
+});
+
+test('the bike rides on the bus both ways, unless it stayed at home in the snow', function () {
+  var go = function (d) { var s = at(d, 'shops'); s.coins = 100; s.wheels.bike = 5; s.city.trips = 1; s.city.news = 1; s.grocery = { total: 300, tip: 90, open: d - 5 }; s.time = 9 / 24; return s; }, s = go(100), r = M.act(s, 'busRide'); assert.ok(r.ok && r.out && r.bike, r.msg); assert.ok(M.bikeInCity(s)); s.time = 10 / 24; r = M.act(s, 'busRide', 'home'); assert.ok(r.ok && r.bike);
+  s = at(100, 'home'); s.time = 0.3; s.coins = 20; s.wheels.bike = 5; s.city.trips = 1; s.city.news = 1; assert.ok(M.act(s, 'bikeCity').ok); s.grocery = { total: 300, tip: 90, open: 91 }; s.time = 9 / 24; assert.ok(M.act(s, 'busRide', 'home').bike, 'rode in, bus home');
+  var d = 276; while (d < 366 && M.canRide(go(d))) d++; s = go(d); r = M.act(s, 'busRide'); assert.ok(r.ok && !r.bike, r.msg); assert.ok(!M.bikeInCity(s)); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.city.nobike, 1); assert.ok(/in the garage/.test(M.bikeWhy(s, 'home'))); s.time = 10 / 24; r = M.act(s, 'busRide', 'home'); assert.ok(r.ok && !r.bike); assert.ok(!s.city.nobike);
+  s = go(100); s.wheels.bike = 0; assert.ok(!M.act(s, 'busRide').bike);
+});
