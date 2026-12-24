@@ -1350,8 +1350,8 @@ var BSET = null;
     }
     var now = RAINS.ac.currentTime;
     if (lvl && RAINS.ac.state === 'suspended') RAINS.ac.resume();
-    RAINS.lp.frequency.setTargetAtTime(lvl < 1 ? 1100 : 5200, now, 0.3);   // through a wall it's a duller patter
-    RAINS.g.gain.setTargetAtTime(lvl * 0.22, now, 0.6);
+    RAINS.lp.frequency.setTargetAtTime(lvl < 1 ? 900 : 3600, now, 0.3);   // through a wall it's a duller patter
+    RAINS.g.gain.setTargetAtTime(lvl * 0.07, now, 0.6);   // (1.79.1: about a third of what it was) it stays behind the music
   }
   // The woods have no music, but you can hear them: birds calling in the daytime, crickets and an owl at night,
   // and a soft wind in the trees. Made with the Web Audio API, a little at a time; it goes with the music button too.

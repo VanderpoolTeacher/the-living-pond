@@ -1098,3 +1098,4 @@ Michael's idea. "Long, long ago", through the clock tower, is part of the Imagin
 - **The face from behind:** sunlight comes through it, the city shows through it, and the numbers and hands are backward.
 - **The time machine:** four round windows, and each one shows the real place it leads to (`clockWindows`): they're drawn again when something there has changed. The names are under them, and the red lever points at where Kreos is.
 - **Also in here:** Tik's shelf, small clocks that all tell the right time, the pendulum in its case, the door marked OUT, and the yellow Leave button.
+- 1.79.1: **the rain is quieter**, about a third as loud, with less hiss.

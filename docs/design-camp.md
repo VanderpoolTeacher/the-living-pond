@@ -1,0 +1,249 @@
+# The Living Pond: Campground design
+
+A plan for the campground, the place on Rustig's postcard. It follows the format of `docs/design-city.md`: each numbered section becomes **one GitHub issue**. Numbers continue from section 79.
+
+**What Michael asked for:** a focus on **learning about nature and survival**; a place to **explore, like the forest and the cave**; **new caves to explore with imagination**; and one cave that **holds the key to the elven kingdom**. Everything else here is a **suggestion** until Michael agrees to it.
+
+## The big picture
+
+**The end goal:** Kreos becomes a trail guide, and leads friends on an overnight hike to the lookout.
+
+**How the player gets there:** Rustig the moose teaches one skill at a time, close to camp, where a mistake costs nothing. Every skill comes back on the overnight hike, and there it matters.
+
+**The twist at the end:** on the hike, fog comes in, and the smallest friend is missing. That friend is found quickly, because of staying in one place by a tree, the way Kreos taught everybody. The one who was lost did everything right.
+
+**The secret underneath:** there are caves out here. By day they're real, and worth knowing. In Kreos's imagination they go much deeper, and one of them holds the key to the elven kingdom, the next chapter of the Imagination Realm.
+
+**What it teaches**
+- **Nature:** noticing, drawing and naming what's there, and seeing how it all depends on each other.
+- **Survival:** stay found, stay warm, stay dry, make water safe, and know when to go inside.
+
+**The feeling:** slow and quiet. No timers, no scores, and no fights. The pond is about looking after a place. The campground is about being a good guest in one.
+
+## Rules for this place
+
+1. **By day it's the real world,** so everything has to be true. Only the dreams in the caves may bend that (sections 97 and 98).
+2. **Children may copy it.** Anything about fire, water, weather, animals or plants gets checked against an official source before it's built (see the table at the end).
+3. **Rustig is the grown-up.** Kreos never lights a fire, or hikes overnight, alone.
+4. **The game never shows as safe:** eating a wild plant or mushroom, drinking from a stream, feeding or touching a wild animal, or sitting out lightning in a tent, or going into a real cave alone.
+5. **Mistakes are safe and a bit funny:** a wet sock, a soggy tent, a raccoon with a sandwich. Nobody gets hurt.
+
+## 80. The way there
+
+**Problem:** Rustig's postcard promises a place by the fire, and there's no way to go.
+**Change:** Once Kreos has the postcard, Rustig stops by with a trail map. The bus gets a longer line, "Trailhead", with its own timetable. The last mile is on foot.
+**Done when:**
+- [ ] The postcard and the trail map open the campground on the world map
+- [ ] The bus goes there and back on a real timetable
+- [ ] The pond and the animals are looked after while Kreos is away overnight
+
+## 81. Pack the bag
+
+**Problem:** Being ready starts at home.
+**Change:** The bag holds only so much weight. The player picks what goes in, using the list of ten essentials and the weather forecast. Rustig doesn't say what's missing. The trip does.
+**Done when:**
+- [ ] Each thing has a weight, and the bag has a limit
+- [ ] The forecast matters: a cold night needs layers, and rain needs a raincoat
+- [ ] Kreos tells somebody at home where the trip goes and when it ends, every time
+
+## 82. The wild country: explore it like the forest
+
+**Problem:** It needs to feel like somewhere Kreos has never been.
+**Change:** It works like the woods and the cave: place by place, with a map that fills in as Kreos goes. The camp in the middle is always the same: Rustig's cabin, the fire ring, tent sites and the trailhead. The country around it is made new for each player, and then kept. It has five parts: **the creek and the beaver pond, the meadow, the old forest, the marsh with its boardwalk, and the rocky hills,** where the caves are.
+**Done when:**
+- [ ] The map starts blank and fills in, and it's a different country for every player
+- [ ] Each part has its own look, sounds, plants, animals and things to find
+- [ ] Every part has at least one thing worth the walk: a lookout, a hollow tree, a waterfall, an old cellar
+- [ ] Kreos can always find the way back: blazes on the trees lead to camp
+- [ ] Tap, keys and panel all work, as they do in the woods
+
+## 83. Pitch the tent
+
+**Problem:** Where a tent goes matters more than how fast it goes up.
+**Change:** The player chooses the spot. Good ones are flat, a little high, on bare or already used ground, well away from water, and not under dead branches. Then up goes the tent: poles, pegs at an angle, and a rain cover.
+**Done when:**
+- [ ] Each spot has reasons for and against, and the player can check them first
+- [ ] A poor spot has a funny result in the morning, such as a puddle or a slope
+- [ ] It works as the place to sleep
+
+## 84. The campfire
+
+**Problem:** Fire is the most useful thing at camp, and the one that can do the most harm.
+**Change:** Rustig is there from start to finish. The player clears the ring, sorts tinder, kindling and firewood, and leaves room for air. The lesson is what a fire needs: heat, fuel and oxygen. Putting it out is its own job: drown, stir, drown, feel.
+**Done when:**
+- [ ] It won't start until the ring is clear, water is ready and Rustig is there
+- [ ] Taking away heat, fuel or air puts it out, and the player can try each one
+- [ ] Nobody can go to bed or leave until the ashes are cold
+- [ ] On a dry, windy day there's no fire, and Rustig explains why
+
+## 85. Water that's safe to drink
+
+**Problem:** Clear water isn't always clean water.
+**Change:** Kreos looks at creek water through a magnifier, and meets what lives in it. Then the player makes it safe by boiling it, with a real minute on the clock.
+**Done when:**
+- [ ] The creek looks clean, and the magnifier shows why that isn't enough
+- [ ] Water is boiled for a full minute, then left to cool
+- [ ] Kreos never drinks straight from the creek
+
+## 86. Food, and who else wants it
+
+**Problem:** A campsite that smells like supper gets visitors.
+**Change:** After supper, everything with a smell goes into the bear box: food, trash, even toothpaste. Forget something, and there are tracks in the morning to work out.
+**Done when:**
+- [ ] The player finds everything with a smell
+- [ ] A missed item leaves clues, and the tracks say who came
+- [ ] The reason is about the animals, too: one that learns to eat our food is in danger
+
+## 87. Map and compass
+
+**Problem:** The lookout trail has places where it splits.
+**Change:** Kreos learns to turn the map to match the land, follow a compass direction, count paces, and use landmarks. It works like the treasure hunts in summer camps: find each post with a direction and a distance.
+**Done when:**
+- [ ] The compass really points north, and the map can be turned
+- [ ] There's a short course of posts to find, and longer ones later
+- [ ] Distance comes from counting paces
+
+## 88. Read the sky
+
+**Problem:** Weather changes, and nobody is there to say so.
+**Change:** Kreos learns a few clouds and what they often bring, and keeps a small weather log to compare with what happened. Thunder has one rule: go inside right away. Rustig's cabin is safe. The tent isn't.
+**Done when:**
+- [ ] The clouds match the game's real weather ahead
+- [ ] At the first thunder, everybody goes to the cabin and waits 30 minutes after the last
+- [ ] The log shows how often the player's guess was right
+
+## 89. The field journal
+
+**Problem:** Nature is easy to walk past.
+**Change:** This is the heart of the campground. Kreos fills a journal by looking closely, the way the museum's sketchbook works: tracks, leaves and bark, birdsong, feathers, and what lives under a log. Pages connect into a food web, and the player can see what happens when one piece is missing.
+**Done when:**
+- [ ] There are about 40 things to find, spread across the places, seasons and times of day
+- [ ] Each page asks for something to notice, not only a name
+- [ ] The beaver pond has its own story: one animal builds a home for many others
+- [ ] Nothing is picked, caught or taken home
+
+## 90. Night at camp
+
+**Problem:** Half of nature wakes up when Kreos goes to bed.
+**Change:** After dark there are stars, an owl, bats, moths and fireflies. Kreos learns to find the North Star, and why a red light is kinder to eyes that are used to the dark. There are stories by the fire.
+**Done when:**
+- [ ] The stars are the right ones for the season
+- [ ] The Big Dipper leads to the North Star, and that gives north
+- [ ] Night has its own pages in the journal
+
+## 91. If you're lost
+
+**Problem:** This is the most important thing here, and it's mostly about stopping.
+**Change:** Rustig plays it as a game, close to camp. The rule is STOP: stop, think, observe, plan. Stay in one place by a tree, stay warm, and be easy to see and hear: three blasts on a whistle.
+**Done when:**
+- [ ] Walking on makes Kreos harder to find, and staying put makes it quicker, and the map shows it
+- [ ] The player uses what's in the bag: a whistle, something bright, a warm layer
+- [ ] It's calm, and never scary
+
+## 92. Look, don't touch
+
+**Problem:** A few plants and small animals are worth knowing before they know you.
+**Change:** Kreos learns to spot poison ivy, checks for ticks after a walk, and gives wild animals plenty of room. Wild berries and mushrooms are for looking at.
+**Done when:**
+- [ ] The player can tell poison ivy from plants that look like it
+- [ ] A tick check is part of coming back to camp
+- [ ] There's a first-aid kit, and Rustig uses it with Kreos for small things, such as a blister
+
+## 93. The bridge on the lookout trail
+
+**Problem:** The footbridge washed out in the spring, so the trail stops at the creek.
+**Change:** Kreos and Rustig build a new one. This gives "Build a bridge" (section 79, issue 146) a home and a reason. **To decide:** here, or in the city?
+**Done when:**
+- [ ] The bridge has to hold a moose
+- [ ] The lookout trail opens once it's safe
+
+## 94. The overnight hike
+
+**Problem:** All the skills need to come together.
+**Change:** Kreos leads. The player picks the friends, plans the route, packs the bag, chooses the site, and keeps an eye on the sky. Fog comes in, the smallest friend is missing, and everybody already knows what to do. In the morning, there's the lookout: the pond, the house, the city and the bridge, all at once, from above.
+**Done when:**
+- [ ] Every skill from sections 81 to 92 is used at least once
+- [ ] Choices change how the night goes, and there's no way to fail
+- [ ] Kreos gets a trail guide's hat, and can lead new hikes after that
+
+## 95. The campground in four seasons
+
+**Problem:** It should be worth coming back to.
+**Change:** Spring has frogs, wildflowers and mud. Summer has fireflies and thunderstorms. Fall has color, seeds and birds on the move. Winter has tracks in the snow, bare trees to tell apart by their bark, and a lesson about staying warm in layers.
+**Done when:**
+- [ ] Each season has its own journal pages
+- [ ] Winter camping is in the cabin, with day hikes
+
+## 96. The caves, by day
+
+**Problem:** A cave is the best thing to find on a walk, and a place with its own rules.
+**Change:** Three caves are hidden in the wild country, and each one is about something real:
+- **The Dripping Cave:** how water builds stone, one drop at a time. Stalactites hang down, and stalagmites grow up.
+- **The Whispering Cave:** echoes, and bats, who use them to find their way in the dark.
+- **The Root Cave,** under the old forest: roots, mushrooms and small pale animals that never see the sun.
+
+Rustig comes along the first time, with helmets and three lights each.
+**Done when:**
+- [ ] Each cave is found by exploring, with clues in the field journal
+- [ ] They're explored room by room, like the cave in the woods
+- [ ] Kreos never goes into a real cave without Rustig, or without a light to spare
+- [ ] Each cave has its own journal pages. Bats that are asleep are left alone
+
+## 97. The caves, with imagination
+
+**Problem:** By day, each cave ends at a wall.
+**Change:** Kreos draws the wall in the field journal, and falls asleep by the fire, thinking about it. In the dream, the cave goes on. **What Kreos learned by day is what opens it at night:**
+- **The Dripping Cave** becomes a hall where drops fall up, and stone grows while you watch. Making a bridge takes time and the right drip.
+- **The Whispering Cave** is completely dark. Kreos finds the way by calling out and listening, like a bat.
+- **The Root Cave** becomes a forest growing upside down, with something in it that knows Kreos's name.
+
+New creatures live down there, made of cardboard and of what's around them: bark, moss, crystal and wings.
+**Done when:**
+- [ ] The dream starts from the tent or the fire, once a cave has been drawn
+- [ ] Each dream cave has its own puzzle, and it comes from the real lesson
+- [ ] The game says plainly when it's the Imagination Realm, as the clock tower does
+- [ ] New creatures join the bestiary
+
+## 98. The key to the elven kingdom
+
+**Problem:** The next chapter needs a door, and a reason to open it.
+**Change:** At the bottom of the Root Cave there's a door with no keyhole, only the shape of a leaf. The key wasn't made by anybody. It has to be **grown**. It needs one thing from each dream cave: a drop that never dries, an echo that hasn't faded, and a seed. Kreos plants the seed, and has to know what a seed needs: water, warmth and time, and then light once it's up. In the morning there's a small tree, with one silver leaf. That leaf is the key.
+**Done when:**
+- [ ] The three pieces come from the three dream caves, in any order
+- [ ] Growing the key uses what the garden and the journal have taught
+- [ ] The door opens onto the first sight of the elven kingdom, and the chapter ends there
+- [ ] It works with the glowing book in the library, which is being kept for this chapter
+
+## Build order
+
+1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent.
+2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food.
+3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost.
+4. **The caves** (96, 97, 98): by day, by night, and the key.
+5. **The big hike** (90, 93, 94): night, the bridge and the lookout.
+6. **All year** (95): the rest of the journal, season by season.
+
+The elven kingdom itself is a chapter of its own, with its own plan.
+
+## Decisions for Michael
+
+1. **Does the hike end with a missing friend?** It's the strongest lesson, and it needs a gentle hand.
+2. **Does the bridge go here,** or stay in the city?
+3. **Who comes along?** Kwaai, Oulik, Slim, Cogi and Efikas are all possible.
+4. **How long is a stay?** One night at a time is simplest for the pond.
+5. **Do the dream caves have battles,** like the first cave, or only puzzles?
+6. **Who are the elves?** What the kingdom needs from Kreos decides what's behind the door.
+7. **Is it only for learning,** or does Rustig also need help running the campground as a business?
+
+## Facts checked for this plan
+
+| What the game will teach | Source |
+|---|---|
+| Lost: stay in one place, by a tree or a big rock | National Park Service, U.S. Forest Service |
+| Boil clear water at a rolling boil for 1 minute, or 3 minutes above 6,500 feet. Clear water can still hold germs, and boiling doesn't remove chemicals | CDC |
+| Campfires: at least 15 feet from tents and branches. Drown, stir, drown, feel. If it's too hot to touch, it's too hot to leave | Smokey Bear, U.S. Forest Service |
+| Thunder: go into a real building or a hard-topped car. Tents and picnic shelters aren't safe. Wait 30 minutes after the last thunder | National Weather Service |
+| Food and everything with a smell stays out of the tent. Never feed wild animals | National Park Service |
+| Camp at least 200 feet from lakes and streams, on ground that's hard to damage | National Park Service, Leave No Trace |
+
+**Still to check before building:** the ten essentials, poison ivy and what looks like it, ticks, first aid, clouds, three whistle blasts, red light at night, cave safety, how caves form, bats, what a seed needs, and every animal and plant in the journal.
