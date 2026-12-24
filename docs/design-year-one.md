@@ -942,7 +942,7 @@ Michael's ideas.
 
 ## 1.63: Winter all over the city, and a new City Hall and Arts Block
 
-- **City Hall and the Arts Block** are drawn like Restaurant Row (`hall`, `civicArt`, `artsArt`): something enormous on each roof (a badge, the key to the city, a hydrant, a book, two masks, a dinosaur skeleton), a striped awning, and a lit window with something in it. The windows show what the buildings already said about themselves: lost and found umbrellas, a shiny fire truck, the feet of something very big.
+- **City Hall and the Arts Block** (`civicArt`, `artsArt`, 1.63.1): each building keeps the shape of what it is. City Hall has wings, columns and a green dome; the fire station has two arched bays and a bell tower; the library is brick with tall arched windows; the theater has a marquee; the museum has steps, six columns and banners. From Restaurant Row they take only the manner: strong color, thick trim, white window frames with painted sills, lamplight. No awnings and no shop windows: those belong to shops.
 - **Snow on every block** in winter (`snowCapped`, `snowGround`): roofs, awnings, fences, the ground, shoveled sidewalks. The oak on the lot is bare. The same soft skyline (`cityFar`) stands behind every street.
 - **The bus ride** has snow falling, white hills, and snow on the houses, trees and barn.
 - **The Map button works in the city.** It opens the real-world map, with Kreos in the city at the eastern edge. Picking any place there offers the next bus: the market and the shops have stops, and everything else is a walk from the house. The city is on the map from everywhere once the bus runs.
