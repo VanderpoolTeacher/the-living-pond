@@ -891,3 +891,23 @@ Michael's idea: once the city has been activated, Kreos can help a developer bui
 7. **Find a price.** Seven prices. Dearer rooms stand empty, so the most money is somewhere in the middle. A tenth is Kreos's, kept in an envelope (60 coins at most), and it shows in his books as "The hotel".
 
 After that, Kreos sleeps there when he misses the last bus. Debug words: `hotel`, `hotel plan`, `hotel build`, `hotel open`.
+
+## Restaurant Row, homes over the shops, and a room for the night (1.58)
+
+Michael's layout for the top of the city. Top row now: **Restaurant Row**, the arts block, City Hall.
+
+- **Homes** moved upstairs, over the five shops of the market. Vinnig's No. 11 is over the bakery. Tap a window to hear who lives there.
+- **Restaurant Row** took the place of the apartment houses: Noodle Canoe, Slice of Town, The Leafy Fork, Pancake Tower, and the Tick-Tock Hotel. One dish each, 4 to 6 coins, once a day each.
+- **The arts block and City Hall** swapped places.
+- **Renting a room:** 12 coins at the Tick-Tock, for Room 12, with the clock tower outside the window. Kreos can go to bed whenever he likes, or stay out until night comes by itself. Either way he wakes up in the city the next morning, not at home. In the hotel he helped Hoog to build, his room is free.
+- **With no room** it's still Vinnig's sofa (or his own hotel) and the first bus home.
+- In the books, rooms and meals are "Days out in the city", with the things Kreos buys for himself, not a cost of the farm.
+- Hoog's first talk changed to match: there is one little hotel already, and it's always full.
+
+## The pier, the bouncing balls and the viewer (1.59)
+
+Michael's ideas.
+
+- **The pier is a real part of the run now.** Its gate is at 1,000 meters, and the finish is still at 1,100, so old scores still compare. It's planks over the water, with only one kind of thing on it: big beach balls, bouncing toward Kreos. Jump them, go around, or roll right under one at the top of its bounce. One row is always clear. Debug word: `pier`.
+- **The viewer** stands at the very end. After a finished run, Kreos can look through it: first water and a sailboat, then four dolphins (one shows off), and then, a long way off, land. "I wonder what's there…" Something over there catches the sun now and then. **What it is isn't decided yet.** Once he has been there, a button at the skate park opens the viewer any time.
+- **Showing off (1.59):** Kreos walks off to the left with his board under his arm before he comes rolling in, instead of vanishing. The same on the street at the shops.
