@@ -1016,3 +1016,13 @@ The museum on the Arts Block is open from the start, half empty (`muIn`, `muScen
 - **Paying:** the first night is paid when the key is handed over, as before. After that, each night Kreos sleeps there costs 12 coins, taken at the end of the night (`roomNight`). Kreos's own hotel is free. The room's panel shows the sum: nights × 12.
 - **Checking out** in the daytime costs nothing more. If tonight is already paid for, the room stays Kreos's until the morning.
 - **A night somewhere else** ends the stay, with no charge. So does running out of coins: Kreos still sleeps there that night, and the hotel takes what he has.
+
+## 1.71: The hotel lobby
+
+Both hotels have a lobby (`lobIn`, `lobScene`, `LOBAT`), so going to bed is street, lobby, stairs, room. `lobby` in the debug box goes to the Tick-Tock's.
+
+- **The front desk** rents the rooms, for one night or until checking out, and checks Kreos out. The hook for Room 12 is empty while Kreos has the key. **Klok** the penguin works at the Tick-Tock, and **Eekie** the squirrel at Kreos's own hotel (working names, see issue 153).
+- **The stairs** go up to the room, with a key.
+- **The tall clock** (Tick-Tock): a pendulum about a meter long takes one second for each swing. **The oak** (Kreos's hotel) comes up through the floor: about an inch around for each year, so 100 inches is about 100 years.
+- **The timetable** says when the next bus home leaves. There's a sofa and a luggage cart, too.
+- Kreos walks by arrow keys, by tapping, or from the buttons. Esc goes out.
