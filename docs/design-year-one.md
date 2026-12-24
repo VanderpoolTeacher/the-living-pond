@@ -1026,3 +1026,4 @@ Both hotels have a lobby (`lobIn`, `lobScene`, `LOBAT`), so going to bed is stre
 - **The tall clock** (Tick-Tock): a pendulum about a meter long takes one second for each swing. **The oak** (Kreos's hotel) comes up through the floor: about an inch around for each year, so 100 inches is about 100 years.
 - **The timetable** says when the next bus home leaves. There's a sofa and a luggage cart, too.
 - Kreos walks by arrow keys, by tapping, or from the buttons. Esc goes out.
+- 1.72: **ring for Klok.** About four times in ten, there's nobody at the Tick-Tock's desk when Kreos comes in, only a bell and a card (`LOB.away`). It takes one, two or three rings (`lobRing`), and then Klok pops up with an excuse (`KLOKSAY`, five of them, in turn). The room, the stairs and the way out all work without Klok. `lobby bell` in the debug box always finds the desk empty, and `lobby` always finds Klok.
