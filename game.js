@@ -593,7 +593,7 @@ var BSET = null;
     if (id === 'forest') HK.dir = 1;
     MAP.open = false; doAct('travel', [id]); tab = tabsAt()[0]; render('tab-' + tab);
     if (id === 'forest' && placeOf() === 'forest') woodsStartAt(woodsGatePt());   // in through the gate at the bottom
-    if (id === 'cave' && placeOf() === 'forest') { woodsStartAt(woodsCavePt()); advance(r.steps * HOUR / 12); save(); render(); }   // straight to the cave, but the walk still takes as long
+    if (id === 'cave' && placeOf() === 'forest') { woodsStartAt(woodsCavePt()); WBIKE = r.rode ? { at: performance.now() / 1000, x: HK.x, y: HK.y } : null; advance(r.steps * HOUR / 12); save(); render(); }   // straight to the cave, but the walk still takes as long
     if (placeOf() === 'pond') backAtPond();
     if (id === 'pond' && from === 'forest' && placeOf() === 'pond') { KW.mode = 'glide'; KW.gx = BGATE.x; KW.gy = BGATE.y + 4; settleGlide(performance.now() / 1000, true); }   // back through the gate
   }
@@ -4960,6 +4960,7 @@ var BSET = null;
     hkStep(); garageStep(); dragonFollow(nowS);
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(placeLayer('garage', garageBack), 0, 0); c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
     weatherOut(c, t, GDOOR.x, GDOOR.y + 31, GDOOR.w, GDOOR.h - 31);   // below the rolled-up door
+    if (S.wheels.bike) { c.save(); c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 6); c.clip(); myBike(c, 686, 297, 1.05, -1); c.restore(); }   // the bike, parked just outside
     if (S.house.find && !(GJ && GJ.find)) drawFind(c, S.house.find, 114 + GDX, SHELF_Y + 2, 1.05, nowS - FINDTAP);
     var items = [{ y: HK.y, d: function () {
       c.save(); if (HK.y < 306) { c.beginPath(); c.rect(GDOOR.x, GDOOR.y, GDOOR.w, GDOOR.h + 8); c.clip(); }   // out in the yard: only seen through the door
@@ -5740,6 +5741,7 @@ var BSET = null;
   function woodsPt(x, y) { return [x + WCAM.x, y + WCAM.y]; }   // a tap on the screen, in the woods
   function woodsGatePt() { var g = woodsLayout().gate; return [g[0], g[1] - 46]; }
   function woodsCavePt() { return woodsLayout().caveFront.slice(); }
+  var WBIKE = null;   // the bike in the woods: Kreos rides it up to the cave (at: when), and it waits there (x, y) until Kreos goes home
   function woodsStartAt(p) { HK.x = p[0]; HK.y = p[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; WCAM.snap = true; WCAM.fresh = true; }
   // trees are drawn once each kind into a little picture of their own (coloured for the season), then placed all over
   var WSPR = {};
@@ -5983,9 +5985,10 @@ var BSET = null;
       if (!S.woods.stick) sparkle(c, K[0] + 20, K[1] - 10, 8, prefs.reducedMotion ? 0.8 : Math.max(0, Math.sin(t * 2.2 + i)));   // a glint, so it catches the eye
     });
     var bag = SLEEP.start && S.gear.sleepingbag; if (!bag) items.push(null);
+    var RD = 1.9, rq = WBIKE && !prefs.reducedMotion ? (nowS - WBIKE.at) / RD : 1, riding = rq < 1 && HK.phase !== 'walk', e = 1 - Math.pow(1 - Math.max(0, Math.min(1, rq)), 2); if (WBIKE) items.push([0, WBIKE.y + (riding ? 0.5 : -1), 'bike']);
     items.sort(function (a, b) { return (a ? a[1] : HK.y) - (b ? b[1] : HK.y); });
     var stepping = HK.phase === 'walk' || performance.now() / 1000 - (HK.walkT || 0) < 0.12;
-    items.forEach(function (o) { var fade = o && !bag && o[1] > HK.y && Math.abs(o[0] - HK.x) < 80 * o[2] && o[1] - 190 * o[2] < HK.y - 20; if (fade) c.globalAlpha = 0.5; if (o) woodsTree(c, o); c.globalAlpha = 1; if (!o) drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : S.woods.stick ? { flip: HK.dir || 1 } : { wave: (t % 12) < 1.3 }); if (!o && S.woods.stick) heldStick(c, t, stepping); });
+    items.forEach(function (o) { if (o && o[2] === 'bike') { var bx0 = (e - 1) * 420; return riding ? onBike(c, WBIKE.x + bx0, WBIKE.y, 1, 1, t, (420 + bx0) / 20) : myBike(c, WBIKE.x - 74, WBIKE.y, 1.05, 1); } if (!o && riding) return; var fade = o && !bag && o[1] > HK.y && Math.abs(o[0] - HK.x) < 80 * o[2] && o[1] - 190 * o[2] < HK.y - 20; if (fade) c.globalAlpha = 0.5; if (o) woodsTree(c, o); c.globalAlpha = 1; if (!o) drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : S.woods.stick ? { flip: HK.dir || 1 } : { wave: (t % 12) < 1.3 }); if (!o && S.woods.stick) heldStick(c, t, stepping); });
     if (bag) sleepingBag(c, HK.x, HK.y, 0.95, t, nowS);   // camping: always in view, in front of the trees
     c.setTransform(s, 0, 0, s, 0, 0);
     woodsMini(c);
@@ -10137,14 +10140,14 @@ var BSET = null;
   function planReset() { CRANE = null; HDRAW = false; HPARTY = 0; CITYAT = 'map'; ERA = 2; WARP = null; var d = blockDoor(blockOf('square')); CWALK.at = 'square'; CWALK.x = d.x; CWALK.y = d.y; CWALK.path = []; CWALK.then = null; }
   function planTap(x, y) { var m = GX[1]; if (x > m + 6 && x < m + 66 && y > GY[1] + 30 && y < GY[1] + 124) return planWalk('square', function () { busGo(); }); var hit = BLOCKS.filter(function (b) { return x > GX[b.col] - 8 && x < GX[b.col] + GW + 8 && y > GY[b.row] - 8 && y < GY[b.row] + GH + 10; })[0]; if (hit) planGo(hit.id); }
   function planScene(c, t, nowS) {
-    var G = CWALK, dt = Math.min(0.05, nowS - G.last), walk = 0, dir = G.dir || 1; G.last = nowS; if (G.path.length && !MAP.open) { var q = G.path[0], dx = q.x - G.x, dy = q.y - G.y, L = Math.hypot(dx, dy), st = 190 * dt; if (Math.abs(dx) > 1) G.dir = dir = dx < 0 ? -1 : 1; if (L <= st) { G.x = q.x; G.y = q.y; G.path.shift(); if (!G.path.length) { G.at = G.to; var fn = G.then; G.then = null; if (fn) fn(); if (placeOf() !== 'city' || CITYAT !== 'map' || RSC) return; } } else { G.x += dx / L * st; G.y += dy / L * st; } walk = t * 9; }
+    var G = CWALK, dt = Math.min(0.05, nowS - G.last), walk = 0, dir = G.dir || 1; G.last = nowS; if (G.path.length && !MAP.open) { var q = G.path[0], dx = q.x - G.x, dy = q.y - G.y, L = Math.hypot(dx, dy), st = (M.canRide(S) ? 300 : 190) * dt; G.roll = (G.roll || 0) + st; if (Math.abs(dx) > 1) G.dir = dir = dx < 0 ? -1 : 1; if (L <= st) { G.x = q.x; G.y = q.y; G.path.shift(); if (!G.path.length) { G.at = G.to; var fn = G.then; G.then = null; if (fn) fn(); if (placeOf() !== 'city' || CITYAT !== 'map' || RSC) return; } } else { G.x += dx / L * st; G.y += dy / L * st; } walk = t * 9; }
     var car = function (col, along, at, sp, off, back) { var n = 900, v = prefs.reducedMotion ? 300 : t * sp, p = ((v + off) % n + n) % n - 50; if (back) p = 850 - p - 50; c.save(); c.translate(along ? p : at, along ? at : p * 0.75); if (along) { if (Math.abs(p - G.x) < 60 && Math.abs(at - G.y) < 30) c.globalAlpha = 0.35; c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 2, 20, 4, 0, 0, 7); c.fill(); c.scale(back ? -1 : 1, 1); c.fillStyle = col; c.beginPath(); c.roundRect(-18, -11, 36, 11, 4); c.fill(); c.beginPath(); c.roundRect(-10, -19, 20, 10, 4); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.4; c.stroke(); c.fillStyle = '#cfeaf6'; c.fillRect(-6, -16, 6, 6); c.fillRect(2, -16, 5, 6); c.fillStyle = '#23262d'; [-10, 10].forEach(function (w) { c.beginPath(); c.arc(w, 0, 4.4, 0, 7); c.fill(); }); } c.restore(); };
-    var L2 = [[180, function () { car('#e0463c', true, 183, 46, 0, true); }], [364, function () { car('#3f8fd8', true, 367, 38, 420, true); }], [GY[1] + 116, function () { planTower(c); c.save(); c.translate(GX[1] + 30, GY[1] + 112); c.scale(0.5, 0.5); busStop(c, 0, 0); c.restore(); }], [G.y, function () { drawKreos(c, G.x, G.y, t, 0.44, G.path.length ? { flip: dir, walk: walk } : { wave: (t % 10) < 1.3 }); }]];
+    var L2 = [[180, function () { car('#e0463c', true, 183, 46, 0, true); }], [364, function () { car('#3f8fd8', true, 367, 38, 420, true); }], [GY[1] + 116, function () { planTower(c); c.save(); c.translate(GX[1] + 30, GY[1] + 112); c.scale(0.5, 0.5); busStop(c, 0, 0); c.restore(); }], [G.y, function () { var bk = M.canRide(S); if (bk && G.path.length) return onBike(c, G.x, G.y, 0.5, dir, t, G.roll / 9); if (bk) myBike(c, G.x + 30, G.y - 1, 0.42, 1); drawKreos(c, G.x, G.y, t, 0.44, G.path.length ? { flip: dir, walk: walk } : { wave: (t % 10) < 1.3 }); }]];
     if (!M.crewAway(S)) M.CREW.forEach(function (q, n) { var p = [[-86, 100], [-42, 76], [20, 74], [74, 98]][n], x = GX[2] + GW / 2 + p[0], y = GY[1] + p[1] + 12; L2.push([y, function () { drawFriend(c, q.id, x, y, t + n * 2, 0.33, { flip: n > 1 ? -1 : 1 }); }]); }); L2.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (q) { q[1](); });
     if (M.crewAway(S) ? !S.city.note : M.CREW.some(function (q) { return !S.city.met[q.id]; })) cityHint(c, GX[2] + GW / 2, GY[1] + 26, t, 1); var hs = hotelSt(); if (hs === 'ask') M.HOTEL.guests.forEach(function (g, n) { if (!S.city.hotel.asked[g.id]) { var gb = blockOf(g.at); drawFriend(c, g.id, GX[gb.col] + GW - 24, GY[gb.row] + 130, t + n, 0.33, { flip: -1 }); cityHint(c, GX[gb.col] + GW - 24, GY[gb.row] + 72, t, n); } }); else if (hs && (hs !== 'open' && (hs !== 'build' || M.craneLeft(S)) || M.hotelOwed(S) >= 20)) cityHint(c, GX[2] + GW / 2, GY[2] - 2, t, 2); if (hs && !S.city.hotel.ok) hoogArt(c, GX[2] + 172, GY[2] + 122, t, 0.42, -1, {}); if ((S.time || 0) > 0.6) [[269, 188], [531, 188], [269, 372], [531, 372], [400, 250]].forEach(function (q) { LIGHTS.push([q[0], q[1], 92, 0.8]); });
   }
   function planPanel() {   // the same nine blocks, as buttons
-    var h = '<div class="card" id="sec-plan"><h3>The city <small>nine blocks</small></h3><p>Tap a block, here or in the picture, and Kreos walks there.</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'; BLOCKS.forEach(function (b) { h += '<button class="btn' + (b.into ? ' go' : '') + '" style="min-height:52px;padding:6px 4px" data-block="' + b.id + '">' + blockName(b) + '</button>'; }); return h + '</div></div>' + busPanel();
+    var h = '<div class="card" id="sec-plan"><h3>The city <small>nine blocks</small></h3><p>Tap a block, here or in the picture, and Kreos ' + (M.canRide(S) ? 'rides there. The bike came along on the rack at the front of the bus.' : 'walks there.') + '</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'; BLOCKS.forEach(function (b) { h += '<button class="btn' + (b.into ? ' go' : '') + '" style="min-height:52px;padding:6px 4px" data-block="' + b.id + '">' + blockName(b) + '</button>'; }); return h + '</div></div>' + busPanel();
   }
   function cityHint(c, x, y, t, n) { var b = prefs.reducedMotion ? 0 : Math.abs(Math.sin(t * 3 + n)) * 5; y -= b; c.fillStyle = '#fffdf6'; c.strokeStyle = INK; c.lineWidth = 2.6; c.beginPath(); c.roundRect(x - 17, y - 17, 34, 27, 9); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - 5, y + 9); c.lineTo(x, y + 18); c.lineTo(x + 5, y + 9); c.fill(); c.stroke(); c.fillRect(x - 5, y + 5, 10, 4.5); c.fillStyle = INK; [-8, 0, 8].forEach(function (d) { c.beginPath(); c.arc(x + d, y - 3, 2.5, 0, 7); c.fill(); }); }
   function cityScene(c, t, nowS) {
@@ -10498,6 +10501,9 @@ var BSET = null;
     if (basket) { if (basket.length) basket.forEach(function (q, i) { c.beginPath(); c.arc(25 + (i % 4) * 5.4, -53 - Math.floor(i / 4) * 4, 3.8, 0, 7); c.fillStyle = q; c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 0.8; c.stroke(); }); c.beginPath(); c.moveTo(20, -52); c.lineTo(46, -52); c.lineTo(42, -35); c.lineTo(23, -35); c.closePath(); c.fillStyle = '#c9925a'; c.fill(); c.strokeStyle = '#8a5a2e'; c.lineWidth = 1.3; c.stroke(); c.beginPath(); for (var j = 1; j < 5; j++) { c.moveTo(20 + j * 5.2, -52); c.lineTo(23 + j * 3.8, -35); } c.moveTo(21, -46); c.lineTo(45, -46); c.moveTo(22, -41); c.lineTo(44, -41); c.stroke(); }
     c.restore();
   }
+  // Kreos's own bike (1.67): parked where Kreos left it, or being ridden. at 1: as big as Kreos is at the shops
+  function myBike(c, x, y, k, dir) { c.save(); c.fillStyle = 'rgba(30,30,20,.22)'; c.beginPath(); c.ellipse(x, y + 1, 44 * k, 5 * k, 0, 0, 7); c.fill(); c.translate(x, y); c.scale(dir || 1, 1); c.strokeStyle = '#4a4f58'; c.lineWidth = 3 * k; c.beginPath(); c.moveTo(-5 * k, -16 * k); c.lineTo(-13 * k, 0); c.stroke(); drawBike(c, 0, 0, k, M.WHEELS.colors[S.wheels.color][1], 0.4, []); c.restore(); }
+  function onBike(c, x, y, k, dir, t, turn) { c.save(); c.fillStyle = 'rgba(30,30,20,.25)'; c.beginPath(); c.ellipse(x, y + 1, 52 * k, 6 * k, 0, 0, 7); c.fill(); c.translate(x, y); c.scale(dir * k, k); var up = -44 + (prefs.reducedMotion ? 0 : Math.sin(turn * 0.6) * 1.2); drawBike(c, 0, 0, 1.3, M.WHEELS.colors[S.wheels.color][1], turn, []); drawKreos(c, -14, up, t, 0.82, { flip: 1, arms: [0.62, 0.34], lean: 0.05 }); helmet(c, -14, up, 0.82, 0.05); c.restore(); }
   function drawBoard(c, x, y, k, spin, tip) {   // side on. spin: a kickflip, 0 to 1. x, y: under the wheels. tip: how far the nose is up (below 0) or down
     var f = Math.cos(spin * Math.PI * 2), th = Math.max(3.4, Math.abs(Math.sin(spin * Math.PI * 2)) * 14); c.save(); c.translate(x, y - 9 * k); c.rotate(tip || 0); c.scale(k, k); c.lineCap = 'round';
     if (Math.abs(f) > 0.3) [-19, 19].forEach(function (wx) { c.fillStyle = '#8b929c'; c.fillRect(wx - 3, f > 0 ? 0 : -4, 6, 4); c.beginPath(); c.arc(wx, f > 0 ? 5 : -5, 4.4, 0, 7); c.fillStyle = '#ffd23f'; c.fill(); c.strokeStyle = SOFT; c.lineWidth = 1; c.stroke(); });
@@ -10841,7 +10847,7 @@ var BSET = null;
     // everything standing on the ground, from the back to the front (y: where its feet are), so nobody's head ends up under the crops behind them
     var L = [], put = function (y, fn) { L.push({ y: y, n: L.length, fn: fn }); }; M.GARDEN_ORDER.forEach(function (kind) { put(268, function () { gardenSign(c, kind === 'veg' ? 64 : 738, 268, M.GARDENS[kind].name); }); });
     // (the tap goes in front of the sunflowers beside it, so it can always be found)
-    [346, 450].forEach(function (row) { put(row, function () { gardenBeds(c, t, false, function (y) { return y === row; }); }); }); put(530, function () { farmStand(c); }); if (S.garden.veg || S.garden.flowers) put(347, function () { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }); if (wag) put(WAGON.y, function () { drawWagon(c); }); if (GV) put(GV.y, function () { if (GV) standFriend(c, t); }); put(GK.y, function () { gardenKreos(c, t, nowS); });
+    [346, 450].forEach(function (row) { put(row, function () { gardenBeds(c, t, false, function (y) { return y === row; }); }); }); put(530, function () { farmStand(c); }); if (S.wheels.bike) put(512, function () { myBike(c, 92, 512, 0.95, 1); }); if (S.garden.veg || S.garden.flowers) put(347, function () { gardenTapPost(c); if (!(GK.job && GK.job.can)) waterCan(c, CANAT[0], CANAT[1] - 22, 0); }); if (wag) put(WAGON.y, function () { drawWagon(c); }); if (GV) put(GV.y, function () { if (GV) standFriend(c, t); }); put(GK.y, function () { gardenKreos(c, t, nowS); });
     L.sort(function (a, b) { return a.y - b.y || a.n - b.n; }).forEach(function (q) { if (!INBARN) q.fn(); }); if (INBARN) return; butterflies(c, t); standSays(c, nowS);
   }
   function gardenKreos(c, t, nowS) {
@@ -10911,6 +10917,7 @@ var BSET = null;
     if (OVER && (p !== OVER.place || MAP.open)) overEnd();   // he went somewhere else from the map
     if (OVER) { overScene(low, t, nowS); if (FLAT) pixelate(c, 1); INDOORS_DRAW = false; clockLast = now; requestAnimationFrame(frame); return; }
     if (p !== 'garden') INBARN = false;   // however he left (bedtime too), he's not in the barn any more
+    if (WBIKE && p !== 'forest' && p !== 'cave' && p !== 'village') WBIKE = null;
     if (p === 'market') marketScene(c, t, nowS); else if (p === 'garage') garageScene(c, t, nowS); else if (p === 'forest') woodsScene(c, t, nowS); else if (p === 'cave') caveScene(c, t, nowS); else if (p === 'village') realmScene(low, t, nowS); else if (p === 'shops') shopsScene(c, t, nowS); else if (p === 'city') cityScene(c, t, nowS); else if (p === 'garden') gardenScene(c, t, nowS); else homeScene(c, t, nowS);
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
@@ -10999,6 +11006,7 @@ var BSET = null;
     if (M.townOpen(S) && M.marketOpen(S)) [['cogi', 1, -1], ['oulik', 2, 1]].forEach(function (f) {   // in their stalls: behind the counter, under the awning
       var st = STALLS[f[1]], x = 538 + f[1] * 94; drawFriend(c, f[0], x + 41, 491, 0, 0.5, { flip: f[2] }); c.save(); c.translate(x, 480); c.scale(0.4, 0.4); stallFront(c, 0, 0, st.cols, '', 70 + f[1]); c.restore();
     });
+    if (S.wheels.bike) myBike(c, 556, 212, 0.36, 1);   // the bike, by the garage
     if (MAPALONE || placeOf() === 'city') return;   // in the city, Kreos isn't on the farm's map var off = { pond: [70, 66], market: [-60, 64], shops: [-92, 48], city: [-76, 40] }[placeOf()] || [-34, 34]; drawKreos(c, at[0] + off[0], at[1] + off[1], 0, 0.5, {});
   }
   function mapPicture() { var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = Math.round(cv.width * H / W); mapArt(mc); return mc; }

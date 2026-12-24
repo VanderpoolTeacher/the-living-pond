@@ -988,3 +988,11 @@ From a check of the older parts of the game against the "real science and real m
 - **The first freeze (`frostDay`):** on the first fall morning at 32°F, tomatoes, corn, pumpkins, sunflowers and zinnias die (`tender`). There's a warning 6 days before. Kale, carrots and the rest live until the ground freezes at the start of winter.
 - **Real growing times** are on the seeds and the fish (`real`), and the Guide says that time runs fast.
 - 1.66.1: the city is no longer on the farm map, where it covered the garden. It's on the Whole world map. Names on the farm map sit on or right under their own place, and the tap areas fit the pictures (`MAPNAME`).
+
+## 1.67: The bike is there to see
+
+- **Parked:** once Kreos has a bike, it stands in the yard outside the garage door, at the start of the garden path, and by the garage on the farm map, in the color the player picked (`myBike`).
+- **To the cave:** going straight to the cave shows Kreos riding up on it (`onBike`, `WBIKE`), and it waits there.
+- **In the city:** Kreos rides between the blocks, and gets there faster. The bike comes along on the rack at the front of the bus, the way many real city buses carry them.
+- **Snow:** nobody rides while snow is falling or lying an inch deep (`canRide`). Kreos walks, and the trip to the cave takes the full time. Deliveries wait too.
+- With reduced motion, the bike is simply there, parked.

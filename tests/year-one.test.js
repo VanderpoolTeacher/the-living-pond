@@ -559,6 +559,12 @@ test('the first freeze kills the tender plants, and kale lives on until winter',
   M.CROP_ORDER.forEach(function (k) { assert.ok(/\d/.test(M.CROPS[k].real), k + ' says how long the real one takes'); }); M.ORDER.forEach(function (k) { assert.ok(/year/.test(M.SPECIES[k].real)); });
 });
 
+test('the bike: Kreos rides to the cave, but walks when there is snow', function () {
+  var go = function (d, bike) { var s = at(d); s.woods = { at: -1, seen: {}, found: 1, stick: 0, down: null }; s.cave.seed = 4242; s.wheels.bike = bike; s.place = 'home'; s.time = 0.3; var q = M.act(s, 'travel', 'cave'); assert.ok(q.ok, q.msg); return q; };
+  var ride = go(100, 5), walk = go(100, 0); assert.strictEqual(ride.rode, true); assert.ok(/rode/.test(ride.msg)); assert.strictEqual(ride.steps * 2, walk.steps); assert.ok(!walk.rode);
+  var d = 276; while (d < 366 && M.snowDepth(at(d)) < 1) d++; var snow = go(d, 5); assert.ok(!snow.rode && /walked/.test(snow.msg), snow.msg); assert.strictEqual(snow.steps, walk.steps); var w = at(d); w.wheels.bike = 5; assert.ok(!M.canRide(w)); assert.ok(/slippery/.test(M.roundWhy(w)));
+});
+
 test('winter visitors ask for one egg', function () {
   var s = at(276), found = false;
   for (var d = 276; d < 366; d++) { s.day = d; s.time = 0.45; s.today.helped = false; var v = M.visitor(s); if (v && v.kind === 'eggs') { found = true; assert.strictEqual(v.req.qty, 1); } }
