@@ -998,3 +998,13 @@ From a check of the older parts of the game against the "real science and real m
 - With reduced motion, the bike is simply there, parked.
 - 1.67.1: **the city by bike (`bikeCity`).** It's 6 miles from the house at 12 miles an hour, so half an hour, free, with no timetable. The market is 7 miles from the city and the shops are 8, so those take 35 and 40 minutes. By daylight only, never in snow, and after one trip on the bus to learn the way. If Kreos rode in, the bus home takes the bike on its rack for 5 coins one way (`busHome`), or for whatever Kreos has.
 - 1.67.1 also fixes the library shelf: tapping a book there opens it again.
+
+## 1.68: The museum, part 1
+
+The museum on the Arts Block is open from the start, half empty (`muIn`, `muScene`, `MUAT`). It has its own place on the Whole world map, and `museum` in the debug box goes there.
+
+- **Stof the aardvark** is the curator (a working name, see issue 153). The floor plan shows which rooms are full and which are still empty.
+- **Hands-On: build an arch.** Pick 5, 9 or 15 stones, work out the degrees each one needs to share 180, put them up over the wood, add the keystone, and take the wood away. It stands only if the angles add up, the keystone is in, and there are blocks at the sides, because an arch pushes outward (`archCheck`). Falling costs nothing. `M.archDone(s)` above 0 means Kreos has learned arches, for the bridge.
+- **Finds:** Kreos can lend the thing found in the garage, and take it back at any time. A photo stands on the shelf at home while it's away. A treasure map can't be lent until the treasure has been dug up.
+- **Bone Room:** the small skeleton appears once Dons has the blue feather, as before. The crate is for part 3.
+- **Old Town:** six empty frames, waiting for the sketchbook in part 2.

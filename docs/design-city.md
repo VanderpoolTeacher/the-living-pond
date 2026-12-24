@@ -194,10 +194,9 @@ The red mitten (`mitten`) and four-leaf clover (`clover`) have no use yet.
 3. The Bone room
 4. The time line and the opening evening
 
-**Decisions for Michael:**
-1. Is it open from the start? Suggestion: yes, half empty, so it gives players a reason to use the clock tower. The library makes them wait; this one doesn't.
-2. Does Kreos draw the old buildings by tapping, or does seeing them count? Suggestion: tapping, so that it feels like the player's own work.
-3. Is Stof the aardvark right for the curator?
+**Decided (Dec 24):** it's open from the start, half empty. Kreos draws the old buildings by tapping. Stof the aardvark is the curator, and all names get one more look before release (issue 153).
+
+**Status:** part 1 is built (version 1.68). Parts 2 to 4 are next.
 
 **Must not break:** the six time travel steps, the hotel that depends on them, and the feathered skeleton in saves that already have it.
 
