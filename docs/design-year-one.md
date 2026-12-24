@@ -138,7 +138,7 @@ Later, the world grows outward from the market (new adventures introduced by cha
 - Spring: top up water, aerate, recover mud (as now)
 - Summer: those three (shading the pond was removed in 1.2.2: it looked odd, and hot days were made a little gentler to match)
 - Fall: those three, plus **Skim leaves**: falling leaves don't add sediment that day, and the skimmed leaves go on the compost as mud
-- Winter: the stream and the pond bottom are frozen, so topping up and recovering mud wait for spring (the rain barrel and mud pump rest too). The bank grass is dormant under the snow: no gathering grass (by hand, by Oulik or by the grass cart), and grass carp eat a quarter of their usual grass from what was stored; from day 245 Kreos warns if the store is short. Bare mulberries can't be picked, the frozen ground means no spreading mud on the trees or planting new ones until spring, and visitors don't ask for grass or leaves. **Aerate** keeps a hole in the ice, and **Clear snow off the ice** on icy or snowy days lets light in, so oxygen and plankton hold up
+- Winter: the stream is frozen and the pond is too cold to dig in (the bottom itself never freezes), so topping up and recovering mud wait for spring (the rain barrel and mud pump rest too). The bank grass is dormant under the snow: no gathering grass (by hand, by Oulik or by the grass cart), and common and grass carp stop eating until spring (1.66). Bare mulberries can't be picked, the frozen ground means no spreading mud on the trees or planting new ones until spring, and visitors don't ask for grass or leaves. **Aerate** keeps a hole in the ice, and **Clear snow off the ice** on icy or snowy days lets light in, so oxygen and plankton hold up
 **Done when:**
 - [x] The Care card shows that season's jobs; jobs that rest in winter say why
 - [x] Each new job changes that night's pond in `nextDay`, and Kreos's tips point to it on the right days
@@ -239,7 +239,7 @@ On rainy days Kreos and his friends wear a raincoat, rubber boots and a sou'west
 
 ### 45. Mulberries like real life
 **Done when:**
-- [x] Ripe in July and August (days 103 to 165), as in northwest Ohio; visitors only ask for them then
+- [x] Ripe in July and August (days 103 to 165); visitors only ask for them then
 - [x] Picked fruit keeps 2 days, then goes soft onto the compost (+1 mud); the stall and the Farm tab warn on the last day
 - [x] Mulberries sell for 6 a cup; leaves go to the café for tea at 2 (1 at the gate)
 - [x] Test: season, prices, spoiling
@@ -975,3 +975,15 @@ In the city, the Map button opens **Kreos's World** (`worldDraw`, `worldSVG`): a
 - **Places not found yet** are a question mark. The Imagination Realm hangs off the house on a dotted line, once Kreos has been there.
 - **Two views:** "Farm map" and "Whole world" switch between this and the old map. On the farm, the old map still opens first.
 - To move a place on the page, change `WORLDAT` (where it is) and `WORLDWAYS` (the trails).
+
+## 1.66: Science fixes
+
+From a check of the older parts of the game against the "real science and real math" rule in `design-city.md`. The game is set in a made-up place, so facts have to be true in general, not true of one town.
+
+- **The pond bottom never freezes.** Deep water stays near 39°F. Digging mud waits for spring because the water is too cold to work in.
+- **Winter feeding (`carpRest`):** common carp stop eating near 45°F, and grass carp barely nibble, so both rest all winter. They use no feed, don't grow, and lose nothing. Nobody has to store grass for them anymore. (This goes by the season and not the thermometer, so a new player can feed the first fish in early spring.)
+- **Mulberry leaves turn yellow** in fall, and not orange and red (`AUTUMN`).
+- **Efikas has a tusk,** which is really a tooth, and not a horn.
+- **The solar aerator** charges a battery by day and runs at night.
+- **The first freeze (`frostDay`):** on the first fall morning at 32°F, tomatoes, corn, pumpkins, sunflowers and zinnias die (`tender`). There's a warning 6 days before. Kale, carrots and the rest live until the ground freezes at the start of winter.
+- **Real growing times** are on the seeds and the fish (`real`), and the Guide says that time runs fast.
