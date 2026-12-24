@@ -855,6 +855,7 @@ Michael's idea. Finding the throne room no longer frees the dwarves. It starts a
 - **Emberjaw:** after each move Kreos makes, the next miner helps: water, a wall, soup, a hammer, a lamp, a rope, emberglass. Halfway through it swallows the light, until Quartz opens the lamp. It isn't killed. It shrinks to a small sleepy spark, and lives under Gneiss's soup pot.
 - Once the dwarves are home, there are no more creatures in Under-Peak (1.52). The Deep Mines still have theirs.
 - The people in the story scenes are drawn with the game's own pictures, and Kreos wears what he's really wearing (1.52).
+- The King remembers the king from before he fell asleep: old King Cubit, who measured with his own arm, and was Inchworth's very great-grandfather. He wonders who is king now, and what the "Inch King" is doing (1.53).
 - **Then the King is free,** the hats give the diggers away, and everybody comes home. 500 coins and 3 potions.
 - New monsters: Soot Moth, Coal Crab, Lava Snail, Cinder Hound, Smokeling, Slag Golem, Emberjaw.
 - Saves that had already sat down on the throne go back to just before it, so nobody misses the chapter.
