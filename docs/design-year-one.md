@@ -1008,3 +1008,4 @@ The museum on the Arts Block is open from the start, half empty (`muIn`, `muScen
 - **Finds:** Kreos can lend the thing found in the garage, and take it back at any time. A photo stands on the shelf at home while it's away. A treasure map can't be lent until the treasure has been dug up.
 - **Bone Room:** the small skeleton appears once Dons has the blue feather, as before. The crate is for part 3.
 - **Old Town:** six empty frames, waiting for the sketchbook in part 2.
+- 1.68.1: the floor plan is a map (`muPlan`, `planView`): the museum drawn small, with Kreos in it. Green rooms are full and dashed ones are still empty. Tapping a room, or its card, walks Kreos there; the arrow keys and Enter work too.
