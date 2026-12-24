@@ -913,3 +913,12 @@ Michael's ideas.
 - **Showing off (1.59):** Kreos walks off to the left with his board under his arm before he comes rolling in, instead of vanishing. The same on the street at the shops.
 
 **Debug words that go right there (1.59.1):** `free skate`, `downhill`, `boardwalk` and `pier` start a run at that spot. `skate park`, `viewer`, `hotel` (and `hotel plan`, `hotel build`, `hotel open`), `restaurants`, `time travel` and `city` open that place. They work from anywhere, in any weather, and open the grocery store by themselves if it's needed.
+
+## Falling, only in the skate park (1.60)
+
+Michael's rule: Kreos sometimes stumbles in the skate park, and nowhere else.
+
+- **Skate park:** practice can end in a fall, and the ramp still gets him about one time in five when he's showing off. Afterwards two of the crew call out to him, one after the other: whoever teaches that trick, then somebody else. Each has lines of their own, and all of them come down to "go again".
+- **Free skate:** nobody falls, and a run is never cut short. Bump into something light and it goes flying. At a rail, a bench, a hole or a family of ducks he hops by himself. A bump costs up to three stars and one of the three clean pads. The clean pads are worth 10 stars each at the end of the pier. This replaces "the third fall ends the run" (1.30).
+- **The street at the shops:** a practice that doesn't work yet is a hop that's too small, not a fall.
+- What happened is only said once the trick is over, so the message doesn't give it away.
