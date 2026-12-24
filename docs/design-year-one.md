@@ -1027,3 +1027,14 @@ Both hotels have a lobby (`lobIn`, `lobScene`, `LOBAT`), so going to bed is stre
 - **The timetable** says when the next bus home leaves. There's a sofa and a luggage cart, too.
 - Kreos walks by arrow keys, by tapping, or from the buttons. Esc goes out.
 - 1.72: **ring for Klok.** About four times in ten, there's nobody at the Tick-Tock's desk when Kreos comes in, only a bell and a card (`LOB.away`). It takes one, two or three rings (`lobRing`), and then Klok pops up with an excuse (`KLOKSAY`, five of them, in turn). The room, the stairs and the way out all work without Klok. `lobby bell` in the debug box always finds the desk empty, and `lobby` always finds Klok.
+
+## 1.73: The museum, part 2: the sketchbook and Old Town
+
+- **The sketchbook (`mus.book`):** Stof finds it under a sandwich once Kreos and Stof have met. Without the key to the clock tower, Stof hints that it's in the park.
+- **Drawing (`OLDTOWN`, `drawView`):** a hundred years ago, a pencil floats over each of six places: the hat shop, Krummel's bakery, the wheel shop, the clock tower, the wooden bridge and the empty lot. Kreos looks at three things in each, and each one is a true fact about how it's built or why. The page fills in around it. Three looks make a drawing.
+- **The pictures are the real places.** `oldThen` draws the old street with nobody in it (`eraBack`), `oldPen` turns that into pencil, and `oldNow` draws the place as it is in this game today: the season, the oak, and the hotel the player planned.
+- **Then and now (`oldView`):** the drawings hang in the six frames. A slider goes between then and now, by dragging, by arrow keys, or with the slider in the panel.
+- **Model Town (`musModel`):** three models at 1 to 50. 5 meters is 10 centimeters, 12 is 24, and 20 is 40. A wrong answer shows what 50 times it would be, and costs nothing.
+- **Old Town is full** with six drawings. The model table is extra.
+- Debug words: `sketchbook` goes to the old street, and `old town` hangs all six drawings.
+- The way out of the library, the museum, the lobby and the sketchbook (`libPills`) is a bright yellow button with an arrow, so it stands out against dark shelves.
