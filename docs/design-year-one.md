@@ -864,3 +864,12 @@ Michael's idea. Finding the throne room no longer frees the dwarves. It starts a
 - Debug words: `throne room`, `deep mines`, `emberjaw`.
 
 The dwarves got their own look in 1.45: short, wide, big noses, yellow hats with a lamp, and beards or braids.
+
+## Scenes filmed in the game (1.55)
+
+Michael: all cut scenes need to use the game's graphics. So the realm's scenes are filmed in the realm itself. `shot()` draws the real map with `realmView`, at any place, as close as we like, with actors in it, and can change things for the story (lamps lit or dark, the throne room before and after). Nothing in the save is touched.
+
+- **Flying:** the dragon flies over the real map, with a shadow on the ground, west from the tower to Homespun, the wood, the meadow, the castle and the three villages. The band stands in the square and plays them by.
+- **Calling him:** he lands where Kreos is standing, with whoever is there looking on, and comes down at the real place he's going to.
+- **The dwarves' stories** happen in the throne hall, the city, the forges, the mines and the furnace.
+- Kreos always wears what he's really wearing. On the farm, the scenes use the farm's own paintings.
