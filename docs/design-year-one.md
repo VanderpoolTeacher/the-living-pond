@@ -1091,3 +1091,10 @@ Michael's idea. "Long, long ago", through the clock tower, is part of the Imagin
 - **The places are the same ones:** the Big Library (a glass dome with a tree and flying books in it), the old clock tower (still brick, with rings of light), the Kreos Room (with Kreos as a hologram on the roof), and the Great Oak, with lanterns, stairs and seven houses. If nobody planted the acorn, there's a sign made of light: "Something will go here."
 - **Fish made of light** swim over the street. It's still the Living Pond.
 - What doesn't move is drawn once and kept (`futPix`). Reduced motion holds everything still.
+
+## 1.79: Inside the clock, rebuilt
+
+- **The gears really mesh (`cogAt`):** every tooth is the same size, so a gear with half the teeth turns twice as fast, and neighbors turn opposite ways. They move once a second, with the pendulum.
+- **The face from behind:** sunlight comes through it, the city shows through it, and the numbers and hands are backward.
+- **The time machine:** four round windows, and each one shows the real place it leads to (`clockWindows`): they're drawn again when something there has changed. The names are under them, and the red lever points at where Kreos is.
+- **Also in here:** Tik's shelf, small clocks that all tell the right time, the pendulum in its case, the door marked OUT, and the yellow Leave button.
