@@ -1051,3 +1051,11 @@ Three lobbies on one engine (`ofIn`, `ofScene`, `OFCS`). Debug words: `police`, 
 - **The building permit** (section 61) is only talked about so far. It doesn't stop anybody from building.
 - **The mayor** is out. The door is there, for later.
 - **Working names** (issue 153): Officer Speur the bloodhound, Captain Blus the elephant, Stempel the tortoise.
+
+## 1.75: swinging with Kwaai, and a check of the facts
+
+- **The swings in the city park:** Kwaai is on one and the other is free. Tap it, press Enter beside it, or use the panel. While Kreos has the lost mitten, Kwaai gets that first.
+- **It's a real pendulum.** `a' = -(g / length) * sin(angle)`, with a little friction, on 1.7 meter chains: a little over two and a half seconds there and back. A pump all the way back adds height. A pump at any other time slows the swing. Six good pumps finish it, and the height has a limit.
+- **The science:** Kwaai is much heavier, and still keeps time with Kreos, because the time depends on the length of the chains and not on the weight.
+- **Reduced motion:** no moving scene. The swing happens in words.
+- **Facts checked and changed:** a chirping smoke alarm *usually* means the battery, and if it keeps chirping, the alarm is too old. Cooking is the leading cause of home fires, not "most". A hydrant needs about 3 feet on every side. Koala prints are hard to tell from ours even under a microscope. Corner stones help to tie two walls together. Overlapped bricks are stronger than stacked ones.
