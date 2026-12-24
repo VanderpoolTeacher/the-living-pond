@@ -313,7 +313,7 @@ var BSET = null;
       h += '<div class="order"><p><b>The grocer’s order</b> <small>' + (o.until - S.day) + ' days left · pays ' + M.orderPays(o) + ' coins</small></p><ul class="list">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0; return '<li>' + (gt >= o.items[k] ? '✔ ' : '') + M.many(o.items[k], k) + ' <small>' + gt + ' handed over, ' + (G.crops[k] || 0) + ' in Kreos’s basket</small></li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '<span class="note">Grow these, and the grocer pays half again as much as the market, plus a bonus.</span>') + '</div></div>'; }
     else h += '<p class="note">' + (G.veg || G.flowers ? se.id === 'winter' ? 'No orders in winter. The grocer will have a new list in spring.' : 'The grocer will have a new order soon.' : '“Build a garden beside your house, and I’ll have orders for you!” says the grocer.') + '</p>';
     h += (have.length ? '<p class="note">Kreos sells the rest of his harvest at his own stall in the market.</p>' : '') + '</div>';
-    return h + folkCard() + '<div class="card" id="sec-seeds"><h3>Seeds <small>for planting in ' + se.name.toLowerCase() + '</small></h3>' + (sow.length ? sow.map(function (k) { var C = M.CROPS[k], d = Math.ceil(C.need / (M.pondFeeds(S) ? 3 : 2)); return '<div class="shop-row"><p><b>' + C.name + '</b> <small>' + (C.kind === 'veg' ? 'vegetable' : 'flower') + (G.seeds[k] ? ' · Kreos has ' + G.seeds[k] : '') + '</small><br>About ' + d + ' days. Each bed gives ' + M.many(C.gives, k) + ', ' + C.price + ' coins each.</p><div class="row">' + btn('1 bed (' + C.seed + ')', 'buySeeds', [k, 1]) + btn('6 beds (' + C.seed * 6 + ')', 'buySeeds', [k, 6], 'go') + '</div></div>'; }).join('') : '<p>The ground is frozen, so there are no seeds on the shelf. They’ll be back in spring.</p>') + '</div>' +
+    return h + folkCard() + '<div class="card" id="sec-seeds"><h3>Seeds <small>for planting in ' + se.name.toLowerCase() + '</small></h3>' + (sow.length ? sow.map(function (k) { var C = M.CROPS[k], d = Math.ceil(C.need / (M.pondFeeds(S) ? 3 : 2)); return '<div class="shop-row"><p><b>' + C.name + '</b> <small>' + (C.kind === 'veg' ? 'vegetable' : 'flower') + (G.seeds[k] ? ' · Kreos has ' + G.seeds[k] : '') + '</small><br>About ' + d + ' days here (in real life, ' + C.real + '). Each bed gives ' + M.many(C.gives, k) + ', ' + C.price + ' coins each.</p><div class="row">' + btn('1 bed (' + C.seed + ')', 'buySeeds', [k, 1]) + btn('6 beds (' + C.seed * 6 + ')', 'buySeeds', [k, 6], 'go') + '</div></div>'; }).join('') : '<p>The ground is frozen, so there are no seeds on the shelf. They’ll be back in spring.</p>') + '</div>' +
       '<div class="row links"><button class="btn" data-go="garden">Go to the garden</button><button class="btn" data-go="market">Go to the market</button></div>';
   }
   var SEED = { veg: null, flowers: null };   // which seeds are picked for planting
@@ -375,15 +375,16 @@ var BSET = null;
     M.ORDER.forEach(function (k) {
       var sp = M.SPECIES[k], f = S.fish[k];
       h += '<div class="sp"><canvas data-fish="' + k + '" width="112" height="72" aria-hidden="true"></canvas>' +
-        '<div class="sp-name"><b>' + sp.name + '</b><span class="gicons" aria-label="' + (f.n ? f.n + ' fish, ' + f.each.filter(function (m) { return m >= 100; }).length + ' fully grown' : 'none yet') + '">' + (f.n ? f.each.slice().sort(function (a, b) { return a - b; }).map(function (m, i) { return fishIcon(k, m, i < f.sick); }).join('') + (f.sick ? '<b class="sick-tag">sick</b>' : '') : 'none yet') + '</span></div>' +
+        '<div class="sp-name"><b>' + sp.name + '</b><span class="gicons" aria-label="' + (f.n ? f.n + ' fish, ' + f.each.filter(function (m) { return m >= 100; }).length + ' fully grown' : 'none yet') + '">' + (f.n ? f.each.slice().sort(function (a, b) { return a - b; }).map(function (m, i) { return fishIcon(k, m, i < f.sick); }).join('') + (f.sick ? '<b class="sick-tag">sick</b>' : '') : 'none yet') + '</span><span>In real life, ' + sp.real + ' to grow up</span></div>' +
         '<div class="row">' + btn('+2 (' + sp.cost + ')', 'stock', [k], 'go') + btn('Sell 2 (' + sp.price * 2 + ')', 'sellFish', [k]) + '</div></div>';
     });
     return h + '</div>';
   }
   function feedPanel() {
     var B = M.BALANCE, h = '<div class="card" id="sec-feed"><h3>Daily feeding <small>set once, carries over</small></h3>' +
-      toggle('Pellets for common carp (' + M.pelletNeed(S) + ' a day)', 'setFeed', 'common', S.today.feedCommon) +
-      toggle('Grass for grass carp (' + M.grassNeed(S) + ' a day)', 'setFeed', 'grass', S.today.feedGrass) +
+      (M.carpRest(S) ? '<p class="care-note">Common carp stop eating when the water is colder than about 45°F, and grass carp hardly nibble. They’re resting near the bottom, so they don’t need feeding until spring.</p>' : '') +
+      toggle('Pellets for common carp (' + (M.carpRest(S) ? 'resting' : M.pelletNeed(S) + ' a day') + ')', 'setFeed', 'common', S.today.feedCommon) +
+      toggle('Grass for grass carp (' + (M.carpRest(S) ? 'resting' : M.grassNeed(S) + ' a day') + ')', 'setFeed', 'grass', S.today.feedGrass) +
       (S.ducks.built ? toggle('Pellets for ducks (' + M.duckFeed(S) + ' a day' + (M.season(S).id === 'winter' ? ': more in winter, to keep warm' : '') + ')', 'setFeed', 'ducks', S.today.feedDucks) : '') + '</div>';
     h += '<div class="card" id="sec-plot"><h3>Supplies <small>pellets ' + SV().inv.pellets + ' · grass ' + SV().inv.grass + '</small></h3><div class="row">' +
       btn((SV().today.grass ? 'Grass gathered' : 'Gather grass (free)') + auto('cart', 'Grass cart: auto'), 'gatherGrass') +
@@ -809,7 +810,7 @@ var BSET = null;
     var h = '<div class="card"><h3>Kreos’s notes</h3><p>Every part of this farm feeds another. Fish leftovers become sediment. Sediment becomes mud. Mud grows mulberry trees. Nothing is free, though: sunlight, water, feed and your care keep it going.</p></div>';
     h += '<div class="card"><h3>Who eats what</h3><ul class="list">' + M.ORDER.map(function (k) { return '<li><b>' + M.SPECIES[k].name + ':</b> ' + M.SPECIES[k].role + '</li>'; }).join('') +
       '<li><b>Ducks:</b> eat pellets and lay eggs. On the pond they feed the plankton, but use oxygen and add sediment.</li></ul>' +
-      '<p>Pond scores run from 0 to 100. This is a game: the numbers are made up to show how the parts connect; it is not a guide to raising real fish.</p></div>';
+      '<p>Pond scores run from 0 to 100. This is a game: the numbers are made up to show how the parts connect; it is not a guide to raising real fish.</p><p>Time runs fast here, too. Fish, trees and crops grow in days instead of months or years. Look for “in real life” on the seeds and the fish to see how long the real ones take. A real mulberry tree needs about 4 to 10 years to grow up.</p></div>';
     return h;
   }
   function guideGoals() {
@@ -989,12 +990,13 @@ var BSET = null;
       'And watch for fireflies at night. See you in the water!'] },
     fall: { id: 'slim', title: 'Slim stops by: fall is here', end: 'Thanks, Slim!', lines: [
       'Hey, Kreos. Fall is here. Feel that chill in the air?',
-      'Your mulberry leaves will turn orange and red, then fall. Leaves in the pond rot into sediment, so skim them off.',
-      'Winter is coming, and the bank grass goes to sleep under the snow. Store plenty of grass for your grass carp now.',
+      'Your mulberry leaves will turn yellow, then fall. Leaves in the pond rot into sediment, so skim them off.',
+      'Winter is coming, and the bank grass goes to sleep under the snow. The carp rest too: when the water gets really cold, they stop eating.',
       'The fish grow a bit slower as it cools. I’m off to eat everything in sight before my long nap!'] },
     winter: { id: 'cogi', title: 'Cogi stops by: winter is here', end: 'Thanks, Cogi!', lines: [
       'Brr! Winter is here, Kreos. I can feel it in my shell. Let me tell you what’s coming.',
-      'The stream and the pond bottom freeze, so topping up and digging mud wait for spring. Falling snow keeps the water up. The bank grass sleeps under the snow too, so your grass carp live on the grass you stored. Fish eat less and hardly grow until it warms up.',
+      'The stream freezes, but the bottom of the pond never does. Deep water stays near 39°F, and that’s where the fish rest. Topping up and digging mud wait for spring.',
+      'Your common carp and grass carp stop eating when the water gets this cold, so there’s no need to feed them until spring. The ducks still need their pellets!',
       'On freezing nights, ice covers the pond and cuts off fresh air. Run the aerator to keep a hole open. On snowy days, sweep the snow off the ice so light gets in.',
       'Snow piles up with every snowfall and melts when spring comes. Bundle up, and I’ll see you around!'] },
     spring: { id: 'oulik', title: 'Oulik stops by: spring is here', end: 'Thanks, Oulik!', lines: [
@@ -1515,7 +1517,7 @@ var BSET = null;
   var MIXED = {}, MIXN = 0;   // colours already mixed: the same few come up thousands of times
   function mix(a, b, k) { if (k <= 0) return a; var key = a + b + k, had = MIXED[key]; if (had) return had; if (++MIXN > 3000) { MIXED = {}; MIXN = 1; } return (MIXED[key] = mixUp(a, b, k)); }
   function mixUp(a, b, k) { var p = function (h, i) { return parseInt(h.slice(i, i + 2), 16); }; var o = '#'; for (var i = 1; i < 7; i += 2) { var v = Math.round(p(a, i) + (p(b, i) - p(a, i)) * Math.min(1, k)); o += (v < 16 ? '0' : '') + v.toString(16); } return o; }
-  var AUTUMN = ['#b8452a', '#d0702a', '#e0a038', '#ecc24a'];
+  var AUTUMN = ['#c49a34', '#d6ae3e', '#e4c450', '#eed56a'];   // mulberry leaves turn a soft yellow
   // fallen leaves on the grass and floating on the pond: fixed spots, so they don't jump around
   var LEAFSPOTS = (function () { var seed = 11, out = [], fl = []; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     while (out.length < 70) { var x = 20 + rnd() * 760, y = 70 + rnd() * 480, e = Math.pow((x - POND.x) / (POND.rx + 40), 2) + Math.pow((y - POND.y) / (POND.ry + 34), 2); if (e > 1 && !(y > 500 && x > 380 && x < 620)) out.push({ x: x, y: y, r: rnd() * 6.3, c: Math.floor(rnd() * 4), o: rnd() }); }
@@ -3221,7 +3223,7 @@ var BSET = null;
       else { c.fillStyle = '#6b4a2a'; c.beginPath(); c.ellipse(x + 30, y + 4, 14 * A, 6 * A, 0, 0, 7); c.fill(); if (working) for (var m = 0; m < 4; m++) { var ph = (we * 1.8 + m / 4) % 1; c.globalAlpha = 1 - ph; c.beginPath(); c.arc(x + 14 + m * 6, y - 10 - ph * 22, 3, 0, 7); c.fill(); } }
     } else if (fx === 'sweep') {   // puffs of snow swept off the ice
       if (working) { c.fillStyle = '#fff'; for (var p2 = 0; p2 < 6; p2++) { var ph2 = (we * 1.5 + p2 / 6) % 1; c.globalAlpha = 0.9 * (1 - ph2); c.beginPath(); c.arc(x - 20 - ph2 * 30, y + 6 - ph2 * 12 + (p2 % 3) * 3, 4 + ph2 * 4, 0, 7); c.fill(); } }
-    } else if (fx === 'stir' || fx === 'ice') {   // ripples where Efikas swims laps, or shards where the horn breaks the ice
+    } else if (fx === 'stir' || fx === 'ice') {   // ripples where Efikas swims laps, or shards where the tusk breaks the ice
       if (fx === 'stir') { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.5; for (var r = 0; r < 3; r++) { var ph3 = (we * 0.8 + r / 3) % 1; c.globalAlpha = 1 - ph3; c.beginPath(); c.ellipse(x - 30, y + 6, 10 + ph3 * 40, 4 + ph3 * 14, 0, 0, 7); c.stroke(); } }
       else if (working) { c.fillStyle = 'rgba(235,246,252,.95)'; c.strokeStyle = 'rgba(150,180,205,.9)'; c.lineWidth = 1; for (var s3 = 0; s3 < 6; s3++) { var a3 = s3 * 1.05 + 0.3, d3 = 8 + A * 18; c.beginPath(); c.moveTo(x - 30 + Math.cos(a3) * d3, y + Math.sin(a3) * d3 * 0.5); c.lineTo(x - 30 + Math.cos(a3 + 0.3) * (d3 + 6), y + Math.sin(a3 + 0.3) * (d3 + 6) * 0.5); c.lineTo(x - 30 + Math.cos(a3 - 0.2) * (d3 + 4), y + Math.sin(a3 - 0.2) * (d3 + 4) * 0.5); c.closePath(); c.fill(); c.stroke(); } }
     }
@@ -3823,7 +3825,7 @@ var BSET = null;
     if (se === 'fall') h += btn(T.skimmed ? 'Leaves skimmed' : 'Skim leaves', 'skimLeaves');
     if (winter) h += btn(T.cleared ? 'Snow cleared' : 'Clear snow off the ice', 'clearSnow');
     h += '</div>';
-    if (winter) h += '<p class="care-note">The stream and the pond bottom are frozen: topping up and recovering mud wait for spring.</p>';
+    if (winter) h += '<p class="care-note">The stream is frozen and the pond is too cold to dig in: topping up and recovering mud wait for spring.</p>';
     return h + '</div>';
   }
   var ACT_SPOT = { netDead: 'pond', buryDead: 'plot', clearInlet: 'inlet', fillPond: 'inlet', topUp: 'inlet', repairBank: 'bank', aerate: 'aerator', recoverMud: 'pond', skimLeaves: 'pond', clearSnow: 'pond', stock: 'pond', sellFish: 'pond',

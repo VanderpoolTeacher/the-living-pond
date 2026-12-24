@@ -268,7 +268,7 @@ test('a midwinter thaw softens the snow, and spring melt takes more than a few d
 test('the pond report explains the season and the weather', function () {
   var hot = at(dayWith('summer', 'hot')); assert.ok(/Hot day/.test(M.report(hot).text));
   var ice = at(dayWith('winter', 'ice')); assert.ok(/more ice will form/.test(M.report(ice).text));
-  var calm = at(dayWith('winter', null)); assert.ok(/Winter: fish grow slowly/.test(M.report(calm).text), M.report(calm).text);
+  var calm = at(dayWith('winter', null)); assert.ok(/Winter: common carp and grass carp stop eating/.test(M.report(calm).text), M.report(calm).text);
 });
 
 test('a careful player keeps the pond healthy all year without upgrades', function () {
@@ -386,7 +386,7 @@ test('fall: skimming leaves keeps them out of the sediment and makes mud', funct
 
 test('winter: topping up and recovering mud rest; clearing snow off the ice helps', function () {
   var s = at(dayWith('winter', null));
-  assert.ok(/frozen/.test(M.act(s, 'topUp').msg)); assert.ok(/frozen/.test(M.act(s, 'recoverMud').msg));
+  assert.ok(/frozen/.test(M.act(s, 'topUp').msg)); assert.ok(/too cold/.test(M.act(s, 'recoverMud').msg));
   var bare = 275; while (bare < 366 && (M.iceCover(at(bare)) > 0 || (M.weather(at(bare)) && M.weather(at(bare)).id === 'snow'))) bare++;
   if (bare < 366) assert.strictEqual(M.act(at(bare), 'clearSnow').ok, false, 'nothing to clear with no ice or snow');
   assert.strictEqual(M.act(at(200), 'clearSnow').ok, false, 'not outside winter');
@@ -438,13 +438,14 @@ test('no grass gathering or leaf picking in winter; visitors ask for what the se
   w.friends.oulik = true; var g1 = w.inv.grass; assert.ok(M.act(w, 'friendHelp', 'oulik').ok); assert.strictEqual(w.inv.grass, g1, 'no grass in winter: straw instead'); assert.strictEqual(w.today.straw, true);
   assert.ok(/dropped its leaves/.test(M.act(w, 'harvestTree', 0).msg));
   w.upgrades.cart = 1; var g0 = w.inv.grass; w.today.feedGrass = false; M.nextDay(w); assert.ok(w.inv.grass <= g0, 'the grass cart rests');
-  assert.ok(M.grassNeed(at(300)) < M.grassNeed(at(150)), 'grass carp eat less in winter');
+  assert.strictEqual(M.grassNeed(at(300)), 0, 'grass carp rest in winter'); assert.ok(M.grassNeed(at(150)) > 0);
   for (var d = 275; d <= 365; d++) { var x = at(d); x.time = 0.5; var v = M.visitor(x); if (v) assert.ok(v.kind !== 'grass' && v.kind !== 'leaves', 'day ' + d + ' asks for ' + v.kind); }
 });
 
-test('late fall warns to store grass for the winter', function () {
-  var s = at(250); s.inv.grass = 2; assert.ok(/Store about \d+ grass/.test(M.report(s).text), M.report(s).text);
-  s.inv.grass = 999; assert.ok(!/Store about/.test(M.report(s).text));
+test('winter: common and grass carp stop eating, use no feed, and lose nothing', function () {
+  var s = at(300); s.inv.grass = 9; s.inv.pellets = 50; s.fish.common.n = 2; s.fish.common.each = [40, 40]; s.fish.common.mat = 40; var g0 = s.fish.grass.mat, ducks = s.ducks.built ? M.duckFeed(s) : 0;
+  assert.strictEqual(M.pelletNeed(s), 0); assert.ok(M.carpRest(s)); M.nextDay(s); assert.strictEqual(s.inv.grass, 9); assert.strictEqual(s.inv.pellets, 50 - ducks, 'only the ducks eat'); assert.strictEqual(s.fish.common.mat, 40, 'no growth while resting'); assert.strictEqual(s.fish.grass.mat, g0);
+  assert.ok(isFinite(s.pond.oxygen) && isFinite(s.fish.grass.mat)); assert.ok(!M.carpRest(at(150))); assert.ok(!/Store about|stored grass/.test(M.report(at(250)).text));
 });
 
 // ---- friends follow the seasons (design section 36) ----
@@ -549,10 +550,13 @@ test('winter neglect costs fish; clearing snow and aerating keeps them alive', f
   assert.strictEqual(run(true), 0, 'a tended one loses none');
 });
 
-test('grass carp lose condition in winter without stored grass', function () {
-  var s = at(300); s.inv.grass = 0; var m0 = s.fish.grass.mat; M.nextDay(s); M.nextDay(s);
-  assert.ok(s.fish.grass.mat < m0, 'thinner: ' + m0 + ' -> ' + s.fish.grass.mat);
-  var t = at(300); t.inv.grass = 99; var t0 = t.fish.grass.mat; M.nextDay(t); assert.ok(t.fish.grass.mat >= t0);
+test('the first freeze kills the tender plants, and kale lives on until winter', function () {
+  var s = M.demo(); s.grocery = { total: 300, tip: 90, open: 91 }; s.day = 200; var fd = M.frostDay(s); assert.ok(fd > 184 && fd < 275); assert.ok(M.airTemp(fd) <= 32 && M.airTemp(fd - 1) > 32);
+  s.garden.veg = { beds: [{ k: 'tomatoes', g: 99, w: false, c: false }, { k: 'kale', g: 4, w: false, c: false }, null, null, null, null] };
+  s.day = fd - 7; var warn = M.nextDay(s).news.join(' '); assert.ok(/first freeze is coming in 6 days, and it will kill the tomatoes/.test(warn), warn); assert.ok(s.garden.veg.beds[0], 'not yet');
+  s.day = fd - 1; var cold = M.nextDay(s).news.join(' '); assert.ok(/killed the tender plants \(tomatoes\)/.test(cold), cold); assert.strictEqual(s.garden.veg.beds[0], null); assert.strictEqual(s.garden.veg.beds[1].k, 'kale');
+  s.day = 274; M.nextDay(s); assert.strictEqual(s.garden.veg.beds[1], null, 'winter ends the garden');
+  M.CROP_ORDER.forEach(function (k) { assert.ok(/\d/.test(M.CROPS[k].real), k + ' says how long the real one takes'); }); M.ORDER.forEach(function (k) { assert.ok(/year/.test(M.SPECIES[k].real)); });
 });
 
 test('winter visitors ask for one egg', function () {
