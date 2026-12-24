@@ -1082,3 +1082,4 @@ Michael's idea. "Long, long ago", through the clock tower, is part of the Imagin
 - Ouma Steen can be asked for a night watch from in here, too.
 - 1.77.1: **nobody walks on water.** Every time has a real crossing (`eraCross`): logs tied together long, long ago, a plank bridge with rails a hundred years ago, and a glowing one a hundred years from now.
 - 1.77.1: **the clock tower is still being built a hundred years ago (`towerWork`).** Tok's clock is in, but there's no roof or bell yet: scaffolding, a hoist, and a stack of bricks.
+- 1.77.2: **the hills a hundred years ago** have a few log cabins and some trees, not a row of tall houses. Some cabins are still being built (`logCabin`).
