@@ -1084,3 +1084,10 @@ Michael's idea. "Long, long ago", through the clock tower, is part of the Imagin
 - 1.77.1: **the clock tower is still being built a hundred years ago (`towerWork`).** Tok's clock is in, but there's no roof or bell yet: scaffolding, a hoist, and a stack of bricks.
 - 1.77.2: **the hills a hundred years ago** have a few log cabins and some trees, not a row of tall houses. Some cabins are still being built (`logCabin`).
 - 1.77.3: **the three old shops (`oldShop`)** are built the way people built then, and nothing is quite straight. The hat shop is logs. The bakery is stone and timber, with a stone chimney. The wheel shop is rough gray boards under wide eaves. All three have wooden shingles, small panes, plank doors with iron straps, and signs painted by hand. The sketchbook's facts still match what's there. Each is drawn once and kept.
+
+## 1.78: A hundred years from now, rebuilt
+
+- **`futureBack`:** evening, and everything glows. Twisting towers with gardens on them, bridges between them, a sky train, flying pods, a moon with a town on it, a lift that goes all the way up to space, and a street of dark glass with light running through it. The street lamps are flowers: by day, the petals would drink the sun.
+- **The places are the same ones:** the Big Library (a glass dome with a tree and flying books in it), the old clock tower (still brick, with rings of light), the Kreos Room (with Kreos as a hologram on the roof), and the Great Oak, with lanterns, stairs and seven houses. If nobody planted the acorn, there's a sign made of light: "Something will go here."
+- **Fish made of light** swim over the street. It's still the Living Pond.
+- What doesn't move is drawn once and kept (`futPix`). Reduced motion holds everything still.
