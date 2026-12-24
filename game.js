@@ -1069,7 +1069,7 @@ var BSET = null;
     var b = e.target.closest('button[data-tab]'); if (!b) return; tab = b.dataset.tab; render(b.id);
   });
   document.querySelector('.tabs').addEventListener('keydown', function (e) {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; if (placeOf() === 'city' && CITYAT === 'library' && LB.book) return;   // a book is open: they turn pages
     var tabs = tabsAt(), i = tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
     tab = tabs[(i + tabs.length) % tabs.length]; render('tab-' + tab);
   });
@@ -1234,7 +1234,11 @@ var BSET = null;
   document.addEventListener('keydown', function (e) { if (/^Arrow/.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) document.body.classList.add('keysonly'); }, true);
   document.addEventListener('mousemove', function (e) { if (e.movementX || e.movementY) document.body.classList.remove('keysonly'); }, true); document.addEventListener('pointerdown', function () { document.body.classList.remove('keysonly'); }, true);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !$('dialog').hidden) { var b = $('dialog-actions').querySelector('button'); b && b.click(); }
+    if ($('dialog').hidden || e.key !== 'Escape' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    var B = [].slice.call($('dialog-actions').querySelectorAll('button')), named = function (re) { return B.filter(function (q) { return re.test(q.textContent); })[0]; }, b;
+    if (e.key === 'Escape') { b = named(/^(Close the book|The end)$/) || B[0]; if (b) b.click(); return; }
+    b = named(e.key === 'ArrowRight' ? /^Next page$/ : /^Back a page$/); if (!b) return;   // a book is open: the arrows turn its pages
+    e.preventDefault(); e.stopImmediatePropagation(); b.click();
   });
 
   // ---------- debug: jump to a season ----------
@@ -1645,9 +1649,9 @@ var BSET = null;
     // bigger books come up more often (by the square root of their size), so a short book doesn't repeat itself
     var wts = shelves.map(function (sh, k) { return k === LAST_BOOK && shelves.length > 1 ? 0 : Math.sqrt(sh.list.length) * (sh.title ? 1 : 2); }), tot = wts.reduce(function (a, b) { return a + b; }, 0), pick = Math.random() * tot, i = 0;
     while (i < wts.length - 1 && pick >= wts[i]) { pick -= wts[i]; i++; } LAST_BOOK = i;
-    var sh = shelves[i], it = sh.list[Math.floor(Math.random() * sh.list.length)];
-    return sh.title ? { title: sh.title, by: sh.by, year: sh.year, text: it } : it;
+    var sh = shelves[i]; return bookPage(sh, Math.floor(Math.random() * sh.list.length));
   }
+  function bookPage(sh, n) { var it = sh.list[n], q = sh.title ? { title: sh.title, by: sh.by, year: sh.year, text: it } : { title: it.title, by: it.by, year: it.year, text: it.text }; q.sh = sh; q.n = n; return q; }
   function openBook(c, x, y, k) {   // an open book held up in front of Kreos
     c.save(); c.translate(x, y); c.scale(k, k);
     c.fillStyle = 'rgba(40,25,10,.2)'; c.beginPath(); c.ellipse(0, 14, 26, 4, 0, 0, 7); c.fill();
@@ -1703,7 +1707,7 @@ var BSET = null;
     else if (HK.carry) { c.save(); c.translate(HK.x + HK.dir * 22 * k, HK.y - 46 * k); c.rotate(HK.dir * 0.15); c.fillStyle = '#c8423a'; c.fillRect(-6 * k, -8 * k, 12 * k, 16 * k); c.fillStyle = '#fbf8f0'; c.fillRect(-6 * k + 2, -8 * k + 1, 2, 14 * k); c.restore(); }
   }
   function readBook() {
-    if (isNight(S.time || 0) || SLEEP.start) return toast('Kreos is asleep. He can read in the morning.');
+    if (isNight(S.time || 0) || SLEEP.start) return toast('Kreos is asleep. The books will still be there in the morning.');
     if (placeOf() !== 'home') return toast('The books are at home. Open the map and go home first.');
     if ((HK.phase !== 'idle' && !HK.free) || READING) return;
     HK.free = false;
@@ -1717,13 +1721,14 @@ var BSET = null;
       });
     });
   }
-  function showPassage() {
+  function showPassage(at) {   // at: a page to turn to. Without it, whatever book comes off the shelf
     if (placeOf() !== 'home' || isNight(S.time || 0)) return hkReset();
-    var B2 = pickPassage(), chair = !!S.house.placed.chair;
+    var B2 = at && at.sh ? at : pickPassage(), chair = !!S.house.placed.chair, turn = function (d) { return later(function () { showPassage(bookPage(B2.sh, B2.n + d)); }); };
     dialog('Kreos reads ' + B2.title, B2.text + '\n\n— ' + B2.by + ', ' + B2.title + ' (' + B2.year + ')', [
-      { label: 'Close', run: function () { READING = false; if (chair) hkGo([HSPOT]); } },
-      { label: 'Another book', go: true, run: function () { READING = false; setTimeout(readBook, 0); } }
-    ]);
+      { label: 'Close', run: function () { READING = false; if (chair) hkGo([HSPOT]); } }
+    ].concat(B2.n ? [{ label: 'Back a page', run: turn(-1) }] : [], B2.n < B2.sh.list.length - 1 ? [{ label: 'Next page', go: true, run: turn(1) }] : [], [
+      { label: 'Another book', run: function () { READING = false; setTimeout(readBook, 0); } }
+    ]));
   }
   // the front door in the living room (on the wall, moved down by ROOM_DY): tap it to open the map
   function onDoor(x, y) { return placeOf() === 'home' && !isNight(S.time || 0) && x > 246 + DOOR_DX && x < 346 + DOOR_DX && y > 52 + ROOM_DY && y < 252 + ROOM_DY; }
@@ -5859,7 +5864,7 @@ var BSET = null;
       if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); return RW.map ? toggleMap(false) : realmUse(); }
       if (RW.map) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); RW.whole = e.key === 'ArrowRight'; } return; }
     }
-    if (placeOf() === 'city' && CITYAT === 'library' && !typing && $('dialog').hidden && !MAP.open && !(e.target.closest && e.target.closest('.tabs')) && !((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button,a')) && (LB.book || LB.shelf || !k || e.key === 'Escape')) { if (e.repeat) return e.preventDefault(); if (libKey(k, e)) return e.preventDefault(); if (LB.book || LB.shelf) return; }
+    if (placeOf() === 'city' && CITYAT === 'library' && !typing && $('dialog').hidden && !MAP.open && !(!LB.book && e.target.closest && e.target.closest('.tabs')) && !((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button,a')) && (LB.book || LB.shelf || !k || e.key === 'Escape')) { if (e.repeat) return e.preventDefault(); if (libKey(k, e)) return e.preventDefault(); if (LB.book || LB.shelf) return; }
     if (placeOf() === 'city' && CITYAT === 'sort' && !typing && $('dialog').hidden && !MAP.open && (k === 'w' || k === 'e' || e.key === 'Escape') && !(e.target.closest && e.target.closest('.tabs'))) { e.preventDefault(); return e.repeat ? null : e.key === 'Escape' ? sortOut() : sortPick(k === 'w' ? 'l' : 'r'); }
     if (placeOf() === 'city' && CITYAT === 'park' && !typing && $('dialog').hidden && !MAP.open && (e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); return e.repeat ? null : parkUse(); }
     if (placeOf() === 'city' && CITYAT === 'era' && !typing && $('dialog').hidden && !MAP.open && (e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); return e.repeat || WARP ? null : eraUse(); }
@@ -9621,14 +9626,15 @@ var BSET = null;
     var r = M.act(S, 'libRead', id, p); if (!r.ok) return; save(); if (!r.done) return; fxSound(r.section || r.all ? 'win' : 'friend'); if (r.section) setTimeout(function () { dialog(r.all ? 'Every single book' : 'All of ' + r.section, r.all ? 'That was the last page of the last book. Blaai didn’t whisper. Blaai said “HOORAY!” out loud, and then looked very shocked.' : 'Kreos has read everything in ' + r.section + '. Blaai tucked a ribbon into the last book. “That’s your bookmark. Nobody else has one like it.”', [{ label: r.all ? 'Hooray!' : 'Thank you', go: true }], owlPic()); }, 900); else toast('Finished: “' + M.libBook(id).title + '”.');
   }
   function libTurn(d) { var P = libPages(LB.book), p = LB.page + d; if (p < 0) return; if (p >= P.length) return libShut(); LB.page = p; if (d) fxSound('blip'); $('say').textContent = 'Page ' + (p + 1) + ' of ' + P.length + '. ' + P[p]; libSeen(LB.book, p); render(); }
+  function libPage(d) { if (d > 0 && LB.page >= libPages(LB.book).length - 1) return toast('That’s the last page.'); libTurn(d); }   // an arrow only turns pages. It never shuts the book
   function libShut() { LB.book = null; fxSound('whiff'); render(); }
   function libBack() { if (LB.book) return libShut(); if (LB.shelf) { LB.shelf = null; fxSound('whiff'); return render(); } libOut(); }
   function libKey(k, e) {   // true: it was one of ours
-    if (e.key === 'Escape') { libBack(); return true; } if (LB.book) { if (k === 'e' || e.key === 'Enter' || e.key === ' ') libTurn(1); else if (k === 'w') libTurn(-1); else return false; return true; }
+    if (e.key === 'Escape') { libBack(); return true; } if (LB.book) { if (k === 'e') libPage(1); else if (e.key === 'Enter' || e.key === ' ') libTurn(1); else if (k === 'w') libPage(-1); else return false; return true; }
     if (LB.shelf) { var n = libOn(LB.shelf).length; if (k === 'e' || k === 'w') { LB.pick = (LB.pick + (k === 'e' ? 1 : n - 1)) % n; fxSound('blip'); render(); } else if (k === 's') libBack(); else if (e.key === 'Enter' || e.key === ' ') libUse(); else return false; return true; }
     if (e.key === 'Enter' || e.key === ' ') { libUse(); return true; } return false;
   }
-  function readAtHome(id, p) { var go = function () { var P = libPages(id), b = M.libBook(id); if (!P.length) return toast('The pages are stuck together. Try another one.'); libSeen(id, p); render(); dialog(b.title + ' (' + (p + 1) + ' of ' + P.length + ')', P[p], (p < P.length - 1 ? [{ label: 'Next page', go: true, run: later(function () { readAtHome(id, p + 1); }) }] : []).concat([{ label: p < P.length - 1 ? 'Close the book' : 'The end', go: p === P.length - 1 }]), bookPic(id)); }; if (M.libBook(id).shelf) loadShelf(go); else go(); }
+  function readAtHome(id, p) { var go = function () { var P = libPages(id), b = M.libBook(id); if (!P.length) return toast('The pages are stuck together. Try another one.'); libSeen(id, p); render(); dialog(b.title + ' (' + (p + 1) + ' of ' + P.length + ')', P[p], (p < P.length - 1 ? [{ label: 'Next page', go: true, run: later(function () { readAtHome(id, p + 1); }) }] : [{ label: 'The end', go: true }]).concat(p ? [{ label: 'Back a page', run: later(function () { readAtHome(id, p - 1); }) }] : [], p < P.length - 1 ? [{ label: 'Close the book' }] : []), bookPic(id)); }; if (M.libBook(id).shelf) loadShelf(go); else go(); }
   function libHomeCard() { var out = Object.keys(S.city.lib.out); return out.length ? '<div class="card" id="sec-libbooks"><h3>Library books <small>' + out.length + ' of ' + M.LIBMOST + '</small></h3>' + out.map(function (id) { var b = M.libBook(id); return '<div class="shop-row"><p><b>' + b.title + '</b><br><small>by ' + b.by + '</small></p><div class="row"><button class="btn go" data-lib="home:' + id + '">Read</button></div></div>'; }).join('') + '<p class="note">Take them back to Blaai’s desk in the city, whenever Kreos is done.</p></div>' : ''; }
   // ---- the panel beside it
   function libSearch(q) { q = q.trim().toLowerCase(); if (!q) return []; var W = q.split(/\s+/); return M.LIBRARY.BOOKS.map(function (b) { var t = b.title.toLowerCase(), all = (t + ' ' + (b.sub || '') + ' ' + b.by + ' ' + b.about + ' ' + secOf(b.sec).name + ' ' + b.call).toLowerCase(), hit = W.every(function (w) { return all.indexOf(w) >= 0 || w.length > 4 && all.indexOf(w.replace(/(s|ing|es)$/, '')) >= 0; }); return hit ? { b: b, s: t.indexOf(q) >= 0 ? 0 : b.about.indexOf(W[0]) >= 0 ? 1 : 2 } : null; }).filter(Boolean).sort(function (a, b) { return a.s - b.s; }).map(function (q2) { return q2.b; }); }
@@ -9709,10 +9715,10 @@ var BSET = null;
     c.fillStyle = '#fffaf0'; c.fillRect(52, 74, 696, 410); [0, 1, 2].forEach(function (k) { c.strokeStyle = 'rgba(120,100,70,.28)'; c.lineWidth = 1; c.strokeRect(52 + k * 2, 74, 696 - k * 4, 410); }); c.fillStyle = c.createLinearGradient ? (function () { var g = c.createLinearGradient(362, 0, 438, 0); g.addColorStop(0, 'rgba(90,60,30,0)'); g.addColorStop(0.5, 'rgba(90,60,30,.3)'); g.addColorStop(1, 'rgba(90,60,30,0)'); return g; })() : 'rgba(0,0,0,.1)'; c.fillRect(362, 74, 76, 410); c.fillStyle = 'rgba(90,60,30,.4)'; c.fillRect(399, 74, 1.6, 410);
     c.save(); c.beginPath(); c.roundRect(80, 112, 288, 288, 8); c.clip(); libPic(c, b.id, 80, 112, 288, 288, t); c.restore(); c.strokeStyle = SOFT; c.lineWidth = 2; c.beginPath(); c.roundRect(80, 112, 288, 288, 8); c.stroke(); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 19px "Avenir Next", system-ui, sans-serif'; c.fillText(b.title, 224, 426, 290); c.font = 'italic 600 14px "Avenir Next", system-ui, sans-serif'; c.fillStyle = '#6a6050'; c.fillText(b.sub || 'by ' + b.by, 224, 450, 290);
     c.fillStyle = INK; c.textAlign = 'left'; var txt = P[LB.page] || '', fs = 23, L; do { c.font = '600 ' + fs + 'px "Avenir Next", system-ui, sans-serif'; L = wrapText(c, txt, 282); fs--; } while (L.length * (fs + 1) * 1.36 > 326 && fs > 13); fs++; var lh = fs * 1.36, y0 = 262 - (L.length - 1) * lh / 2; L.forEach(function (q, k) { c.fillText(q, 436, y0 + k * lh); }); c.textAlign = 'center'; c.font = '700 15px "Avenir Next", system-ui, sans-serif'; c.fillStyle = '#8a7a60'; c.fillText(LB.page + 1 + ' of ' + P.length, 577, 462);
-    [[LB.page > 0, 452, -1], [true, 706, 1]].forEach(function (q) { if (!q[0]) return; c.fillStyle = q[2] > 0 ? '#1faa55' : '#8a7a60'; c.beginPath(); c.arc(q[1], 460, 17, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(q[1] - q[2] * 4, 452); c.lineTo(q[1] + q[2] * 7, 460); c.lineTo(q[1] - q[2] * 4, 468); c.fill(); }); libPills(c, [], 'Close');
+    [[LB.page > 0, 452, -1], [LB.page < P.length - 1, 706, 1]].forEach(function (q) { if (!q[0]) return; c.fillStyle = q[2] > 0 ? '#1faa55' : '#8a7a60'; c.beginPath(); c.arc(q[1], 460, 17, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(q[1] - q[2] * 4, 452); c.lineTo(q[1] + q[2] * 7, 460); c.lineTo(q[1] - q[2] * 4, 468); c.fill(); }); libPills(c, [], 'Close');
   }
   function libTap(x, y) {
-    if (x > W - 112 && y < 56) return libBack(); if (LB.book) return libTurn(x < 400 ? -1 : 1); if (LB.shelf) { var hit = -1; shelfSlots(LB.shelf).forEach(function (q, i) { if (x > q.x - 8 && x < q.x + q.w + 8 && y > 414 - q.h - 26 && y < 430) hit = i; }); if (hit < 0) return y > 440 && y < 512 ? libUse() : null; LB.pick = hit; return libOpenBook(libOn(LB.shelf)[hit].id); }
+    if (x > W - 112 && y < 56) return libBack(); if (LB.book) return libPage(x < 400 || Math.abs(x - 452) < 34 && Math.abs(y - 460) < 34 ? -1 : 1);   // the left page, or the back arrow at the foot of the right one if (LB.shelf) { var hit = -1; shelfSlots(LB.shelf).forEach(function (q, i) { if (x > q.x - 8 && x < q.x + q.w + 8 && y > 414 - q.h - 26 && y < 430) hit = i; }); if (hit < 0) return y > 440 && y < 512 ? libUse() : null; LB.pick = hit; return libOpenBook(libOn(LB.shelf)[hit].id); }
     var X = x + LB.cx, Y = y + LB.cy, A = LIBAT, q = CASES.filter(function (z) { return Math.abs(X - z.x) < z.w / 2 + 4 && Y < z.y + 6 && Y > z.y - 178; }).sort(function (a, b) { return b.y - a.y; })[0]; if (Math.abs(X - A.glow[0]) < 34 && Y < A.glow[1] + 8 && Y > A.glow[1] - 96) return libGo(A.glow[0], A.glow[1] + 34, libGlow); if (Math.abs(X - 750) < 170 && Y < 942 && Y > 780) return libGo(750, 972, libDesk); if (Math.abs(X - 1010) < 48 && Y < 950 && Y > 812) return libGo(1010, 976, libAsk); if (Math.abs(X - A.rack[0]) < 26 && Y < 462 && Y > 336) return libGo(A.rack[0], 492, function () { libShelf('play'); }); if (q) return libGo(q.x + Math.max(-60, Math.min(60, X - q.x)), q.y + 36, function () { libShelf(q.sec); }); if (Y > LBH - 40 && Math.abs(X - 750) < 100) return libGo(750, LBH - 30, libOut); libGo(X, Y);
   }
   function libPic(c, id, x, y, w, h, t) {   // the picture in each book. Drawn on a square, 300 by 300, with the middle at 0, 0

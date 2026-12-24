@@ -964,3 +964,4 @@ Section 78 of `design-city.md` (issue #144), with the building shelf from sectio
 - Debug word: `library`.
 - 1.64.1: every book stands on the shelf. The chosen one has a gold outline, and doesn't lift up. A borrowed book leaves a gap on its shelf (`libOn`) until Kreos brings it back, and the magazine rack does the same.
 - 1.64.2: the lights are on in the library at every hour (`tint` skips it). Only the sky in its windows changes with the time.
+- 1.64.3: the left and right arrows turn pages in every book: in the library, a borrowed book at home, and the books in Kreos's armchair. They stop at the first and last page and never shut the book.
