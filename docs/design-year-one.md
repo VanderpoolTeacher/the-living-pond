@@ -920,3 +920,11 @@ Michael's ideas.
 - **Free skate** is as it was in 1.59: bump into something and he goes down on his pads, and the third fall ends the run. (A version with no falls was tried on the dev copy for a few minutes. Michael wanted the falls back.)
 - **The street at the shops:** a practice that doesn't work yet is a hop that's too small, not a fall.
 - What happened in a trick is only said once it's over, so the message doesn't give it away.
+
+## 1.61: The open park, and what winter takes away
+
+- **City park** (sections 56 and 57 of `design-city.md`, issues #121 and #122). One open place, about 2.5 screens wide and tall, with a camera that follows Kreos. Arrow keys, WASD, or tap to walk (`parkWay` finds a way round trees and water). `parkFree(x, y)` is the only rule for where there is room.
+- **Trash** is `PARKTRASH` in `model.js`: 18 pieces, picked up by walking over them, in any order. Saves keep them by index, so never change the order: add new ones at the end. Six have something underneath, including the four things time travel and the hotel need. A cleared piece always means its item was found. Cans and bottles are a coin each, boards are building material, and the last piece is worth 10 coins.
+- **Kwaai's mitten** can be given back (`mittenBack`).
+- **The skate crew is away all winter** (`crewAway`). They leave a note and a flyer with the name torn off, and there's a white peak past the rooftops with lift lights going up it: a hint of a mountain resort that isn't built yet. Kreos can practice alone. Anyone not met yet is back in spring. In the free skate, Vinnig, Sonnig and Rustig cheer instead.
+- **The farm stand** is bare and closed in winter, and the **garden wagon** is put away. What was already picked still sells at the market.

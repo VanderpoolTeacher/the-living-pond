@@ -1,0 +1,324 @@
+# The Living Pond: City design
+
+Feature plan for the city in The Living Pond (Super Cool Kit). It follows the format of `docs/design-year-one.md`: each numbered section becomes **one GitHub issue**. Numbers continue from section 55. Checked against version 1.60.1 (commit 9380669).
+
+Parts marked **(suggestion)** fill a gap and haven't been agreed with Michael. Change or drop them freely.
+
+## The big picture
+
+**The end goal:** Kreos helps turn the empty lot into a hotel, fancier than the Tick-Tock Hotel the city already has. The player learns the basics of putting up a larger structure, and then what business competition is.
+
+**How the player gets there:** each block has its own small story and characters. Most of them also teach one part of the job, at a small and friendly size first. When the same skill comes back at the lot, it's familiar.
+
+| Block | Its own story | What it gives the lot |
+|---|---|---|
+| Skate park | Build a bowl and a ramp to skate | Concrete and framing |
+| City Hall block | Get a permit for a small show | Permits, fire safety, lighting |
+| Arts block | Reopen the old theater | Research, the lot's history, repair work |
+| Galleries | Make art and sculpture | A scale model and the outside design |
+| City park | Clean up, and find useful things | The acorn, key, feather and bottle that wake up the city |
+| Town square | The stage and the clock tower | The first permit, and the lot in other times |
+| Market | Music, clothes, baking, toys, food | Mostly its own fun |
+| Restaurant Row | Meals and a place to stay | The Tick-Tock Hotel, and a first look at business competition |
+| Empty lot | The fancy hotel | Everything comes together |
+
+## What is already built
+
+Don't rebuild these. Extend them.
+
+- **The map:** nine blocks, three by three. Top: Restaurant Row, arts block, City Hall. Middle: market, town square, skate park. Bottom: city park, galleries, empty lot.
+- **Skate park:** four skaters who teach tricks, a rail, a ramp, and the endless "Free skate" run.
+- **Town square:** the bus stop, a stage Kreos can climb up on for a short act, and the clock tower with time travel.
+- **Restaurant Row:** four restaurants that serve a meal, and the Tick-Tock Hotel, where Kreos can rent a room and wake up in the city. This covers the plan for a place to stay, so staying there needs no new section. Its part in the competition story is section 72.
+- **Empty lot:** once six changes from time travel are done, Hoog the giraffe arrives. Kreos asks four guests what they need, draws a plan within a budget, helps build it with a crane, opens it and sets a price. It is a hotel built around an oak tree.
+- **Mostly signs and descriptions so far:** police, City Hall, fire station, theater, the galleries, and the clothes, toy and grocer shops. The library, museum and bakery change after time travel, but have no activities of their own.
+
+## Decided
+
+- **The lot stays a hotel.** It builds on Hoog's hotel, which already works in the game, and it is fancier than the Tick-Tock.
+- **The new hotel introduces business competition,** through a conversation with the Tick-Tock while the new one is being built (section 72).
+
+## Decisions for Michael
+
+1. **How do the Star Knights reach the city?** They belong to the Imagination Realm, which never mentions the real world. Section 67 needs a reason they can play the theater's opening night. One option is that Kreos dreams it, in the theater. **(suggestion)**
+2. **Which market shops come first?** All five are starting points, not commitments. Phase 7 can be cut down.
+
+## Rules that carry over
+
+- All rules stay in `model.js`: deterministic, no DOM, no clock, no randomness. Every action returns `{ok, msg}`.
+- `game.js` only calls actions, shows results, saves and draws.
+- Characters have no pronouns: always use the name.
+- Old saves must still load. Nobody loses a found item, a finished time travel step or an open hotel.
+- Text suits 5th through 8th graders.
+- Lessons come from doing. A mistake means trying again, never losing progress.
+- Everything works by keyboard and touch, and respects reduced motion.
+
+---
+
+## Phase 4: the park and the skate park
+
+### 56. The city park is a place to explore
+**Problem:** The park is one long path. The player only moves left and right.
+**Change:** Make the park an open area to wander in any direction, like the woods behind the pond. The fountain, playground, duck pond, river with its bridge, and rose garden become places within it. Unlike the woods, it has no creatures or battles.
+**Keep:** Oulik on the thinking bench, Kwaai at the playground, the statue whose name appears once the clock is started, and Pit's answer carved on the fountain.
+**Done when:**
+- [ ] Kreos can walk up, down, left and right by keyboard, tap and touch
+- [ ] All five places are there and easy to recognize
+- [ ] Oulik, Kwaai, the statue and the fountain still say the right thing before and after time travel
+- [ ] The "You are here" board still leads back to the city map
+
+### 57. Clean up the park and find useful things
+**Problem:** The six park items sparkle in plain sight, so finding them takes no effort.
+**Change:** Scatter trash around the park. Kreos picks it up piece by piece, like clearing out the garage, and a few pieces have something useful underneath.
+**Must not break:** four of the items drive time travel, and through it the hotel. They must always be findable:
+
+| Item | id | Used for |
+|---|---|---|
+| Old brass key | `key` | Opens the clock tower and starts the clock |
+| Blue feather | `feather` | Given to Dons; changes the museum |
+| Message in a bottle | `bottle` | Shown to Pit; changes the fountain |
+| Very old acorn | `acorn` | Planted; grows the oak on the lot |
+
+The red mitten (`mitten`) and four-leaf clover (`clover`) have no use yet.
+**Details (suggestion):** Cans and bottles earn a coin and boards become building material, as in the garage. Kreos can give the mitten back to Kwaai, whose mitten it is.
+**Done when:**
+- [ ] Trash can be picked up in any order, and progress is saved
+- [ ] The four items above always turn up by the time the last piece is cleared
+- [ ] Items keep their ids, and items found in older saves stay found
+- [ ] An older save with every item found can still clean up, with no duplicates
+- [ ] Tests cover a full cleanup followed by all time travel steps
+
+### 58. Pour a concrete bowl at the skate park
+**Problem:** The skate park is fun but teaches nothing about building.
+**Change:** Kreos and the skate crew build a bowl. The steps are: dig and shape it, lay the steel, mix the concrete, pour, smooth it, and let it cure. Curing takes a few game days, so the player comes back to skate it.
+**What it teaches:** the mix matters, concrete needs time to harden, and steel helps keep it from cracking.
+**Details (suggestion):** Too much water makes a weak mix that cracks, and the player patches it and tries again. The crew explains why. Call skating here a "bowl session", since "Free skate" already names the endless run.
+**Done when:**
+- [ ] The player does each step, and a poor mix has a visible, fixable result
+- [ ] The bowl can't be skated until it has cured, and the game shows how long is left
+- [ ] The finished bowl can be skated and stays in the park
+- [ ] The game records that Kreos has learned concrete
+
+### 59. Frame a new ramp at the skate park
+**Problem:** Building needs framing as well as concrete, and nothing teaches it.
+**Change:** Kreos builds a new wooden ramp: measure, cut, put up the frame, brace it, and cover it. The ramp already in the park stays, because Oupa's ramp air trick uses it.
+**What it teaches:** a frame carries the weight, and diagonal braces stop it from wobbling.
+**Details (suggestion):** The player tests the frame before covering it. Without braces it sways, and the player can see where one is needed.
+**Done when:**
+- [ ] The player places the frame and braces, then tests it
+- [ ] A weak frame shows why it is weak, and can be fixed
+- [ ] The finished ramp can be skated and stays in the park
+- [ ] The existing ramp and its trick still work
+- [ ] The game records that Kreos has learned framing
+
+## Phase 5: City Hall, fire and police
+
+### 60. A permit to put on a show
+**Problem:** City Hall is only a sign, and Kreos can use the stage without asking anybody.
+**Change:** One of the first city jobs is a small show on the town square stage. Kreos goes to City Hall, fills in a short form (what, when, how many people), gets the permit, and puts on the show.
+**What it teaches:** what a permit is for, and that it is a process and nothing to be scared of.
+**Details (suggestion):** The form comes back once with one thing to fix. The fire station checks that the way out is clear and how many people fit. Climbing up for a quick bow stays free; only a real show needs the permit.
+**Done when:**
+- [ ] City Hall has somebody to talk to and a form the player fills in
+- [ ] A form with a problem comes back with a clear reason
+- [ ] The show happens on the stage, with an audience, once there is a permit
+- [ ] The existing stage acts still work
+
+### 61. City Hall: the building permit
+**Problem:** The lot's building goes from plan to crane with no permission.
+**Change:** After the plan is agreed, Kreos takes it to City Hall for a building permit. It works like the show permit, with more to it: the plan, fire safety (section 62) and lighting (section 63).
+**Done when:**
+- [ ] The permit asks for the plan, fire safety and lighting, and shows what is missing
+- [ ] Building starts only once the permit is granted
+- [ ] A save where building has started, or the hotel is open, counts as having the permit
+
+### 62. Fire station: sprinklers and fire safety
+**Problem:** The fire station is only a sign.
+**Change:** The firefighters teach Kreos how sprinklers and fire suppression work. Kreos then adds them to the building plan and gets the fire permit.
+**What it teaches:** heat sets off the sprinkler nearest the fire, not every one at once, and people need a clear way out from every floor.
+**Done when:**
+- [ ] A short hands-on lesson at the station shows how a sprinkler works
+- [ ] The player places sprinklers and exits on the plan
+- [ ] The firefighters check it, and say what is missing and why
+- [ ] Passing gives the fire permit used in section 61
+
+### 63. Police station: lights that make a place safe
+**Problem:** The police station is only a sign.
+**Change:** An officer walks around the lot with Kreos and talks about making it safe with lights. Kreos places lights around the building.
+**Details (suggestion):** The walk is at dusk. Dark spots show on the ground, and each light brightens an area. The number of lights is limited, so where they go matters.
+**Done when:**
+- [ ] The player can see which spots are dark, and place and move lights
+- [ ] Paths and the front door must be lit to pass
+- [ ] The lights show on the finished building at night
+- [ ] Passing gives the lighting approval used in section 61
+
+## Phase 6: the arts, the lot and time travel
+
+### 64. Library: find out how buildings work
+**Problem:** The library reopens after time travel but has nothing to do in it.
+**Change:** Kreos can look up how buildings work: foundations, frames, walls, water, and electricity. Pages are short and connect to what Kreos is building.
+**Done when:**
+- [ ] The library has a shelf of short, readable pages about building, once it is open
+- [ ] Pages about concrete, framing and fire safety match sections 58, 59 and 62
+- [ ] Pages read so far are saved
+
+### 65. Museum: the town's old buildings
+**Problem:** The museum has only a description.
+**Change:** An exhibit shows old buildings from the city and how they were made. It ties in with the clock tower.
+**Details (suggestion):** Seeing a building in another time adds it to the exhibit.
+**Done when:**
+- [ ] Kreos can look around the exhibit
+- [ ] It links to at least one place Kreos can visit in the past
+- [ ] The small dinosaur skeleton with the blue feather still appears after that step
+
+### 66. Theater: fix it up and reopen it
+**Problem:** The theater has said "COMING SOON" since the city opened.
+**Change:** Kreos helps repair the old theater. It is a smaller version of the lot job, using skills from the skate park, and it ends with the doors opening.
+**Done when:**
+- [ ] The theater has a before and after, inside and out
+- [ ] Repairs use concrete and framing, and get easier if Kreos has learned them
+- [ ] Progress is saved between visits
+- [ ] The poster changes when the theater opens
+
+### 67. Opening night with the Star Knights
+**Problem:** The theater needs a first show worth the work.
+**Change:** The Star Knights play opening night, each with their own instrument.
+**Needs:** section 66 and decision 1.
+**Done when:**
+- [ ] The show plays once as an event, and can be watched again
+- [ ] It fits the rule that the Imagination Realm never mentions the real world
+- [ ] A player who hasn't formed the band yet gets a clear reason to come back later
+
+### 68. Sculpture gallery: build a scale model
+**Problem:** The galleries have nothing to do in them, and the plan for the lot is only a flat drawing.
+**Change:** One of the three galleries becomes a sculpture gallery. Kreos makes a small model of the building there before the real one goes up. It should feel like the Super Cool Kit: cardboard and hands-on making.
+**Details (suggestion):** "Odds and Ends", which shows things made out of other things, is the natural one to change.
+**What it teaches:** builders use models to find problems while they are small.
+**Done when:**
+- [ ] The model is made from the player's own plan
+- [ ] The player can look at it from more than one side
+- [ ] Changing the plan changes the model
+- [ ] The finished model stays on show in the gallery
+
+### 69. Galleries: design the outside of the building
+**Problem:** The player chooses what is inside the building, but not how it looks.
+**Change:** The other two galleries help Kreos design the outside, with a mural or a facade the player makes. Sculpture from section 68 can be part of it.
+**Done when:**
+- [ ] The player makes a design with real choices, such as colors, shapes and patterns
+- [ ] It shows on the model and on the finished building
+- [ ] It can be changed later
+
+### 70. The lot: put everything together
+**Problem:** The hotel can be built today without using anything learned around the city.
+**Change:** Make this the fancier hotel in the city, and add the new steps to Hoog's project. The order becomes:
+
+1. Meet Hoog, and ask the four guests (built)
+2. Draw the plan (built)
+3. Make the model and design the outside (68, 69)
+4. Fire safety, lighting and the building permit (61, 62, 63)
+5. Pour the foundation (uses 58)
+6. Put up the frame (uses 59)
+7. Lift the parts into place with the crane (built). While it goes up, Kreos talks with the Tick-Tock (72)
+8. Open it and set the price (built)
+
+**Details (suggestion):** If Kreos hasn't learned a skill yet, Hoog says who can teach it. A simple project list shows what is done and what is next.
+**Done when:**
+- [ ] The player always knows the next step and where to go for it
+- [ ] The finished hotel is clearly fancier than the Tick-Tock, inside and out
+- [ ] The foundation and frame use the same actions as the skate park, at a larger size
+- [ ] The existing plan, crane, opening and price steps still work
+- [ ] A save partway through building, or with the hotel open, carries on from where it was
+- [ ] Tests run the whole project from the first meeting to opening day
+
+### 71. See the lot in other times
+**Problem:** Time travel shows the lot, but not much of the player's own work.
+**Change:** Time travel is the city's version of the Imagination Realm. The lot becomes a reason to use it: a hundred years ago shows what stood there, and a hundred years from now shows what became of the player's building.
+**Already there:** soft earth where the acorn is planted, and in the future a great oak, with a mention of the hotel once it is open.
+**Done when:**
+- [ ] The lot has something to discover a hundred years ago, and the acorn can still be planted
+- [ ] The future shows the player's own building, with its outside design
+- [ ] The future lot looks different before and after the building opens
+- [ ] All six existing time travel changes still work
+
+### 72. Two hotels: what competition means
+**Problem:** A fancier hotel is going up in a city that already has one, and nobody at the Tick-Tock says a word about it.
+**Change:** While the new hotel is being built, Kreos has a conversation with the Tick-Tock Hotel. This is where the game introduces **business competition**.
+**What it teaches:** two businesses can want the same customers. Each has to give people a reason to choose it, and that can be price, comfort, service, or being good at something different.
+**Details (suggestion):**
+- The Tick-Tock's owner is worried and honest about it, and not a villain.
+- Kreos finds out what guests like about each hotel, using the same user research as at the first market. The Tick-Tock has the clock tower view and costs 12 coins. The new hotel is fancier.
+- Kreos helps the Tick-Tock choose what to be best at. More than one answer works.
+- The price the player sets for the new hotel (already built) then affects both hotels.
+- Today Hoog says the Tick-Tock is always full. Keep that, or change the line so the two stories agree.
+
+**Done when:**
+- [ ] The conversation happens once building has started, and before opening day
+- [ ] The word "competition" is explained in plain words, through what happens in the story
+- [ ] The player makes at least one choice that matters to the Tick-Tock
+- [ ] Both hotels can do well, and Kreos can still rent a room at the Tick-Tock
+- [ ] A save where the new hotel is already open can still have the conversation, with wording that fits
+
+## Phase 7: the market shops
+
+These are starting points. See decision 2.
+
+### 73. Record shop: new music for the city
+**Problem:** The record shop plays the same songs as the house and the first market.
+**Change:** The city gets its own music. The shop offers new songs found nowhere else.
+**Needs:** new music that the game has the right to use.
+**Done when:**
+- [ ] The shop's songs are different from the ones at the house and the first market
+- [ ] The picked song plays around the city, and the choice is saved
+
+### 74. Clothing shop: make your own clothes
+**Problem:** The clothing shop is only a sign.
+**Change:** Kreos designs and makes clothes there, and can wear them.
+**Done when:**
+- [ ] The player makes choices about the design and sees it before making it
+- [ ] Kreos can wear finished clothes, and they are saved
+- [ ] Weather clothes and skating pads still show when they are needed
+
+### 75. Bakery and coffee shop: work a shift
+**Problem:** The bakery reopens after time travel, but Kreos can't do anything there.
+**Change:** The bakery is also a coffee shop, and Kreos can work there.
+**Done when:**
+- [ ] Kreos can work a short shift once the bakery is open, and gets paid
+- [ ] Pay shows in Kreos's books
+- [ ] Thunder Buns, from the recipe Kreos brought back, are on the menu
+
+### 76. Toy shop: bigger toys
+**Problem:** The toy shop is only a sign, and the garage workshop makes one size of toy.
+**Change:** Kreos learns to make new and bigger toys here, then builds them in the garage workshop.
+**Done when:**
+- [ ] The shop teaches at least one new, larger kind of toy
+- [ ] It can then be made in the workshop and sold
+- [ ] Existing toys and saves aren't changed
+
+### 77. City grocer: a bigger store
+**Problem:** The city grocer is only a sign.
+**Change:** Open a larger grocer than the one near home, with more to choose from.
+**Done when:**
+- [ ] The grocer is open and has things the other store doesn't
+- [ ] What Kreos buys or sells there shows in the books
+
+---
+
+## Suggested build order
+
+1. **Section 57 first, with 56.** The park items unlock time travel and the lot, so protect them before anything else changes.
+2. **58 and 59.** They teach the two skills the lot needs most.
+3. **60, then 62, 63 and 61.** The small permit comes before the big one.
+4. **68 and 69, then 70 and 72.** The model and design come before the full hotel project, and the competition story happens while it is being built.
+5. **64, 65, 66, 67 and 71** in any order that suits.
+6. **Phase 7** once the shops to keep are chosen.
+
+## Turning this into GitHub issues
+
+Save this file as `docs/design-city.md`. `scripts/create_issues.py` reads only the Year One file, so change these first:
+
+- `DOC`: point it at `design-city.md`
+- The label `year-one`: change it to `city`
+- The list of labels it creates: add `city` and `phase-4` to `phase-7`
+- The "From the Year One design" line added to each issue: name this file instead
+
+Run it without `--create` first. It should list 22 sections, 56 to 77.
