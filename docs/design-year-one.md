@@ -946,3 +946,4 @@ Michael's ideas.
 - **Snow on every block** in winter (`snowCapped`, `snowGround`): roofs, awnings, fences, the ground, shoveled sidewalks. The oak on the lot is bare. The same soft skyline (`cityFar`) stands behind every street.
 - **The bus ride** has snow falling, white hills, and snow on the houses, trees and barn.
 - **The Map button works in the city.** It opens the real-world map, with Kreos in the city at the eastern edge. Picking any place there offers the next bus: the market and the shops have stops, and everything else is a walk from the house. The city is on the map from everywhere once the bus runs.
+- 1.63.2: walking down through the park gate goes out to the city map.
