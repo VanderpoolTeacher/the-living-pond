@@ -855,6 +855,7 @@ Michael's idea. Finding the throne room no longer frees the dwarves. It starts a
 - **Emberjaw:** after each move Kreos makes, the next miner helps: water, a wall, soup, a hammer, a lamp, a rope, emberglass. Halfway through it swallows the light, until Quartz opens the lamp. It isn't killed. It shrinks to a small sleepy spark, and lives under Gneiss's soup pot.
 - Once the dwarves are home, there are no more creatures in Under-Peak (1.52). The Deep Mines still have theirs.
 - The people in the story scenes are drawn with the game's own pictures, and Kreos wears what he's really wearing (1.52).
+- The King remembers the king from before he fell asleep: old King Cubit, who measured with his own arm, and was Inchworth's very great-grandfather. He asks how the king is now, Kreos tells him about Inchworth, and he wonders if he and the "Inch King" will meet some day. So does Inchworth (1.54). Kreos can speak in the bubbles too: a line that starts with "Kreos: ".
 - **Then the King is free,** the hats give the diggers away, and everybody comes home. 500 coins and 3 potions.
 - New monsters: Soot Moth, Coal Crab, Lava Snail, Cinder Hound, Smokeling, Slag Golem, Emberjaw.
 - Saves that had already sat down on the throne go back to just before it, so nobody misses the chapter.
@@ -863,3 +864,15 @@ Michael's idea. Finding the throne room no longer frees the dwarves. It starts a
 - Debug words: `throne room`, `deep mines`, `emberjaw`.
 
 The dwarves got their own look in 1.45: short, wide, big noses, yellow hats with a lamp, and beards or braids.
+
+## Cut scenes in the game's own style (1.56)
+
+Story scenes, the flight home and the lament are **staged**: little sets drawn at the game's pixel size, using its sprites (houses, trees, lamps, huts, the castle, the throne) and its battle backdrops. The people in them are the ones on the map: `person()` for the band, `dwarfPix` for the dwarves, the hero picture with his real armor for Kreos. They are not filmed on the real map (1.55 tried that; it isn't what was wanted). The text box covers the bottom of the picture, so nothing important stands there.
+
+The one exception is **calling the dragon**. The pickup and the landing happen in the real place, drawn with `shot()`.
+
+- `M.landSpot(s, map, x, y, far)` finds the clear patch nearest to a place: no trees, water, walls, houses, lots, signs, wells or chests under the dragon, behind him, or where Kreos hops down. It likes roads. A town's landing never drifts into the castle's front yard.
+- On a pickup he lands on the clear patch and Kreos walks over to him. On a landing, Kreos hops down beside him, and the game goes on from that exact spot.
+- People who would be standing under the dragon are left out of the picture until he has gone.
+- The isle has its own fixed landing place.
+

@@ -1610,6 +1610,10 @@ test('Under-Peak: every map can be explored, and the throne hall stays shut unti
     var tot = { iron: 0, moon: 0, ember: 0 }; m.things.forEach(function (T) { if (T.ore) tot[T.ore] += M.ORES[T.ore].gives; }); M.LAMP_ORDER.forEach(function (k) { M.ORE_ORDER.forEach(function (o) { tot[o] -= M.LAMPS[k].cost[o] || 0; }); }); assert.ok(tot.iron >= 4 && tot.moon >= 0 && tot.ember >= 0, 'one trip round the mines is enough');
   });
 });
+test('the dragon only lands on clear ground, and Kreos hops down beside him', function () {
+  [777, 1234, 5150, 90210].forEach(function (sd) { var s = at(120, 'home'); s.fantasy.egg = 1; M.act(s, 'enterDream', 'warrior'); var R = s.realm; R.seed = sd; R.flew = 1; R.crossed = 1; R.map = 'world'; var g = M.realmMap(sd, 'world').towns[0].gate; R.x = g[0] + 0.5; R.y = g[1] + 1.5;
+    M.callSpots(s).filter(function (q) { return q.map !== 'isle'; }).forEach(function (q) { var L = M.landSpot(s, q.map, q.x, q.y, true), was = [R.map, R.x, R.y]; assert.ok(L.bad < 3, sd + ' ' + q.id + ' ' + L.bad); assert.ok(M.act(s, 'callDragon', q.id).ok); assert.strictEqual(R.map, q.map); assert.ok(Math.hypot(R.x - L.x - 2.9, R.y - L.y) < 0.01, q.id); assert.ok(M.realmOpen(M.realmHere(s), R.x, R.y)); R.map = was[0]; R.x = was[1]; R.y = was[2]; }); });
+});
 test('the Deep Mines: torches, seven miners, Emberjaw and the king', function () {
   var s = at(120, 'home'); s.fantasy.egg = 1; M.act(s, 'enterDream', 'warrior'); assert.ok(M.debugJump(s, 'throne room').ok); var R = s.realm, D = R.dwarf, T = function (id) { return M.realmHere(s).things.filter(function (q) { return q.id === id; })[0]; }, go = function (id, up) { var q = T(id); R.x = q.x + 0.5; R.y = q.y + (up ? -0.7 : 1.4); return M.act(s, 'realmTouch', id); };
   assert.ok(go('throne').found); assert.strictEqual(go('minecart').ok, false, 'on foot the first time'); assert.ok(go('minedown').first); assert.strictEqual(R.map, 'deepmine'); assert.strictEqual(D.torches, 3);

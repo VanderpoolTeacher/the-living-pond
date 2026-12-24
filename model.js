@@ -1732,11 +1732,23 @@
     var w = A.wakeUp(s); if (!w.ok) return w; var r = ok('Kreos woke up in his own bed, with the wind still in his fur.' + (first ? ' On the dresser, beside the eggshell, lay one teal scale.' : '')); r.first = first; return r;
   };
   function dragonVisit(s) { var R = s.realm; return !!(R && R.flew && dragonLeft(s) && (s.day - R.flew) % 3 === 0); }   // he sleeps over in the barn
+  // a clear patch of road or grass near x, y, wide enough for a dragon (1.56): nothing solid under him, right behind him, or where Kreos hops down on his right. x, y: the middle of his feet
+  function landSpot(s, map, x, y, far) {   // far: look farther round, for the place he's flying to
+    var R = s.realm, was = R.map, m, best = null, bad, dx, dy, i, j, cx, cy, sc; try { R.map = map; m = realmHere(s); } finally { R.map = was; }
+    var things = m.things.filter(function (q) { return q.type !== 'find'; }), block = function (X, Y) { var k = Math.floor(Y) * m.w + Math.floor(X); return X < 1 || Y < 1 || X >= m.w - 1 || Y >= m.h - 1 || !realmOpen(m, Math.floor(X) + 0.5, Math.floor(Y) + 0.5) || m.t[k] === 3 || m.t[k] === 4 || m.t[k] === 2; };
+    for (dy = far ? -16 : -8; dy <= (far ? 16 : 8); dy++) for (dx = far ? -22 : -12; dx <= (far ? 22 : 12); dx++) {
+      cx = Math.floor(x) + dx + 0.5; cy = Math.floor(y) + dy + 0.8; bad = 0; sc = 0; for (j = -3; j <= 1; j++) for (i = -4; i <= 4; i++) { if (block(cx + i, cy + j)) bad += j === 0 || j === -1 ? 6 : Math.abs(i) > 3 ? 1 : 2; else if (j === 0 && (m.t[Math.floor(cy) * m.w + Math.floor(cx + i)] === 5 || m.t[Math.floor(cy) * m.w + Math.floor(cx + i)] === 1)) sc -= 0.35; }
+      things.forEach(function (q) { if (Math.abs(q.x + 0.5 - cx) < 4.4 && q.y + 0.5 > cy - 3.2 && q.y + 0.5 < cy + 2) bad += 6; }); m.houses.concat(m.huts || []).forEach(function (h) { if (cx + 4 > h.x - 0.5 && cx - 3.4 < h.x + 5.5 && cy > h.y - 4.2 && cy - 2.6 < h.y + 1) bad += 8; }); if (m.castle && Math.abs(cx - m.castle.x) < 9 && cy < m.castle.y + 3.4 && cy > m.castle.y - 9) bad += 20; (m.towns || []).forEach(function (T) { if (Math.abs(T.well[0] - cx) < 4.6 && T.well[1] > cy - 3.2 && T.well[1] < cy + 2) bad += 8; });
+      if (m.castle && Math.hypot(m.castle.x - x, m.castle.y - y) > 9 && Math.hypot(m.castle.x - cx, m.castle.y - cy) < 14) sc += 60;   // that's the castle's front yard, not the town's
+      sc += bad * 5 + Math.hypot(dx, dy * 1.2) * 0.7 + Math.max(0, Math.hypot(dx, dy) - 12) * 1.5 + (Math.hypot(dx, dy) < 2.6 ? 1.5 : 0); if (!best || sc < best.sc) best = { sc: sc, x: cx, y: cy, bad: bad };
+    }
+    return best;
+  }
   function callSpots(s) {   // where he can take Kreos: outdoors, and only to places Kreos has been
     var R = s.realm; if (!R || !R.flew || s.place !== 'village' || R.foe || !/^(world|wastes|isle|farside)$/.test(R.map)) return []; var w = realmMap(R.seed, 'world'), here = townAt(s), out = w.towns.map(function (T, i) { return { id: 'town' + i, name: T.name, map: 'world', x: T.gate[0], y: T.gate[1], here: here === T }; });
     out.push({ id: 'castle', name: 'Castle Inchworth', map: 'world', x: w.castle.x + 0.5, y: w.castle.y + 1.6 }); var h = mapOf(R, 'wastes'), P = null; for (var d = 0; d < 6 && !P; d++) for (var i = 0; i < 8 && !P; i++) { var a = 95.5 + Math.cos(i * 0.785) * d, b = 69 + Math.sin(i * 0.785) * d; if (realmOpen(h, a, b)) P = [a, b]; } if (P) out.push({ id: 'homespun', name: 'Homespun', map: 'wastes', x: P[0], y: P[1] }); out.push({ id: 'tower', name: 'The tower', map: 'isle', x: ISLE.start.x, y: ISLE.start.y }); if (R.crossed) { var fg = realmMap(R.seed, 'farside').things.filter(function (q) { return q.id === 'from_deeps'; })[0], fp = archIn(fg); out.push({ id: 'mountain', name: 'The Far Gate', map: 'farside', x: fp.x, y: fp.y - 1, here: R.map === 'farside' }); } return out.filter(function (q) { return !q.here; });
   }
-  A.callDragon = function (s, id) { var q = callSpots(s).filter(function (z) { return z.id === id; })[0]; if (!q) return no('He can’t get there from here.'); toPlace(s, q.map, { x: q.x, y: q.y }); return ok(dragonName(s) + ' came down out of the clouds, and flew Kreos to ' + q.name.replace(/^The /, 'the ') + '.'); };
+  A.callDragon = function (s, id) { var q = callSpots(s).filter(function (z) { return z.id === id; })[0]; if (!q) return no('He can’t get there from here.'); var Ld = q.map === 'isle' ? null : landSpot(s, q.map, q.x, q.y, true), Lx = Ld ? Ld.x + 2.9 : q.x; toPlace(s, q.map, { x: Lx, y: Ld ? Ld.y : q.y }); if (!realmOpen(realmHere(s), s.realm.x, s.realm.y)) toPlace(s, q.map, { x: q.x, y: q.y }); return ok(dragonName(s) + ' came down out of the clouds, and flew Kreos to ' + q.name.replace(/^The /, 'the ') + '.'); };
   A.towerHear = function (s, n, knight) {
     var R = s.realm, C = CLIMB[n - 1]; if (R.map !== 'tower' || !C || n > R.climb + 1) return no('Nothing to hear there.'); if (n <= R.climb) return no('Those shutters are open already.');
     if (C.who.indexOf(knight) < 0 || WASTES[C.region].knight !== knight) return no('Not quite.');
@@ -3513,7 +3525,7 @@
 
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, visitorLeaves: visitorLeaves, daylight: daylight, FRIENDS_FROM: FRIENDS_FROM, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
-    lamentDue: lamentDue, dragonVisit: dragonVisit, callSpots: callSpots, dragonLeft: dragonLeft, leaveReady: leaveReady, deepOpen: deepOpen, caveAt: caveAt, saddleHere: saddleHere, DEEP: DEEP, DEEPSTONES: DEEPSTONES, STORY: STORY, stonesRead: stonesRead, doorOpen: doorOpen, PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, shopsOpen: shopsOpen, shopsClosedMsg: shopsClosedMsg, closeMarket: closeMarket, timeLabel: timeLabel,
+    lamentDue: lamentDue, dragonVisit: dragonVisit, callSpots: callSpots, landSpot: landSpot, dragonLeft: dragonLeft, leaveReady: leaveReady, deepOpen: deepOpen, caveAt: caveAt, saddleHere: saddleHere, DEEP: DEEP, DEEPSTONES: DEEPSTONES, STORY: STORY, stonesRead: stonesRead, doorOpen: doorOpen, PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, shopsOpen: shopsOpen, shopsClosedMsg: shopsClosedMsg, closeMarket: closeMarket, timeLabel: timeLabel,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');
       var here = s.place || 'pond', need = name === 'careDragon' && !dragonLeft(s) ? dragonPlace(s) : AT[name] || (ANYWHERE[name] ? null : 'pond');
