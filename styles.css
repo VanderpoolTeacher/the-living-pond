@@ -70,6 +70,9 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 @media (max-width: 440px) { .scene-head h2 { font-size: 11px; letter-spacing: .1em; line-height: 1; } .map-btn { margin-left: 6px; padding: 0 6px; } .map-btn span { display: none; } .season-badge { font-size: 10px; padding: 0 6px; margin-right: 4px; } .day-badge { min-width: 0; padding: 0 7px; } .day-badge > span:first-child { display: none; } }
 .map .mp:focus-visible .pill, .map .mp:hover .pill { stroke: #ffd23f; stroke-width: 6; }   /* the circle round each place is only a tap area */
 .map .mp.locked { cursor: help; }
+.map-tabs { position: absolute; right: 8px; top: 8px; display: flex; gap: 8px; z-index: 1; } .map-tabs .map-close { position: static; }
+@media (max-width: 480px) { .map-tabs { right: 5px; top: 5px; gap: 5px; } .map-tabs .map-close { min-height: 30px; padding: 2px 8px; font-size: 10px; letter-spacing: .03em; border-width: 2px; } }
+.map .mp.world:hover .frame, .map .mp.world:focus-visible .frame { stroke: #ffd23f; stroke-width: 6; }
 .map-close { position: absolute; right: 8px; top: 8px; min-height: 38px; padding: 4px 14px; border-radius: 20px; border: 3px solid var(--line); background: #fff; font: 800 13px var(--font); text-transform: uppercase; letter-spacing: .08em; cursor: pointer; z-index: 1; }
 .scene .primary, .scene .save { z-index: 2; }
 .season-badge { margin: 0 6px 0 auto; height: 28px; padding: 0 10px; border-radius: 16px; border: 2.5px solid var(--line); display: flex; align-items: center; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: #2a1d10; background: #9be37a; }
