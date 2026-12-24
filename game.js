@@ -516,16 +516,18 @@ var BSET = null;
     if (lit > 0) MAPLIGHTS.forEach(function (l) { c.setTransform(ms, 0, 0, ms * 0.72, l[0] * ms, l[1] * ms); var g = c.createRadialGradient(0, 0, 0, 0, 0, l[2]); g.addColorStop(0, 'rgba(255,223,138,.95)'); g.addColorStop(0.45, 'rgba(255,184,77,.4)'); g.addColorStop(1, 'rgba(255,184,77,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, l[2], 0, 7); c.fill(); }); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   // the map: the pond, the house and the market, joined by footpaths
+  // each place on the farm map: the middle and the top of its name, and the box around its picture that answers to a tap (left, top, right, bottom)
+  var MAPNAME = { pond: [240, 366], cave: [274, 100, 214, 14, 334, 134], home: [426, 222, 376, 108, 475, 258], garage: [527, 222, 475, 140, 566, 258], garden: [652, 165, 570, 68, 728, 206], shops: [692, 322, 566, 210, 800, 358], market: [656, 500, 484, 372, 800, 542] };
   function mapSVG() {
     var here = placeOf(), open = M.townOpen(S), F = 'font-family="Avenir Next, Montserrat, system-ui, sans-serif"';
     var o = '<canvas id="map-pic" aria-hidden="true"></canvas><svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet">';
     function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
-      var R = id === 'shops' ? 84 : id === 'market' ? 112 : small ? 58 : 92, pw = Math.max(small ? 60 : 80, label.length * 5.8);   // wide enough for "(closed)"
+      var N = MAPNAME[id] || [x, y + 66], lx = N[0], ly = N[1], R = small ? 58 : 92, pw = Math.max(small ? 46 : 80, label.length * 7);   // wide enough for "(closed)"
       var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !open, atCave = here === 'forest' && S.woods.found && M.woodsTile(S).cave, me = id === 'cave' ? here === id || atCave : here === id && !(id === 'forest' && atCave);   // one pin only
-      return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>' + art +
+      return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '">' + (N.length > 2 ? '<rect class="ring" x="' + N[2] + '" y="' + N[3] + '" width="' + (N[4] - N[2]) + '" height="' + (N[5] - N[3]) + '" fill="rgba(255,255,255,0)"/>' : '<circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>') + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
-        '<g class="name"><rect class="pill" x="' + (x - pw) + '" y="' + (y + 66) + '" width="' + pw * 2 + '" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + x + '" y="' + (y + 89) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text></g>' +
-        (me ? '<g class="here" style="pointer-events:none" transform="translate(0,-14)"><path d="M' + x + ' ' + (y + 68) + 'c-14-17-14-36 0-36s14 19 0 36z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + x + '" cy="' + (y + 46) + '" r="5" fill="#fff"/></g>' : '') + '</g>';
+        '<g class="name"><rect class="pill" x="' + (lx - pw) + '" y="' + ly + '" width="' + pw * 2 + '" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + lx + '" y="' + (ly + 23) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text></g>' +
+        (me ? '<g class="here" style="pointer-events:none" transform="translate(0,-12)"><path d="M' + lx + ' ' + ly + 'c-14-17-14-36 0-36s14 19 0 36z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + lx + '" cy="' + (ly - 22) + '" r="5" fill="#fff"/></g>' : '') + '</g>';
     }
     o += place('pond', 240, 300, 'Pond', '');
     o += place('forest', woodsAt()[0], woodsAt()[1], 'Woods', '', true);
