@@ -903,3 +903,11 @@ Michael's layout for the top of the city. Top row now: **Restaurant Row**, the a
 - **With no room** it's still Vinnig's sofa (or his own hotel) and the first bus home.
 - In the books, rooms and meals are "Days out in the city", with the things Kreos buys for himself, not a cost of the farm.
 - Hoog's first talk changed to match: there is one little hotel already, and it's always full.
+
+## The pier, the bouncing balls and the viewer (1.59)
+
+Michael's ideas.
+
+- **The pier is a real part of the run now.** Its gate is at 1,000 meters, and the finish is still at 1,100, so old scores still compare. It's planks over the water, with only one kind of thing on it: big beach balls, bouncing toward Kreos. Jump them, go around, or roll right under one at the top of its bounce. One row is always clear. Debug word: `pier`.
+- **The viewer** stands at the very end. After a finished run, Kreos can look through it: first water and a sailboat, then four dolphins (one shows off), and then, a long way off, land. "I wonder what's there…" Something over there catches the sun now and then. **What it is isn't decided yet.** Once he has been there, a button at the skate park opens the viewer any time.
+- **Showing off (1.59):** Kreos walks off to the left with his board under his arm before he comes rolling in, instead of vanishing. The same on the street at the shops.
