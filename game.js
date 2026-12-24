@@ -6161,7 +6161,7 @@ var BSET = null;
   }
   var CALLOK = false;
   function callGo(id) {
-    var q = M.callSpots(S).filter(function (z) { return z.id === id; })[0], R = S.realm, n = S.fantasy.dragon.name; if (!q) return toast('He can’t get there from here.'); var to = placeKind(q.map, q.x, q.y), here = [R.map, RW.x, RW.y], there = [q.map, q.x, q.y], nm = q.name.replace(/^The /, 'the ');
+    var q = M.callSpots(S).filter(function (z) { return z.id === id; })[0], R = S.realm, n = S.fantasy.dragon.name; if (!q) { render(); return toast('Kreos is already there!'); } var to = placeKind(q.map, q.x, q.y), here = [R.map, RW.x, RW.y], there = [q.map, q.x, q.y], nm = q.name.replace(/^The /, 'the ');
     rscGo([{ set: 'callin', at: 0, spot: here, len: 2.6, say: 'Kreos whistled. Up in the clouds, somebody turned around.' }, { set: 'callin', at: 2.6, spot: here, len: 2.7, say: n + ' landed, and leaned down. Kreos hopped on.' }, { set: 'callin', at: 5.3, spot: here, len: 1.6, say: 'And up!' },
       { set: 'fly', land: id === 'tower' ? 'lake' : to === 'homespun' ? 'homespun' : id === 'castle' || id === 'mountain' ? 'mountains' : to.land === 'forest' ? 'wood' : 'villages', into: id === 'tower', len: 3.6, say: 'Next stop: ' + nm + '.' }, { set: 'callout', at: 0, spot: there, len: id === 'tower' ? 6 : 4, say: 'They came down at ' + nm + ', and only bounced once.' }], function () { CALLOK = true; doAct('callDragon', [id]); CALLOK = false; });
   }
@@ -8764,7 +8764,7 @@ var BSET = null;
   function realmScene(c, t, nowS) {
     var dt = Math.min(0.05, nowS - RT); RT = nowS; LIGHTS = []; GLOWS = []; realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS); if (CUT) { RW.map = false; cutScene(c, t, nowS); if (CUT) return; }
     if (RW.fight) { RW.fight = false; RW.grace = nowS + 2; LOOT = null; PALF.room = -1; RW.foes = RW.foes.filter(function (o) { return M.realmLeft(S, o.f); }); RW.foes.forEach(function (o) { if (Math.hypot(o.x - RW.x, o.y - RW.y) < 2.5) { o.x = o.f.x; o.y = o.f.y; } }); render(); }
-    if (!RW.name || RW.banner < 0) { RW.name = placeName(); RW.banner = nowS; } if (RW.mine) mineTick(nowS); if (!realmStill()) realmStep(dt, nowS); else RW.moving = false; if (!RPG() || S.realm.foe) { realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS); } realmLoad(nowS); realmView(c, t, nowS);
+    if (!RW.name || RW.banner < 0) { RW.name = placeName(); RW.banner = nowS; } if (RW.mine) mineTick(nowS); callWatch(nowS); if (!realmStill()) realmStep(dt, nowS); else RW.moving = false; if (!RPG() || S.realm.foe) { realmLoad(nowS); if (inBattle(nowS)) return realmBattle(c, t, nowS); } realmLoad(nowS); realmView(c, t, nowS);
   }
   function pixWords(c, s, x, y, size, col, al) { c.save(); c.font = '700 ' + size + 'px ' + PIX; c.textAlign = al || 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'miter'; c.strokeStyle = '#120a24'; c.lineWidth = 5; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); c.restore(); }
   // the blue window every one of these games has
@@ -8873,8 +8873,12 @@ var BSET = null;
     return '<div class="card" id="sec-lore"><h3>Dragon lore <small>' + n + ' of ' + M.LORE.length + ' pages</small></h3>' + (RPG() ? '' : F.egg ? '<p>' + (F.knows ? 'Kreos wrote down what he remembers from his dreams. The egg on his dresser is a dragon egg!' : 'Kreos wrote down what he remembers from his dreams. Some of it sounds a lot like the egg on his dresser…') + '</p>' : '') + '<ul class="list lore">' +
       M.LORE.map(function (L) { return '<li><b>' + (F.lore[L.id] ? L.title + '.' : '???') + '</b> ' + (F.lore[L.id] ? L.text : '<small>' + (L.at === 'castle' ? 'Somebody in the castle knows this one.' : L.who ? 'Somebody in ' + L.at + ' knows this one.' : L.at === 'deep' ? (M.dragonLeft(S) ? 'Painted on a wall, somewhere under the old cave.' : 'Nobody has found this one yet.') : L.at === 'tower' ? (L.id === 'hatch' ? 'Torn off, and lost. It must be somewhere.' : 'Painted on a wall, somewhere very high up.') : 'A very large dragon is sitting on this page.') + '</small>') + '</li>'; }).join('') + '</ul></div>';
   }
+  // the list of places changes as Kreos walks in and out of them (1.57.1)
+  var CALLS = { ids: null, at: 0 };
+  function callIds(L) { return L.map(function (q) { return q.id; }).join(); }
+  function callWatch(nowS) { if (nowS - CALLS.at < 0.6 || CALLS.ids === null || RSC || !$('dialog').hidden) return; CALLS.at = nowS; var k = callIds(M.callSpots(S)); if (k !== CALLS.ids) { CALLS.ids = k; render(); } }
   function callBox() {   // once they've flown together, he comes when Kreos calls
-    var L = M.callSpots(S); if (!L.length) return ''; return '<div class="jobs"><p><b>Call ' + esc(S.fantasy.dragon.name) + '</b> <small>and fly there</small></p><div class="row">' + L.map(function (q) { return btn(q.name, 'callDragon', [q.id]); }).join('') + '</div></div>';
+    var L = M.callSpots(S); CALLS.ids = callIds(L); if (!L.length) return ''; return '<div class="jobs"><p><b>Call ' + esc(S.fantasy.dragon.name) + '</b> <small>and fly there</small></p><div class="row">' + L.map(function (q) { return btn(q.name, 'callDragon', [q.id]); }).join('') + '</div></div>';
   }
   function jobTodo(id) { return M.JOBS[id].todo + (id === 'tongs' ? ', ' + M.tongsHint(S) + '.' : ''); }
   function jobCount(id) { var J = M.JOBS[id]; return J.need > 1 ? ' <small>' + M.jobProg(S, id) + ' of ' + J.need + '</small>' : ''; }

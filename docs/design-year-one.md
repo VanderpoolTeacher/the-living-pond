@@ -875,6 +875,7 @@ The one exception is **calling the dragon**. The pickup and the landing happen i
 - On a pickup he lands on the clear patch and Kreos walks over to him. On a landing, Kreos hops down beside him, and the game goes on from that exact spot.
 - People who would be standing under the dragon are left out of the picture until he has gone.
 - The isle has its own fixed landing place.
+- **Never to where he already is (1.57.1):** a place isn't on the dragon's list while Kreos is in it, or near where the dragon would set him down.
 - **Only one dragon (1.56.1):** when he lives on the tower's roof, he flies down from it when he's called there, and goes back up once Kreos has hopped off. The roof is empty in between.
 
 ## The hotel on the empty lot (1.57)

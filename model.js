@@ -1748,9 +1748,14 @@
     }
     return best;
   }
-  function callSpots(s) {   // where he can take Kreos: outdoors, and only to places Kreos has been
+  // already there (1.57.1): in the town, at the tower, or close to either the place itself or the patch of ground where the dragon would set him down
+  var LANDED = {};
+  function alreadyAt(s, q) {
+    var R = s.realm; if (q.here) return true; if (q.map !== R.map) return false; if (q.map === 'isle') return true; var k = R.seed + q.id, L = LANDED[k] || (LANDED[k] = landSpot(s, q.map, q.x, q.y, true)); return Math.hypot(R.x - q.x, R.y - q.y) < (q.id === 'homespun' ? 14 : 9) || Math.hypot(R.x - L.x - 2.9, R.y - L.y) < 8;
+  }
+  function callSpots(s) {   // where he can take Kreos: outdoors, only to places Kreos has been, and never to where he already is
     var R = s.realm; if (!R || !R.flew || s.place !== 'village' || R.foe || !/^(world|wastes|isle|farside)$/.test(R.map)) return []; var w = realmMap(R.seed, 'world'), here = townAt(s), out = w.towns.map(function (T, i) { return { id: 'town' + i, name: T.name, map: 'world', x: T.gate[0], y: T.gate[1], here: here === T }; });
-    out.push({ id: 'castle', name: 'Castle Inchworth', map: 'world', x: w.castle.x + 0.5, y: w.castle.y + 1.6 }); var h = mapOf(R, 'wastes'), P = null; for (var d = 0; d < 6 && !P; d++) for (var i = 0; i < 8 && !P; i++) { var a = 95.5 + Math.cos(i * 0.785) * d, b = 69 + Math.sin(i * 0.785) * d; if (realmOpen(h, a, b)) P = [a, b]; } if (P) out.push({ id: 'homespun', name: 'Homespun', map: 'wastes', x: P[0], y: P[1] }); out.push({ id: 'tower', name: 'The tower', map: 'isle', x: ISLE.start.x, y: ISLE.start.y }); if (R.crossed) { var fg = realmMap(R.seed, 'farside').things.filter(function (q) { return q.id === 'from_deeps'; })[0], fp = archIn(fg); out.push({ id: 'mountain', name: 'The Far Gate', map: 'farside', x: fp.x, y: fp.y - 1, here: R.map === 'farside' }); } return out.filter(function (q) { return !q.here; });
+    out.push({ id: 'castle', name: 'Castle Inchworth', map: 'world', x: w.castle.x + 0.5, y: w.castle.y + 1.6 }); var h = mapOf(R, 'wastes'), P = null; for (var d = 0; d < 6 && !P; d++) for (var i = 0; i < 8 && !P; i++) { var a = 95.5 + Math.cos(i * 0.785) * d, b = 69 + Math.sin(i * 0.785) * d; if (realmOpen(h, a, b)) P = [a, b]; } if (P) out.push({ id: 'homespun', name: 'Homespun', map: 'wastes', x: P[0], y: P[1] }); out.push({ id: 'tower', name: 'The tower', map: 'isle', x: ISLE.start.x, y: ISLE.start.y }); if (R.crossed) { var fg = realmMap(R.seed, 'farside').things.filter(function (q) { return q.id === 'from_deeps'; })[0], fp = archIn(fg); out.push({ id: 'mountain', name: 'The Far Gate', map: 'farside', x: fp.x, y: fp.y - 1, here: R.map === 'farside' }); } return out.filter(function (q) { return !alreadyAt(s, q); });
   }
   A.callDragon = function (s, id) { var q = callSpots(s).filter(function (z) { return z.id === id; })[0]; if (!q) return no('He can’t get there from here.'); var Ld = q.map === 'isle' ? null : landSpot(s, q.map, q.x, q.y, true), Lx = Ld ? Ld.x + 2.9 : q.x; toPlace(s, q.map, { x: Lx, y: Ld ? Ld.y : q.y }); if (!realmOpen(realmHere(s), s.realm.x, s.realm.y)) toPlace(s, q.map, { x: q.x, y: q.y }); return ok(dragonName(s) + ' came down out of the clouds, and flew Kreos to ' + q.name.replace(/^The /, 'the ') + '.'); };
   A.towerHear = function (s, n, knight) {
