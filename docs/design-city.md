@@ -164,13 +164,53 @@ The red mitten (`mitten`) and four-leaf clover (`clover`) have no use yet.
 - [ ] Pages read so far are saved
 
 ### 65. Museum: the town's old buildings
-**Problem:** The museum has only a description.
-**Change:** An exhibit shows old buildings from the city and how they were made. It ties in with the clock tower.
-**Details (suggestion):** Seeing a building in another time adds it to the exhibit.
+**Problem:** The museum is a fine building with only a description behind the door. Kreos can already visit the past, but nothing in the city shows what was seen there.
+
+**Change:** Kreos can go inside and walk around, the way the library works. The museum starts out half empty. Kreos fills it by drawing old buildings in other times, putting a skeleton together, and lending a few finds from home. It tells the story of how a town gets built.
+
+**Already in the game, and used here:** the clock tower's three other times, the blue feather and the small skeleton, the fish fossil and the geode from the garage, and two library books written "by the Museum" ("Why Buildings Look Like That" and "The City in Old Photographs").
+
+**The rooms (suggestion):**
+1. **The front hall.** The curator is at the desk: Stof, an aardvark, who digs things up and is always a little dusty. A floor plan shows which cases are still empty, so the player always knows what's left to find.
+2. **The Old Town room.** Six empty frames. A hundred years ago, Kreos can tap a building and draw it in a sketchbook. Back home, each drawing goes up in its frame, and the player can slide between then and now. Next to it, a small cutaway model shows how it was built: a timber frame, a brick wall, an arch, a dome, columns.
+3. **The Bone room.** The skeleton arrives in a crate, in pieces. The player puts it together, using the shape of each joint. The blue feather goes on last, once Kreos has given it to Dons. Until then there's an empty stand, and a card: "Nobody has found this one yet."
+4. **The Hands-On room.** Build an arch from wedge-shaped stones over a wooden support, put in the keystone, then take the support away and see if it stands.
+5. **Finds.** Kreos can lend the fish fossil and the geode from the garage. The card says "Lent by Kreos". They still show on the shelf at home, as a photo.
+
+**What it teaches, with real math:**
+- **Arches:** a half circle is 180 degrees. Build it from 9 equal stones and each covers 20 degrees; from 5, each covers 36. An arch pushes outward, so without something solid at the sides it spreads and falls.
+- **Columns:** the load is shared. A 12-ton roof on 6 equal columns, evenly spread, puts 2 tons on each. Take two away and it's 3 tons each.
+- **Scale models:** at 1 to 50, a 20-meter clock tower is 40 centimeters tall. The player works out one model's size.
+- **How long ago:** a time line runs along the wall. If a hundred years is 1 centimeter, the last of the big dinosaurs, about 66 million years ago, are 6.6 kilometers away. The line runs out of the door.
+- **Fossils:** how a bone turns to stone, and how scientists know that some dinosaurs had feathers.
+
+**A mistake costs nothing:** the arch tumbles onto soft mats, and Stof says which way it was pushing. A bone in the wrong place wobbles, and comes off again.
+
+**Where it leads:** finishing the arch records that Kreos has learned arches, which the bridge (section 79) can build on. The Old Town room keeps a frame for the empty lot, which gets the player ready for section 71. When every case is full, there's an opening evening, and Kreos gets a curator's badge.
+
+**Build it in this order,** so that each step is worth having by itself:
+1. The inside: walk in, look around, meet Stof, see the floor plan and the two rooms that need no time travel (the Hands-On room and Finds)
+2. The sketchbook and the Old Town room
+3. The Bone room
+4. The time line and the opening evening
+
+**Decided (Dec 24):** it's open from the start, half empty. Kreos draws the old buildings by tapping. Stof the aardvark is the curator, and all names get one more look before release (issue 153).
+
+**Status:** part 1 is built (version 1.68). Parts 2 to 4 are next.
+
+**Must not break:** the six time travel steps, the hotel that depends on them, and the feathered skeleton in saves that already have it.
+
 **Done when:**
-- [ ] Kreos can look around the exhibit
-- [ ] It links to at least one place Kreos can visit in the past
-- [ ] The small dinosaur skeleton with the blue feather still appears after that step
+- [ ] Kreos can walk around inside by keyboard, tap and touch, and it's lit at every hour
+- [ ] The floor plan shows what's full and what's empty, and says where to look next
+- [ ] Each building drawn in the past appears in the museum, next to how it looks today
+- [ ] At least one exhibit takes the player back to a place in the past
+- [ ] The small dinosaur skeleton with the blue feather still appears after that step, and the player can put it together
+- [ ] The arch can be built, tested, knocked down and tried again, with the angles shown
+- [ ] Finds from home can be lent, and are never lost
+- [ ] The game records that Kreos has learned arches
+- [ ] Every fact and number has been checked
+- [ ] Older saves load, and anything already done in other times counts
 
 ### 66. Theater: fix it up and reopen it
 **Problem:** The theater has said "COMING SOON" since the city opened.

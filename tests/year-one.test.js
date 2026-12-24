@@ -559,6 +559,12 @@ test('the first freeze kills the tender plants, and kale lives on until winter',
   M.CROP_ORDER.forEach(function (k) { assert.ok(/\d/.test(M.CROPS[k].real), k + ' says how long the real one takes'); }); M.ORDER.forEach(function (k) { assert.ok(/year/.test(M.SPECIES[k].real)); });
 });
 
+test('the bike: Kreos rides to the cave, but walks when there is snow', function () {
+  var go = function (d, bike) { var s = at(d); s.woods = { at: -1, seen: {}, found: 1, stick: 0, down: null }; s.cave.seed = 4242; s.wheels.bike = bike; s.place = 'home'; s.time = 0.3; var q = M.act(s, 'travel', 'cave'); assert.ok(q.ok, q.msg); return q; };
+  var ride = go(100, 5), walk = go(100, 0); assert.strictEqual(ride.rode, true); assert.ok(/rode/.test(ride.msg)); assert.strictEqual(ride.steps * 2, walk.steps); assert.ok(!walk.rode);
+  var d = 276; while (d < 366 && M.snowDepth(at(d)) < 1) d++; var snow = go(d, 5); assert.ok(!snow.rode && /walked/.test(snow.msg), snow.msg); assert.strictEqual(snow.steps, walk.steps); var w = at(d); w.wheels.bike = 5; assert.ok(!M.canRide(w)); assert.ok(/slippery/.test(M.roundWhy(w)));
+});
+
 test('winter visitors ask for one egg', function () {
   var s = at(276), found = false;
   for (var d = 276; d < 366; d++) { s.day = d; s.time = 0.45; s.today.helped = false; var v = M.visitor(s); if (v && v.kind === 'eggs') { found = true; assert.strictEqual(v.req.qty, 1); } }
@@ -1758,4 +1764,19 @@ test('the books: every coin is written down, the statement adds up, and accounts
   ['week', 'season', 'year'].forEach(function (per) { var R = M.booksReport(s, per); assert.strictEqual(R.change, s.coins - 200, per); assert.strictEqual(R.sum.sales, pays + stall); assert.strictEqual(R.profit, R.sum.sales - R.sum.costs); assert.strictEqual(R.who.grocer.inn, pays); assert.strictEqual(R.who.grocer.out, 18); assert.strictEqual(R.who.market.inn, stall); assert.strictEqual(R.crops[0].k, 'tomatoes'); assert.strictEqual(R.crops[0].n, 10); assert.strictEqual(R.crops[0].profit, pays - M.GROCERY.bonus + stall - 18); });
   assert.strictEqual(s.books.tx[s.books.tx.length - 1].b, s.coins); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.books, s.books, 'kept in a save'); s.day += 8; assert.strictEqual(M.booksReport(s, 'week').sum.sales, 0); assert.ok(M.booksReport(s, 'year').sum.sales > 0);
   var old = JSON.parse(JSON.stringify(s)); delete old.books; var v = M.validate(old).state; assert.strictEqual(M.booksReport(v, 'year').change, v.coins - 200, 'an older farm gets its books from the money log'); old.books = { tx: [{ d: 3, w: 'toString', t: 'eggs', c: 5 }], sums: { '1-summer': { 'market|constructor|': [1, 5] }, nope: {} } }; v = M.validate(old).state; assert.deepStrictEqual(v.books, { tx: [], sums: { '1-summer': {} } });
+});
+test('the bike: half an hour from the house to the city, by daylight, for free', function () {
+  var go = function () { var s = at(100, 'home'); s.time = 0.3; s.coins = 20; s.wheels.bike = 5; s.city.trips = 1; s.city.news = 1; return s; }, s = go(), r = M.act(s, 'bikeCity');
+  assert.ok(r.ok && r.out, r.msg); assert.ok(Math.abs(r.wait - 0.5) < 1e-9); assert.strictEqual(s.place, 'city'); assert.strictEqual(s.coins, 20); assert.strictEqual(s.city.rode, 1);
+  r = M.act(s, 'bikeCity', 'shops'); assert.ok(r.ok && !r.out); assert.strictEqual(s.place, 'shops'); assert.ok(Math.abs(r.wait - 8 / 12) < 1e-9, 'the shops are two miles farther'); assert.strictEqual(s.city.rode, 0);
+  s = go(); s.city.trips = 0; assert.ok(/bus goes there first/.test(M.act(s, 'bikeCity').msg)); s = go(); s.wheels.bike = 0; assert.ok(!M.act(s, 'bikeCity').ok); s = go(); s.time = 0.95; assert.ok(!M.act(s, 'bikeCity').ok); s = go(); s.place = 'cave'; assert.ok(!M.act(s, 'bikeCity').ok);
+  [[20, 15], [3, 0]].forEach(function (q) { s = go(); M.act(s, 'bikeCity'); s.coins = q[0]; s.grocery = { total: 300, tip: 90, open: 91 }; s.time = 9 / 24; r = M.act(s, 'busRide', 'home'); assert.ok(r.ok, r.msg); assert.strictEqual(s.coins, q[1]); assert.strictEqual(s.city.rode, 0); });
+  s = go(); M.act(s, 'bikeCity'); s.grocery = { total: 300, tip: 90, open: 91 }; assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.city.rode, 1);
+});
+test('the museum: an arch stands when the stones make 180 degrees, the keystone is in, and the sides hold', function () {
+  Object.keys(M.ARCHES).forEach(function (n) { assert.ok(n % 2, 'an odd number has a keystone'); assert.strictEqual(M.ARCHES[n].filter(function (d) { return d * n === 180; }).length, 1, n + ' stones: one right answer'); });
+  var s = at(100, 'city'), T = function (n, d, p, q) { return M.act(s, 'archTest', n, d, p, q); }; assert.strictEqual(T(9, 20, 8, true).why, 'key'); assert.strictEqual(T(9, 25, 9, true).why, 'fat'); assert.strictEqual(T(9, 25, 9, true).over, 45); assert.strictEqual(T(9, 18, 9, true).over, -18); assert.strictEqual(T(9, 20, 9, false).why, 'sides'); assert.ok(!T(9, 21, 9, true).ok); assert.strictEqual(M.archDone(s), 0);
+  var r = T(9, 20, 9, true); assert.ok(r.stands && r.first); assert.ok(!T(5, 36, 5, true).first); assert.strictEqual(M.archDone(s), 2);
+  assert.ok(!M.act(s, 'musLend').ok); s.house.find = 'map'; s.house.dug = 0; assert.ok(/still needs the map/.test(M.act(s, 'musLend').msg)); s.house.find = 'fossil'; assert.ok(M.act(s, 'musLend').ok); assert.ok(!M.act(s, 'musLend').ok); assert.strictEqual(s.house.find, 'fossil', 'never lost'); assert.ok(M.act(s, 'musMeet').ok);
+  s.city.news = 1; s.grocery = { total: 300, tip: 90, open: 91 }; var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.city.mus, s.city.mus); var old = JSON.parse(JSON.stringify(s)); delete old.city.mus; assert.deepStrictEqual(M.validate(old).state.city.mus, { met: 0, lent: 0, arch: {} }); assert.ok(M.act(s, 'musBack').ok); assert.strictEqual(s.city.mus.lent, 0);
 });
