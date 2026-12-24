@@ -1038,3 +1038,4 @@ Both hotels have a lobby (`lobIn`, `lobScene`, `LOBAT`), so going to bed is stre
 - **Old Town is full** with six drawings. The model table is extra.
 - Debug words: `sketchbook` goes to the old street, and `old town` hangs all six drawings.
 - The way out of the library, the museum, the lobby and the sketchbook (`libPills`) is a bright yellow button with an arrow, so it stands out against dark shelves.
+- 1.73.1: **the evening lights are where the lamps are.** Every city block used to have the same three glows. Now each has its own list (`BLOCKLIGHTS`): the police station's blue lamps, doors, shop windows, the theater's marquee, the clock face and the stage. The park's glow is in its lanterns instead of below them. When something with a light is moved in the art, move it in the list too.

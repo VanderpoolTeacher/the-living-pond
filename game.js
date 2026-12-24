@@ -5612,7 +5612,7 @@ var BSET = null;
     c.save(); c.globalCompositeOperation = 'lighter';
     if (placeOf() === 'market') GLOWS.forEach(function (gw) { c.fillStyle = 'rgba(255,190,90,.45)'; c.fillRect(gw[0], gw[1], gw[2], gw[3]); });
     LIGHTS.forEach(function (L) {
-      var g = c.createRadialGradient(L[0], L[1], 0, L[0], L[1], L[2]); g.addColorStop(0, 'rgba(255,214,130,' + (0.55 * L[3]).toFixed(3) + ')'); g.addColorStop(0.35, 'rgba(255,190,100,' + (0.2 * L[3]).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,180,90,0)');
+      var g = c.createRadialGradient(L[0], L[1], 0, L[0], L[1], L[2]); g.addColorStop(0, 'rgba(' + (L[4] || '255,214,130') + ',' + (0.55 * L[3]).toFixed(3) + ')'); g.addColorStop(0.35, 'rgba(' + (L[4] || '255,190,100') + ',' + (0.2 * L[3]).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + (L[4] || '255,180,90') + ',0)');
       c.fillStyle = g; c.beginPath(); c.arc(L[0], L[1], L[2], 0, 7); c.fill();
     });
     if (placeOf() === 'market') POSTS.forEach(function (p) {   // a pool of light on the cobbles under each lantern
@@ -9901,7 +9901,7 @@ var BSET = null;
     parkTrees().forEach(function (T) { if (see(T[0], T[1], 110, 200)) put(T[1], function () { c.globalAlpha = T[1] > P.y && T[1] - P.y < T[2] * 30 && Math.abs(T[0] - P.x) < T[2] * 11 ? 0.45 : 1; if (win) bareTree(c, T[0] - C, T[1] - D, T[2], sn, Math.round(T[0])); else planTree(c, T[0] - C, T[1] - D, T[2]); c.globalAlpha = 1; }); });
     M.PARKTRASH.forEach(function (T, n) { if (!S.city.trash[n] && see(T.x, T.y, 50, 50)) put(T.y, function () { parkTrash(c, T.kind, T.x - C, T.y - D, n, t); }); });
     var rail = function (y, h) { var bx = riverX(804) - C; put(y, function () { c.fillStyle = '#8a5f38'; for (var j = 0; j < 6; j++) c.fillRect(bx - 106 + j * 41, y - D - h, 7, h); [h, h * 0.52].forEach(function (z) { c.fillStyle = '#a8743e'; c.fillRect(bx - 110, y - D - z, 220, 7); }); }); }; if (see(riverX(804), 804, 140, 120)) { rail(PKBRIDGE.y0 + 4, 34); rail(PKBRIDGE.y1 + 10, 34); }
-    [[860, 1150], [1140, 1150], [700, 770], [1500, 760], [560, 1010], [1540, 1000]].forEach(function (q) { if (see(q[0], q[1], 40, 150)) put(q[1], function () { streetLamp(c, q[0] - C, q[1] - D, S.time > 0.6); if (S.time > 0.6) LIGHTS.push([q[0] - C, q[1] - D - 90, 130, 0.8]); }); });
+    [[860, 1150], [1140, 1150], [700, 770], [1500, 760], [560, 1010], [1540, 1000]].forEach(function (q) { if (see(q[0], q[1], 40, 150)) put(q[1], function () { streetLamp(c, q[0] - C, q[1] - D, S.time > 0.6); if (S.time > 0.6) LIGHTS.push([q[0] - C, q[1] - D - 124, 130, 0.9]); }); });
     put(P.y, function () { drawKreos(c, P.x - C, P.y - D, t, 0.86, moved ? { flip: P.dir, walk: t * 9 } : { flip: P.dir, wave: (t % 10) < 1.3 }); var full = M.PARKTRASH.length - trashNow() - S.city.sort.bag; if (full > 0) { var g = 0.6 + full / M.PARKTRASH.length * 0.55, bx = P.x - C - P.dir * 27, by = P.y - D - 4; c.fillStyle = '#3f8a5a'; c.strokeStyle = SOFT; c.lineWidth = 1.6; c.beginPath(); c.moveTo(bx - 5, by - 32 * g); c.quadraticCurveTo(bx - 25 * g, by - 12 * g, bx - 13 * g, by); c.lineTo(bx + 13 * g, by); c.quadraticCurveTo(bx + 25 * g, by - 12 * g, bx + 5, by - 32 * g); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '900 ' + Math.round(14 * g) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('♻', bx, by - 11 * g); } });   // and the bag gets fuller
     L2.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (q) { q[1](); });
     P.bits = P.bits.filter(function (b) { var e = (nowS - b.at) / 0.5; if (nowS - b.at > 1.6) return false; if (e < 1 && !rm) { c.save(); c.globalAlpha = 1 - e * 0.5; parkTrash(c, b.kind, b.x + (P.x - b.x) * e - C, b.y + (P.y - 20 - b.y) * e - Math.sin(e * Math.PI) * 60 - D, b.i, t); c.restore(); } if (b.say) { var u = (nowS - b.at) / 1.6; c.save(); c.globalAlpha = 1 - u; c.font = '900 20px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = INK; c.fillStyle = '#ffe14a'; c.strokeText(b.say, P.x - C, P.y - D - 118 - u * 26); c.fillText(b.say, P.x - C, P.y - D - 118 - u * 26); c.restore(); } return true; });
@@ -9966,8 +9966,19 @@ var BSET = null;
     { c.fillStyle = '#cdbf9f'; c.fillRect(0, b.id === 'lot' ? 462 : base, W, H); c.fillStyle = '#a89a7c'; c.fillRect(0, b.id === 'lot' ? 462 : base, W, 3); }
     c.strokeStyle = 'rgba(120,100,70,.28)'; c.lineWidth = 2; for (i = 0; i < 9; i++) { c.beginPath(); c.moveTo(i * 100 + 20, 470); c.lineTo(i * 108 - 24, 524); c.stroke(); } c.fillStyle = '#8d857a'; c.fillRect(0, 522, W, 7); c.fillStyle = '#6d7480'; c.fillRect(0, 529, W, H); if (sn) { var gy = b.id === 'lot' ? 462 : base + 3; snowGround(c, gy, gy, 522); } if (b.id !== 'lot') { c.save(); c.translate(400, base); c.beginPath(); c.rect(-400, 6, 800, 80); c.clip(); rowArt(c, b.id); c.restore(); }   // what stands out on the sidewalk, on top of it
   }
+  // what glows in the evening on each block, right where the lamps, doors and shop windows are drawn: x, y, how far, how bright, and a color if it isn't lamplight.
+  // Move one of those in the art, and move its light here. The lot is dark until there's a hotel, and that brings its own (hotelArt)
+  var BLUELAMP = '130,195,255', BLOCKLIGHTS = {
+    civic: [[104, 338, 58, 1, BLUELAMP], [180, 338, 58, 1, BLUELAMP], [142, 360, 60, 0.55], [400, 330, 85, 0.8], [588, 352, 72, 0.6], [674, 352, 72, 0.7]],
+    arts: [[142, 345, 80, 0.75], [54, 325, 60, 0.55], [230, 325, 60, 0.55], [325, 300, 62, 0.5], [400, 300, 62, 0.5], [475, 300, 62, 0.5], [657, 335, 82, 0.7]],
+    market: [[72, 350, 62, 0.45, '255,150,215'], [228, 350, 72, 0.7], [378, 350, 76, 0.75], [532, 350, 72, 0.7], [680, 350, 72, 0.7]],
+    eats: [[70, 345, 74, 0.75], [210, 345, 74, 0.75], [349, 345, 74, 0.75], [488, 345, 74, 0.75], [679, 365, 82, 0.85]],
+    galleries: [[108, 340, 90, 0.75], [400, 340, 72, 0.65], [318, 325, 56, 0.55], [482, 325, 56, 0.55], [627, 355, 92, 0.7]],
+    square: [[288, 162, 78, 0.75], [288, 265, 70, 0.4], [424, 315, 58, 0.5], [513, 266, 62, 0.5], [604, 315, 58, 0.5], [60, 332, 44, 0.5]],
+    skate: [[288, 162, 78, 0.75], [288, 265, 70, 0.4], [474, 340, 84, 0.6], [554, 345, 52, 0.45]] };
+  function blockLights(id) { (BLOCKLIGHTS[id] || []).forEach(function (q) { LIGHTS.push(q); }); }
   function spotScene(c, t, nowS) {
-    if (CITYAT === 'park') return exploreScene(c, t, nowS); if ((S.time || 0) > 0.6) [120, 400, 640].forEach(function (q) { LIGHTS.push([q, 330, 120, 0.8]); }); if (CITYAT === 'square') return plazaScene(c, t, nowS); if (CITYAT === 'lot') return lotScene(c, t, nowS); var gh = guestHere(); if (gh) { drawFriend(c, gh.id, GUESTX, 500, t, 1, { flip: -1, wave: !S.city.hotel.asked[gh.id] && t % 5 < 1.8 }); if (!S.city.hotel.asked[gh.id]) cityHint(c, GUESTX, 356, t, 0); } drawKreos(c, 236, 500, t, 1, { wave: (t % 10) < 1.3 });
+    if (CITYAT === 'park') return exploreScene(c, t, nowS); if ((S.time || 0) > 0.6) blockLights(CITYAT); if (CITYAT === 'square') return plazaScene(c, t, nowS); if (CITYAT === 'lot') return lotScene(c, t, nowS); var gh = guestHere(); if (gh) { drawFriend(c, gh.id, GUESTX, 500, t, 1, { flip: -1, wave: !S.city.hotel.asked[gh.id] && t % 5 < 1.8 }); if (!S.city.hotel.asked[gh.id]) cityHint(c, GUESTX, 356, t, 0); } drawKreos(c, 236, 500, t, 1, { wave: (t % 10) < 1.3 });
   }
   // ---------- the hotel on the lot (1.57): Hoog, the plan, the crane, and the building, drawn just as it was planned ----------
   var HPART = 'desk', HNOTE = null, HDRAW = false, CRANE = null, HPARTY = 0, HOTG = { x: 120, base: 452, w: 104, h: 80 }, PLANG = { x: 134, base: 392, w: 106, h: 92 }, HOOGPIC = '', GUESTX = 560;
@@ -10552,7 +10563,7 @@ var BSET = null;
     // Stil's chalk
     c.save(); c.translate(150, 470); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, 24, 9, 0, 0.4, 5.2); c.stroke(); c.beginPath(); c.moveTo(8, -13); c.lineTo(16, -7); c.lineTo(6, -3); c.stroke(); c.restore(); var away = M.crewAway(S); if (away) { liftLights(c, t); crewSign(c, 84, 462, 1); if (!S.city.note) cityHint(c, 84, 306, t, 0); }
     var ch = cheerNow(nowS); if (!away) M.CREW.forEach(function (q, n) { var p = CREWAT[q.id], clap = SKB && SKB.down && SKB.landed || ch && ch.id === q.id; drawFriend(c, q.id, p[0], p[1], t + n * 2.3, p[2], { flip: p[3], wave: clap || !S.city.met[q.id] && (t + n) % 5 < 1.8 }); if (!S.city.met[q.id]) cityHint(c, p[0], p[1] - 134, t, n); });
-    rail(c); if ((S.time || 0) > 0.6) [60, 392].forEach(function (x) { LIGHTS.push([x, 300, 110, 0.8]); }); if (!parkDraw(c, t, nowS)) geared(S.wheels.board, function () { drawKreos(c, 180, 512, t, 1.05, { wave: (t % 10) < 1.3 }); }); cityBoard(c, t); if (ch) bubbleAt(c, CREWAT[ch.id][0], CREWAT[ch.id][1] - 128, [ch.say, friendName(ch.id)]);
+    rail(c); if ((S.time || 0) > 0.6) blockLights('skate'); if (!parkDraw(c, t, nowS)) geared(S.wheels.board, function () { drawKreos(c, 180, 512, t, 1.05, { wave: (t % 10) < 1.3 }); }); cityBoard(c, t); if (ch) bubbleAt(c, CREWAT[ch.id][0], CREWAT[ch.id][1] - 128, [ch.say, friendName(ch.id)]);
   }
   function sofaGo() { if (SLEEP.start) return; SKB = null; hkReset(); toast(S.city.hotel.open ? 'The best room at the hotel is always free for Kreos. The first bus home leaves in the morning.' : 'Vinnig had already made up the sofa. The first bus home leaves in the morning.'); goToSleep(); }   // the night goes by at Vinnig's (endDay brings him home)
   function parkDraw(c, t, nowS) { GUARDS = true; try { return parkDraw1(c, t, nowS); } finally { GUARDS = false; } }
