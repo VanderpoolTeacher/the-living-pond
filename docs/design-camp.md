@@ -216,7 +216,7 @@ New creatures live down there, made of cardboard and of what's around them: bark
 
 ## Build order
 
-1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent.
+1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent. **Built in 1.80, with twelve pages.**
 2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food.
 3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost.
 4. **The caves** (96, 97, 98): by day, by night, and the key.
@@ -235,6 +235,15 @@ The elven kingdom itself is a chapter of its own, with its own plan.
 6. **Who are the elves?** What the kingdom needs from Kreos decides what's behind the door.
 7. **Is it only for learning,** or does Rustig also need help running the campground as a business?
 
+## Decided while building 1.80
+
+These can all be changed. They follow the suggestions above.
+
+- **A stay is as long as the player likes.** The ticket is there and back, the last bus home is at 6 PM, and a friend feeds everybody at the pond for as long as Kreos is away.
+- **Winter nights are in the cabin,** and so is any night without a finished tent. Nobody can get stuck.
+- **A dead branch over the tent is the one spot that isn't funny,** so Rustig says no. The other poor spots are allowed, and the morning tells the story.
+- **Rustig lights the fire** in the late afternoon. Kreos's own turn comes with section 84.
+
 ## Facts checked for this plan
 
 | What the game will teach | Source |
@@ -245,5 +254,16 @@ The elven kingdom itself is a chapter of its own, with its own plan.
 | Thunder: go into a real building or a hard-topped car. Tents and picnic shelters aren't safe. Wait 30 minutes after the last thunder | National Weather Service |
 | Food and everything with a smell stays out of the tent. Never feed wild animals | National Park Service |
 | Camp at least 200 feet from lakes and streams, on ground that's hard to damage | National Park Service, Leave No Trace |
+| Tent pegs: about 45 degrees, with the top leaning away from the tent | Appalachian Mountain Club |
+| Tent spots: flat and a little high. Not in a low place, where cold air and rain collect, and not under dead trees or branches | REI, Scout Life |
+| Raccoon: five toes, and a front print like a small hand. Deer: two, shaped like a heart, with the point forward | Missouri Department of Conservation, Iowa DNR |
+| Beaver: pointed stumps, teeth that never stop growing, a lodge with its way in underwater | National Park Service |
+| Water strider: tiny hairs keep the water off, and the middle legs row | National Park Service, UW-Milwaukee Field Station |
+| Red-winged blackbird: red and yellow patches that he can puff up or hide. The female is streaky brown | Cornell Lab of Ornithology |
+| Monarch caterpillars: yellow, black and white, and milkweed is the only thing they eat | National Park Service, U.S. Fish and Wildlife Service |
+| Owl pellet: fur and bones an owl can't digest, brought back up | Audubon, Cornell Lab of Ornithology |
+| Pill bug: a crustacean, with seven pairs of legs and gills | Texas A&M AgriLife Extension |
+| Lichen: a fungus and an alga living as one | U.S. Forest Service |
+| Turkey vulture: wings in a V, tipping from side to side, on rising warm air | National Park Service, Cornell Lab of Ornithology |
 
-**Still to check before building:** the ten essentials, poison ivy and what looks like it, ticks, first aid, clouds, three whistle blasts, red light at night, cave safety, how caves form, bats, what a seed needs, and every animal and plant in the journal.
+**Still to check before building the rest:** the ten essentials, poison ivy and what looks like it, ticks, first aid, clouds, three whistle blasts, red light at night, cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.
