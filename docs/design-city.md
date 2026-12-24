@@ -45,7 +45,7 @@ Don't rebuild these. Extend them.
 
 ## Rules that carry over
 
-- **Real science and real math.** Everything in the real world of the game (the farm, the woods, the market and the city) works the way it does in real life, and the numbers add up. Facts, measurements and formulas get checked before they go in. Only the Imagination Realm can break the rules, along with the clock tower's time travel and the talking animals.
+- **Real science and real math.** Everything in the real world of the game (the farm, the woods, the market and the city) works the way it does in real life, and the numbers add up. Facts, measurements and formulas get checked before they go in. Only the Imagination Realm and the talking animals can break the rules. The clock tower's time travel is the Imagination Realm.
 - All rules stay in `model.js`: deterministic, no DOM, no clock, no randomness. Every action returns `{ok, msg}`.
 - `game.js` only calls actions, shows results, saves and draws.
 - Characters have no pronouns: always use the name.
