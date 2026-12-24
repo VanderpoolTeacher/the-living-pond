@@ -963,3 +963,4 @@ Section 78 of `design-city.md` (issue #144), with the building shelf from sectio
 - **Winter:** the free skate through the city and the pier are closed (`freeWhy`, `lookOut`).
 - Debug word: `library`.
 - 1.64.1: every book stands on the shelf. The chosen one has a gold outline, and doesn't lift up. A borrowed book leaves a gap on its shelf (`libOn`) until Kreos brings it back, and the magazine rack does the same.
+- 1.64.2: the lights are on in the library at every hour (`tint` skips it). Only the sky in its windows changes with the time.
