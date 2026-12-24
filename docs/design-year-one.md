@@ -936,4 +936,4 @@ Michael's ideas.
 - The first load each day pays 1 to 6 coins, by how many went right the first time. More loads are just for fun. The best score is kept.
 - The rules are the common ones for US towns, and the game says that every town has its own.
 - Debug word: `sorting`.
-
+- Hats and scarves come off in the hotel room, the clock tower and the barn too (they already did at home). In winter the hotel window shows snowy roofs, frost, and the far peak with its lift lights. Clicking the window goes out to the street, like the door.
