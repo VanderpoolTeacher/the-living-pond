@@ -996,3 +996,4 @@ From a check of the older parts of the game against the "real science and real m
 - **In the city:** Kreos rides between the blocks, and gets there faster. The bike comes along on the rack at the front of the bus, the way many real city buses carry them.
 - **Snow:** nobody rides while snow is falling or lying an inch deep (`canRide`). Kreos walks, and the trip to the cave takes the full time. Deliveries wait too.
 - With reduced motion, the bike is simply there, parked.
+- 1.67.1: **the city by bike (`bikeCity`).** It's 6 miles from the house at 12 miles an hour, so half an hour, free, with no timetable. The market is 7 miles from the city and the shops are 8, so those take 35 and 40 minutes. By daylight only, never in snow, and after one trip on the bus to learn the way. If Kreos rode in, the bus home takes the bike on its rack for 5 coins one way (`busHome`), or for whatever Kreos has.

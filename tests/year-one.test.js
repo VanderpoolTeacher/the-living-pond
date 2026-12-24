@@ -1765,3 +1765,11 @@ test('the books: every coin is written down, the statement adds up, and accounts
   assert.strictEqual(s.books.tx[s.books.tx.length - 1].b, s.coins); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.books, s.books, 'kept in a save'); s.day += 8; assert.strictEqual(M.booksReport(s, 'week').sum.sales, 0); assert.ok(M.booksReport(s, 'year').sum.sales > 0);
   var old = JSON.parse(JSON.stringify(s)); delete old.books; var v = M.validate(old).state; assert.strictEqual(M.booksReport(v, 'year').change, v.coins - 200, 'an older farm gets its books from the money log'); old.books = { tx: [{ d: 3, w: 'toString', t: 'eggs', c: 5 }], sums: { '1-summer': { 'market|constructor|': [1, 5] }, nope: {} } }; v = M.validate(old).state; assert.deepStrictEqual(v.books, { tx: [], sums: { '1-summer': {} } });
 });
+test('the bike: half an hour from the house to the city, by daylight, for free', function () {
+  var go = function () { var s = at(100, 'home'); s.time = 0.3; s.coins = 20; s.wheels.bike = 5; s.city.trips = 1; s.city.news = 1; return s; }, s = go(), r = M.act(s, 'bikeCity');
+  assert.ok(r.ok && r.out, r.msg); assert.ok(Math.abs(r.wait - 0.5) < 1e-9); assert.strictEqual(s.place, 'city'); assert.strictEqual(s.coins, 20); assert.strictEqual(s.city.rode, 1);
+  r = M.act(s, 'bikeCity', 'shops'); assert.ok(r.ok && !r.out); assert.strictEqual(s.place, 'shops'); assert.ok(Math.abs(r.wait - 8 / 12) < 1e-9, 'the shops are two miles farther'); assert.strictEqual(s.city.rode, 0);
+  s = go(); s.city.trips = 0; assert.ok(/bus goes there first/.test(M.act(s, 'bikeCity').msg)); s = go(); s.wheels.bike = 0; assert.ok(!M.act(s, 'bikeCity').ok); s = go(); s.time = 0.95; assert.ok(!M.act(s, 'bikeCity').ok); s = go(); s.place = 'cave'; assert.ok(!M.act(s, 'bikeCity').ok);
+  [[20, 15], [3, 0]].forEach(function (q) { s = go(); M.act(s, 'bikeCity'); s.coins = q[0]; s.grocery = { total: 300, tip: 90, open: 91 }; s.time = 9 / 24; r = M.act(s, 'busRide', 'home'); assert.ok(r.ok, r.msg); assert.strictEqual(s.coins, q[1]); assert.strictEqual(s.city.rode, 0); });
+  s = go(); M.act(s, 'bikeCity'); s.grocery = { total: 300, tip: 90, open: 91 }; assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.city.rode, 1);
+});
