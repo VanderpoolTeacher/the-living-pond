@@ -993,7 +993,7 @@ From a check of the older parts of the game against the "real science and real m
 
 - **Parked:** once Kreos has a bike, it's kept in the garage, out of the rain, in the color the player picked (`myBike`, `bikeSpot`): on the floor by the house door, or just inside the big door while there's still junk in the way (1.76.1; it used to stand in the yard, the garden and on the farm map).
 - **To the cave:** going straight to the cave shows Kreos riding up on it (`onBike`, `WBIKE`), and it waits there.
-- **In the city:** Kreos rides between the blocks, and gets there faster. The bike comes along on the rack at the front of the bus, the way many real city buses carry them.
+- **In the city:** Kreos rides between the blocks, and gets there faster. The bike comes along on the rack at the front of the bus, the way many real city buses carry them. Since 1.76.2 you can see it there, both ways, whenever the bike is making the trip. If it snowed on the way out, the bike stayed in the garage (`nobike`), so it isn't in the city, and it isn't on the bus home.
 - **Snow:** nobody rides while snow is falling or lying an inch deep (`canRide`). Kreos walks, and the trip to the cave takes the full time. Deliveries wait too.
 - With reduced motion, the bike is simply there, parked.
 - 1.67.1: **the city by bike (`bikeCity`).** It's 6 miles from the house at 12 miles an hour, so half an hour, free, with no timetable. The market is 7 miles from the city and the shops are 8, so those take 35 and 40 minutes. By daylight only, never in snow, and after one trip on the bus to learn the way. If Kreos rode in, the bus home takes the bike on its rack for 5 coins one way (`busHome`), or for whatever Kreos has.

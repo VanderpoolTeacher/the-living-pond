@@ -1827,3 +1827,10 @@ test('Firststone: five buildings in order, a lost raid costs nothing, and it is 
   var used = {}; M.DINO.builds.forEach(function (B) { B.raid.forEach(function (q, i) { assert.ok(M.DINO.kinds[q[1]], q[1]); used[q[1]] = 1; assert.ok(!i || q[0] > B.raid[i - 1][0]); assert.ok(Math.abs(q[2]) === 1); }); }); assert.strictEqual(Object.keys(used).length, Object.keys(M.DINO.kinds).length, 'everybody turns up'); Object.keys(M.DINO.kinds).forEach(function (k) { if (M.DINO.kinds[k].old) assert.ok(M.CREATURES[k], k); });
   var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.city.dino, s.city.dino); var old = JSON.parse(JSON.stringify(s)); delete old.city.dino; assert.strictEqual(M.validate(old).state.city.dino.n, 0);
 });
+
+test('the bike rides on the bus both ways, unless it stayed at home in the snow', function () {
+  var go = function (d) { var s = at(d, 'shops'); s.coins = 100; s.wheels.bike = 5; s.city.trips = 1; s.city.news = 1; s.grocery = { total: 300, tip: 90, open: d - 5 }; s.time = 9 / 24; return s; }, s = go(100), r = M.act(s, 'busRide'); assert.ok(r.ok && r.out && r.bike, r.msg); assert.ok(M.bikeInCity(s)); s.time = 10 / 24; r = M.act(s, 'busRide', 'home'); assert.ok(r.ok && r.bike);
+  s = at(100, 'home'); s.time = 0.3; s.coins = 20; s.wheels.bike = 5; s.city.trips = 1; s.city.news = 1; assert.ok(M.act(s, 'bikeCity').ok); s.grocery = { total: 300, tip: 90, open: 91 }; s.time = 9 / 24; assert.ok(M.act(s, 'busRide', 'home').bike, 'rode in, bus home');
+  var d = 276; while (d < 366 && M.canRide(go(d))) d++; s = go(d); r = M.act(s, 'busRide'); assert.ok(r.ok && !r.bike, r.msg); assert.ok(!M.bikeInCity(s)); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.city.nobike, 1); assert.ok(/in the garage/.test(M.bikeWhy(s, 'home'))); s.time = 10 / 24; r = M.act(s, 'busRide', 'home'); assert.ok(r.ok && !r.bike); assert.ok(!s.city.nobike);
+  s = go(100); s.wheels.bike = 0; assert.ok(!M.act(s, 'busRide').bike);
+});
