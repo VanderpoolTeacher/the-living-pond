@@ -928,3 +928,12 @@ Michael's ideas.
 - **Kwaai's mitten** can be given back (`mittenBack`).
 - **The skate crew is away all winter** (`crewAway`). They leave a note and a flyer with the name torn off, and there's a white peak past the rooftops with lift lights going up it: a hint of a mountain resort that isn't built yet. Kreos can practice alone. Anyone not met yet is back in spring. In the free skate, Vinnig, Sonnig and Rustig cheer instead.
 - **The farm stand** is bare and closed in winter, and the **garden wagon** is put away. What was already picked still sells at the market.
+
+## 1.62: Winter in the park, and the sorting station
+
+- **Winter in the city park** (`parkSnow`): snow on the ground, trees, hedge, benches and swings, with at least a light cover all winter and more when the pond has more. The fountain is frozen, with icicles; the duck pond is ice, and the ducks sit on it; ice drifts down the river. Kreos leaves footprints that slowly fade.
+- **The sorting station** (`SORT`, `sortLoad`, `sortDone` in `model.js`) stands by the park gate. It opens after 5 pieces of park trash. A load is 12 things, half landfill and half recycling, mixed by the day and the number of loads so far. Left arrow or the left side is landfill; right is recycling. Every answer gives the reason. A mistake comes round again a little later, and nothing is lost.
+- The first load each day pays 1 to 6 coins, by how many went right the first time. More loads are just for fun. The best score is kept.
+- The rules are the common ones for US towns, and the game says that every town has its own.
+- Debug word: `sorting`.
+
