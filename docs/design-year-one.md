@@ -1039,3 +1039,15 @@ Both hotels have a lobby (`lobIn`, `lobScene`, `LOBAT`), so going to bed is stre
 - Debug words: `sketchbook` goes to the old street, and `old town` hangs all six drawings.
 - The way out of the library, the museum, the lobby and the sketchbook (`libPills`) is a bright yellow button with an arrow, so it stands out against dark shelves.
 - 1.73.1: **the evening lights are where the lamps are.** Every city block used to have the same three glows. Now each has its own list (`BLOCKLIGHTS`): the police station's blue lamps, doors, shop windows, the theater's marquee, the clock face and the stage. The park's glow is in its lanterns instead of below them. When something with a light is moved in the art, move it in the list too.
+
+## 1.74: Inside the police station, the fire station and City Hall
+
+Three lobbies on one engine (`ofIn`, `ofScene`, `OFCS`). Debug words: `police`, `fire station`, `city hall`. The rules are in `model.js` (`CIVCASES`, `SHOWFORM`), and `city.civ` in the save.
+
+- **Reports:** the desk asks if there's a crime or a fire emergency to report. The form asks what, where and when, and then Kreos reads it once more, because it has to be true. "We're on it!" The answer comes 2 to 6 days later, at random (`CIVWAIT`), with a word in the morning, the story at the desk, and all of it in the diary. Smoke is urgent: the truck leaves at once, and there's an answer the next day. One open report for each station. Nobody ever gets hurt in one.
+- **911:** both desks and the panel say it plainly. In danger, or if something's burning right now: get somewhere safe and call 911, and don't walk to the station.
+- **Tours:** the dates are still being set. Kreos can go on the list (`civ.tour`). The tours come later.
+- **City Hall:** the show permit (city design, section 60). What, when, how many and the way out. A problem comes back with the reason, and only that line is asked again. 10 by 6 meters at 1.5 square meters each is room for 40 people. One permit is one show on the stage in the square. One in four puts a coin in the hat. A quick bow is still free.
+- **The building permit** (section 61) is only talked about so far. It doesn't stop anybody from building.
+- **The mayor** is out. The door is there, for later.
+- **Working names** (issue 153): Officer Speur the bloodhound, Captain Blus the elephant, Stempel the tortoise.
