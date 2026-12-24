@@ -1244,9 +1244,17 @@ var BSET = null;
     if (e.key === '/' && DEBUG && !typing && dbg.hidden) { e.preventDefault(); debugBox(true); }
   });
   dbgIn.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); debugBox(false); } });
+  // words for places in the city go right to the spot (1.59.1), from anywhere, whatever the weather or the time of day
+  var CITYJUMPS = { city: 'map', freeskate: 0, alltricks: 'skate', skatepark: 'skate', downhill: 1, boardwalk: 2, pier: 3, viewer: 'view', timetravel: 'square', time: 'square', clock: 'square', hotel: 'lot', hotelplan: 'lot', hotelbuild: 'lot', hotelopen: 'lot', restaurants: 'eats', restaurantrow: 'eats' };
+  function cityJump(text) {
+    var k = text.trim().toLowerCase().replace(/\s+/g, ''), to = CITYJUMPS.hasOwnProperty(k) ? CITYJUMPS[k] : null; if (to === null) return false; if (!M.townOpen(S)) { toast('The city opens once your pond is alive.'); return true; }
+    if (S.cave && S.cave.dream) M.act(S, 'wakeUp'); if (!M.groceryOpen(S)) M.debugJump(S, 'grocery'); var r = M.debugJump(S, /^hotel/.test(k) ? k.replace(/^hotel(.+)/, 'hotel $1') : /^(time|clock)/.test(k) ? 'time travel' : 'free skate'); if (!r.ok) { toast(r.msg); return true; }
+    if (FREE) freeOff(); if (MAP.open) MAP.open = false; $('dialog').hidden = true; SLEEP.start = 0; SKB = null; STAGE = null; RSC = null; release(); clockText = ''; hkReset(); S.place = 'city'; if (S.time < 0.08 || S.time > 0.5) S.time = 0.25; planReset(); if (typeof to === 'string') CITYAT = to; else CITYAT = 'skate'; tab = 'city'; save(); render('tab-city');
+    if (typeof to === 'number') { FREEAT = [0, HILLAT - 1300, BEACHAT - 2600, PIERGATE - 1300][to]; freeGo(true); toast(['Free skate!', 'Just before the hill.', 'Just before the boardwalk.', 'Just before the pier.'][to]); } else if (to === 'view') viewGo(); else toast(/^(time|clock)/.test(k) ? 'Kreos has the key to the clock tower.' : k === 'alltricks' ? 'Kreos knows every trick.' : 'Here we are.'); return true;
+  }
   dbg.addEventListener('submit', function (e) {
     e.preventDefault();
-    var fw = dbgIn.value.trim().toLowerCase().replace(' ', ''), fa = { downhill: HILLAT - 1300, boardwalk: BEACHAT - 2600, pier: PIERGATE - 1300 }[fw]; if (fa) { FREEAT = fa; dbgIn.value = 'free skate'; }   // the next free skate starts just before the hill, the boardwalk or the pier
+    if (cityJump(dbgIn.value)) return debugBox(false);
     var r = M.debugJump(S, dbgIn.value);
     toast(r.msg);
     if (r.ok) { SLEEP.start = 0; release(); clockText = ''; save(); render(); debugBox(false); }
@@ -9780,8 +9788,8 @@ var BSET = null;
   // The arrows only move Kreos about inside the picture: px across it, and z (0 to 2) up and down the sidewalk. push, mv: which way he's being moved, and vx, vz: how fast.
   // Space or a tap jumps (hold it to go higher); again in the air is a trick; landing on a rail, a bench or a planter is a slide. A fall costs a set of pads. Three falls, and it's time for a rest
   var FREE = null, FREEX = 210, FREEY = 458, LANEH = 45, FOB = { cone: [26, 32], hydrant: [28, 42], can: [36, 52], box: [36, 62], ball: [30, 30], cooler: [42, 36], castle: [48, 34], bounce: [46, 46], gulls: [96, 22], surf: [150, 36, 1], ducks: [96, 22], works: [120, 14], bench: [112, 36, 1], rail: [230, 48, 1], planter: [130, 34, 1], steps: [190, 40, 1] };
-  function freeGo() {
-    var why = M.freeWhy(S); if (why) return toast(why); if (SKB) SKB = null; KEYS = {}; var n = performance.now() / 1000; FREE = { D: 0, v: prefs.reducedMotion ? 260 : 330, lane: null, z: 1, mv: 0, push: 0, px: 210, vx: 0, vz: 0, sway: 0, h: 0, vy: 0, pads: 3, stars: 0, obs: [], pick: [], next: 950, last: n, t0: n, fall: -9, trick: null, tn: 0, on: null, pop: null, crew: 1500, cn: 0, folk: [], over: false, dust: -9, skip: 0 }; if (FREEAT) { FREE.D = FREE.skip = FREEAT; FREEAT = 0; FREE.next = FREE.D + 950; FREE.crew = FREE.D + 4300; }
+  function freeGo(any) {   // any: from the debug box, in any weather
+    var why = any === true ? '' : M.freeWhy(S); if (why) return toast(why); if (SKB) SKB = null; KEYS = {}; var n = performance.now() / 1000; FREE = { D: 0, v: prefs.reducedMotion ? 260 : 330, lane: null, z: 1, mv: 0, push: 0, px: 210, vx: 0, vz: 0, sway: 0, h: 0, vy: 0, pads: 3, stars: 0, obs: [], pick: [], next: 950, last: n, t0: n, fall: -9, trick: null, tn: 0, on: null, pop: null, crew: 1500, cn: 0, folk: [], over: false, dust: -9, skip: 0 }; if (FREEAT) { FREE.D = FREE.skip = FREEAT; FREEAT = 0; FREE.next = FREE.D + 950; FREE.crew = FREE.D + 4300; }
     $('save-status').style.visibility = 'hidden'; $('next-day').hidden = true; cv.style.touchAction = 'none'; $('say').textContent = 'Free skate! The up and down arrows, and the left and right arrows move Kreos around on the sidewalk. Press Space to jump, and hold it to jump higher. Press it again in the air for a trick. Jump at a rail from beside it to slide along it. Press Escape to stop.'; canvasFocus();
   }
   var SWIPE = null, SWIPED = -999;   // a swipe up or down steers, on a touch screen
