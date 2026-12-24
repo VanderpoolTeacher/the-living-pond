@@ -1060,3 +1060,16 @@ Three lobbies on one engine (`ofIn`, `ofScene`, `OFCS`). Debug words: `police`, 
 - **Reduced motion:** no moving scene. The swing happens in words.
 - **Facts checked and changed:** a chirping smoke alarm *usually* means the battery, and if it keeps chirping, the alarm is too old. Cooking is the leading cause of home fires, not "most". A hydrant needs about 3 feet on every side. Koala prints are hard to tell from ours even under a microscope. Corner stones help to tie two walls together. Overlapped bricks are stronger than stacked ones.
 - **Time travel is the Imagination Realm.** Every trip with the clock tower's dial goes there, and the game says so: on the way in, on the sign while Kreos is there, and in the panel. Today is the real world. So the trips may bend science, and the city may not. This part of the realm does know about the real city, unlike the dream's villages.
+
+## 1.76: Firststone, the dinosaurs' town
+
+Michael's idea. "Long, long ago", through the clock tower, is part of the Imagination Realm, and somebody there needs help.
+
+- **The story:** Ouma Steen, an old armored dinosaur in a yellow hat, is building the very first town. Every night it's carried off by painted cardboard, sent by Skrik, who doesn't like things that last.
+- **Five buildings, in order (`DINO.builds` in model.js):** the well, the wall, the drum tower, the water channel and the great hall. Each has a reason it works (water in the ground, a wide base, the speed of sound, water runs downhill, the arch), and each helps in the raids after it: a bigger bag, raiders slowed on foot, a warning of who's next, and splashes from the one with the long neck.
+- **A raid (`raidScene`):** the building goes up while Kreos keeps the raiders off with shells of water. Tap a raider, or walk with the arrows and press Space. The big shell on the left fills the bag. A raider that gets through carries off stones, and there are five to lose. Losing costs nothing, and the next try is slower.
+- **Why water:** cardboard goes soft when it's wet. Nobody gets hurt: the cardboard flops off home, and the dinosaurs run.
+- **From the old lands:** Gem Slime, Pipe Puff, Straw Stalker, Moss Golem, Tape Knight, Fold-wing Flapper, Stormkite. **New cardboard:** Tube Wiggler, Carton Stomper, Flat Rex, Pteroflap. **Evil dinosaurs:** Gryp the thief, Bonker the hard-headed, and Skrik, the boss with the crown. Water doesn't make a dinosaur soft, so they take more splashes.
+- **After the hall:** Ouma Steen asks Kreos to keep watch, as often as you like, and remembers the best one.
+- Debug words: `dinosaurs`, `dino 2` to `dino 5` (that building is next), `dino town` (all of it is built).
+- Later, maybe: the new raiders in the bestiary. Names are working names (issue 153).
