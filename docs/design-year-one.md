@@ -891,3 +891,15 @@ Michael's idea: once the city has been activated, Kreos can help a developer bui
 7. **Find a price.** Seven prices. Dearer rooms stand empty, so the most money is somewhere in the middle. A tenth is Kreos's, kept in an envelope (60 coins at most), and it shows in his books as "The hotel".
 
 After that, Kreos sleeps there when he misses the last bus. Debug words: `hotel`, `hotel plan`, `hotel build`, `hotel open`.
+
+## Restaurant Row, homes over the shops, and a room for the night (1.58)
+
+Michael's layout for the top of the city. Top row now: **Restaurant Row**, the arts block, City Hall.
+
+- **Homes** moved upstairs, over the five shops of the market. Vinnig's No. 11 is over the bakery. Tap a window to hear who lives there.
+- **Restaurant Row** took the place of the apartment houses: Noodle Canoe, Slice of Town, The Leafy Fork, Pancake Tower, and the Tick-Tock Hotel. One dish each, 4 to 6 coins, once a day each.
+- **The arts block and City Hall** swapped places.
+- **Renting a room:** 12 coins at the Tick-Tock, for Room 12, with the clock tower outside the window. Kreos can go to bed whenever he likes, or stay out until night comes by itself. Either way he wakes up in the city the next morning, not at home. In the hotel he helped Hoog to build, his room is free.
+- **With no room** it's still Vinnig's sofa (or his own hotel) and the first bus home.
+- In the books, rooms and meals are "Days out in the city", with the things Kreos buys for himself, not a cost of the farm.
+- Hoog's first talk changed to match: there is one little hotel already, and it's always full.
