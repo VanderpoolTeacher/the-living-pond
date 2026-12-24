@@ -987,3 +987,4 @@ From a check of the older parts of the game against the "real science and real m
 - **The solar aerator** charges a battery by day and runs at night.
 - **The first freeze (`frostDay`):** on the first fall morning at 32°F, tomatoes, corn, pumpkins, sunflowers and zinnias die (`tender`). There's a warning 6 days before. Kale, carrots and the rest live until the ground freezes at the start of winter.
 - **Real growing times** are on the seeds and the fish (`real`), and the Guide says that time runs fast.
+- 1.66.1: the city is no longer on the farm map, where it covered the garden. It's on the Whole world map. Names on the farm map sit on or right under their own place, and the tap areas fit the pictures (`MAPNAME`).
