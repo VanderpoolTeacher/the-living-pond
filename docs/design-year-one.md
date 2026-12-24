@@ -965,3 +965,13 @@ Section 78 of `design-city.md` (issue #144), with the building shelf from sectio
 - 1.64.1: every book stands on the shelf. The chosen one has a gold outline, and doesn't lift up. A borrowed book leaves a gap on its shelf (`libOn`) until Kreos brings it back, and the magazine rack does the same.
 - 1.64.2: the lights are on in the library at every hour (`tint` skips it). Only the sky in its windows changes with the time.
 - 1.64.3: the left and right arrows turn pages in every book: in the library, a borrowed book at home, and the books in Kreos's armchair. They stop at the first and last page and never shut the book.
+
+## 1.65: The whole world on one page
+
+In the city, the Map button opens **Kreos's World** (`worldDraw`, `worldSVG`): a small picture of every real place, laid out like the realm's "Whole realm" page, with trails between them. The farm and its places are on the left, the city and its blocks are on the right, and the bus road joins the shops to Town Square.
+
+- **The pictures are the real places** (`worldPic`), drawn small, so they show the season, the snow, the garden, the hotel and the library as they are now. One is drawn each frame, and they're kept until something changes (`worldKeep`).
+- **Going somewhere:** in the city, tapping a block closes the map and Kreos walks there. The library goes straight inside. A place on the farm asks about the bus. From the farm, the city tells Kreos where the bus stops.
+- **Places not found yet** are a question mark. The Imagination Realm hangs off the house on a dotted line, once Kreos has been there.
+- **Two views:** "Farm map" and "Whole world" switch between this and the old map. On the farm, the old map still opens first.
+- To move a place on the page, change `WORLDAT` (where it is) and `WORLDWAYS` (the trails).
