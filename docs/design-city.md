@@ -301,6 +301,44 @@ These are starting points. See decision 2.
 - [ ] The grocer is open and has things the other store doesn't
 - [ ] What Kreos buys or sells there shows in the books
 
+### 78. The library: a real one, to walk around in
+**Problem:** The library reopens after time travel, but Kreos can't go inside. The city has builders, artists, firefighters, skaters and a government, and nowhere to read about any of it.
+
+**Change:** Kreos walks in through the front door and explores it like a real library: aisles of tall shelves with signs, a front desk, a catalog to look things up in, reading tables, and a librarian who loves a good question. Every section belongs to something in Kreos's world. At the back is an Imagination section, and one of its books opens a way into a new part of the Imagination Realm.
+
+**What it teaches:** how to find things in a library, how to look something up when you need to know it, and the real subjects behind the city.
+
+**Sections (Michael's list, with suggestions in parentheses):**
+- **Construction** (foundations, framing, concrete, floor plans, permits). This is where the building shelf from section 64 goes.
+- **Art** (painting, sculpture, architecture, theater, music)
+- **Government** (what City Hall does, how a permit works, how a town decides things, police and fire safety)
+- **Recreation**, with **skate magazines!** (tricks, how a bowl gets built, the skate crew on the cover, the beach and the pier, parks)
+- (**Nature**: ponds, fish, ducks, trees, recycling, weather)
+- (**Local history**: the clock tower, the old photos, the hundred-year-old oak. New pages appear after time travel)
+- **Imagination** (the real old stories already on Kreos's bookshelf, and the door to the realm)
+
+**Details (suggestions):**
+- Kreos can take a few books home on a library card and bring them back. No fines: a late book just gets a kind note.
+- The catalog searches by subject, title or author, and gives a shelf to walk to, so players learn to find a book and not only tap a list.
+- Pages are short, true, and written for grades 5 to 8. Facts get checked, and any passages from real books are public domain, like the ones in `books.js`.
+- A book can matter outside the library: a construction book helps with the permit, a magazine shows a trick, a pond book helps with the pond.
+- The skate magazines have the crew's names on them, and the winter issue can show the mountain from the torn flyer.
+- The Imagination section is quieter and a little odd. The shelves lean, and one book glows. Opening it starts a new area of the Imagination Realm.
+
+**Decisions for Michael:**
+1. Which new part of the realm does the glowing book lead to? Suggestion: the forests and the elves, since that's the next chapter already planned.
+2. Can Kreos go there during the day from the library, or does he take the book home and dream it that night? Suggestion: he borrows it and dreams it, which matches how the realm works now.
+
+**Done when:**
+- [ ] Kreos can walk around inside the library by keyboard, tap and touch, once it has reopened
+- [ ] Each section has a sign, its own look, and several short books or magazines to read
+- [ ] There is a catalog that leads the player to the right shelf
+- [ ] Recreation has skate magazines
+- [ ] Books can be borrowed and returned, and the save remembers which ones Kreos has read
+- [ ] The Imagination section leads to a new part of the Imagination Realm, and Kreos can get back
+- [ ] Older saves load, and the library still opens the way it does now
+- [ ] Every fact has been checked, and characters are always called by name
+
 ---
 
 ## Suggested build order
@@ -321,4 +359,4 @@ Save this file as `docs/design-city.md`. `scripts/create_issues.py` reads only t
 - The list of labels it creates: add `city` and `phase-4` to `phase-7`
 - The "From the Year One design" line added to each issue: name this file instead
 
-Run it without `--create` first. It should list 22 sections, 56 to 77.
+Run it without `--create` first. It should list 23 sections, 56 to 78. (78 is library work, so it belongs with phase 6.)

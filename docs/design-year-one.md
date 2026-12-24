@@ -928,3 +928,23 @@ Michael's ideas.
 - **Kwaai's mitten** can be given back (`mittenBack`).
 - **The skate crew is away all winter** (`crewAway`). They leave a note and a flyer with the name torn off, and there's a white peak past the rooftops with lift lights going up it: a hint of a mountain resort that isn't built yet. Kreos can practice alone. Anyone not met yet is back in spring. In the free skate, Vinnig, Sonnig and Rustig cheer instead.
 - **The farm stand** is bare and closed in winter, and the **garden wagon** is put away. What was already picked still sells at the market.
+
+## 1.62: Winter in the park, and the sorting station
+
+- **Winter in the city park** (`parkSnow`): snow on the ground, trees, hedge, benches and swings, with at least a light cover all winter and more when the pond has more. The fountain is frozen, with icicles; the duck pond is ice, and the ducks sit on it; ice drifts down the river. Kreos leaves footprints that slowly fade.
+- **The sorting station** (`SORT`, `sortLoad`, `sortDone` in `model.js`) stands by the park gate. It opens after 5 pieces of park trash. A load is 12 things, half landfill and half recycling, mixed by the day and the number of loads so far. Left arrow or the left side is landfill; right is recycling. Every answer gives the reason. A mistake comes round again a little later, and nothing is lost.
+- The first load each day pays 1 to 6 coins, by how many went right the first time. More loads are just for fun. The best score is kept.
+- The rules are the common ones for US towns, and the game says that every town has its own.
+- Debug word: `sorting`.
+- Hats and scarves come off in the hotel room, the clock tower and the barn too (they already did at home). In winter the hotel window shows snowy roofs, frost, and the far peak with its lift lights. Clicking the window goes out to the street, like the door.
+- 1.62.2: everything in the park is drawn by where it is in the park, never by where it is on the screen, and the camera stops on whole pixels. Otherwise trees and water shake as he walks. The helmet and pads are only for the skate park, the street on a day he practices, and riding.
+- 1.62.3: the skyline over the park hedge (`parkSkyline`) is two rows of rooftops with the clock tower, and the far peak in winter. It's fixed in the park, not sliding. Footprints only show in snow, never on the shoveled paths, plaza, bridge or stones (`parkCleared`). The city map is snowy whenever the park is (`snowCapped` puts snow along the top of any drawing). In winter Kreos suggests the park, the sorting station or a restaurant, not the skate park. Time stands still inside the clock tower, as it does in the other times, so Kreos can stay there as long as he likes.
+
+## 1.63: Winter all over the city, and a new City Hall and Arts Block
+
+- **City Hall and the Arts Block** (`civicArt`, `artsArt`, 1.63.1): each building keeps the shape of what it is. City Hall has wings, columns and a green dome; the fire station has two arched bays and a bell tower; the library is brick with tall arched windows; the theater has a marquee; the museum has steps, six columns and banners. From Restaurant Row they take only the manner: strong color, thick trim, white window frames with painted sills, lamplight. No awnings and no shop windows: those belong to shops.
+- **Snow on every block** in winter (`snowCapped`, `snowGround`): roofs, awnings, fences, the ground, shoveled sidewalks. The oak on the lot is bare. The same soft skyline (`cityFar`) stands behind every street.
+- **The bus ride** has snow falling, white hills, and snow on the houses, trees and barn.
+- **The Map button works in the city.** It opens the real-world map, with Kreos in the city at the eastern edge. Picking any place there offers the next bus: the market and the shops have stops, and everything else is a walk from the house. The city is on the map from everywhere once the bus runs.
+- 1.63.2: walking down through the park gate goes out to the city map.
+- 1.63.3: the galleries (`galleryArt`) and the clock tower (`bigTower`) are in the same manner. There is one drawing of the tower, used in the square, on the map, on the bus ride, behind the park, from the hotel window and in the other times. Its little door is at the foot, where Kreos taps to go in.
