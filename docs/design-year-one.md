@@ -947,3 +947,4 @@ Michael's ideas.
 - **The bus ride** has snow falling, white hills, and snow on the houses, trees and barn.
 - **The Map button works in the city.** It opens the real-world map, with Kreos in the city at the eastern edge. Picking any place there offers the next bus: the market and the shops have stops, and everything else is a walk from the house. The city is on the map from everywhere once the bus runs.
 - 1.63.2: walking down through the park gate goes out to the city map.
+- 1.63.3: the galleries (`galleryArt`) and the clock tower (`bigTower`) are in the same manner. There is one drawing of the tower, used in the square, on the map, on the bus ride, behind the park, from the hotel window and in the other times. Its little door is at the foot, where Kreos taps to go in.
