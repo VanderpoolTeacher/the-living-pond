@@ -1009,3 +1009,21 @@ The museum on the Arts Block is open from the start, half empty (`muIn`, `muScen
 - **Bone Room:** the small skeleton appears once Dons has the blue feather, as before. The crate is for part 3.
 - **Old Town:** six empty frames, waiting for the sketchbook in part 2.
 - 1.68.1: the floor plan is a map (`muPlan`, `planView`): the museum drawn small, with Kreos in it. Green rooms are full and dashed ones are still empty. Tapping a room, or its card, walks Kreos there; the arrow keys and Enter work too.
+
+## 1.70: Stay at the hotel until checking out
+
+- **One night, or stay:** the Tick-Tock and Kreos's own hotel both offer "Stay until I check out", when renting or later from inside the room (`stayOn`). Kreos wakes up there every morning until he presses "Check out" (`checkOut`).
+- **Paying:** the first night is paid when the key is handed over, as before. After that, each night Kreos sleeps there costs 12 coins, taken at the end of the night (`roomNight`). Kreos's own hotel is free. The room's panel shows the sum: nights × 12.
+- **Checking out** in the daytime costs nothing more. If tonight is already paid for, the room stays Kreos's until the morning.
+- **A night somewhere else** ends the stay, with no charge. So does running out of coins: Kreos still sleeps there that night, and the hotel takes what he has.
+
+## 1.71: The hotel lobby
+
+Both hotels have a lobby (`lobIn`, `lobScene`, `LOBAT`), so going to bed is street, lobby, stairs, room. `lobby` in the debug box goes to the Tick-Tock's.
+
+- **The front desk** rents the rooms, for one night or until checking out, and checks Kreos out. The hook for Room 12 is empty while Kreos has the key. **Klok** the penguin works at the Tick-Tock, and **Eekie** the squirrel at Kreos's own hotel (working names, see issue 153).
+- **The stairs** go up to the room, with a key.
+- **The tall clock** (Tick-Tock): a pendulum about a meter long takes one second for each swing. **The oak** (Kreos's hotel) comes up through the floor: about an inch around for each year, so 100 inches is about 100 years.
+- **The timetable** says when the next bus home leaves. There's a sofa and a luggage cart, too.
+- Kreos walks by arrow keys, by tapping, or from the buttons. Esc goes out.
+- 1.72: **ring for Klok.** About four times in ten, there's nobody at the Tick-Tock's desk when Kreos comes in, only a bell and a card (`LOB.away`). It takes one, two or three rings (`lobRing`), and then Klok pops up with an excuse (`KLOKSAY`, five of them, in turn). The room, the stairs and the way out all work without Klok. `lobby bell` in the debug box always finds the desk empty, and `lobby` always finds Klok.
