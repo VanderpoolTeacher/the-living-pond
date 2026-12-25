@@ -6540,26 +6540,29 @@ var BSET = null;
   var PACE1 = 16, WAYS = [['north', 0, -1], ['north-east', 1, -1], ['east', 1, 0], ['south-east', 1, 1], ['south', 0, 1], ['south-west', -1, 1], ['west', -1, 0], ['north-west', -1, -1]], COURSES = {}, TURN = { map: 0, n: 3 }, STEPS = { x: 0, y: 0, d: 0, key: '', warned: false, head: 0 };
   function wayName(d) { var a = ((d % 8) + 8) % 8; return WAYS[a][0]; }
   function wayUnit(d) { var q = WAYS[d], l = Math.hypot(q[1], q[2]); return [q[1] / l, q[2] / l]; }
-  // where the posts are: each one is so many paces from the last, along one of the eight directions, with clear ground nearly all the way. The same place all day, somewhere new next time
+  // where the posts are: each one is so many paces from the last, along one of the eight directions, with clear ground all the way (1.82.1). The same place all day, somewhere new next time
+  function wayClear(x, y, u, len) { for (var d = 0; d <= len + 10; d += 7) for (var k = -1; k <= 1; k++) if (!wFree(x + u[0] * d - u[1] * k * 13, y + u[1] * d + u[0] * k * 13)) return false; return true; }
   function courseOf(long) {
     var C = S.camp, key = [S.cave.seed, C.trips, C.courses, long].join('-'); if (COURSES[key]) return COURSES[key];
     var L = campLayout(), r = rng((S.cave.seed + C.trips * 7919 + C.courses * 104729 + (long ? 13 : 0)) % 2147483000), at = [L.fire[0] + 66, L.fire[1] + 34], T = WMAP().tiles[4], out = [{ x: at[0], y: at[1] }], want = long ? 6 : 4, box = long ? [60, 150, L.sz[0] - 60, L.sz[1] - 60] : [T.x * W + 40, T.y * H + 110, T.x * W + W - 40, T.y * H + H - 44];
-    for (var i = 0; i < 900 && out.length <= want; i++) {
+    var best = out; for (var i = 0; i < 12000 && out.length <= want; i++) {
+      if (i % 1200 === 1199) { if (out.length > best.length) best = out; out = [out[0]]; }   // a dead end: start again from the fire
       var d = Math.floor(r() * 8), n = long ? 14 + Math.floor(r() * 26) : 8 + Math.floor(r() * 14), u = wayUnit(d), a = out[out.length - 1], x = a.x + u[0] * n * PACE1, y = a.y + u[1] * n * PACE1; if (x < box[0] || x > box[2] || y < box[1] || y > box[3] || !wFree(x, y)) continue;
       if (out.some(function (q) { return Math.hypot(q.x - x, q.y - y) < 112; }) || !long && Object.keys(L.sites).some(function (k) { return Math.hypot(L.sites[k][0] - x, L.sites[k][1] - y) < 60; })) continue;
-      var way = wRoute([a.x, a.y], [x, y]), len = 0; if (!way) continue; way.reduce(function (p, q) { len += Math.hypot(q[0] - p[0], q[1] - p[1]); return q; }, [a.x, a.y]); if (len > n * PACE1 * 1.18) continue;
+      if (!wayClear(a.x, a.y, u, n * PACE1)) continue;   // nothing in the way, all along the line
       out.push({ x: x, y: y, d: d, n: n });
     }
-    return (COURSES[key] = out);
+    return (COURSES[key] = out.length > best.length ? out : best);
   }
   function courseNow() { var q = S.camp.course; if (!q) return null; var P = courseOf(q.long); return P[q.at + 1] ? { from: P[q.at], to: P[q.at + 1], all: P } : null; }
   function courseClue(q) { return 'go <b>' + wayName(q.to.d) + '</b>, <b>' + q.to.n + ' paces</b>'; }
   function courseTick() {   // counts paces from the last post, and notices when Kreos gets there
-    var q = courseNow(), D = STEPS; if (!q || isNight(S.time || 0)) return; var key = S.camp.courses + '-' + S.camp.course.at, m = Math.hypot(HK.x - D.x, HK.y - D.y);
+    var q = courseNow(), D = STEPS; if (S.camp.course && !q) campAct('courseStop'); if (!q || isNight(S.time || 0)) return; var key = S.camp.courses + '-' + S.camp.course.at, m = Math.hypot(HK.x - D.x, HK.y - D.y);
     if (D.key !== key) { D.key = key; D.d = Math.hypot(HK.x - q.from.x, HK.y - q.from.y) < 60 ? 0 : Math.hypot(HK.x - q.from.x, HK.y - q.from.y); D.warned = false; } else if (m > 0.01 && m < 60) { D.d += m; D.head = Math.atan2(HK.y - D.y, HK.x - D.x); }
     D.x = HK.x; D.y = HK.y; var back = Math.hypot(HK.x - q.from.x, HK.y - q.from.y); if (back < 14 && D.d > 40) { D.d = 0; D.warned = false; render(); return toast('Back at the last post. The count starts again from here.'); }
     var el = $('pace-n'); if (el) { var w = Math.round(D.d / PACE1); if (el.textContent !== '' + w) el.textContent = w; }
-    if (Math.hypot(HK.x - q.to.x, HK.y - q.to.y) < 30) { STEPS.way = undefined; var r = campAct('courseFind'); if (!r.ok) return; fxSound(r.done ? 'friend' : 'clink'); HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; KEYS = {}; if (!r.done) { var nx = courseNow(); return toast(r.msg + (nx ? ' Next: ' + wayName(nx.to.d) + ', ' + nx.to.n + ' paces.' : '')); }
+    if (Math.hypot(HK.x - q.to.x, HK.y - q.to.y) < 30) { STEPS.way = undefined; var r = campAct('courseFind'); if (!r.ok) return; fxSound(r.done ? 'friend' : 'clink'); HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; KEYS = {}; if (!r.done) { var nx = courseNow(); HK.free = true; hkGo([[q.to.x, q.to.y]], function () { HK.free = false; STEPS.d = 0; });   // right up to the post, so the next line starts in the right place
+        return toast(r.msg + (nx ? ' Next: ' + wayName(nx.to.d) + ', ' + nx.to.n + ' paces.' : '')); }
       return skillDone(r, 'The last post!', r.long ? 'All the way across the wild country, with a needle and a pair of feet. “I’ve known that trail for years,” said Rustig, “and I’d still have got lost on it once.”' : 'A direction, and a count. That’s all it takes to find one small post in a very big wood.'); }
     if (D.d > q.to.n * PACE1 * 1.5 + 110 && !D.warned) { D.warned = true; toast('That’s a lot more than ' + q.to.n + ' paces. Go back to the last post, and count again.'); }
   }

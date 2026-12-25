@@ -1147,3 +1147,4 @@ Section 88 in `docs/design-camp.md`.
 - **The weather log (`skyGuess`, `skyResult`, `skyLog`):** guess wet or dry for tomorrow. The morning says how it went. A sudden thunderstorm doesn't count. The first checked guess earns the seventh camp skill.
 - **Thunderstorms (`campStorm`, `stormGo`, `stormTick`):** some warm summer afternoons, only at the camp. A cloud grows for three hours first. At the first rumble everything stops until Kreos is in the cabin, and then it's 30 minutes after the last thunder, with one more rumble to start the count again.
 - **Debug words:** `camp sky` and `camp storm`.
+- 1.83.1: **no trees between the posts** (`wayClear`). The straight line from each post to the next is clear the whole way. Finding a post brings Kreos right up to it, so the next count starts from the right place.
