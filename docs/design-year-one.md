@@ -1099,3 +1099,15 @@ Michael's idea. "Long, long ago", through the clock tower, is part of the Imagin
 - **The time machine:** four round windows, and each one shows the real place it leads to (`clockWindows`): they're drawn again when something there has changed. The names are under them, and the red lever points at where Kreos is.
 - **Also in here:** Tik's shelf, small clocks that all tell the right time, the pendulum in its case, the door marked OUT, and the yellow Leave button.
 - 1.79.1: **the rain is quieter**, about a third as loud, with less hiss.
+
+## 1.80: The campground, a first visit
+
+The first step of `docs/design-camp.md` (sections 80, 82, 83, and the first twelve pages of 89).
+
+- **Getting there:** the next time Rustig is at the shops after the postcard, there's a trail map. The number 4 bus (`CAMPBUS`) goes to the trailhead, and the last mile is on foot.
+- **The wild country (`campMap`, `campLayout`):** the camp in the middle and eight parts around it, in a different order for every farm, with the creek, the beaver pond and the marsh always joined. It uses the same walking and way-finding as the woods (`wFree`, `wRoute`). Yellow blazes lead back to camp.
+- **The field journal (`CAMPPAGES`, `campArt`):** each page is a close-up drawing and one thing to notice in it. Some can only be found in their season.
+- **The tent (`CAMPSITES`):** five spots with things for and against, three steps to put it up, and a morning that tells how it went.
+- **To try it:** type `camp` in the debug box, or `camp journal` for every page.
+- 1.80.1: **the pill bug is drawn from above**, so both legs of each of its seven pairs can be counted.
+- 1.80.2: **the vulture no longer pops into the sky:** it was being hidden by a point 300 pixels below it.

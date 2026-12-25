@@ -1730,6 +1730,33 @@ test('the garden wagon: sold once there is a garden, and kept in the save', func
   var s = at(22, 'shops'); s.time = 0.2; s.coins = 200; s.grocery.tip = 0; s.grocery.open = 0; assert.ok(M.gearSold(s).indexOf('wagon') < 0); assert.ok(!M.act(s, 'buyGear', 'wagon').ok);
   s.grocery.tip = 1; s.grocery.open = 1; assert.ok(M.gearSold(s).indexOf('wagon') >= 0); assert.ok(M.act(s, 'buyGear', 'wagon').ok); assert.strictEqual(s.coins, 200 - M.GEAR.wagon.cost); assert.ok(M.validate(JSON.parse(JSON.stringify(s))).state.gear.wagon); assert.ok(!M.hasLight(Object.assign({}, s, { gear: { wagon: 1 } })));
 });
+test('the campground: Rustig brings a map, the number 4 keeps its timetable, and nobody gets stuck', function () {
+  var s = at(100, 'shops'), again = function () { var v = M.validate(JSON.parse(JSON.stringify(s))); assert.ok(v.ok, v.msg); return v.state; }; s.grocery = { total: 300, tip: 90, open: 91 }; s.time = 0.2; s.coins = 100;
+  assert.ok(!M.campOpen(s)); assert.ok(!M.act(s, 'campBus').ok, 'no map yet'); s.folk.rustig = { n: 3, d: 1 }; while (!M.folkToday(s).some(function (f) { return f.id === 'rustig'; })) s.day++;
+  var r = M.act(s, 'meetFolk', 'rustig'); assert.ok(r.trail && s.camp.map === s.day); s.day += 3; assert.ok(!M.act(s, 'meetFolk', 'rustig').trail, 'only once');
+  s.time = 3.5 / 24; r = M.act(s, 'campBus'); assert.ok(r.ok, r.msg); assert.strictEqual(r.at, 9); assert.ok(Math.abs(r.wait - (0.5 + M.CAMPBUS.ride + M.CAMPBUS.walk)) < 1e-9); assert.strictEqual(s.coins, 100 - M.CAMPBUS.fare); assert.strictEqual(s.place, 'camp'); assert.strictEqual(again().place, 'camp'); assert.deepStrictEqual(again().camp, s.camp);
+  assert.ok(!M.act(s, 'travel', 'home').ok, 'too far to walk'); assert.ok(!M.act(s, 'bikeCity').ok); s.coins = 0; s.time = 6 / 24; r = M.act(s, 'campBus'); assert.ok(r.ok && !r.out, 'the way home is paid for'); assert.strictEqual(s.place, 'home'); s.place = 'shops'; assert.ok(!M.act(s, 'campBus').ok, 'no coins'); s.coins = 50; s.time = 0.6; assert.ok(!M.act(s, 'campBus').ok, 'the last one has gone');
+  var old = JSON.parse(JSON.stringify(s)); delete old.camp; old.place = 'camp'; old = M.validate(old); assert.ok(old.ok); assert.strictEqual(old.state.place, 'pond', 'no map, no campground'); assert.strictEqual(old.state.camp.map, 0);
+});
+test('the wild country: different for every farm, all of it joined up, and the blazes lead home', function () {
+  var seen = {}; for (var i = 0; i < 300; i++) {
+    var C = M.campMap(i * 104729 + 3), T = C.tiles; seen[T.map(function (q) { return q.land.charAt(0) + q.land.charAt(1) + Object.keys(q.doors).join(''); }).join()] = 1; assert.strictEqual(T[4].land, 'camp');
+    T.forEach(function (q) { var at = q, n = 0; while (at.id !== 4) { assert.ok(at.home && at.doors[at.home] !== undefined); at = T[at.doors[at.home]]; assert.ok(++n < 9); } });
+    var ix = function (l) { return C.ring.indexOf(T.filter(function (q) { return q.land === l; })[0].id); }, next = function (a, b) { return (Math.abs(a - b) % 8 === 1) || Math.abs(a - b) === 7; }; assert.ok(next(ix('creek'), ix('beaver')) && next(ix('beaver'), ix('marsh')), 'the same water');
+  } assert.ok(Object.keys(seen).length > 100);
+});
+test('the field journal: look closely, only in season, and a wrong answer is just another look', function () {
+  var s = at(100, 'camp'); s.grocery = { total: 300, tip: 90, open: 91 }; s.camp.map = 1; var tile = function (P) { s.camp.at = M.campMap(s.cave.seed).tiles.filter(function (T) { return T.land === P.land && T.n === P.n; })[0].id; }, first = M.CAMPPAGES[0];
+  assert.strictEqual(M.CAMPPAGES.length, 12); M.CAMPPAGES.forEach(function (P) { assert.strictEqual(P.opts.length, 3); assert.ok(P.opts[P.a] && P.fact && P.again); }); tile(first); assert.ok(!M.act(s, 'campDraw', first.id, first.a).ok, 'nothing to draw in'); assert.ok(M.act(s, 'campTalk').first); assert.ok(!M.act(s, 'campTalk').first);
+  M.CAMPPAGES.forEach(function (P) { s.camp.at = 4; assert.ok(!M.act(s, 'campDraw', P.id, P.a).ok, 'not in camp'); tile(P); if (P.in) { s.day = 300; assert.ok(!M.act(s, 'campDraw', P.id, P.a).ok, P.id + ' in winter'); s.day = 100; } var w = M.act(s, 'campDraw', P.id, (P.a + 1) % 3); assert.ok(w.ok && !w.right && !s.camp.pages[P.id]); var r = M.act(s, 'campDraw', P.id, P.a); assert.ok(r.right, P.id); });
+  assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.camp, s.camp); assert.ok(!M.act(s, 'campDraw', 'constructor', 0).ok); Object.keys(M.CAMPSIGHTS).forEach(function (k) { tile({ land: k, n: 0 }); assert.ok(M.act(s, 'campSight').first); assert.ok(!M.act(s, 'campSight').first); });
+});
+test('the tent: a dead branch is never all right, a poor spot is only funny, and the cabin is always there', function () {
+  var night = function (day, site) { var s = at(day, 'camp'); s.grocery = { total: 300, tip: 90, open: 91 }; s.camp.map = s.camp.met = 1; if (site) { assert.ok(M.act(s, 'campPitch', site).ok, site); assert.ok(M.act(s, 'campPeg', 'in').slip); assert.ok(M.act(s, 'campPeg', 'up').slip); assert.ok(!M.act(s, 'campCover').ok, 'pegs first'); assert.ok(!M.act(s, 'campPeg', 'out').slip); assert.ok(M.act(s, 'campCover').ok); assert.ok(M.campReady(s)); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.camp, s.camp); } var p = s.inv.pellets; nextDay0(s); assert.strictEqual(s.place, 'camp', 'Kreos wakes up at camp'); assert.ok(s.inv.pellets < p || M.season(s).id === 'winter', 'the fish were fed'); assert.ok(s.camp.morning); return s; };
+  var s = at(100, 'camp'); s.camp.map = s.camp.met = 1; var d = M.act(s, 'campPitch', 'dead'); assert.ok(!d.ok && d.rustig && !s.camp.tent);
+  assert.ok(night(100, 'pine').camp.tent, 'a good spot: the tent stays'); ['low', 'slope', 'flowers'].forEach(function (k) { var q = night(100, k); assert.ok(!q.camp.tent && q.camp.slept[k]); }); assert.ok(night(100).camp.slept.cabin);
+  var w = at(300, 'camp'); w.camp.map = w.camp.met = 1; assert.ok(!M.act(w, 'campPitch', 'pine').ok, 'too cold'); assert.ok(night(300).camp.slept.cabin); for (var day = 1; day < 90; day++) if ((M.weather({ day: day }) || {}).id === 'rain') break; assert.ok(/rain|sock/.test(night(day, 'low').camp.morning));
+});
 console.log(passed + ' tests passed');
 test('looking after the dragon: good days add up, he grows slowly, and a missed day does no harm', function () {
   var s = dreamer(13); M.act(s, 'wakeUp'); s.place = 'home'; assert.ok(!M.act(s, 'careDragon', 'feed').ok, 'no dragon yet'); s.fantasy.egg = 1; s.fantasy.dragon = { day: s.day, name: 'Ember', good: 0, on: 0, did: {} };
