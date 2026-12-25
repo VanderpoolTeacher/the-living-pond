@@ -1176,4 +1176,4 @@ The poison ivy lesson says *leaves in a bunch*, with numbers on the picture (`le
 
 ## 1.85.2: Sleep, from 8 PM, on the picture
 
-Bed at camp was there from 8 PM, but inside a picture in the panel, and it was missed more than once. Now the same Sleep button as everywhere else is on the scene from 8 PM, on every part of the campground. The panel opens on Bed, too.
+Bed at camp was there from 8 PM, but inside a picture in the panel, and it was missed more than once. Now the same Sleep button as everywhere else is on the scene from 8 PM, on every part of the campground. The panel opens on Bed, too. The number 4 brings Kreos back to the shops, where he got on, and not to the house.
