@@ -1156,3 +1156,12 @@ Section 88 in `docs/design-camp.md`.
 - **The course:** the eight directions are a compass of arrows, too.
 - The pieces (`.ctile`, `.cdrawer`, `.cpad`) are made to be used in other places.
 - **Debug words:** `hide saved` and `show saved`, for the “Saved on this device” label. If saving ever fails, the warning still shows.
+
+## 1.85: Look, don't touch
+
+- **Leaves (`LEAFASK`, `leafLesson`, `leafRound`, `leafPick`):** six of Rustig's drawings, and then a game: find the poison ivy among three plants, three times in a row. Every plant is drawn from the same parts (`sprigArt`, `wholeLeaf`), so what tells them apart is what tells them apart outside.
+- **Two real plants (`plantSpots`):** poison ivy in one part of the old forest, Virginia creeper in the other. Kreos stops a few steps away. Not in winter.
+- **Tick check (`tickDue`, `tickLook`, `tickOff`):** back in camp after the meadow or the forest, except in winter. The first one always finds a tick, and after that it's about three in ten. Rustig takes it off.
+- **First-aid box (`AIDASK`, `aidStep`):** once Kreos has seen four parts of the map, there's a sore heel to look after.
+- All three together earn the eighth camp skill.
+- **Debug word:** `camp leaves`. It starts this part again from the beginning.
