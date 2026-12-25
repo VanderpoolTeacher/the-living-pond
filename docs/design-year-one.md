@@ -1126,3 +1126,14 @@ The second step of `docs/design-camp.md` (sections 81, 84, 85 and 86).
 - 1.81.2: **once the campfire is out after 8 PM, Kreos goes to bed** (`fireBed`, `campBed`). If supper is still out, there's a chance to put it away first.
 - 1.81.2: **the tent stays up after a bad night.** It used to be packed away without a word, and Kreos woke up by the cabin. Now Kreos wakes up beside it, and can take it down and try another spot. If the tent was never finished, the morning says so.
 - 1.81.3: **Kreos carries the pot** from the creek to the fire, and puts it on (`potHeld`, `potCarry`). It used to pop up beside the woodpile. After it boils, it cools beside the fire.
+- 1.81.4: **bed is always there from 8 PM** (`bedOk`, `bedGo`): on the Tonight card, at the tent, in the cabin and from Rustig. Before, it was only offered at the moment the fire went out.
+
+## 1.82: Finding the way
+
+The first half of step 3 in `docs/design-camp.md` (sections 87 and 91).
+
+- **Yellow blazes (`campBlaze`, `blazeLook`):** the first time Kreos leaves camp, Rustig explains the paint. Any blaze or arrow post can be tapped, and says which way camp is.
+- **The map (`mapTurn`, `mapAsk`):** turn it until its N matches the needle.
+- **The course (`courseOf`, `courseTick`):** four hidden posts around camp, then six across the wild country. Each is a direction and a number of paces. A compass and a counter are on the screen, and there are buttons to walk by direction and count.
+- **The lost game (`lostTry`, `lostGo`):** walking on makes Kreos harder to find, and a little map shows it. Then what helps, and three blasts.
+- **Two new camp skills,** so there are six.
