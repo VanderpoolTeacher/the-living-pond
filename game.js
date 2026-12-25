@@ -25,10 +25,10 @@
     statusText();
   }
   function statusText() {
-    $('save-status').textContent = { saved: 'Saved on this device', session: 'Not saving: this browser blocks storage', failed: 'Save failed. Export your save from the Guide tab', none: 'Not saved yet' }[saveMode];
+    $('save-status').textContent = { saved: 'Saved on this device', session: 'Not saving: this browser blocks storage', failed: 'Save failed. Export your save from the Guide tab', none: 'Not saved yet' }[saveMode]; document.body.classList.toggle('nosaved', !!prefs.hideSaved && saveMode === 'saved');   // debug: hide saved. A warning still shows
   }
   function load() {
-    try { var p = store && JSON.parse(store.getItem(PREFS)); if (p && typeof p.reducedMotion === 'boolean') prefs.reducedMotion = p.reducedMotion; if (p && typeof p.music === 'boolean') prefs.music = p.music; if (p && p.songs && typeof p.songs === 'object') Object.keys(SONG_START).forEach(function (k) { var i = p.songs[k]; if (i === Math.floor(i) && i >= 0 && i < SONGS.length) prefs.songs[k] = i; }); } catch (e) {}
+    try { var p = store && JSON.parse(store.getItem(PREFS)); if (p && typeof p.reducedMotion === 'boolean') prefs.reducedMotion = p.reducedMotion; if (p && typeof p.music === 'boolean') prefs.music = p.music; if (p && p.hideSaved === true) prefs.hideSaved = true; if (p && p.songs && typeof p.songs === 'object') Object.keys(SONG_START).forEach(function (k) { var i = p.songs[k]; if (i === Math.floor(i) && i >= 0 && i < SONGS.length) prefs.songs[k] = i; }); } catch (e) {}
     try {
       var raw = store && store.getItem(KEY);
       if (raw) { var v = M.validate(JSON.parse(raw)); if (v.ok) { S = v.state; saveMode = 'saved'; return; } }
@@ -1267,8 +1267,9 @@ var BSET = null;
   // words for places in the city go right to the spot (1.59.1), from anywhere, whatever the weather or the time of day
   var CITYJUMPS = { city: 'map', freeskate: 0, alltricks: 'skate', skatepark: 'skate', park: 'park', citypark: 'park', library: 'library', books: 'library', museum: 'museum', sorting: 'sort', sort: 'sort', recycling: 'sort', downhill: 1, boardwalk: 2, pier: 3, viewer: 'view', timetravel: 'square', time: 'square', clock: 'square', hotel: 'lot', hotelplan: 'lot', hotelbuild: 'lot', hotelopen: 'lot', restaurants: 'eats', restaurantrow: 'eats', lobby: 'lobby', hotellobby: 'lobby', lobbybell: 'lobby', bell: 'lobby', sketchbook: 'sketch', oldtown: 'oldtown', dinosaurs: 'dino', dino: 'dino', dino1: 'dino', dino2: 'dino', dino3: 'dino', dino4: 'dino', dino5: 'dino', dinotown: 'dino', swing: 'park', swings: 'park', police: 'police', firestation: 'fire', cityhall: 'hall' };
   function campJump(text) {
-    if (!/^(camp|campground)( journal)?$/i.test(text.trim())) return false; if (!M.townOpen(S)) { toast('The campground opens once your pond is alive.'); return true; } if (S.cave && S.cave.dream) M.act(S, 'wakeUp'); if (FREE) freeOff(); if (MAP.open) MAP.open = false; $('dialog').hidden = true; SLEEP.start = 0; SKB = null; RSC = null; release(); hkReset();
-    var r = M.debugJump(S, text); if (r.ok) { if (S.time < 0.08 || S.time > 0.5) S.time = 0.2; clockText = ''; campScene.lastT = -9; tab = 'camp'; save(); render('tab-camp'); $('panel').focus({ preventScroll: true }); } toast(r.msg); return true;
+    if (/^((hide|show) )?saved$/i.test(text.trim())) { prefs.hideSaved = /^show/i.test(text.trim()) ? false : /^hide/i.test(text.trim()) ? true : !prefs.hideSaved; savePrefs(); save(); toast(prefs.hideSaved ? 'The “Saved” label is hidden. Type “show saved” to bring it back.' : 'The “Saved” label is back.'); return true; }
+    if (!/^((camp|campground)( journal)?|(camp )?(sky|storm|thunder))$/i.test(text.trim())) return false; if (!M.townOpen(S)) { toast('The campground opens once your pond is alive.'); return true; } if (S.cave && S.cave.dream) M.act(S, 'wakeUp'); if (FREE) freeOff(); if (MAP.open) MAP.open = false; $('dialog').hidden = true; SLEEP.start = 0; SKB = null; RSC = null; release(); hkReset();
+    var r = M.debugJump(S, text); if (r.ok) { if (S.time < 0.08 || S.time > 0.5) S.time = 0.2; FLASH = -99; clockText = ''; campScene.lastT = -9; tab = 'camp'; save(); render('tab-camp'); $('panel').focus({ preventScroll: true }); } toast(r.msg); return true;
   }
   function cityJump(text) {
     var k = text.trim().toLowerCase().replace(/\s+/g, ''), to = CITYJUMPS.hasOwnProperty(k) ? CITYJUMPS[k] : null; if (to === null) return false; if (!M.townOpen(S)) { toast('The city opens once your pond is alive.'); return true; }
@@ -1588,7 +1589,7 @@ var BSET = null;
   }
   // rain and heat haze over the whole scene, on those days
   function weatherFx(c, t) {
-    var wx = M.weather(S); if (!wx || isNight(S.time || 0)) return;
+    var wx = stormOn() ? { id: 'rain' } : M.weather(S); if (!wx || isNight(S.time || 0)) return;
     if (wx.id === 'rain') {
       c.fillStyle = 'rgba(70,90,120,.12)'; c.fillRect(0, 0, W, H);
       if (prefs.reducedMotion) return;
@@ -2619,7 +2620,7 @@ var BSET = null;
     c.fillStyle = '#fff'; c.font = '900 13px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(here ? 'DJ EFIKAS' : 'BACK TOMORROW', x, y - 14.5); c.textBaseline = 'alphabetic';
     if (on) musicNotes(c, x, y - 110, t);
   }
-  function rainingOut() { var wx = M.weather(S); return !!(wx && wx.id === 'rain' && !isNight(S.time || 0)); }
+  function rainingOut() { if (stormOn()) return true; var wx = M.weather(S); return !!(wx && wx.id === 'rain' && !isNight(S.time || 0)); }
   // a little striped beach umbrella stuck in the grass behind the pond's record player, rocking in the wind
   function umbrella(c, x, y, t) {
     var sway = prefs.reducedMotion ? 0 : Math.sin(t * 1.3) * 0.05, R = 44, n = 6;
@@ -3367,7 +3368,7 @@ var BSET = null;
   // rain clothes: a bright raincoat with sleeves, rubber boots and a sou'wester hat, outdoors on a rainy day
   var RAIN = { kreos: '#ffd23f', cogi: '#ff7a6b', oulik: '#5ec2f0', slim: '#ffa63a', efikas: '#b98cf0', kwaai: '#6fd16a', vinnig: '#ff7ac8', sonnig: '#4ad0c0', rustig: '#e8a04e', stil: '#c8a8ff', waag: '#ff8a5a', vlink: '#7ad8c0', oupa: '#8ab0e8' };
   var INDOORS_DRAW = false;   // set while drawing inside the house
-  function rainy() { if (INDOORS_DRAW || DRESS_WINTER || !S) return false; var wx = M.weather(S); return !!(wx && wx.id === 'rain'); }
+  function rainy() { if (INDOORS_DRAW || DRESS_WINTER || !S) return false; if (stormOn()) return true; var wx = M.weather(S); return !!(wx && wx.id === 'rain'); }
   function raincoat(c, p, col) {
     var w = p.bodyW, tp = p.bodyTop, bt = p.bodyBot, dk = mix(col, '#000000', 0.25);
     c.beginPath(); c.moveTo(-w * 0.62, tp); c.bezierCurveTo(-w * 1.12, tp + (bt - tp) * 0.25, -w * 1.18, bt - 6, -w * 1.08, bt + 3);
@@ -6334,26 +6335,86 @@ var BSET = null;
     var r = M.act(S, 'campEnter', T.id); if (!r.ok) return; advance(HOUR / 12); if (placeOf() !== 'camp') return; save(); render(); if (r.msg) toast(r.msg);
     if (T.id !== 4 && S.camp.met && !S.camp.blaze) { HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; KEYS = {}; blazeLook(true); }
   }
+  // ----- the camp menu (1.84): a picture for each thing, and only one of them open at a time -----
+  var CAMPOPEN, CAMPICON = {
+    sky: '<circle cx="8.5" cy="8" r="4.3" fill="#ffd23f"/><path d="M7.5 19.5a4 4 0 0 1-.4-8 5.6 5.6 0 0 1 10.7 1.1 3.5 3.5 0 0 1-.5 6.9z" fill="#dff1fb"/>',
+    tent: '<path d="M2.5 19.5L12 4.5l9.5 15z" fill="#f08a34"/><path d="M12 10.5l-4.2 9h8.4z" fill="#5a2c10"/>',
+    fire: '<path d="M12 2.5c1 4 6 5.6 6 10.8a6 6 0 0 1-12 0c0-2.4 1.4-3.6 2.2-5.3 1.2.8 1.6 1.6 1.8 2.6C11.600 8.600 12.500 5.500 12 2.500z" fill="#ff8a2a"/><path d="M12 11.500c.6 1.700 2.400 2.300 2.400 4.300a2.400 2.400 0 0 1-4.800 0c0-1.700 1.700-2.600 2.400-4.300z" fill="#ffe27a" stroke="none"/><path d="M4.500 21.500l15-2.500M4.500 19l15 2.500"/>',
+    water: '<path d="M12 2.500c3.500 4.500 6.300 7.700 6.300 11.500a6.300 6.300 0 0 1-12.600 0C5.700 10.200 8.500 7 12 2.500z" fill="#45b4dc"/><path d="M9 14.500a3 3 0 0 0 3 3" stroke="#fff"/>',
+    supper: '<path d="M3 11.500h18a9 9 0 0 1-5.500 8h-7a9 9 0 0 1-5.500-8z" fill="#d8583c"/><path d="M8.500 8.500c-1.500-2 1.500-3 0-5M13 8.500c-1.500-2 1.500-3 0-5"/>',
+    way: '<circle cx="12" cy="12" r="9.300" fill="#fffaf0"/><path d="M12 5l2.600 7H9.400z" fill="#e23b2e"/><path d="M12 19l2.600-7H9.400z" fill="#c9ced6"/>',
+    lost: '<path d="M2.500 9.500h9.500l3-3.500h6v5h-3.200a6 6 0 1 1-11.600 2.500H2.500z" fill="#ffd23f"/><circle cx="12" cy="14" r="2" fill="#18202b"/>',
+    bus: '<rect x="3" y="4" width="18" height="14" rx="3" fill="#3a9d5c"/><path d="M5.500 7h5.500v4.500H5.500zM13 7h5.500v4.500H13z" fill="#dff1fb"/><circle cx="7.500" cy="18.500" r="2.200" fill="#18202b"/><circle cx="16.500" cy="18.500" r="2.200" fill="#18202b"/>',
+    rustig: '<path d="M8 10C4.500 10 2 7.500 2.500 3.500 4 5 5 5 5.500 3c1.500 1 2.500 3 4 4.500h5C16 6 17 4 18.500 3c.5 2 1.500 2 3 .5.500 4-2 6.500-5.500 6.500z" fill="#d9b880"/><path d="M8 9h8l-.8 9.500a3.200 3.200 0 0 1-6.400 0z" fill="#80573a"/><path d="M10.300 12v.1M13.700 12v.1M11 18.500h2"/>',
+    page: '<circle cx="10" cy="10" r="6.500" fill="#dff1fb"/><path d="M15 15l6 6" stroke-width="3"/>',
+    done: '<circle cx="12" cy="12" r="9.300" fill="#5cc47c"/><path d="M7.500 12.500l3 3 6-6.500" stroke-width="2.600"/>',
+    sight: '<path d="M2.500 19.500l6-10 4 6 2.500-4 6.500 8z" fill="#9aa8b0"/><circle cx="17" cy="6" r="2.500" fill="#ffd23f"/>',
+    tracks: '<ellipse cx="12" cy="16" rx="4.800" ry="4" fill="#80573a"/><circle cx="5.500" cy="11" r="1.900" fill="#80573a"/><circle cx="9.500" cy="6.500" r="1.900" fill="#80573a"/><circle cx="14.500" cy="6.500" r="1.900" fill="#80573a"/><circle cx="18.500" cy="11" r="1.900" fill="#80573a"/>',
+    home: '<path d="M3 11.500L12 4l9 7.500" fill="none"/><path d="M5.500 10.500V20h13v-9.500L12 5z" fill="#ffd23f"/><path d="M10 20v-5.500h4V20" fill="#80573a"/>',
+    arrow: '<path d="M12 3.500l7 8h-4v9H9v-9H5z" fill="currentColor"/>'
+  };
+  function cIcon(id, turn) { return '<svg class="cic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"' + (turn ? ' style="transform:rotate(' + turn + 'deg)"' : '') + '>' + CAMPICON[id] + '</svg>'; }
+  function cTile(o) { return '<button class="ctile' + (o.go ? ' go' : '') + (o.on ? ' on' : '') + '" id="' + o.id + '" data-camp="' + o.v + '"' + (o.on === undefined ? '' : ' aria-expanded="' + !!o.on + '" aria-controls="camp-drawer"') + '>' + cIcon(o.icon) + '<span>' + o.name + '</span>' + (o.go ? '<i class="cdot" aria-hidden="true">!</i><span class="sr">Something to do</span>' : o.done ? '<i class="cdot ok" aria-hidden="true">✓</i><span class="sr">Skill learned</span>' : '') + '</button>'; }
+  // the trails, as a little compass. In the middle: back to camp
+  function trailPad(T) {
+    var cell = function (d, turn) { var to = T.doors[d]; if (to === undefined) return '<span></span>'; var label = cap1(DIRNAME[d]) + (S.camp.seen[to] ? ', to ' + M.CAMPNAMES[WMAP().tiles[to].land] : ', somewhere new'); return '<button class="cpad' + (S.camp.seen[to] ? '' : ' new') + '" id="trail-' + d + '" data-camp="go:' + d + '" aria-label="' + label + '" title="' + label + '">' + cIcon('arrow', turn) + '</button>'; };
+    return '<div class="ctrails"><div class="cpads" role="group" aria-label="Trails">' + (T.doors.n === undefined ? '' : '<span></span>' + cell('n', 0) + '<span></span>') + cell('w', 270) + (T.id === 4 ? '<span class="cmid" aria-hidden="true">' + cIcon('home') + '</span>' : '<button class="cpad mid" id="trail-home" data-camp="go:home" aria-label="Follow the blazes, back to camp" title="Follow the blazes, back to camp">' + cIcon('home') + '</button>') + cell('e', 90) + (T.doors.s === undefined ? '' : '<span></span>' + cell('s', 180) + '<span></span>') + '</div><p class="cwhere">' + ['n', 'e', 's', 'w'].filter(function (d) { return T.doors[d] !== undefined && S.camp.seen[T.doors[d]] && T.doors[d] !== 4; }).map(function (d) { return '<b>' + DIRNAME[d].charAt(0).toUpperCase() + '</b> ' + M.CAMPNAMES[WMAP().tiles[T.doors[d]].land]; }).join('<br>') + '</p></div>';
+  }
+  // what's in the menu here. go: there's something to do. The first one with go is open, until somebody picks another
+  function campMenu(T) {
+    var C = S.camp, L = []; if (!C.met) return T.id === 4 ? [{ id: 'tent', name: 'Tent', h: tentBody() }, { id: 'bus', name: 'Bus home', h: busBody() }] : [];
+    var no = M.fireWhy(S), lit = M.campLit(S), out = C.supper && !C.supper.shut, sup = !C.supper && !M.supperWhy(S), last = C.log[C.log.length - 1], learn = C.sky < M.SKYASK.length;
+    if (T.id === 4) {
+      L.push({ id: 'supper', name: 'Supper', go: out || sup, done: C.skill.food, h: supperBody(), n: 1 });
+      L.push({ id: 'fire', name: 'Fire', go: lit && C.fire.step === 5 || !no && !C.skill.fire && !lit, done: C.skill.fire, h: fireBody(), n: lit && C.fire.step === 5 ? 0 : 4 });
+      L.push({ id: 'water', name: 'Water', go: C.pot === 1 && !BOIL || C.pot === 2, done: C.skill.water, h: potCard(true), n: C.pot ? 2 : 6 });
+      L.push({ id: 'tent', name: bedOk() ? 'Bed' : 'Tent', go: bedOk() || !!C.tent && C.tent.step < 3 || !C.tent && !M.tentWhy(S) && (S.time || 0) > 0.42, h: tentBody(), n: bedOk() ? 2 : 3 });
+    } else if (T.land === 'creek') L.push({ id: 'water', name: 'Water', go: !C.pot && !C.skill.water && !M.potWhy(S), done: C.skill.water, h: potCard(true), n: 1 });
+    L.push({ id: 'sky', name: 'Sky', go: learn ? T.id === 4 && !!C.skill.map : !(last && last.d === S.day) && !M.skyWhy(S), done: C.skill.sky, h: skyBody(), n: 7 });
+    if (T.id === 4) {
+      if (!C.course) { L.push({ id: 'way', name: 'Compass', go: !C.skill.map, done: C.skill.map, h: wayBody(), n: 5 }); L.push({ id: 'lost', name: 'Lost?', go: C.lost < 3 && !!C.skill.map, done: C.skill.lost, h: lostBody(), n: 5 }); }
+      L.push({ id: 'bus', name: 'Bus home', h: busBody() });
+    }
+    return L;
+  }
+  function campMenuCard(T) {
+    var L = campMenu(T), open; if (!L.length) return ''; if (CAMPOPEN === undefined || CAMPOPEN && !L.some(function (q) { return q.id === CAMPOPEN; })) { open = L.filter(function (q) { return q.go; }).sort(function (a, b) { return a.n - b.n; })[0]; open = CAMPOPEN === undefined ? open : null; } else open = L.filter(function (q) { return q.id === CAMPOPEN; })[0];
+    return '<div class="card" id="sec-campmenu"><h3>Things to do' + (S.camp.met ? ' <small>' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + ' camp skills</small>' : '') + '</h3><div class="ctiles four">' + L.map(function (q) { return cTile({ id: 'cm-' + q.id, v: 'menu:' + q.id, icon: q.id, name: q.name, go: q.go, done: q.done, on: !!open && open.id === q.id }); }).join('') + '</div><div id="camp-drawer"' + (open ? '' : ' hidden') + ' class="cdrawer">' + (open ? open.h : '') + '</div></div>';
+  }
+  function campMenuTap(id) { var b = $('cm-' + id), on = b && b.getAttribute('aria-expanded') === 'true'; CAMPOPEN = on ? '' : id; render(); }
+  function cBtn(v, label, go) { return '<button class="btn' + (go ? ' go' : '') + '" id="sk-' + v.replace(':', '-') + '" data-camp="' + v + '">' + label + '</button>'; }
+  function tentBody() {
+    var tn = S.camp.tent, why = M.tentWhy(S); return '<p>' + (tn ? tn.step >= 3 ? 'The tent is ready.' : tn.step === 1 ? 'The tent is standing, but nothing is holding it down.' : 'The pegs are in. It still needs the rain cover.' : why ? why : 'Where should it go? Look at each spot first. Up as well as down.') + (tn && tn.step >= 3 || why ? '' : ' If it’s not up by dark, there’s a bunk in the cabin.') + '</p>' + (isNight(S.time || 0) ? '' : '<div class="row">' + (bedOk() ? cBtn('bed:', 'Go to bed' + (M.campReady(S) ? '' : ', in the cabin'), true) : '') + (tn ? cBtn('tent:', tn.step === 1 ? 'Put in the pegs' : tn.step === 2 ? 'Put on the rain cover' : 'The tent', tn.step < 3) : why ? '' : M.CAMPSITES.map(function (q) { return cBtn('site:' + q.id, q.name); }).join('')) + '</div>');
+  }
+  function busBody() { var nx = M.campNext(S); return '<p>' + (nx ? 'The next number 4 leaves the trailhead at ' + clockWords(nx) + '. The ticket is already paid for.' : M.campWhy(S)) + '</p>' + (nx && !isNight(S.time || 0) ? '<div class="row">' + cBtn('sign:', 'Go home') + '</div>' : ''); }
+  function fireBody() {
+    var C = S.camp, F = C.fire, no = M.fireWhy(S), lit = M.campLit(S); return '<p>' + (lit ? F.step === 5 ? 'It’s wet, but is it out?' : 'It’s burning nicely.' : no ? 'Not in this weather.' : F ? 'It isn’t ready to light yet.' : 'Rustig will help Kreos make one.') + '</p><div class="row">' + cBtn('fire:', lit ? F.step === 5 ? 'Finish putting it out' : 'The campfire' : no ? 'Ask why not' : F ? 'Go on with the fire' : 'Make a campfire', !no && !C.skill.fire || lit) + '</div>';
+  }
+  var KITPIC = {}; function kitPic(id) { if (KITPIC[id]) return KITPIC[id]; var v = document.createElement('canvas'), c; v.width = v.height = 132; c = v.getContext('2d'); c.scale(3, 3); c.lineJoin = c.lineCap = 'round'; c.translate(22, 35); kitArt(c, id); return (KITPIC[id] = v.toDataURL('image/png')); }
+  function supperBody() {
+    var U = S.camp.supper; return '<p>' + (!U ? M.supperWhy(S) || 'It’s time to eat.' : U.shut ? 'Everything’s in the bear box. Kreos thinks.' : 'What smells? It all goes in the bear box: ' + Object.keys(U.box).length + ' in there so far.') + '</p>' + (!U && !M.supperWhy(S) ? '<div class="row">' + cBtn('supper:', 'Have supper', true) + '</div>' : U && !U.shut ? '<div class="ctiles kits">' + M.CAMPSMELL.filter(function (q) { return !U.box[q.id]; }).map(function (q) { return '<button class="ctile" id="sk-kit-' + q.id + '" data-camp="kit:' + q.id + '"><img src="' + kitPic(q.id) + '" alt="" width="44" height="44"><span>' + q.name + '</span></button>'; }).join('') + '</div><div class="row">' + cBtn('bear:', 'Shut the box', true) + '</div>' : '');
+  }
+  function wayBody() { var C = S.camp; return '<p>' + (C.skill.map ? 'Courses finished: ' + C.courses + '.' : C.turned ? 'Rustig has hidden some posts around the camp.' : 'The map and the compass. Rustig will show Kreos how.') + '</p><div class="row">' + cBtn('way:', C.turned ? C.skill.map ? 'Another short course' : 'Start the course' : 'Learn the map', !C.skill.map) + (C.skill.map ? cBtn('waylong:', 'The long course') : '') + '</div>'; }
+  function lostBody() { var C = S.camp; return '<p>' + (C.lost >= 3 ? 'Stay by a tree. Three blasts, and wait.' : 'What to do if you’re lost. It’s the most important one, and it’s mostly about stopping.') + '</p><div class="row">' + cBtn('lost:', C.lost >= 3 ? 'Play it again' : 'Play the lost game', C.lost < 3) + '</div>'; }
   function campPanel() {
-    var T = M.campTile(S), C = S.camp, n = Object.keys(C.pages).length, ds = ['n', 'w', 'e', 's'].filter(function (d) { return T.doors[d] !== undefined; }), night = isNight(S.time || 0), things = campThings().filter(function (q) { return q.tile === T.id && !/^(sign|site|cabin|fire|pan|bear|kit)$/.test(q.kind); }), nx = M.campNext(S), h;
+    var T = M.campTile(S), C = S.camp, night = isNight(S.time || 0), things = campThings().filter(function (q) { return q.tile === T.id && !/^(sign|site|cabin|fire|pan|bear|kit|tent)$/.test(q.kind); }), h;
     var words = { camp: 'A cabin, a ring of stones with a fire in it, and a lot of sky.', hills: 'Big gray rocks, warm where the sun has been.', creek: 'Cold, clear water, talking to itself all the way down.', beaver: 'A wide, quiet pond that wasn’t always here. Somebody built it.', marsh: 'Half land and half water, and it hasn’t decided. A boardwalk goes out into it.', meadow: 'Open grass, all the way across, and something humming in it.', forest: 'The oldest trees here. It’s darker, and very quiet.' }[T.land];
     if (campWinter() && T.land === 'meadow') words = 'Open snow, all the way across, and not a sound.';
-    h = (night ? '' : courseCard()) + '<div class="card" id="sec-camp"><h3>' + M.CAMPNAMES[T.land].replace(/^t/, 'T') + ' <small>' + Object.keys(C.seen).length + ' of 9 on the map</small></h3><p>' + words + ' Tap where Kreos should walk, or use the arrow keys. ' + (T.id === 4 ? '' : 'Yellow blazes lead back to camp.') + '</p>';
-    if (!night) h += '<div class="row">' + things.map(function (q) { var go = q.kind === 'page' && !C.pages[q.id] || q.kind === 'sight' && !C.saw[q.id] || q.kind === 'rustig' && !C.met; return '<button class="btn' + (go ? ' go' : '') + '" id="cp-' + q.kind + '-' + q.id + '" data-camp="' + q.kind + ':' + q.id + '">' + esc(q.name) + '</button>'; }).join('') + '</div><h4 class="skb-h">Trails</h4><div class="row">' + ds.map(function (d) { return '<button class="btn" data-camp="go:' + d + '">' + DIRNAME[d].charAt(0).toUpperCase() + DIRNAME[d].slice(1) + (C.seen[T.doors[d]] ? ', to ' + M.CAMPNAMES[WMAP().tiles[T.doors[d]].land] : '') + '</button>'; }).join('') + (T.id === 4 ? '' : '<button class="btn" data-camp="go:home">Follow the blazes</button>') + '</div>';
-    h += '</div>'; if (T.id !== 4) return h + (T.land === 'creek' && !night ? potCard() : '');
-    var tn = C.tent, why = M.tentWhy(S); h += '<div class="card" id="sec-tent"><h3>Tonight</h3><p>' + (tn ? tn.step >= 3 ? 'The tent is ready.' : tn.step === 1 ? 'The tent is standing, but nothing is holding it down.' : 'The pegs are in. It still needs the rain cover.' : why ? why : 'Where should the tent go? Have a good look at each spot first. Up as well as down.') + (tn && tn.step >= 3 || why ? '' : ' If it’s not up by dark, there’s a bunk in the cabin.') + '</p>' + (night ? '' : '<div class="row">' + (bedOk() ? '<button class="btn go" data-camp="bed:">Go to bed' + (M.campReady(S) ? '' : ', in the cabin') + '</button>' : '') + (tn ? '<button class="btn' + (tn.step < 3 ? ' go' : '') + '" data-camp="tent:">' + (tn.step === 1 ? 'Put in the pegs' : tn.step === 2 ? 'Put on the rain cover' : 'The tent') + '</button>' : why ? '' : M.CAMPSITES.map(function (q) { return '<button class="btn" data-camp="site:' + q.id + '">' + q.name + '</button>'; }).join('')) + '</div>') + '</div>';
-    h += skillCard(night) + (night ? '' : wayCard()); return h + '<div class="card" id="sec-camphome"><h3>The bus home</h3><p>' + (nx ? 'The next number 4 leaves the trailhead at ' + clockWords(nx) + '. The ticket is already paid for.' : M.campWhy(S)) + '</p>' + (nx ? '<div class="row"><button class="btn" data-camp="sign:">Go home</button></div>' : '') + '</div>';
+    h = (night ? '' : courseCard()) + '<div class="card" id="sec-camp"><h3>' + M.CAMPNAMES[T.land].replace(/^t/, 'T') + ' <small>' + Object.keys(C.seen).length + ' of 9 on the map</small></h3><p>' + words + (C.trips < 2 && Object.keys(C.seen).length < 4 ? ' Tap where Kreos should walk, or use the arrow keys.' : '') + '</p>';
+    if (night) return h + '</div>' + (T.id === 4 ? '<div class="card" id="sec-tent"><h3>Tonight</h3>' + tentBody() + '</div>' : '');
+    h += '<div class="cplace"><div class="ctiles here">' + things.map(function (q) { var had = q.kind === 'page' && C.pages[q.id] || q.kind === 'sight' && C.saw[q.id]; return cTile({ id: 'cp-' + q.kind + '-' + q.id, v: q.kind + ':' + q.id, icon: had ? 'done' : CAMPICON[q.kind] ? q.kind : 'page', name: q.kind === 'rustig' && C.met ? 'Rustig' : esc(q.name), go: q.kind === 'page' && !had || q.kind === 'sight' && !had || q.kind === 'rustig' && !C.met || q.kind === 'tracks' }); }).join('') + '</div>' + trailPad(T) + '</div></div>';
+    return h + campMenuCard(T);
   }
   function campBookPanel() {
     var C = S.camp, n = Object.keys(C.pages).length; if (!C.met) return '<div class="card"><h3>Field journal</h3><p>Kreos doesn’t have one yet. Rustig is by the fire.</p></div>';
-    return skillBadges() + '<div class="card" id="sec-campbook"><h3>Field journal <small>' + n + ' of ' + M.CAMPPAGES.length + '</small></h3><p>' + (n === M.CAMPPAGES.length ? 'Every page is full.' : 'Things to look at closely. Nothing gets picked, and nothing gets caught.') + '</p><div class="campbook">' + M.CAMPPAGES.map(function (P) { var had = C.pages[P.id], where = M.CAMPNAMES[P.land], when = P.in && !M.campOut(S, P) ? P.in[0] : ''; return had ? '<button class="campcard" id="cj-' + P.id + '" data-camp="read:' + P.id + '"><img src="' + campPic(P.id) + '" alt=""><b>' + P.name + '</b></button>' : '<div class="campcard empty"><span aria-hidden="true">?</span><b>' + (when ? 'Not until ' + when : 'Somewhere in ' + where) + '</b></div>'; }).join('') + '</div></div>';
+    return skillBadges() + skyLog() + '<div class="card" id="sec-campbook"><h3>Field journal <small>' + n + ' of ' + M.CAMPPAGES.length + '</small></h3><p>' + (n === M.CAMPPAGES.length ? 'Every page is full.' : 'Things to look at closely. Nothing gets picked, and nothing gets caught.') + '</p><div class="campbook">' + M.CAMPPAGES.map(function (P) { var had = C.pages[P.id], where = M.CAMPNAMES[P.land], when = P.in && !M.campOut(S, P) ? P.in[0] : ''; return had ? '<button class="campcard" id="cj-' + P.id + '" data-camp="read:' + P.id + '"><img src="' + campPic(P.id) + '" alt=""><b>' + P.name + '</b></button>' : '<div class="campcard empty"><span aria-hidden="true">?</span><b>' + (when ? 'Not until ' + when : 'Somewhere in ' + where) + '</b></div>'; }).join('') + '</div></div>';
   }
   function campClick(v) {
-    var a = v.split(':'); if (a[0] === 'read') return campRead(a[1]); if (a[0] === 'bus') return campBusGo(); if (a[0] === 'go') return campTrail(a[1]); if (a[0] === 'pack') return bagTap(a[1]); if (a[0] === 'tell') { fxSound('friend'); return toast(campAct('bagTell').msg); } if (a[0] === 'bed') return bedGo(); if (wayClick(a)) return; if (skillClick(a)) return; if (campBusy()) return;
+    var a = v.split(':'); if (a[0] === 'read') return campRead(a[1]); if (a[0] === 'bus') return campBusGo(); if (a[0] === 'go') return campTrail(a[1]); if (a[0] === 'menu') return campMenuTap(a[1]); if (a[0] === 'pack') return bagTap(a[1]); if (a[0] === 'tell') { fxSound('friend'); return toast(campAct('bagTell').msg); } if (a[0] === 'bed') return bedGo(); if (a[0] === 'sky') { if (!campBusy()) skyGo(); return; } if (a[0] === 'skylearn') { if (!campBusy()) skyLesson(); return; } if (wayClick(a)) return; if (skillClick(a)) return; if (campBusy()) return;
     if (a[0] === 'sign') return campHome(); if (a[0] === 'site') return campGo(campThing('site', a[1])); campGo(campThing(a[0], a[1]));
   }
   function campIdea() {
-    var C = S.camp, n = Object.keys(C.pages).length; if (!C.met) return 'Say hello to Rustig, by the fire.'; if (isNight(S.time || 0)) return 'Listen to the owl for a minute, and then sleep.'; if (!campWinter() && !M.campReady(S) && (S.time || 0) > 0.36) return 'Get the tent up before dark.';
+    var C = S.camp, n = Object.keys(C.pages).length; if (!C.met) return 'Say hello to Rustig, by the fire.'; if (M.campClouds(S) === 'tower') return 'That cloud keeps growing. Stay close to the cabin.'; if (isNight(S.time || 0)) return 'Listen to the owl for a minute, and then sleep.'; if (!campWinter() && !M.campReady(S) && (S.time || 0) > 0.36) return 'Get the tent up before dark.';
     if (bedOk() && !(C.supper && !C.supper.shut)) return M.campLit(S) ? 'It’s getting late. Put the fire out, and then it’s bedtime.' : 'It’s getting late. Kreos can go to bed.';
     var sk = skillIdea(); if (sk) return sk; return n >= M.CAMPPAGES.length ? 'Go for a walk with nothing to look for. That’s allowed.' : Object.keys(C.seen).length < 9 ? 'Follow a trail Kreos hasn’t walked yet, and look for anything with a glint.' : 'Look for the pages still missing from the field journal.';
   }
@@ -6366,7 +6427,7 @@ var BSET = null;
     }
     if (night || SLEEP.start) { HK.x = bed[0]; HK.y = bed[1] + 30; HK.phase = 'idle'; HK.path = []; HK.free = false; campScene.up = true; }
     else if (campScene.up) { campScene.up = false; HK.x = bed[0]; HK.y = bed[1] + 40; if (L.solid(HK.x, HK.y)) { HK.x = L.ctr[4][0]; HK.y = L.ctr[4][1] + 50; } WCAM.snap = true; }
-    if (campScene.bedok !== bedOk()) { campScene.bedok = bedOk(); render(); } potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; if ($('dialog').hidden) courseTick(); } woodsCam();
+    if (campScene.bedok !== bedOk()) { campScene.bedok = bedOk(); render(); } potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; if ($('dialog').hidden) courseTick(); stormTick(); if (campScene.sky !== M.campClouds(S)) { campScene.sky = M.campClouds(S); render(); } } woodsCam();
     if (S.camp.morning && !night && !SLEEP.start && !MAP.open && !RSC && $('dialog').hidden) { var why = S.camp.morning; campAct('campMorning'); dialog('Good morning!', why, [{ label: 'Up and out', go: true }].concat(M.campReady(S) && !M.CAMPSITES.filter(function (q) { return q.id === S.camp.tent.site; })[0].ok ? [{ label: 'Take the tent down', run: function () { toast(campAct('campStrike').msg); } }] : []), furl('rustig')); }
     Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^campwild-(\d+)-/.exec(k); if (m && +m[1] !== seed) delete PLACE_CACHE[k]; });
     var built = false, want = lookKey(LOOK) + '|' + cv.width + '|' + seed; c.setTransform(1, 0, 0, 1, 0, 0);
@@ -6380,7 +6441,7 @@ var BSET = null;
     L.trees.forEach(function (o) { if (o[0] < WCAM.x - 130 || o[0] > WCAM.x + W + 130 || o[1] < WCAM.y - 20 || o[1] > WCAM.y + H + 300) return; items.push([o[1], function () { var fade = !hid && o[1] > HK.y && Math.abs(o[0] - HK.x) < 80 * o[2] && o[1] - 190 * o[2] < HK.y - 20; if (fade) c.globalAlpha = 0.5; woodsTree(c, o); c.globalAlpha = 1; if (o[5]) { c.fillStyle = '#ffd23f'; c.strokeStyle = SOFT; c.lineWidth = 1; c.beginPath(); c.rect(o[0] - 5, o[1] - 27 * o[2], 9, 17); c.fill(); c.stroke(); } }]); });
     if (!hid) items.push([HK.y, function () { drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : { flip: HK.dir || 1, wave: !potHeld() && (t % 12) < 1.3 }); if (potHeld()) campPotArt(c, HK.x + (HK.dir || 1) * 3, HK.y - 26 + (stepping && !prefs.reducedMotion ? Math.sin(t * 14) * 1.5 : 0), 0.95, 0, false); }]);
     items.sort(function (a, b) { return a[0] - b[0]; }); items.forEach(function (o) { o[1](); });
-    c.setTransform(s, 0, 0, s, 0, 0); campMini(c); courseHud(c);
+    c.setTransform(s, 0, 0, s, 0, 0); skyShade(c, nowS); campMini(c); courseHud(c);
   }
   // the map in the corner: blank paper, until Kreos has been there
   function campMini(c) {
@@ -6392,7 +6453,7 @@ var BSET = null;
   }
   // ----- camp skills (1.81): the bag, the fire, the water and the bear box -----
   var BOIL = null, BOILHEAT = 6;   // the pot on the fire or the stove: { at: when it went on, in seconds, src, rolled }. First it heats up, and then it's one real minute
-  function fireOn() { var C = S.camp, k; if (C.fire) return C.fire.step === 4 || C.fire.step === 5 && !C.fire.out; k = M.campSky(S); return ((S.time || 0) > 0.45 || campWinter()) && !k.rain && !k.wind && C.cold !== S.day; }   // on days Kreos doesn't make one, Rustig does
+  function fireOn() { if (placeOf() === 'camp' && M.campStorm(S.day) && !M.campLit(S)) return false; var C = S.camp, k; if (C.fire) return C.fire.step === 4 || C.fire.step === 5 && !C.fire.out; k = M.campSky(S); return ((S.time || 0) > 0.45 || campWinter()) && !k.rain && !k.wind && C.cold !== S.day; }   // on days Kreos doesn't make one, Rustig does
   function fireLeaves() { var F = S.camp.fire; return !!(F && F.step === 0 && !F.prep.ring); }
   function boilT() { return BOIL ? performance.now() / 1000 - BOIL.at - BOILHEAT : 0; }
   // where the pot is (1.81.3): on the bank, in Kreos's hands from the creek to the fire, on the fire, and then beside it to cool. It never moves by itself
@@ -6516,22 +6577,15 @@ var BSET = null;
   function boxShut() { dialog('The bear box', 'Is that everything with a smell? Even the things that aren’t food?', [{ label: 'One more look around' }, { label: 'Shut the lid', go: true, run: here(function () { var r = campAct('campShut'); if (r.ok) fxSound('knock'); if (r.ok && M.hourNow(S) >= 20 && !M.campLit(S) && S.camp.cold === S.day && !isNight(S.time || 0)) return dialog('The bear box', r.msg + ' The fire’s out, too. That’s everything. Time for bed.', [{ label: 'Go to bed', go: true, run: later(campBed) }]); toast(r.msg); }) }]); }
   function whoAsk(msg) { var t = S.camp.tracks; if (!t) return; dialog(msg ? 'Look again' : 'Tracks!', msg || 'Somebody walked right through camp while Kreos was asleep. Who was it?', [['raccoon', 'A raccoon'], ['deer', 'A deer'], ['fox', 'A fox']].map(function (o) { return { label: o[1], run: here(function () { var r = campAct('campWho', o[0]); if (!r.ok) return; if (r.wrong) return whoAsk(r.msg); fxSound('friend'); dialog('A ' + o[0] + '!', r.msg, [{ label: 'We’ll find it all tonight', go: true }], campPic(o[0]), true); }) }; }), campPic(t.who), true); }
   // ----- in the panel -----
-  function skillCard(night) {
-    var C = S.camp, F = C.fire, h; if (!C.met || night) return ''; var b = function (v, label, go) { return '<button class="btn' + (go ? ' go' : '') + '" id="sk-' + v.replace(':', '-') + '" data-camp="' + v + '">' + label + '</button>'; }, no = M.fireWhy(S), lit = M.campLit(S);
-    h = '<div class="card" id="sec-skills"><h3>Around the camp <small>' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + ' camp skills</small></h3>';
-    h += '<p><b>Fire.</b> ' + (lit ? F.step === 5 ? 'It’s wet, but is it out?' : 'It’s burning nicely.' : no && F ? 'Not in this weather.' : F ? 'It isn’t ready to light yet.' : no ? 'Not in this weather.' : 'Rustig will help Kreos make one.') + '</p><div class="row">' + b('fire:', lit ? F.step === 5 ? 'Finish putting it out' : 'The campfire' : no ? 'Ask why not' : F ? 'Go on with the fire' : 'Make a campfire', !no && !C.skill.fire || lit) + '</div>' + potCard(true);
-    var U = C.supper; h += '<p><b>Supper.</b> ' + (!U ? M.supperWhy(S) || 'It’s time to eat.' : U.shut ? 'Everything’s in the bear box. Kreos thinks.' : 'What smells? It all goes in the bear box: ' + Object.keys(U.box).length + ' in there so far.') + '</p>' + (!U && !M.supperWhy(S) ? '<div class="row">' + b('supper:', 'Have supper', true) + '</div>' : U && !U.shut ? '<div class="row">' + M.CAMPSMELL.filter(function (q) { return !U.box[q.id]; }).map(function (q) { return b('kit:' + q.id, q.name); }).join('') + b('bear:', 'Shut the box', true) + '</div>' : '');
-    return h + '</div>';
-  }
   function potCard(inside) {
     var C = S.camp, near = M.campTile(S).land, b = function (v, label, go) { return '<div class="row"><button class="btn' + (go ? ' go' : '') + '" data-camp="' + v + '">' + label + '</button></div>'; }, h; if (!C.met) return '';
-    h = '<p><b>Water.</b> ' + (M.potWhy(S) && !C.pot ? M.potWhy(S) : !C.pot ? near === 'creek' ? 'There’s a pot on the bank.' : 'There’s a pot by the creek.' : C.pot === 1 ? BOIL ? 'The pot is on. A rolling boil, for one full minute: <b id="boil-clock">' + (boilT() < 0 ? 'Heating up…' : Math.ceil(60 - boilT()) + ' seconds to go') + '</b>' : 'A full pot of creek water. It isn’t safe until it’s been boiled' + (near === 'camp' ? '.' : ', back at camp.') : C.pot === 2 ? 'It’s been boiled. It has to cool before it goes in a bottle.' : 'A bottle of clean water, and Kreos made it.') + '</p>' + (!C.pot && near === 'creek' && !M.potWhy(S) ? b('pan:', 'Fill the pot', !C.skill.water) : near === 'camp' && C.pot === 1 && !BOIL ? b('boil:', M.campLit(S) && C.fire.step === 4 ? 'Boil it on the fire' : 'Boil it on the cabin stove', true) : near === 'camp' && C.pot === 2 ? b('pour:', 'Fill the bottle', true) : '');
+    h = '<p>' + (M.potWhy(S) && !C.pot ? M.potWhy(S) : !C.pot ? near === 'creek' ? 'There’s a pot on the bank.' : 'There’s a pot by the creek.' : C.pot === 1 ? BOIL ? 'The pot is on. A rolling boil, for one full minute: <b id="boil-clock">' + (boilT() < 0 ? 'Heating up…' : Math.ceil(60 - boilT()) + ' seconds to go') + '</b>' : 'A full pot of creek water. It isn’t safe until it’s been boiled' + (near === 'camp' ? '.' : ', back at camp.') : C.pot === 2 ? 'It’s been boiled. It has to cool before it goes in a bottle.' : 'A bottle of clean water, and Kreos made it.') + '</p>' + (!C.pot && near === 'creek' && !M.potWhy(S) ? b('pan:', 'Fill the pot', !C.skill.water) : near === 'camp' && C.pot === 1 && !BOIL ? b('boil:', M.campLit(S) && C.fire.step === 4 ? 'Boil it on the fire' : 'Boil it on the cabin stove', true) : near === 'camp' && C.pot === 2 ? b('pour:', 'Fill the bottle', true) : '');
     return inside ? h : '<div class="card" id="sec-pot">' + h + '</div>';
   }
   function skillBadges() { return '<div class="card" id="sec-badges"><h3>Camp skills <small>' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + '</small></h3><ul class="campskills">' + M.CAMPSKILLS.map(function (q) { return '<li' + (S.camp.skill[q.id] ? ' class="on">✓ ' : '>') + q.name + '</li>'; }).join('') + '</ul></div>'; }
-  function skillIdea() { var C = S.camp, t = S.time || 0; if (C.course) return 'Look at the compass, and count the paces to the next post.'; if (C.tracks) return 'Somebody left tracks in camp. Have a look!'; if (C.supper && !C.supper.shut) return 'Find everything with a smell, before somebody else does.'; if (M.campLit(S) && C.fire.step === 5) return 'Is the fire really out? Keep going until it’s cold.'; if (C.pot === 1 && !BOIL) return 'Take the pot back to camp, and boil it for one full minute.'; if (!C.skill.fire && !C.fire && !M.fireWhy(S) && t < 0.45) return 'Ask Rustig about making a campfire.'; if (!C.skill.water && !C.pot && !M.potWhy(S)) return 'Find the pot by the creek, and see what’s in the water.'; if (!M.supperWhy(S)) return 'Have supper with Rustig, and then put it all away.'; if (!C.skill.map) return C.turned ? 'Find Rustig’s posts, with a direction and a count.' : 'Ask Rustig about the map and the compass.'; if (!C.skill.lost) return 'Play the lost game with Rustig.'; return ''; }
+  function skillIdea() { var C = S.camp, t = S.time || 0; if (C.course) return 'Look at the compass, and count the paces to the next post.'; if (C.tracks) return 'Somebody left tracks in camp. Have a look!'; if (C.supper && !C.supper.shut) return 'Find everything with a smell, before somebody else does.'; if (M.campLit(S) && C.fire.step === 5) return 'Is the fire really out? Keep going until it’s cold.'; if (C.pot === 1 && !BOIL) return 'Take the pot back to camp, and boil it for one full minute.'; if (!C.skill.fire && !C.fire && !M.fireWhy(S) && t < 0.45) return 'Ask Rustig about making a campfire.'; if (!C.skill.water && !C.pot && !M.potWhy(S)) return 'Find the pot by the creek, and see what’s in the water.'; if (!M.supperWhy(S)) return 'Have supper with Rustig, and then put it all away.'; if (!C.skill.map) return C.turned ? 'Find Rustig’s posts, with a direction and a count.' : 'Ask Rustig about the map and the compass.'; if (!C.skill.lost) return 'Play the lost game with Rustig.'; if (C.sky < M.SKYASK.length) return 'Look up. Rustig knows how to read the clouds.'; if (!M.skyWhy(S) && !C.log.some(function (e) { return e.d === S.day; })) return 'Look up, and guess what tomorrow will be.'; return ''; }
   function bagCard() {
-    var C = S.camp, w = M.bagWeight(C), k = M.campSky(S), max = M.BAGMAX, sky = 'Today ' + (k.rain ? 'it’s raining' : k.snow ? 'it’s snowing' : k.id === 'hot' ? 'it’s hot and dry' : k.wind ? 'it’s windy' : k.sun ? 'it’s sunny' : 'it’s dry') + ', and ' + k.f + ' degrees. Up at camp, tonight should get down to about ' + k.low + '.';
+    var C = S.camp, w = M.bagWeight(C), k = M.campSky(S), max = M.BAGMAX, sky = 'Today ' + (k.rain ? 'it’s raining' : M.campStorm(S.day) ? 'there could be a thunderstorm in the hills this afternoon' : k.snow ? 'it’s snowing' : k.id === 'hot' ? 'it’s hot and dry' : k.wind ? 'it’s windy' : k.sun ? 'it’s sunny' : 'it’s dry') + ', and ' + k.f + ' degrees. Up at camp, tonight should get down to about ' + k.low + '.';
     return '<div class="card" id="sec-bag"><h3>Pack the bag <small>' + w + ' of ' + max + ' pounds</small></h3><p><b>The forecast:</b> ' + sky + '</p><p>Kreos has to carry it for a mile, so it can’t all come. What does a night in the woods really need?</p><div class="bagbar"><i' + (w >= max ? ' class="full"' : '') + ' style="width:' + Math.round(w / max * 100) + '%"></i></div><div class="row">' + M.CAMPBAG.map(function (q) { var on = C.bag && C.bag[q.id]; return '<button class="btn' + (on ? ' go' : '') + '" id="bag-' + q.id + '" data-camp="pack:' + q.id + '" aria-pressed="' + !!on + '">' + (on ? '✓ ' : '') + q.name + ' (' + q.w + ')</button>'; }).join('') + '</div><p>' + (C.told ? '✓ Somebody at home knows where Kreos is going, and when to expect Kreos back.' : 'One more thing, and it weighs nothing: tell somebody at home where Kreos is going.') + '</p>' + (C.told ? '' : '<div class="row"><button class="btn go" data-camp="tell:">Call home</button></div>') + '</div>';
   }
   function bagTap(id) { var r = M.act(S, 'bagPack', id); if (!r.ok) return toast(r.msg); fxSound('blip'); save(); render(); }
@@ -6540,26 +6594,29 @@ var BSET = null;
   var PACE1 = 16, WAYS = [['north', 0, -1], ['north-east', 1, -1], ['east', 1, 0], ['south-east', 1, 1], ['south', 0, 1], ['south-west', -1, 1], ['west', -1, 0], ['north-west', -1, -1]], COURSES = {}, TURN = { map: 0, n: 3 }, STEPS = { x: 0, y: 0, d: 0, key: '', warned: false, head: 0 };
   function wayName(d) { var a = ((d % 8) + 8) % 8; return WAYS[a][0]; }
   function wayUnit(d) { var q = WAYS[d], l = Math.hypot(q[1], q[2]); return [q[1] / l, q[2] / l]; }
-  // where the posts are: each one is so many paces from the last, along one of the eight directions, with clear ground nearly all the way. The same place all day, somewhere new next time
+  // where the posts are: each one is so many paces from the last, along one of the eight directions, with clear ground all the way (1.82.1). The same place all day, somewhere new next time
+  function wayClear(x, y, u, len) { for (var d = 0; d <= len + 10; d += 7) for (var k = -1; k <= 1; k++) if (!wFree(x + u[0] * d - u[1] * k * 13, y + u[1] * d + u[0] * k * 13)) return false; return true; }
   function courseOf(long) {
     var C = S.camp, key = [S.cave.seed, C.trips, C.courses, long].join('-'); if (COURSES[key]) return COURSES[key];
     var L = campLayout(), r = rng((S.cave.seed + C.trips * 7919 + C.courses * 104729 + (long ? 13 : 0)) % 2147483000), at = [L.fire[0] + 66, L.fire[1] + 34], T = WMAP().tiles[4], out = [{ x: at[0], y: at[1] }], want = long ? 6 : 4, box = long ? [60, 150, L.sz[0] - 60, L.sz[1] - 60] : [T.x * W + 40, T.y * H + 110, T.x * W + W - 40, T.y * H + H - 44];
-    for (var i = 0; i < 900 && out.length <= want; i++) {
+    var best = out; for (var i = 0; i < 12000 && out.length <= want; i++) {
+      if (i % 1200 === 1199) { if (out.length > best.length) best = out; out = [out[0]]; }   // a dead end: start again from the fire
       var d = Math.floor(r() * 8), n = long ? 14 + Math.floor(r() * 26) : 8 + Math.floor(r() * 14), u = wayUnit(d), a = out[out.length - 1], x = a.x + u[0] * n * PACE1, y = a.y + u[1] * n * PACE1; if (x < box[0] || x > box[2] || y < box[1] || y > box[3] || !wFree(x, y)) continue;
       if (out.some(function (q) { return Math.hypot(q.x - x, q.y - y) < 112; }) || !long && Object.keys(L.sites).some(function (k) { return Math.hypot(L.sites[k][0] - x, L.sites[k][1] - y) < 60; })) continue;
-      var way = wRoute([a.x, a.y], [x, y]), len = 0; if (!way) continue; way.reduce(function (p, q) { len += Math.hypot(q[0] - p[0], q[1] - p[1]); return q; }, [a.x, a.y]); if (len > n * PACE1 * 1.18) continue;
+      if (!wayClear(a.x, a.y, u, n * PACE1)) continue;   // nothing in the way, all along the line
       out.push({ x: x, y: y, d: d, n: n });
     }
-    return (COURSES[key] = out);
+    return (COURSES[key] = out.length > best.length ? out : best);
   }
   function courseNow() { var q = S.camp.course; if (!q) return null; var P = courseOf(q.long); return P[q.at + 1] ? { from: P[q.at], to: P[q.at + 1], all: P } : null; }
   function courseClue(q) { return 'go <b>' + wayName(q.to.d) + '</b>, <b>' + q.to.n + ' paces</b>'; }
   function courseTick() {   // counts paces from the last post, and notices when Kreos gets there
-    var q = courseNow(), D = STEPS; if (!q || isNight(S.time || 0)) return; var key = S.camp.courses + '-' + S.camp.course.at, m = Math.hypot(HK.x - D.x, HK.y - D.y);
+    var q = courseNow(), D = STEPS; if (S.camp.course && !q) campAct('courseStop'); if (!q || isNight(S.time || 0)) return; var key = S.camp.courses + '-' + S.camp.course.at, m = Math.hypot(HK.x - D.x, HK.y - D.y);
     if (D.key !== key) { D.key = key; D.d = Math.hypot(HK.x - q.from.x, HK.y - q.from.y) < 60 ? 0 : Math.hypot(HK.x - q.from.x, HK.y - q.from.y); D.warned = false; } else if (m > 0.01 && m < 60) { D.d += m; D.head = Math.atan2(HK.y - D.y, HK.x - D.x); }
     D.x = HK.x; D.y = HK.y; var back = Math.hypot(HK.x - q.from.x, HK.y - q.from.y); if (back < 14 && D.d > 40) { D.d = 0; D.warned = false; render(); return toast('Back at the last post. The count starts again from here.'); }
     var el = $('pace-n'); if (el) { var w = Math.round(D.d / PACE1); if (el.textContent !== '' + w) el.textContent = w; }
-    if (Math.hypot(HK.x - q.to.x, HK.y - q.to.y) < 30) { STEPS.way = undefined; var r = campAct('courseFind'); if (!r.ok) return; fxSound(r.done ? 'friend' : 'clink'); HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; KEYS = {}; if (!r.done) { var nx = courseNow(); return toast(r.msg + (nx ? ' Next: ' + wayName(nx.to.d) + ', ' + nx.to.n + ' paces.' : '')); }
+    if (Math.hypot(HK.x - q.to.x, HK.y - q.to.y) < 30) { STEPS.way = undefined; var r = campAct('courseFind'); if (!r.ok) return; fxSound(r.done ? 'friend' : 'clink'); HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; KEYS = {}; if (!r.done) { var nx = courseNow(); HK.free = true; hkGo([[q.to.x, q.to.y]], function () { HK.free = false; STEPS.d = 0; });   // right up to the post, so the next line starts in the right place
+        return toast(r.msg + (nx ? ' Next: ' + wayName(nx.to.d) + ', ' + nx.to.n + ' paces.' : '')); }
       return skillDone(r, 'The last post!', r.long ? 'All the way across the wild country, with a needle and a pair of feet. “I’ve known that trail for years,” said Rustig, “and I’d still have got lost on it once.”' : 'A direction, and a count. That’s all it takes to find one small post in a very big wood.'); }
     if (D.d > q.to.n * PACE1 * 1.5 + 110 && !D.warned) { D.warned = true; toast('That’s a lot more than ' + q.to.n + ' paces. Go back to the last post, and count again.'); }
   }
@@ -6577,14 +6634,10 @@ var BSET = null;
   }
   function courseCard() {
     var q = courseNow(), C = S.camp.course; if (!q) return ''; var b = function (v, l, go) { return '<button class="btn' + (go ? ' go' : '') + '" data-camp="' + v + '">' + l + '</button>'; }, h = STEPS.way === undefined ? -1 : STEPS.way;
-    return '<div class="card" id="sec-course"><h3>Find the post <small>' + C.at + ' of ' + C.n + '</small></h3><p>From ' + (C.at ? 'post ' + C.at : 'the campfire') + ', ' + courseClue(q) + '.</p><p>Paces so far: <b id="pace-n">' + Math.round(STEPS.d / PACE1) + '</b>. Tap to walk, use the arrow keys, or pick a direction and count it out:</p><div class="row waypick">' + WAYS.map(function (w, i) { return '<button class="btn' + (i === h ? ' go' : '') + '" id="way-' + i + '" data-camp="face:' + i + '" aria-pressed="' + (i === h) + '">' + cap1(w[0]) + '</button>'; }).join('') + '</div><div class="row">' + (h >= 0 ? b('step:5', 'Walk 5 paces', true) + b('step:1', 'Walk 1 pace') : '') + b('lastpost:', 'Back to ' + (C.at ? 'the last post' : 'the campfire')) + b('coursestop:', 'Stop the course') + '</div></div>';
+    return '<div class="card" id="sec-course"><h3>Find the post <small>' + C.at + ' of ' + C.n + '</small></h3><p>From ' + (C.at ? 'post ' + C.at : 'the campfire') + ', ' + courseClue(q) + '.</p><p>Paces so far: <b id="pace-n">' + Math.round(STEPS.d / PACE1) + '</b>. Pick a direction, and count it out. Or just walk.</p><div class="cpads rose" role="group" aria-label="Direction">' + [7, 0, 1, 6, -1, 2, 5, 4, 3].map(function (i) { return i < 0 ? '<span class="cmid"><b>' + (h < 0 ? '?' : WAYS[h][0].split('-').map(function (w) { return w.charAt(0).toUpperCase(); }).join('')) + '</b></span>' : '<button class="cpad' + (i === h ? ' on' : '') + '" id="way-' + i + '" data-camp="face:' + i + '" aria-pressed="' + (i === h) + '" aria-label="' + cap1(WAYS[i][0]) + '" title="' + cap1(WAYS[i][0]) + '">' + cIcon('arrow', i * 45) + '</button>'; }).join('') + '</div><div class="row">' + (h >= 0 ? b('step:5', 'Walk 5 paces', true) + b('step:1', 'Walk 1 pace') : '') + b('lastpost:', 'Back to ' + (C.at ? 'the last post' : 'the campfire')) + b('coursestop:', 'Stop the course') + '</div></div>';
   }
   function stepOut(n) {
     var q = courseNow(); if (!q || campBusy() || STEPS.way === undefined) return; if (HK.phase !== 'idle') return; var u = wayUnit(STEPS.way), x = HK.x + u[0] * n * PACE1, y = HK.y + u[1] * n * PACE1; if (!wFree(x, y)) return toast('Something’s in the way. Walk around it, and keep the direction in mind.'); woodsWalkTo(x, y);
-  }
-  function wayCard() {
-    var C = S.camp; if (!C.met || C.course) return ''; var b = function (v, l, go) { return '<button class="btn' + (go ? ' go' : '') + '" data-camp="' + v + '">' + l + '</button>'; };
-    return '<div class="card" id="sec-way"><h3>Finding the way</h3><p><b>Map and compass.</b> ' + (C.skill.map ? 'Courses finished: ' + C.courses + '.' : C.turned ? 'Rustig has hidden some posts around the camp.' : 'Rustig will show Kreos how.') + '</p><div class="row">' + b('way:', C.turned ? C.skill.map ? 'Another short course' : 'Start the course' : 'Learn the map', !C.skill.map) + (C.skill.map ? b('waylong:', 'The long course') : '') + '</div><p><b>If you’re lost.</b> ' + (C.lost >= 3 ? 'Stay by a tree. Three blasts, and wait.' : 'The most important one, and it’s mostly about stopping.') + '</p><div class="row">' + b('lost:', C.lost >= 3 ? 'Play it again' : 'Play the lost game', C.lost < 3 && !!C.skill.map) + '</div></div>';
   }
   function wayPic(draw) { var v = document.createElement('canvas'), c; v.width = 600; v.height = 440; c = v.getContext('2d'); c.scale(2, 2); c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.roundRect(4, 4, 292, 212, 14); c.clip(); draw(c); return v.toDataURL('image/png'); }
   function turnPic() {
@@ -6633,6 +6686,69 @@ var BSET = null;
     if (a[0] === 'face') { STEPS.way = +a[1]; render(); return true; } if (a[0] === 'step') { stepOut(+a[1]); return true; } if (campBusy() && /^(way|waylong|lost|lastpost|coursestop)$/.test(a[0])) return true;
     if (a[0] === 'way') { wayGo(); return true; } if (a[0] === 'waylong') { courseStart(1); return true; } if (a[0] === 'lost') { lostGo(); return true; } if (a[0] === 'coursestop') { toast(campAct('courseStop').msg); return true; }
     if (a[0] === 'lastpost') { var q = courseNow(); if (q) woodsWalkTo(q.from.x, q.from.y); return true; } return false;
+  }
+  // ----- reading the sky (1.83): looking up, Rustig's lesson, the weather log, and the thunderstorm -----
+  var SKYPICS = {}, FLASH = -99;
+  function skyPic(id) { return SKYPICS[id] || (SKYPICS[id] = wayPic(function (c) { skyArt(c, id); })); }
+  function skyArt(c, id) {
+    var dark = id === 'storm', gray = id === 'rain' || id === 'snow', r = rng(id.length * 31 + id.charCodeAt(0)), i, sky = dark ? ['#39435c', '#8894a8'] : gray ? ['#8d98a6', '#bcc5cd'] : id === 'veil' ? ['#b9d3e6', '#eaf1f4'] : ['#4fa3e0', '#cfeaf7'];
+    c.fillStyle = lin(c, 0, 0, 0, 190, sky[0], sky[1]); c.fillRect(0, 0, 300, 220);
+    var sun = function (x, y, k) { var g = c.createRadialGradient(x, y, 4, x, y, 40); g.addColorStop(0, 'rgba(255,246,196,' + k + ')'); g.addColorStop(1, 'rgba(255,246,196,0)'); c.fillStyle = g; c.fillRect(x - 40, y - 40, 80, 80); c.fillStyle = 'rgba(255,226,120,' + k + ')'; c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill(); };
+    var lump = function (list, lit, shade, base) {   // a heap of round tops, cut off flat at the bottom
+      var P = new Path2D(), lo = 999, hi = 0; list.forEach(function (q) { P.moveTo(q[0] + q[2], q[1]); P.arc(q[0], q[1], q[2], 0, 7); lo = Math.min(lo, q[1] - q[2]); hi = Math.max(hi, q[1] + q[2]); }); c.save(); c.beginPath(); c.rect(0, 0, 300, base); c.clip(); c.fillStyle = lin(c, 0, lo, 0, base, lit, shade); c.fill(P); c.clip(P); list.forEach(function (q) { var x = q[0] - q[2] * 0.35, y = q[1] - q[2] * 0.45, g = c.createRadialGradient(x, y, 0, x, y, q[2] * 1.15); g.addColorStop(0, dark ? 'rgba(210,220,236,.34)' : 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(q[0] - q[2] * 1.6, q[1] - q[2] * 1.7, q[2] * 3.2, q[2] * 3.2); }); c.restore(); };
+    if (id === 'blue') { sun(228, 48, 1); c.strokeStyle = SOFT; c.lineWidth = 2; c.beginPath(); c.moveTo(92, 62); c.quadraticCurveTo(99, 55, 105, 62); c.quadraticCurveTo(111, 55, 118, 62); c.stroke(); }
+    else if (id === 'puffs') { sun(246, 40, 1); [[62, 62, 1], [158, 88, 0.8], [230, 108, 0.62], [96, 126, 0.55], [180, 42, 0.5]].forEach(function (q) { var k = q[2]; lump([[q[0] - 26 * k, q[1], 13 * k], [q[0] - 8 * k, q[1] - 9 * k, 18 * k], [q[0] + 14 * k, q[1] - 5 * k, 16 * k], [q[0] + 30 * k, q[1] + 2 * k, 11 * k]], '#ffffff', '#c9d8e4', q[1] + 7 * k); }); }
+    else if (id === 'wisps') { sun(236, 52, 1); c.lineCap = 'round'; [[8, 74, 1.5], [96, 40, 1.05], [128, 118, 1.35], [22, 134, 0.8], [206, 92, 0.7]].forEach(function (q) { for (var j = 0; j < 26; j++) { var u = j / 26, k = q[2], x = q[0] + u * 64 * k, y = q[1] - Math.sin(u * 2.2) * 13 * k, len = (34 + r() * 46) * k; c.strokeStyle = 'rgba(255,255,255,' + (0.1 + r() * 0.2).toFixed(2) + ')'; c.lineWidth = (1 + r() * 3.4) * k; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + len * 0.4, y - 3 * k, x + len * 0.8, y - (8 + r() * 6) * k, x + len, y - (20 + r() * 14) * k); c.stroke(); } }); }
+    else if (id === 'veil') { sun(150, 78, 0.85); c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(0, 0, 300, 220); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 5; c.beginPath(); c.arc(150, 78, 57, 0, 7); c.stroke(); c.strokeStyle = 'rgba(214,150,120,.55)'; c.lineWidth = 1.6; c.beginPath(); c.arc(150, 78, 54, 0, 7); c.stroke(); for (i = 0; i < 9; i++) { c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(0, 12 + i * 19 + r() * 6, 300, 5 + r() * 5); } }
+    else if (id === 'tower' || dark) {
+      if (!dark) sun(38, 44, 1); var L = []; [[150, 144, 34], [112, 146, 26], [190, 146, 28], [132, 116, 28], [168, 114, 30], [150, 90, 27], [128, 80, 20], [172, 78, 22], [152, 58, 22]].forEach(function (q) { L.push(dark ? [150 + (q[0] - 150) * 1.7, q[1] - 12, q[2] * 1.35] : q); }); var A = new Path2D(); A.moveTo(dark ? 0 : 62, 36); A.quadraticCurveTo(150, 20, dark ? 300 : 252, 34); A.quadraticCurveTo(226, 52, 184, 60); A.lineTo(118, 60); A.quadraticCurveTo(80, 52, dark ? 0 : 62, 36); c.fillStyle = dark ? '#8d97ab' : '#f1f5f8'; c.fill(A);
+      lump(L, dark ? '#98a2b4' : '#ffffff', dark ? '#2c3448' : '#5e6c84', 158); if (dark) { c.fillStyle = 'rgba(36,44,64,.6)'; c.fillRect(0, 132, 300, 28); }
+      if (dark) { c.strokeStyle = 'rgba(190,205,225,.6)'; c.lineWidth = 1.2; c.beginPath(); } if (dark) for (i = 0; i < 44; i++) { var rx = (dark ? 10 : 112) + r() * (dark ? 280 : 76), ry = 158 + r() * 18; c.moveTo(rx, ry); c.lineTo(rx - 4, ry + 13); } if (dark) c.stroke();
+      if (dark) { c.strokeStyle = '#fff6b0'; c.lineWidth = 3.4; c.lineJoin = 'miter'; c.beginPath(); c.moveTo(214, 124); c.lineTo(204, 146); c.lineTo(215, 148); c.lineTo(203, 176); c.stroke(); }
+    } else { for (i = 0; i < 26; i++) { c.fillStyle = 'rgba(' + (r() < 0.5 ? '120,132,146' : '178,188,198') + ',.22)'; c.beginPath(); c.ellipse(r() * 300, r() * 120, 60 + r() * 50, 10 + r() * 12, 0, 0, 7); c.fill(); } if (id === 'rain') { c.strokeStyle = 'rgba(232,242,250,.75)'; c.lineWidth = 1.3; c.beginPath(); for (i = 0; i < 90; i++) { var ax = r() * 310, ay = 40 + r() * 150; c.moveTo(ax, ay); c.lineTo(ax - 4, ay + 13); } c.stroke(); } else { c.fillStyle = '#fff'; for (i = 0; i < 90; i++) { c.beginPath(); c.arc(r() * 300, 30 + r() * 170, 1.2 + r() * 1.6, 0, 7); c.fill(); } } }
+    // the hills, and the tops of the trees
+    c.fillStyle = dark ? '#3f5a4a' : gray ? '#6f8a78' : '#7fae7a'; c.beginPath(); c.moveTo(0, 190); c.quadraticCurveTo(70, 160, 140, 186); c.quadraticCurveTo(220, 158, 300, 184); c.lineTo(300, 220); c.lineTo(0, 220); c.fill(); for (i = 0; i < 17; i++) { var tx = i * 19 - 2 + r() * 6, th = 24 + r() * 18; c.fillStyle = dark ? '#223a2c' : id === 'snow' ? '#5d7f6c' : i % 2 ? '#2f6b3a' : '#3d7d45'; c.beginPath(); c.moveTo(tx, 214 - th); c.lineTo(tx + 12, 222); c.lineTo(tx - 12, 222); c.closePath(); c.fill(); }
+  }
+  function stormOn() { return placeOf() === 'camp' && !WILDAS && M.campClouds(S) === 'storm'; }   // it's raining at the camp, and nowhere else
+  function skyGo() {
+    var r = campAct('skyLook'); if (!r.ok) return toast(r.msg); var why = M.skyWhy(S), last = S.camp.log[S.camp.log.length - 1], had = last && last.d === S.day ? last : null, wetWord = campWinter() ? 'Rain or snow' : 'Rain', acts = [];
+    if (S.camp.sky < M.SKYASK.length) acts = [{ label: 'Ask Rustig about clouds', go: true, run: here(function () { skyLesson(); }) }, { label: 'Just looking' }];
+    else if (why) acts = [{ label: 'Good to know', go: true }];
+    else acts = [[true, wetWord + ' tomorrow'], [false, 'Dry tomorrow']].map(function (o) { return { label: (had && had.wet === o[0] ? '✓ ' : '') + o[1], run: here(function () { var g = campAct('skyGuess', o[0]); if (g.ok) fxSound('blip'); toast(g.msg); }) }; }).concat([{ label: 'Not now' }]);
+    dialog(r.name, (r.news ? r.news + '\n\n' : '') + r.msg + (r.latin && S.camp.sky >= M.SKYASK.length ? ' The name for it is ' + r.latin + '.' : '') + (why ? S.camp.sky >= M.SKYASK.length ? '\n\n' + why : '' : had ? '\n\nKreos has made a guess. There’s still time to change it.' : '\n\nWhat does Kreos think it means?'), acts, skyPic(r.id), true);
+  }
+  function skyLesson(msg) {
+    var q = M.SKYASK[S.camp.sky]; if (S.camp.at !== 4) return toast('Rustig teaches the clouds back at camp.'); if (!S.camp.met || !q) return skyGo();
+    dialog('Reading the sky', (msg ? msg + '\n\n' : '') + '“' + q.ask + '”', q.opts.map(function (o, i) { return { label: o, run: here(function () { var r = campAct('skyLesson', i); if (!r.ok) return toast(r.msg); if (r.again) return skyLesson('“' + r.msg + '”'); fxSound(r.done ? 'friend' : 'clink'); dialog(r.done ? 'That’s all of it' : 'That’s right', '“' + r.msg + '”' + (r.done ? '\n\nNow Kreos can keep a weather log: look up, guess tomorrow, and see who was right.' : ''), r.done ? [{ label: 'Look up', go: true, run: here(skyGo) }, { label: 'Later' }] : [{ label: 'What’s next?', go: true, run: here(function () { skyLesson(); }) }], skyPic(q.pic), true); }) }; }), skyPic(q.pic), true);
+  }
+  function skyBody() {
+    var q = M.CLOUDS[M.campClouds(S)], n = S.camp.sky, all = M.SKYASK.length, last = S.camp.log[S.camp.log.length - 1], had = last && last.d === S.day, sc = M.skyScore(S), ask = n >= all && !had && !M.skyWhy(S);
+    return '<p><b>' + q.name + '.</b> ' + (had ? 'Kreos guessed ' + (last.wet ? 'wet' : 'dry') + ' for tomorrow.' : ask ? 'What will tomorrow be?' : n < all ? 'What does that mean?' : M.skyWhy(S)) + (sc.of ? ' ' + sc.right + ' of ' + sc.of + ' guesses right so far.' : '') + '</p><div class="row"><button class="btn' + (ask ? ' go' : '') + '" data-camp="sky:">Look up</button>' + (n < all && S.camp.at === 4 ? '<button class="btn' + (S.camp.skill.map ? ' go' : '') + '" data-camp="skylearn:">' + (n ? 'Go on with the clouds' : 'Learn the clouds') + '</button>' : '') + '</div>';
+  }
+  function skyLog() {
+    var L = S.camp.log; if (!L.length) return ''; var sc = M.skyScore(S), W0 = { dry: 'Dry', wet: 'Wet', storm: 'A sudden storm', '': 'Not yet' };
+    return '<div class="card" id="sec-skylog"><h3>Weather log <small>' + (sc.of ? sc.right + ' of ' + sc.of + ' right' : 'the first guess is in') + '</small></h3><table class="bk"><thead><tr><th scope="col">For day</th><th scope="col">Guess</th><th scope="col">It was</th><th scope="col"><span class="sr">Right?</span></th></tr></thead><tbody>' + L.slice(-8).reverse().map(function (e) { var r = M.skyResult(S, e, S.day); return '<tr><td>' + (e.d + 1) + '</td><td>' + (e.wet ? 'Wet' : 'Dry') + '</td><td>' + W0[r] + '</td><td>' + (r === 'storm' ? 'doesn’t count' : r ? e.wet === (r === 'wet') ? '✓' : '✗' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  // the first rumble. Everything stops, and it stays like this until Kreos is inside, and it's been quiet for half an hour. Closing the page doesn't skip it
+  function thunder() { FLASH = performance.now() / 1000; fxSound('thunder', 0.5); }
+  function stormStop() { KEYS = {}; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; }
+  function stormTick() {
+    if (!M.stormDue(S) || !$('dialog').hidden || !$('hero').hidden || MAP.open || RSC || SLEEP.start || SKB) return; stormStop(); if (!M.stormBusy(S)) { thunder(); return stormAsk(); } stormWait();
+  }
+  function stormAsk(msg) {
+    dialog('Thunder!', msg || (S.camp.at === 4 ? '' : 'Rustig came up the trail, walking fast. ') + 'Rrrrumble. It’s a long way off, and it isn’t even raining yet.\n\n“That’s thunder,” said Rustig. “Where do we go?”', [['tent', 'Into the tent'], ['tree', 'Under the big tree'], ['cabin', 'Into the cabin'], ['stay', 'Nowhere, it’s far away']].map(function (o) { return { label: o[1], run: here(function () { stormAct(o[0]); }) }; }), skyPic('storm'), true);
+  }
+  function stormAct(what) {
+    var r = M.act(S, 'stormGo', what); if (!r.ok) return render(); if (r.again) return M.stormBusy(S) ? stormWait(r.msg) : stormAsk('“' + r.msg + '”\n\nWhere do we go?'); BOIL = null; if (r.rumble) thunder(); else fxSound(r.out ? 'friend' : 'knock');
+    var p = campLayout().cabin; HK.x = p[0] - 16; HK.y = p[1] + 24; stormStop(); WCAM.snap = true; if (r.mins) advance(r.mins / 1440); save(); render(); if (placeOf() !== 'camp') return;
+    if (r.out) return dialog('All clear', r.msg + '\n\n“Thirty minutes,” said Rustig. “It feels like a long time. That’s why people get it wrong.”', [{ label: 'Go outside', go: true }], skyPic('puffs'), true); stormWait(r.msg);
+  }
+  function stormWait(msg) {
+    var k = S.camp.storm.step, quiet = ['', 20, 15, 30][k]; dialog('In the cabin', (msg ? msg + '\n\n' : '') + (k === 1 && !msg ? 'Rain on the roof, and a warm stove. ' : '') + 'It’s been ' + quiet + ' minutes since the last thunder. ' + (k < 3 ? 'The rain is letting up, and there’s a bit of blue.' : 'The rain has stopped.'), [{ label: 'Keep waiting', run: here(function () { if (k < 3) return stormAct('wait'); stormWait('“You can sit here as long as you like,” said Rustig. “But you’ve done your thirty.”'); }) }, { label: 'Go outside', run: here(function () { stormAct('out'); }) }], furl('rustig'));
+  }
+  function skyShade(c, nowS) {   // the light goes before a storm, and one soft flash comes before the thunder
+    var k = M.campClouds(S), a = M.campStorm(S.day), h = M.hourNow(S), d = k === 'storm' ? 0.34 : k === 'tower' ? 0.24 * Math.max(0, Math.min(1, (h - a + 2) / 2)) : 0; if (d) { c.fillStyle = 'rgba(38,48,78,' + d.toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
+    var f = nowS - FLASH; if (f >= 0 && f < 0.7 && !prefs.reducedMotion) { c.fillStyle = 'rgba(236,240,255,' + (0.42 * (1 - f / 0.7)).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
   }
   // ----- the number 4 -----
   var BUSSIGN = '';   // what the sign on the front of the bus says, when it isn't the number 11

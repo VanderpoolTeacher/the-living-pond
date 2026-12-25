@@ -1137,3 +1137,22 @@ The first half of step 3 in `docs/design-camp.md` (sections 87 and 91).
 - **The course (`courseOf`, `courseTick`):** four hidden posts around camp, then six across the wild country. Each is a direction and a number of paces. A compass and a counter are on the screen, and there are buttons to walk by direction and count.
 - **The lost game (`lostTry`, `lostGo`):** walking on makes Kreos harder to find, and a little map shows it. Then what helps, and three blasts.
 - **Two new camp skills,** so there are six.
+
+## 1.83: Reading the sky
+
+Section 88 in `docs/design-camp.md`.
+
+- **Look up (`campClouds`, `skyGo`, `skyArt`):** the clouds at the camp come from the weather that's really coming. Now and then the wisps come to nothing.
+- **The lesson (`SKYASK`, `skyLesson`):** four kinds of clouds, and what to do about thunder.
+- **The weather log (`skyGuess`, `skyResult`, `skyLog`):** guess wet or dry for tomorrow. The morning says how it went. A sudden thunderstorm doesn't count. The first checked guess earns the seventh camp skill.
+- **Thunderstorms (`campStorm`, `stormGo`, `stormTick`):** some warm summer afternoons, only at the camp. A cloud grows for three hours first. At the first rumble everything stops until Kreos is in the cabin, and then it's 30 minutes after the last thunder, with one more rumble to start the count again.
+- **Debug words:** `camp sky` and `camp storm`.
+- 1.83.1: **no trees between the posts** (`wayClear`). The straight line from each post to the next is clear the whole way. Finding a post brings Kreos right up to it, so the next count starts from the right place.
+
+## 1.84: A smaller camp menu
+
+- **Pictures and a drawer (`campMenu`, `campMenuCard`, `cTile`):** eight pictures instead of a stack of cards. Only one opens at a time. A yellow ! means there's something to do, and a green check means the skill is learned. Until the player picks one, the most useful one is open.
+- **Trails (`trailPad`):** a little compass of arrows, with a house in the middle for the way back to camp. Yellow arrows go somewhere new.
+- **The course:** the eight directions are a compass of arrows, too.
+- The pieces (`.ctile`, `.cdrawer`, `.cpad`) are made to be used in other places.
+- **Debug words:** `hide saved` and `show saved`, for the “Saved on this device” label. If saving ever fails, the warning still shows.

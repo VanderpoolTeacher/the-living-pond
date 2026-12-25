@@ -1782,6 +1782,19 @@ test('the bear box: a missed thing leaves tracks, and the tracks say who', funct
   s.time = 0.5; M.act(s, 'campSupper'); M.CAMPSMELL.forEach(function (q) { M.act(s, 'campBox', q.id); }); nextDay0(s); assert.ok(s.camp.skill.food && !s.camp.tracks);
   var old = camper(100); ['bag', 'told', 'skill', 'cold', 'fire', 'tri', 'pot', 'cool', 'supper', 'tracks'].forEach(function (k) { delete old.camp[k]; }); var v = M.validate(JSON.parse(JSON.stringify(old))); assert.ok(v.ok && v.state.place === 'camp' && v.state.camp.pot === 0, 'a save from 1.80'); nextDay0(v.state); assert.ok(v.state.camp.morning);
 });
+test('reading the sky: the lesson, the log, and the clouds tell the truth', function () {
+  var d = dryDay(), s = camper(d), a = function () { return M.act.apply(null, [s].concat([].slice.call(arguments))); }, copy = function () { return M.validate(JSON.parse(JSON.stringify(s))).state.camp; }; s.camp.at = 4; s.time = 0.2;
+  assert.ok(!a('skyGuess', false).ok, 'the lesson first'); assert.ok(a('skyLesson', 1).again && !s.camp.sky); M.SKYASK.forEach(function (q) { assert.ok(!a('skyLesson', q.a).again); }); assert.ok(!a('skyLesson', 0).ok); assert.strictEqual(copy().sky, M.SKYASK.length);
+  for (var day = 1; day <= 730; day++) { var z = { day: day, time: 0.4, place: 'camp', camp: { storm: null, sky: 5, log: [] } }, k = M.campClouds(z); if (M.wetDay(day)) assert.ok(/rain|snow/.test(k)); else if (M.wetDay(day + 1)) assert.strictEqual(k, 'veil', 'day ' + day); else assert.ok(!/veil|rain|snow/.test(k), 'day ' + day); if (M.campStorm(day)) { assert.strictEqual(M.season(z).id, 'summer'); assert.ok(!M.wetDay(day)); } }
+  var wet = 1; while (M.wetDay(wet) || !M.wetDay(wet + 1)) wet++; s.day = wet; s.place = 'camp'; s.time = 0.4; assert.ok(a('skyGuess', false).ok && a('skyGuess', true).ok); assert.strictEqual(s.camp.log.length, 1, 'a guess can be changed'); assert.deepStrictEqual(copy().log, [{ d: wet, wet: true, told: 0 }]); nextDay0(s); assert.ok(/guessed wet, and it was/.test(s.camp.morning), s.camp.morning); assert.ok(s.camp.skill.sky); assert.deepStrictEqual(M.skyScore(s), { right: 1, of: 1 });
+  delete s.camp.sky; delete s.camp.log; delete s.camp.storm; var o = copy(); assert.ok(o.sky === 0 && o.log.length === 0 && o.storm === null, 'an older save');
+});
+test('a thunderstorm: into the cabin, and out 30 minutes after the last thunder', function () {
+  var d = 92; while (!M.campStorm(d)) d++; var s = camper(d), a = function (w) { return M.act(s, 'stormGo', w); }, at0 = M.campStorm(d), clock = function (h) { s.time = (h - 5) / 24; }; s.camp.at = 1; assert.ok(M.fireWhy(s));
+  clock(at0 - 1); assert.strictEqual(M.campClouds(s), 'tower'); assert.ok(!a('cabin').ok && !M.stormDue(s)); clock(at0 + 0.1); assert.ok(M.stormDue(s) && /thunder/.test(M.campWhy(s))); ['tent', 'tree', 'stay'].forEach(function (w) { assert.ok(a(w).again && !M.stormBusy(s)); });
+  assert.ok(a('cabin').mins && s.camp.at === 4); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.camp.storm, { d: d, step: 1 }); assert.ok(a('out').again); assert.ok(a('wait').rumble); assert.ok(a('out').again, 'the count starts again'); a('wait'); assert.ok(a('out').out); assert.ok(!M.stormDue(s) && !M.campWhy(s));
+  s.day = 93; s.camp.storm = null; s.place = 'pond'; assert.ok(!M.stormDue(s), 'only at the camp');
+});
 console.log(passed + ' tests passed');
 test('looking after the dragon: good days add up, he grows slowly, and a missed day does no harm', function () {
   var s = dreamer(13); M.act(s, 'wakeUp'); s.place = 'home'; assert.ok(!M.act(s, 'careDragon', 'feed').ok, 'no dragon yet'); s.fantasy.egg = 1; s.fantasy.dragon = { day: s.day, name: 'Ember', good: 0, on: 0, did: {} };
