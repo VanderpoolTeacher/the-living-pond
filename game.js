@@ -6289,8 +6289,16 @@ var BSET = null;
     if (campBusy()) return false; var near = campThings().map(function (q) { return [Math.min(Math.hypot(q.at[0] - HK.x, q.at[1] - HK.y), Math.hypot(q.x - HK.x, q.y - HK.y)), q]; }).filter(function (z) { return z[0] < 95; }).sort(function (a, b) { return a[0] - b[0]; })[0]; if (!near) return false; KEYS = {}; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.dir = near[1].x < HK.x ? -1 : 1; campDo(near[1]); return true;
   }
   function campAct() { var r = M.act.apply(null, [S].concat([].slice.call(arguments))); if (r.ok) { save(); render(); } return r; }
+  // Rustig, by the fire: the most useful thing he hasn't said yet today. When he's said it all, he starts again
+  var SAIDBY = { day: 0, ids: {} };
+  function rustigTalk() {
+    if (!S.camp.met) { var r = campAct('campTalk'); if (r.first) fxSound('friend'); return dialog('Rustig', '“' + r.line + '”', [{ label: 'What should I do first?', go: true, run: later(rustigTalk) }, { label: 'Thank you, Rustig', run: function () { toast('Kreos has a field journal! Look for anything with a glint.'); } }], furl('rustig')); }
+    if (SAIDBY.day !== S.day) SAIDBY = { day: S.day, ids: {} };
+    var L = M.campGuide(S).filter(function (q) { return q.id !== 'boil' || !BOIL; }), q = L.filter(function (z) { return !SAIDBY.ids[z.id]; })[0]; if (!q) { SAIDBY.ids = {}; q = L[0]; } SAIDBY.ids[q.id] = 1;
+    dialog('Rustig', '“' + q.line + '”', (q.go ? [{ label: q.label, go: true, run: later(function () { campClick(q.go); }) }] : []).concat([{ label: 'What else?', go: !q.go, run: later(function () { if (!campBusy()) rustigTalk(); }) }, { label: 'See you, Rustig' }]), furl('rustig'));
+  }
   function campDo(q) {
-    if (q.kind === 'rustig') { var r = campAct('campTalk'); if (r.first) fxSound('friend'); return dialog('Rustig', '“' + r.line + '”', [{ label: r.first ? 'Thank you, Rustig' : 'See you, Rustig', go: true, run: function () { if (r.first) toast('Kreos has a field journal! Look for anything with a glint.'); } }], furl('rustig')); }
+    if (q.kind === 'rustig') return rustigTalk();
     if (q.kind === 'cabin') return dialog('Rustig’s cabin', 'One room, one stove, and eleven coils of rope. There’s a spare bunk' + (campWinter() ? ', and in winter that’s where everybody sleeps.' : ', in case the tent doesn’t work out.'), [{ label: 'Back outside', go: true }].concat(S.camp.pot === 1 && !BOIL ? [{ label: 'Boil the pot on the stove', run: function () { potBoil('stove'); } }] : []));
     if (SKILLDO[q.kind]) return SKILLDO[q.kind](q.id);
     if (q.kind === 'sign') return campHome();
@@ -6357,7 +6365,7 @@ var BSET = null;
     if (night || SLEEP.start) { HK.x = bed[0]; HK.y = bed[1] + 30; HK.phase = 'idle'; HK.path = []; HK.free = false; campScene.up = true; }
     else if (campScene.up) { campScene.up = false; HK.x = bed[0]; HK.y = bed[1] + 40; if (L.solid(HK.x, HK.y)) { HK.x = L.ctr[4][0]; HK.y = L.ctr[4][1] + 50; } WCAM.snap = true; }
     potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; } woodsCam();
-    if (S.camp.morning && !night && !SLEEP.start && !MAP.open && !RSC && $('dialog').hidden) { var why = S.camp.morning; campAct('campMorning'); dialog('Good morning!', why, [{ label: 'Up and out', go: true }], furl('rustig')); }
+    if (S.camp.morning && !night && !SLEEP.start && !MAP.open && !RSC && $('dialog').hidden) { var why = S.camp.morning; campAct('campMorning'); dialog('Good morning!', why, [{ label: 'Up and out', go: true }].concat(M.campReady(S) && !M.CAMPSITES.filter(function (q) { return q.id === S.camp.tent.site; })[0].ok ? [{ label: 'Take the tent down', run: function () { toast(campAct('campStrike').msg); } }] : []), furl('rustig')); }
     Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^campwild-(\d+)-/.exec(k); if (m && +m[1] !== seed) delete PLACE_CACHE[k]; });
     var built = false, want = lookKey(LOOK) + '|' + cv.width + '|' + seed; c.setTransform(1, 0, 0, 1, 0, 0);
     WMAP().tiles.forEach(function (T) {
@@ -6476,14 +6484,20 @@ var BSET = null;
   }
   function fireTriAsk(msg) { var T = S.camp.tri; dialog('What a fire needs', msg || 'Three things: heat, air and fuel. Take any one away, and it goes out. Rustig has a little tin to try it in. Which one goes first?', [['air', 'Take away the air'], ['fuel', 'Take away the fuel'], ['heat', 'Take away the heat']].map(function (o) { return { label: (T[o[0]] ? '✓ ' : '') + o[1], run: here(function () { var r = campAct('fireTest', o[0]); if (r.ok) fxSound('blip'); fireTriAsk(r.msg + (r.all ? '\n\nThat’s all three!' : '')); }) }; }).concat([{ label: 'Back to the fire', go: true }]), campPic('sk-tri'), true); }
   function fireOutAsk(msg) {
-    var late = isNight(S.time || 0); dialog(late ? 'Before bed' : 'Putting it out', msg || (late ? 'It’s bedtime, but nobody goes to bed with a fire going. ' : '') + 'There’s a full bucket and a shovel. When is a fire really out?', [['w', 'Pour on water'], ['s', 'Stir the ashes'], ['feel', 'Feel for heat, above the ashes']].map(function (o) { return { label: o[1], run: here(function () { var r = campAct('fireDouse', o[0]); if (!r.ok) return; if (!r.cold) { fxSound(o[0] === 'feel' || r.up ? 'blip' : 'knock'); return fireOutAsk(r.msg); } fxSound('friend'); skillDone(r, 'Out cold', r.msg); }) }; }).concat(late || S.camp.fire && S.camp.fire.step === 5 ? [] : [{ label: 'Leave it burning a while' }]), campPic('sk-out'), true);
+    var late = isNight(S.time || 0); dialog(late ? 'Before bed' : 'Putting it out', msg || (late ? 'It’s bedtime, but nobody goes to bed with a fire going. ' : '') + 'There’s a full bucket and a shovel. When is a fire really out?', [['w', 'Pour on water'], ['s', 'Stir the ashes'], ['feel', 'Feel for heat, above the ashes']].map(function (o) { return { label: o[1], run: here(function () { var r = campAct('fireDouse', o[0]); if (!r.ok) return; if (!r.cold) { fxSound(o[0] === 'feel' || r.up ? 'blip' : 'knock'); return fireOutAsk(r.msg); } fxSound('friend'); fireBed(r); }) }; }).concat(late || S.camp.fire && S.camp.fire.step === 5 ? [] : [{ label: 'Leave it burning a while' }]), campPic('sk-out'), true);
   }
   function bedFire() { if (!M.campLit(S)) return false; if (BOIL) BOIL = null; fireOutAsk(); return true; }   // nobody sleeps until it's cold
+  // the fire is out, and it's after eight: that's the end of the day. If something with a smell is still out, there's a chance to put it away first
+  function fireBed(r) {
+    if (isNight(S.time || 0) || M.hourNow(S) < 20) return skillDone(r, 'Out cold', r.msg); var U = S.camp.supper, open = U && !U.shut;
+    dialog('Out cold', r.msg + (r.learned ? '\n\nKreos learned a camp skill! That’s ' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + '.' : '') + '\n\nThe stars are out, and somebody yawned. It might have been the moose.' + (open ? ' But supper hasn’t been put away yet.' : ' Time for bed.'), (open ? [{ label: 'Put the food away first', go: true }] : []).concat([{ label: 'Go to bed', go: !open, run: later(campBed) }]), furl('rustig'));
+  }
+  function campBed() { if (placeOf() !== 'camp' || SLEEP.start) return; if (!isNight(S.time || 0)) advance(kreosHome() - (S.time || 0) + 0.001); save(); render(); }   // bedtime comes early. campScene does the rest
   function skillDone(r, title, msg) { dialog(title, msg + (r.learned ? '\n\nKreos learned a camp skill! That’s ' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + '.' : ''), [{ label: 'Good', go: true }], furl('rustig')); }
   function potLook(pre) { dialog('One drop, up close', pre + 'There’s somebody in there! These are germs, much too small to see without a microscope, and they can make you sick for days. Clear water isn’t always clean water. Boiling it for one full minute kills them.', [{ label: 'Fill the pot, to boil it', go: true, run: here(function () { var r = campAct('campPot', 'fill'); if (r.ok) fxSound('knock'); toast(r.msg); }) }, { label: 'Not now' }], campPic('sk-germs'), true); }
   function potPour() { var r = campAct('campPot', 'pour'); if (!r.ok) return toast(r.msg); fxSound('friend'); skillDone(r, 'Safe to drink', r.msg); }
   function supperGo() { var r = campAct('campSupper'); if (!r.ok) return toast(r.msg); fxSound('friend'); advance(HOUR / 2); save(); render(); if (placeOf() === 'camp') rustig('Supper', r.msg, [{ label: 'What smells?', go: true, run: function () { toast('Find everything with a smell, and put it in the bear box.'); } }]); }
-  function boxShut() { dialog('The bear box', 'Is that everything with a smell? Even the things that aren’t food?', [{ label: 'One more look around' }, { label: 'Shut the lid', go: true, run: here(function () { var r = campAct('campShut'); if (r.ok) fxSound('knock'); toast(r.msg); }) }]); }
+  function boxShut() { dialog('The bear box', 'Is that everything with a smell? Even the things that aren’t food?', [{ label: 'One more look around' }, { label: 'Shut the lid', go: true, run: here(function () { var r = campAct('campShut'); if (r.ok) fxSound('knock'); if (r.ok && M.hourNow(S) >= 20 && !M.campLit(S) && S.camp.cold === S.day && !isNight(S.time || 0)) return dialog('The bear box', r.msg + ' The fire’s out, too. That’s everything. Time for bed.', [{ label: 'Go to bed', go: true, run: later(campBed) }]); toast(r.msg); }) }]); }
   function whoAsk(msg) { var t = S.camp.tracks; if (!t) return; dialog(msg ? 'Look again' : 'Tracks!', msg || 'Somebody walked right through camp while Kreos was asleep. Who was it?', [['raccoon', 'A raccoon'], ['deer', 'A deer'], ['fox', 'A fox']].map(function (o) { return { label: o[1], run: here(function () { var r = campAct('campWho', o[0]); if (!r.ok) return; if (r.wrong) return whoAsk(r.msg); fxSound('friend'); dialog('A ' + o[0] + '!', r.msg, [{ label: 'We’ll find it all tonight', go: true }], campPic(o[0]), true); }) }; }), campPic(t.who), true); }
   // ----- in the panel -----
   function skillCard(night) {
