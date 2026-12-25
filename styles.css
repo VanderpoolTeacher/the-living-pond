@@ -447,3 +447,11 @@ body.keysonly, body.keysonly * { cursor: none !important; }
 .campcard img { width: 100%; height: auto; border-radius: 6px; display: block; }
 .campcard.empty { border-style: dashed; background: rgba(217, 195, 154, .22); cursor: default; }
 .campcard.empty span { display: grid; place-items: center; aspect-ratio: 300 / 220; font-size: 30px; font-weight: 900; opacity: .4; }
+/* packing the bag, and the camp skills (1.81) */
+.bagbar { height: 12px; border-radius: 6px; background: rgba(217, 195, 154, .5); overflow: hidden; margin: 6px 0 10px; }
+.bagbar i { display: block; height: 100%; background: #2f9e55; }
+.bagbar i.full { background: #d8662a; }
+.campskills { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.campskills li { padding: 8px; border: 2px dashed #d9c39a; border-radius: 10px; font-size: 13px; text-align: center; }
+.campskills li.on { border-style: solid; border-color: #2f9e55; background: #eefaf0; font-weight: 700; }
+

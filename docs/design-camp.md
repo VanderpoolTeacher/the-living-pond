@@ -42,9 +42,9 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 **Problem:** Being ready starts at home.
 **Change:** The bag holds only so much weight. The player picks what goes in, using the list of ten essentials and the weather forecast. Rustig doesn't say what's missing. The trip does.
 **Done when:**
-- [ ] Each thing has a weight, and the bag has a limit
-- [ ] The forecast matters: a cold night needs layers, and rain needs a raincoat
-- [ ] Kreos tells somebody at home where the trip goes and when it ends, every time
+- [x] Each thing has a weight, and the bag has a limit
+- [x] The forecast matters: a cold night needs layers, and rain needs a raincoat
+- [x] Kreos tells somebody at home where the trip goes and when it ends, every time
 
 ## 82. The wild country: explore it like the forest
 
@@ -71,28 +71,28 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 **Problem:** Fire is the most useful thing at camp, and the one that can do the most harm.
 **Change:** Rustig is there from start to finish. The player clears the ring, sorts tinder, kindling and firewood, and leaves room for air. The lesson is what a fire needs: heat, fuel and oxygen. Putting it out is its own job: drown, stir, drown, feel.
 **Done when:**
-- [ ] It won't start until the ring is clear, water is ready and Rustig is there
-- [ ] Taking away heat, fuel or air puts it out, and the player can try each one
-- [ ] Nobody can go to bed or leave until the ashes are cold
-- [ ] On a dry, windy day there's no fire, and Rustig explains why
+- [x] It won't start until the ring is clear, water is ready and Rustig is there
+- [x] Taking away heat, fuel or air puts it out, and the player can try each one
+- [x] Nobody can go to bed or leave until the ashes are cold
+- [x] On a dry, windy day there's no fire, and Rustig explains why
 
 ## 85. Water that's safe to drink
 
 **Problem:** Clear water isn't always clean water.
-**Change:** Kreos looks at creek water through a magnifier, and meets what lives in it. Then the player makes it safe by boiling it, with a real minute on the clock.
+**Change:** Kreos looks at creek water through a pocket microscope (germs are far too small for a magnifier), and meets what lives in it. Then the player makes it safe by boiling it, with a real minute on the clock.
 **Done when:**
-- [ ] The creek looks clean, and the magnifier shows why that isn't enough
-- [ ] Water is boiled for a full minute, then left to cool
-- [ ] Kreos never drinks straight from the creek
+- [x] The creek looks clean, and the microscope shows why that isn't enough
+- [x] Water is boiled for a full minute, then left to cool
+- [x] Kreos never drinks straight from the creek
 
 ## 86. Food, and who else wants it
 
 **Problem:** A campsite that smells like supper gets visitors.
 **Change:** After supper, everything with a smell goes into the bear box: food, trash, even toothpaste. Forget something, and there are tracks in the morning to work out.
 **Done when:**
-- [ ] The player finds everything with a smell
-- [ ] A missed item leaves clues, and the tracks say who came
-- [ ] The reason is about the animals, too: one that learns to eat our food is in danger
+- [x] The player finds everything with a smell
+- [x] A missed item leaves clues, and the tracks say who came
+- [x] The reason is about the animals, too: one that learns to eat our food is in danger
 
 ## 87. Map and compass
 
@@ -152,7 +152,7 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 ## 93. The bridge on the lookout trail
 
 **Problem:** The footbridge washed out in the spring, so the trail stops at the creek.
-**Change:** Kreos and Rustig build a new one. This gives "Build a bridge" (section 79, issue 146) a home and a reason. **To decide:** here, or in the city?
+**Change:** Kreos and Rustig build a new one. This gives "Build a bridge" (section 79, issue 146) a home and a reason. **Decided:** here, not in the city.
 **Done when:**
 - [ ] The bridge has to hold a moose
 - [ ] The lookout trail opens once it's safe
@@ -217,7 +217,7 @@ New creatures live down there, made of cardboard and of what's around them: bark
 ## Build order
 
 1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent. **Built in 1.80, with twelve pages.**
-2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food.
+2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food. **Built in 1.81.**
 3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost.
 4. **The caves** (96, 97, 98): by day, by night, and the key.
 5. **The big hike** (90, 93, 94): night, the bridge and the lookout.
@@ -227,13 +227,20 @@ The elven kingdom itself is a chapter of its own, with its own plan.
 
 ## Decisions for Michael
 
-1. **Does the hike end with a missing friend?** It's the strongest lesson, and it needs a gentle hand.
-2. **Does the bridge go here,** or stay in the city?
+1. **Does the hike end with a missing friend?** **Yes.** The friend is found quickly, because of staying put.
+2. **Does the bridge go here,** or stay in the city? **Here.**
 3. **Who comes along?** Kwaai, Oulik, Slim, Cogi and Efikas are all possible.
 4. **How long is a stay?** One night at a time is simplest for the pond.
-5. **Do the dream caves have battles,** like the first cave, or only puzzles?
+5. **Do the dream caves have battles,** like the first cave, or only puzzles? **Only puzzles.**
 6. **Who are the elves?** What the kingdom needs from Kreos decides what's behind the door.
 7. **Is it only for learning,** or does Rustig also need help running the campground as a business?
+
+## Checked while building 1.81
+
+- **The bag:** the ten essentials, and telling somebody the plan (National Park Service).
+- **The fire:** a clear ring, water and a shovel first; tinder, then kindling, then bigger wood; a grown-up lights it; then drown, stir, drown again, and feel for heat (Smokey Bear, US Forest Service).
+- **Water:** a rolling boil for one full minute, then let it cool (CDC). High in the mountains it takes longer, so the camp is a low one.
+- **Food:** anything with a smell is locked away, toothpaste and sunscreen too, and never kept in the tent (National Park Service).
 
 ## Decided while building 1.80
 
@@ -242,7 +249,7 @@ These can all be changed. They follow the suggestions above.
 - **A stay is as long as the player likes.** The ticket is there and back, the last bus home is at 6 PM, and a friend feeds everybody at the pond for as long as Kreos is away.
 - **Winter nights are in the cabin,** and so is any night without a finished tent. Nobody can get stuck.
 - **A dead branch over the tent is the one spot that isn't funny,** so Rustig says no. The other poor spots are allowed, and the morning tells the story.
-- **Rustig lights the fire** in the late afternoon. Kreos's own turn comes with section 84.
+- **Rustig lights the fire** in the late afternoon. Kreos's own turn came with section 84, in 1.81.
 
 ## Facts checked for this plan
 
@@ -266,4 +273,4 @@ These can all be changed. They follow the suggestions above.
 | Lichen: a fungus and an alga living as one | U.S. Forest Service |
 | Turkey vulture: wings in a V, tipping from side to side, on rising warm air | National Park Service, Cornell Lab of Ornithology |
 
-**Still to check before building the rest:** the ten essentials, poison ivy and what looks like it, ticks, first aid, clouds, three whistle blasts, red light at night, cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.
+**Still to check before building the rest:** poison ivy and what looks like it, ticks, first aid, clouds, three whistle blasts, red light at night, cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.
