@@ -6376,7 +6376,7 @@ var BSET = null;
     c.setTransform(s, 0, 0, s, -WCAM.x * s, -WCAM.y * s);
     var items = campProps(c, t, [WCAM.x, WCAM.y]), stepping = HK.phase === 'walk' || nowS - (HK.walkT || 0) < 0.12, hid = SLEEP.start || night;
     L.trees.forEach(function (o) { if (o[0] < WCAM.x - 130 || o[0] > WCAM.x + W + 130 || o[1] < WCAM.y - 20 || o[1] > WCAM.y + H + 300) return; items.push([o[1], function () { var fade = !hid && o[1] > HK.y && Math.abs(o[0] - HK.x) < 80 * o[2] && o[1] - 190 * o[2] < HK.y - 20; if (fade) c.globalAlpha = 0.5; woodsTree(c, o); c.globalAlpha = 1; if (o[5]) { c.fillStyle = '#ffd23f'; c.strokeStyle = SOFT; c.lineWidth = 1; c.beginPath(); c.rect(o[0] - 5, o[1] - 27 * o[2], 9, 17); c.fill(); c.stroke(); } }]); });
-    if (!hid) items.push([HK.y, function () { drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : { flip: HK.dir || 1, wave: (t % 12) < 1.3 }); }]);
+    if (!hid) items.push([HK.y, function () { drawKreos(c, HK.x, HK.y, t, 0.95, stepping ? { walk: t * 7, flip: HK.dir } : { flip: HK.dir || 1, wave: !potHeld() && (t % 12) < 1.3 }); if (potHeld()) campPotArt(c, HK.x + (HK.dir || 1) * 3, HK.y - 26 + (stepping && !prefs.reducedMotion ? Math.sin(t * 14) * 1.5 : 0), 0.95, 0, false); }]);
     items.sort(function (a, b) { return a[0] - b[0]; }); items.forEach(function (o) { o[1](); });
     c.setTransform(s, 0, 0, s, 0, 0); campMini(c);
   }
@@ -6393,13 +6393,21 @@ var BSET = null;
   function fireOn() { var C = S.camp, k; if (C.fire) return C.fire.step === 4 || C.fire.step === 5 && !C.fire.out; k = M.campSky(S); return ((S.time || 0) > 0.45 || campWinter()) && !k.rain && !k.wind && C.cold !== S.day; }   // on days Kreos doesn't make one, Rustig does
   function fireLeaves() { var F = S.camp.fire; return !!(F && F.step === 0 && !F.prep.ring); }
   function boilT() { return BOIL ? performance.now() / 1000 - BOIL.at - BOILHEAT : 0; }
-  function potBoil(src) { if (S.camp.pot !== 1 || BOIL) return; BOIL = { at: performance.now() / 1000, src: src, rolled: false }; toast('The pot is on. Little bubbles aren’t boiling yet. Wait for the big ones.'); render(); }
+  // where the pot is (1.81.3): on the bank, in Kreos's hands from the creek to the fire, on the fire, and then beside it to cool. It never moves by itself
+  var POTSRC = '';
+  function potHeld() { return S.camp.pot === 1 && !BOIL; }
+  function potSpot() { var L = campLayout(); return POTSRC === 'stove' ? [L.cabin[0] + 44, L.cabin[1] + 8] : [L.fire[0] - 16, L.fire[1] + 48]; }
+  function potWalk(at, then) { if (campBusy()) return; woodsWalkTo(at[0], at[1], function () { if (placeOf() !== 'camp' || isNight(S.time || 0) || SLEEP.start) return; then(); }); }
+  function potCarry() {   // back at camp, over to whatever is hot, and on it goes
+    if (!potHeld()) return; var src = M.campLit(S) && S.camp.fire.step === 4 ? 'fire' : 'stove'; potWalk(campThing(src === 'fire' ? 'fire' : 'cabin', '').at, function () { potBoil(src); });
+  }
+  function potBoil(src) { if (S.camp.pot !== 1 || BOIL) return; POTSRC = src; fxSound('knock'); BOIL = { at: performance.now() / 1000, src: src, rolled: false }; toast('The pot is on. Little bubbles aren’t boiling yet. Wait for the big ones.'); render(); }
   function potTick() {
     if (!BOIL) return; if (placeOf() !== 'camp' || S.camp.pot !== 1 || SLEEP.start || isNight(S.time || 0)) { BOIL = null; return; }
     if (BOIL.src === 'fire' && !(S.camp.fire && S.camp.fire.step === 4)) { BOIL = null; render(); return toast('The fire is out, so the pot isn’t boiling any more. The minute has to start again.'); }
     var u = boilT(), el = $('boil-clock'); if (u >= 0 && !BOIL.rolled) { BOIL.rolled = true; toast('Big, rolling bubbles! That’s boiling. Now the minute starts.'); }
     if (el) { var w = u < 0 ? 'Heating up…' : Math.ceil(60 - u) + ' seconds to go'; if (el.textContent !== w) el.textContent = w; }
-    if (u >= 60) { BOIL = null; var r = campAct('campPot', 'boil'); fxSound('friend'); toast(r.msg); }
+    if (u >= 60) { BOIL = null; var r = campAct('campPot', 'boil'); fxSound('friend'); toast((POTSRC === 'fire' ? 'Rustig lifted the pot off the fire. ' : 'Rustig set the pot down outside the door. ') + r.msg); }
   }
   // ----- the skills on the ground: what can be tapped, and what it looks like -----
   function skillThings(add, L, C, day) {
@@ -6420,7 +6428,7 @@ var BSET = null;
     if (BOIL) add(BOIL.src === 'fire' ? [L.fire[0], L.fire[1] + 2] : [L.cabin[0] + 6, L.cabin[1] + 2], 200, function () {   // the pot, and a clock that counts the real minute
       var u = boilT(), y = BOIL.src === 'fire' ? -98 : -150; if (BOIL.src === 'fire') { c.strokeStyle = '#4a4f58'; c.lineWidth = 4; c.beginPath(); c.moveTo(-34, 2); c.lineTo(0, -74); c.lineTo(34, 2); c.moveTo(0, -74); c.lineTo(0, -52); c.stroke(); campPotArt(c, 0, -30, 1, u > 0 && !still ? t : 0, true); }
       c.fillStyle = '#fffaf0'; c.strokeStyle = INK; c.lineWidth = 2.4; c.beginPath(); c.arc(0, y, 17, 0, 7); c.fill(); c.stroke(); if (u > 0) { c.fillStyle = '#ff9a4a'; c.beginPath(); c.moveTo(0, y); c.arc(0, y, 13, -Math.PI / 2, -Math.PI / 2 + Math.min(1, u / 60) * Math.PI * 2); c.closePath(); c.fill(); } c.lineWidth = 2; c.beginPath(); c.moveTo(0, y - 10); c.lineTo(0, y); c.lineTo(6, y + 3); c.stroke(); });
-    else if (C.pot === 2 || C.pot === 1 && C.at === 4) add([L.gear[0] + 44, L.gear[1] + 12], 60, function () { campPotArt(c, 0, 0, 0.9, 0, C.pot === 2); });
+    else if (C.pot === 2 || C.pot === 3 && !C.supper) add(potSpot(), 60, function () { campPotArt(c, 0, 0, 0.9, 0, true); });
     if (!C.pot && !M.potWhy(S)) add(L.pan, 60, function () { campPotArt(c, 0, 0, 0.9, 0, false); if (!C.skill.water) sparkle(c, 18, -26, 10, still ? 0.9 : Math.max(0, Math.sin(t * 2.2))); });
     if (C.supper && !C.supper.shut) M.CAMPSMELL.forEach(function (q) { if (!C.supper.box[q.id]) add(L.kit[q.id], 50, function () { kitArt(c, q.id); }); });
     if (C.tracks) add([L.kit[C.tracks.item][0], L.kit[C.tracks.item][1] - 30], 80, function () { c.translate(0, 30); [[-26, 6], [-4, -6], [18, 5], [38, -5]].forEach(function (p, i) { c.save(); c.translate(p[0], p[1]); if (C.tracks.who === 'deer') { c.scale(0.24, 0.2); deerPrint(c); } else { c.rotate(1.3); c.scale(0.22, 0.2); coonPrint(c, i % 2 ? 0.2 : -0.2); } c.restore(); }); sparkle(c, 34, -18, 10, still ? 0.9 : Math.max(0, Math.sin(t * 2.4))); });
@@ -6519,7 +6527,7 @@ var BSET = null;
     return '<div class="card" id="sec-bag"><h3>Pack the bag <small>' + w + ' of ' + max + ' pounds</small></h3><p><b>The forecast:</b> ' + sky + '</p><p>Kreos has to carry it for a mile, so it can’t all come. What does a night in the woods really need?</p><div class="bagbar"><i' + (w >= max ? ' class="full"' : '') + ' style="width:' + Math.round(w / max * 100) + '%"></i></div><div class="row">' + M.CAMPBAG.map(function (q) { var on = C.bag && C.bag[q.id]; return '<button class="btn' + (on ? ' go' : '') + '" id="bag-' + q.id + '" data-camp="pack:' + q.id + '" aria-pressed="' + !!on + '">' + (on ? '✓ ' : '') + q.name + ' (' + q.w + ')</button>'; }).join('') + '</div><p>' + (C.told ? '✓ Somebody at home knows where Kreos is going, and when to expect Kreos back.' : 'One more thing, and it weighs nothing: tell somebody at home where Kreos is going.') + '</p>' + (C.told ? '' : '<div class="row"><button class="btn go" data-camp="tell:">Call home</button></div>') + '</div>';
   }
   function bagTap(id) { var r = M.act(S, 'bagPack', id); if (!r.ok) return toast(r.msg); fxSound('blip'); save(); render(); }
-  function skillClick(a) { if (a[0] === 'boil') { potBoil(M.campLit(S) && S.camp.fire.step === 4 ? 'fire' : 'stove'); return true; } if (a[0] === 'pour') { potPour(); return true; } if (a[0] === 'supper') { supperGo(); return true; } return false; }
+  function skillClick(a) { if (a[0] === 'boil') { potCarry(); return true; } if (a[0] === 'pour') { if ((S.time || 0) < S.camp.cool) potPour(); else potWalk([potSpot()[0] + 48, potSpot()[1] + 8], potPour); return true; } if (a[0] === 'supper') { supperGo(); return true; } return false; }
   // ----- the number 4 -----
   var BUSSIGN = '';   // what the sign on the front of the bus says, when it isn't the number 11
   function campBusCard() {
