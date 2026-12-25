@@ -6299,7 +6299,7 @@ var BSET = null;
   }
   function campDo(q) {
     if (q.kind === 'rustig') return rustigTalk();
-    if (q.kind === 'cabin') return dialog('Rustig’s cabin', 'One room, one stove, and eleven coils of rope. There’s a spare bunk' + (campWinter() ? ', and in winter that’s where everybody sleeps.' : ', in case the tent doesn’t work out.'), [{ label: 'Back outside', go: true }].concat(S.camp.pot === 1 && !BOIL ? [{ label: 'Boil the pot on the stove', run: function () { potBoil('stove'); } }] : []));
+    if (q.kind === 'cabin') return dialog('Rustig’s cabin', 'One room, one stove, and eleven coils of rope. There’s a spare bunk' + (campWinter() ? ', and in winter that’s where everybody sleeps.' : ', in case the tent doesn’t work out.'), (bedOk() && !M.campReady(S) ? [{ label: 'Go to bed', go: true, run: later(bedGo) }] : []).concat([{ label: 'Back outside', go: !bedOk() || M.campReady(S) }]).concat(S.camp.pot === 1 && !BOIL ? [{ label: 'Boil the pot on the stove', run: function () { potBoil('stove'); } }] : []));
     if (SKILLDO[q.kind]) return SKILLDO[q.kind](q.id);
     if (q.kind === 'sign') return campHome();
     if (q.kind === 'site') return campLookSite(q.id);
@@ -6323,7 +6323,7 @@ var BSET = null;
   function campCoverAsk(msg) { dialog('The rain cover', msg + ' One more thing: the cover, for rain and for dew.', [{ label: 'Put on the rain cover', go: true, run: later(function () { if (placeOf() !== 'camp') return; var r = campAct('campCover'); if (r.ok) fxSound('friend'); toast(r.msg); }) }]); }
   function campTentGo() {
     var T = S.camp.tent; if (!T) return; if (T.step === 1) return campPegs(); if (T.step === 2) return campCoverAsk('The pegs are holding.');
-    dialog('The tent', 'It’s up, it’s tight, and there’s a sleeping bag in it.', [{ label: 'Leave it up', go: true }, { label: 'Take it down', run: function () { toast(campAct('campStrike').msg); } }]);
+    dialog('The tent', 'It’s up, it’s tight, and there’s a sleeping bag in it.', (bedOk() ? [{ label: 'Go to bed', go: true, run: later(bedGo) }] : []).concat([{ label: 'Leave it up', go: !bedOk() }]).concat([ { label: 'Take it down', run: function () { toast(campAct('campStrike').msg); } }]));
   }
   // the trails, for the buttons: on to the next part that way, or back along the yellow blazes
   function campTrail(d) {
@@ -6340,7 +6340,7 @@ var BSET = null;
     h = '<div class="card" id="sec-camp"><h3>' + M.CAMPNAMES[T.land].replace(/^t/, 'T') + ' <small>' + Object.keys(C.seen).length + ' of 9 on the map</small></h3><p>' + words + ' Tap where Kreos should walk, or use the arrow keys. ' + (T.id === 4 ? '' : 'Yellow blazes lead back to camp.') + '</p>';
     if (!night) h += '<div class="row">' + things.map(function (q) { var go = q.kind === 'page' && !C.pages[q.id] || q.kind === 'sight' && !C.saw[q.id] || q.kind === 'rustig' && !C.met; return '<button class="btn' + (go ? ' go' : '') + '" id="cp-' + q.kind + '-' + q.id + '" data-camp="' + q.kind + ':' + q.id + '">' + esc(q.name) + '</button>'; }).join('') + '</div><h4 class="skb-h">Trails</h4><div class="row">' + ds.map(function (d) { return '<button class="btn" data-camp="go:' + d + '">' + DIRNAME[d].charAt(0).toUpperCase() + DIRNAME[d].slice(1) + (C.seen[T.doors[d]] ? ', to ' + M.CAMPNAMES[WMAP().tiles[T.doors[d]].land] : '') + '</button>'; }).join('') + (T.id === 4 ? '' : '<button class="btn" data-camp="go:home">Follow the blazes</button>') + '</div>';
     h += '</div>'; if (T.id !== 4) return h + (T.land === 'creek' && !night ? potCard() : '');
-    var tn = C.tent, why = M.tentWhy(S); h += '<div class="card" id="sec-tent"><h3>Tonight</h3><p>' + (tn ? tn.step >= 3 ? 'The tent is ready.' : tn.step === 1 ? 'The tent is standing, but nothing is holding it down.' : 'The pegs are in. It still needs the rain cover.' : why ? why : 'Where should the tent go? Have a good look at each spot first. Up as well as down.') + (tn && tn.step >= 3 || why ? '' : ' If it’s not up by dark, there’s a bunk in the cabin.') + '</p>' + (night ? '' : '<div class="row">' + (tn ? '<button class="btn' + (tn.step < 3 ? ' go' : '') + '" data-camp="tent:">' + (tn.step === 1 ? 'Put in the pegs' : tn.step === 2 ? 'Put on the rain cover' : 'The tent') + '</button>' : why ? '' : M.CAMPSITES.map(function (q) { return '<button class="btn" data-camp="site:' + q.id + '">' + q.name + '</button>'; }).join('')) + '</div>') + '</div>';
+    var tn = C.tent, why = M.tentWhy(S); h += '<div class="card" id="sec-tent"><h3>Tonight</h3><p>' + (tn ? tn.step >= 3 ? 'The tent is ready.' : tn.step === 1 ? 'The tent is standing, but nothing is holding it down.' : 'The pegs are in. It still needs the rain cover.' : why ? why : 'Where should the tent go? Have a good look at each spot first. Up as well as down.') + (tn && tn.step >= 3 || why ? '' : ' If it’s not up by dark, there’s a bunk in the cabin.') + '</p>' + (night ? '' : '<div class="row">' + (bedOk() ? '<button class="btn go" data-camp="bed:">Go to bed' + (M.campReady(S) ? '' : ', in the cabin') + '</button>' : '') + (tn ? '<button class="btn' + (tn.step < 3 ? ' go' : '') + '" data-camp="tent:">' + (tn.step === 1 ? 'Put in the pegs' : tn.step === 2 ? 'Put on the rain cover' : 'The tent') + '</button>' : why ? '' : M.CAMPSITES.map(function (q) { return '<button class="btn" data-camp="site:' + q.id + '">' + q.name + '</button>'; }).join('')) + '</div>') + '</div>';
     h += skillCard(night); return h + '<div class="card" id="sec-camphome"><h3>The bus home</h3><p>' + (nx ? 'The next number 4 leaves the trailhead at ' + clockWords(nx) + '. The ticket is already paid for.' : M.campWhy(S)) + '</p>' + (nx ? '<div class="row"><button class="btn" data-camp="sign:">Go home</button></div>' : '') + '</div>';
   }
   function campBookPanel() {
@@ -6348,11 +6348,12 @@ var BSET = null;
     return skillBadges() + '<div class="card" id="sec-campbook"><h3>Field journal <small>' + n + ' of ' + M.CAMPPAGES.length + '</small></h3><p>' + (n === M.CAMPPAGES.length ? 'Every page is full.' : 'Things to look at closely. Nothing gets picked, and nothing gets caught.') + '</p><div class="campbook">' + M.CAMPPAGES.map(function (P) { var had = C.pages[P.id], where = M.CAMPNAMES[P.land], when = P.in && !M.campOut(S, P) ? P.in[0] : ''; return had ? '<button class="campcard" id="cj-' + P.id + '" data-camp="read:' + P.id + '"><img src="' + campPic(P.id) + '" alt=""><b>' + P.name + '</b></button>' : '<div class="campcard empty"><span aria-hidden="true">?</span><b>' + (when ? 'Not until ' + when : 'Somewhere in ' + where) + '</b></div>'; }).join('') + '</div></div>';
   }
   function campClick(v) {
-    var a = v.split(':'); if (a[0] === 'read') return campRead(a[1]); if (a[0] === 'bus') return campBusGo(); if (a[0] === 'go') return campTrail(a[1]); if (a[0] === 'pack') return bagTap(a[1]); if (a[0] === 'tell') { fxSound('friend'); return toast(campAct('bagTell').msg); } if (skillClick(a)) return; if (campBusy()) return;
+    var a = v.split(':'); if (a[0] === 'read') return campRead(a[1]); if (a[0] === 'bus') return campBusGo(); if (a[0] === 'go') return campTrail(a[1]); if (a[0] === 'pack') return bagTap(a[1]); if (a[0] === 'tell') { fxSound('friend'); return toast(campAct('bagTell').msg); } if (a[0] === 'bed') return bedGo(); if (skillClick(a)) return; if (campBusy()) return;
     if (a[0] === 'sign') return campHome(); if (a[0] === 'site') return campGo(campThing('site', a[1])); campGo(campThing(a[0], a[1]));
   }
   function campIdea() {
     var C = S.camp, n = Object.keys(C.pages).length; if (!C.met) return 'Say hello to Rustig, by the fire.'; if (isNight(S.time || 0)) return 'Listen to the owl for a minute, and then sleep.'; if (!campWinter() && !M.campReady(S) && (S.time || 0) > 0.36) return 'Get the tent up before dark.';
+    if (bedOk() && !(C.supper && !C.supper.shut)) return M.campLit(S) ? 'It’s getting late. Put the fire out, and then it’s bedtime.' : 'It’s getting late. Kreos can go to bed.';
     var sk = skillIdea(); if (sk) return sk; return n >= M.CAMPPAGES.length ? 'Go for a walk with nothing to look for. That’s allowed.' : Object.keys(C.seen).length < 9 ? 'Follow a trail Kreos hasn’t walked yet, and look for anything with a glint.' : 'Look for the pages still missing from the field journal.';
   }
   function campScene(c, t, nowS) {
@@ -6364,7 +6365,7 @@ var BSET = null;
     }
     if (night || SLEEP.start) { HK.x = bed[0]; HK.y = bed[1] + 30; HK.phase = 'idle'; HK.path = []; HK.free = false; campScene.up = true; }
     else if (campScene.up) { campScene.up = false; HK.x = bed[0]; HK.y = bed[1] + 40; if (L.solid(HK.x, HK.y)) { HK.x = L.ctr[4][0]; HK.y = L.ctr[4][1] + 50; } WCAM.snap = true; }
-    potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; } woodsCam();
+    if (campScene.bedok !== bedOk()) { campScene.bedok = bedOk(); render(); } potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; } woodsCam();
     if (S.camp.morning && !night && !SLEEP.start && !MAP.open && !RSC && $('dialog').hidden) { var why = S.camp.morning; campAct('campMorning'); dialog('Good morning!', why, [{ label: 'Up and out', go: true }].concat(M.campReady(S) && !M.CAMPSITES.filter(function (q) { return q.id === S.camp.tent.site; })[0].ok ? [{ label: 'Take the tent down', run: function () { toast(campAct('campStrike').msg); } }] : []), furl('rustig')); }
     Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^campwild-(\d+)-/.exec(k); if (m && +m[1] !== seed) delete PLACE_CACHE[k]; });
     var built = false, want = lookKey(LOOK) + '|' + cv.width + '|' + seed; c.setTransform(1, 0, 0, 1, 0, 0);
@@ -6499,6 +6500,12 @@ var BSET = null;
   function fireBed(r) {
     if (isNight(S.time || 0) || M.hourNow(S) < 20) return skillDone(r, 'Out cold', r.msg); var U = S.camp.supper, open = U && !U.shut;
     dialog('Out cold', r.msg + (r.learned ? '\n\nKreos learned a camp skill! That’s ' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + '.' : '') + '\n\nThe stars are out, and somebody yawned. It might have been the moose.' + (open ? ' But supper hasn’t been put away yet.' : ' Time for bed.'), (open ? [{ label: 'Put the food away first', go: true }] : []).concat([{ label: 'Go to bed', go: !open, run: later(campBed) }]), furl('rustig'));
+  }
+  // from eight o'clock, bed is always an option: by the fire, at the tent, in the cabin or from the panel
+  function bedOk() { return placeOf() === 'camp' && S.camp.at === 4 && !!S.camp.met && !isNight(S.time || 0) && !SLEEP.start && M.hourNow(S) >= 20; }
+  function bedGo() {
+    if (!bedOk() || campBusy()) return; if (M.campLit(S)) return fireOutAsk('It’s bedtime, but nobody goes to bed with a fire going. When is a fire really out?'); var U = S.camp.supper;
+    if (U && !U.shut) return dialog('Bedtime', 'Supper hasn’t been put away yet. Anything with a smell could bring somebody in the night.', [{ label: 'Put the food away first', go: true }, { label: 'Go to bed anyway', run: later(campBed) }], furl('rustig')); campBed();
   }
   function campBed() { if (placeOf() !== 'camp' || SLEEP.start) return; if (!isNight(S.time || 0)) advance(kreosHome() - (S.time || 0) + 0.001); save(); render(); }   // bedtime comes early. campScene does the rest
   function skillDone(r, title, msg) { dialog(title, msg + (r.learned ? '\n\nKreos learned a camp skill! That’s ' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + '.' : ''), [{ label: 'Good', go: true }], furl('rustig')); }

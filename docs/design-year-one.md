@@ -1126,3 +1126,4 @@ The second step of `docs/design-camp.md` (sections 81, 84, 85 and 86).
 - 1.81.2: **once the campfire is out after 8 PM, Kreos goes to bed** (`fireBed`, `campBed`). If supper is still out, there's a chance to put it away first.
 - 1.81.2: **the tent stays up after a bad night.** It used to be packed away without a word, and Kreos woke up by the cabin. Now Kreos wakes up beside it, and can take it down and try another spot. If the tent was never finished, the morning says so.
 - 1.81.3: **Kreos carries the pot** from the creek to the fire, and puts it on (`potHeld`, `potCarry`). It used to pop up beside the woodpile. After it boils, it cools beside the fire.
+- 1.81.4: **bed is always there from 8 PM** (`bedOk`, `bedGo`): on the Tonight card, at the tent, in the cabin and from Rustig. Before, it was only offered at the moment the fire went out.
