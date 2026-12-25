@@ -1754,7 +1754,7 @@ test('the field journal: look closely, only in season, and a wrong answer is jus
 test('the tent: a dead branch is never all right, a poor spot is only funny, and the cabin is always there', function () {
   var night = function (day, site) { var s = at(day, 'camp'); s.grocery = { total: 300, tip: 90, open: 91 }; s.camp.map = s.camp.met = 1; if (site) { assert.ok(M.act(s, 'campPitch', site).ok, site); assert.ok(M.act(s, 'campPeg', 'in').slip); assert.ok(M.act(s, 'campPeg', 'up').slip); assert.ok(!M.act(s, 'campCover').ok, 'pegs first'); assert.ok(!M.act(s, 'campPeg', 'out').slip); assert.ok(M.act(s, 'campCover').ok); assert.ok(M.campReady(s)); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.camp, s.camp); } var p = s.inv.pellets; nextDay0(s); assert.strictEqual(s.place, 'camp', 'Kreos wakes up at camp'); assert.ok(s.inv.pellets < p || M.season(s).id === 'winter', 'the fish were fed'); assert.ok(s.camp.morning); return s; };
   var s = at(100, 'camp'); s.camp.map = s.camp.met = 1; var d = M.act(s, 'campPitch', 'dead'); assert.ok(!d.ok && d.rustig && !s.camp.tent);
-  assert.ok(night(100, 'pine').camp.tent, 'a good spot: the tent stays'); ['low', 'slope', 'flowers'].forEach(function (k) { var q = night(100, k); assert.ok(!q.camp.tent && q.camp.slept[k]); }); assert.ok(night(100).camp.slept.cabin);
+  assert.ok(night(100, 'pine').camp.tent, 'a good spot: the tent stays'); ['low', 'slope', 'flowers'].forEach(function (k) { var q = night(100, k); assert.ok(q.camp.tent && q.camp.slept[k]); }); assert.ok(night(100).camp.slept.cabin);
   var w = at(300, 'camp'); w.camp.map = w.camp.met = 1; assert.ok(!M.act(w, 'campPitch', 'pine').ok, 'too cold'); assert.ok(night(300).camp.slept.cabin); for (var day = 1; day < 90; day++) if ((M.weather({ day: day }) || {}).id === 'rain') break; assert.ok(/rain|sock/.test(night(day, 'low').camp.morning));
 });
 function camper(day) { var s = at(day, 'camp'); s.grocery = { total: 300, tip: 90, open: 91 }; s.camp.map = s.camp.met = 1; s.time = 0.2; return s; }
@@ -1901,4 +1901,8 @@ test('Rustig’s guidance: the next useful thing first, and never the same thing
   M.act(s, 'firePrep', 'ring'); assert.ok(/right beside you/.test(first().line)); M.act(s, 'firePrep', 'water'); assert.ok(/stir the ashes/.test(first().line)); M.act(s, 'firePrep', 'shovel'); assert.strictEqual(first().id, 'lay1');
   s.camp.pot = 1; assert.strictEqual(first().id, 'boil'); s.camp.pot = 0; s.time = 0.45; assert.strictEqual(first().id, 'site'); s.camp.tent = { site: 'pine', step: 1 }; assert.strictEqual(first().id, 'peg'); s.camp.tent.step = 3; assert.ok(ids().indexOf('site') < 0);
   M.act(s, 'campSupper'); assert.strictEqual(first().id, 'smell6'); M.act(s, 'campBox', 'soup'); assert.strictEqual(first().id, 'smell5'); M.CAMPSMELL.forEach(function (q) { M.act(s, 'campBox', q.id); }); assert.strictEqual(first().id, 'lid');
+});
+test('the tent is still there in the morning, even after a bad night', function () {
+  var s = camper(dryDay()); s.camp.at = 4; s.camp.tent = { site: 'slope', step: 3 }; s.time = 0.8; nextDay0(s);
+  if (s.camp.morning) { assert.ok(s.camp.tent && s.camp.tent.site === 'slope'); assert.ok(/still standing/.test(s.camp.morning)); s.time = 0.45; assert.ok(M.campGuide(s).some(function (q) { return q.id === 'move'; })); assert.ok(M.act(s, 'campStrike').ok); } else assert.fail('no morning');
 });
