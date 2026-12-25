@@ -1173,3 +1173,7 @@ The shops' tabs, the hardware store, seeds, bikes, the bus stop and packing the 
 Supper at camp now needs a lit campfire (`supperFire`). When it's too wet or windy for one, Rustig cooks on the cabin stove.
 
 The poison ivy lesson says *leaves in a bunch*, with numbers on the picture (`leafMarks`). Botanists call the whole bunch one leaf, and each part a leaflet, but that got in the way. Hot, dry days count as too dangerous for a fire. Rustig says so himself, once a day (`noFire`), and says that supper is inside.
+
+## 1.85.2: Sleep, from 8 PM, on the picture
+
+Bed at camp was there from 8 PM, but inside a picture in the panel, and it was missed more than once. Now the same Sleep button as everywhere else is on the scene from 8 PM, on every part of the campground. The panel opens on Bed, too.

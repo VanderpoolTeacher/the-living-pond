@@ -1232,7 +1232,7 @@ var BSET = null;
   function slowBy() { return placeOf() === 'camp' && isNight(S.time || 0) ? 1 : placeOf() === 'city' || placeOf() === 'camp' ? 7 : S.cave.dream ? DREAMSLOW : M.makeBelieve(S) ? SLOW : 1; }
   function tickClock(nowMs) {
     var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs;
-    var night = (S.time || 0) >= kreosHome() - 0.02 && !HATCH && !SLEEP.start && !S.cave.dream && !DREAM; if ($('next-day').hidden === night) $('next-day').hidden = !night;
+    var night = (S.time || 0) >= kreosHome() - 0.02 && !HATCH && !SLEEP.start && !S.cave.dream && !DREAM || bedOk() && !RSC && !MAP.open; if ($('next-day').hidden === night) $('next-day').hidden = !night;
     if (!document.hidden && $('dialog').hidden && $('hero').hidden && !SLEEP.start && !DREAM && !HATCH) {
       if (!(GJ && /^(cleanJunk|bringIn)$/.test(GJ.name)) && !(placeOf() === 'city' && (ERA !== 2 || /^(clock|era)$/.test(CITYAT)))) advance(dt / DAY_SECONDS / slowBy());   // each trip in or out of the garage has its own set time, so the whole clear-out fits in a day
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
@@ -6468,7 +6468,7 @@ var BSET = null;
   }
   function campIdea() {
     var C = S.camp, n = Object.keys(C.pages).length; if (!C.met) return 'Say hello to Rustig, by the fire.'; if (M.campClouds(S) === 'tower') return 'That cloud keeps growing. Stay close to the cabin.'; if (isNight(S.time || 0)) return 'Listen to the owl for a minute, and then sleep.'; if (!campWinter() && !M.campReady(S) && (S.time || 0) > 0.36) return 'Get the tent up before dark.';
-    if (bedOk() && !(C.supper && !C.supper.shut)) return M.campLit(S) ? 'It’s getting late. Put the fire out, and then it’s bedtime.' : 'It’s getting late. Kreos can go to bed.';
+    if (bedOk() && !(C.supper && !C.supper.shut)) return M.campLit(S) ? 'It’s getting late. Put the fire out, and then it’s bedtime.' : 'It’s getting late. Press Sleep whenever Kreos is ready.';
     var sk = skillIdea(); if (sk) return sk; return n >= M.CAMPPAGES.length ? 'Go for a walk with nothing to look for. That’s allowed.' : Object.keys(C.seen).length < 9 ? 'Follow a trail Kreos hasn’t walked yet, and look for anything with a glint.' : 'Look for the pages still missing from the field journal.';
   }
   function campScene(c, t, nowS) {
@@ -6480,7 +6480,7 @@ var BSET = null;
     }
     if (night || SLEEP.start) { HK.x = bed[0]; HK.y = bed[1] + 30; HK.phase = 'idle'; HK.path = []; HK.free = false; campScene.up = true; }
     else if (campScene.up) { campScene.up = false; HK.x = bed[0]; HK.y = bed[1] + 40; if (L.solid(HK.x, HK.y)) { HK.x = L.ctr[4][0]; HK.y = L.ctr[4][1] + 50; } WCAM.snap = true; }
-    if (campScene.bedok !== bedOk()) { campScene.bedok = bedOk(); render(); } potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; if ($('dialog').hidden) courseTick(); stormTick(); if (campScene.sky !== M.campClouds(S)) { campScene.sky = M.campClouds(S); render(); } } woodsCam();
+    if (campScene.bedok !== bedOk()) { campScene.bedok = bedOk(); if (campScene.bedok) CAMPOPEN = 'tent'; render(); } potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; if ($('dialog').hidden) courseTick(); stormTick(); if (campScene.sky !== M.campClouds(S)) { campScene.sky = M.campClouds(S); render(); } } woodsCam();
     if (!night && !SLEEP.start && !MAP.open && !RSC && !S.camp.morning && !S.camp.course && $('dialog').hidden && HK.phase === 'idle' && M.noFire(S)) { var nf = campAct('campNoFire'); if (nf.ok) rustig('No campfire today', '“' + nf.msg + '”', [{ label: 'Supper inside, then', go: true }]); }
     if (S.camp.morning && !night && !SLEEP.start && !MAP.open && !RSC && $('dialog').hidden) { var why = S.camp.morning; campAct('campMorning'); dialog('Good morning!', why, [{ label: 'Up and out', go: true }].concat(M.campReady(S) && !M.CAMPSITES.filter(function (q) { return q.id === S.camp.tent.site; })[0].ok ? [{ label: 'Take the tent down', run: function () { toast(campAct('campStrike').msg); } }] : []), furl('rustig')); }
     Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^campwild-(\d+)-/.exec(k); if (m && +m[1] !== seed) delete PLACE_CACHE[k]; });
@@ -6617,10 +6617,10 @@ var BSET = null;
     if (isNight(S.time || 0) || M.hourNow(S) < 20) return skillDone(r, 'Out cold', r.msg); var U = S.camp.supper, open = U && !U.shut;
     dialog('Out cold', r.msg + (r.learned ? '\n\nKreos learned a camp skill! That’s ' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + '.' : '') + '\n\nThe stars are out, and somebody yawned. It might have been the moose.' + (open ? ' But supper hasn’t been put away yet.' : ' Time for bed.'), (open ? [{ label: 'Put the food away first', go: true }] : []).concat([{ label: 'Go to bed', go: !open, run: later(campBed) }]), furl('rustig'));
   }
-  // from eight o'clock, bed is always an option: by the fire, at the tent, in the cabin or from the panel
-  function bedOk() { return placeOf() === 'camp' && S.camp.at === 4 && !!S.camp.met && !isNight(S.time || 0) && !SLEEP.start && M.hourNow(S) >= 20; }
+  // from eight o'clock, bed is always an option: the Sleep button is on the picture, anywhere in the campground (1.85.2), and it's by the fire, at the tent, in the cabin and in the panel, too
+  function bedOk() { return placeOf() === 'camp' && !isNight(S.time || 0) && !SLEEP.start && M.hourNow(S) >= 20; }
   function bedGo() {
-    if (!bedOk() || campBusy()) return; if (M.campLit(S)) return fireOutAsk('It’s bedtime, but nobody goes to bed with a fire going. When is a fire really out?'); var U = S.camp.supper;
+    if (!bedOk()) return; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; if (S.camp.at === 4 && M.campLit(S)) return fireOutAsk('It’s bedtime, but nobody goes to bed with a fire going. When is a fire really out?'); var U = S.camp.supper;
     if (U && !U.shut) return dialog('Bedtime', 'Supper hasn’t been put away yet. Anything with a smell could bring somebody in the night.', [{ label: 'Put the food away first', go: true }, { label: 'Go to bed anyway', run: later(campBed) }], furl('rustig')); campBed();
   }
   function campBed() { if (placeOf() !== 'camp' || SLEEP.start) return; if (!isNight(S.time || 0)) advance(kreosHome() - (S.time || 0) + 0.001); save(); render(); }   // bedtime comes early. campScene does the rest
@@ -10188,7 +10188,7 @@ var BSET = null;
   function roomIn() { var at = M.roomTonight(S); if (!at || SLEEP.start) return; SKB = null; STAGE = null; CRANE = null; HDRAW = false; HPARTY = 0; CITYAT = 'room'; ROOMOF = at; fxSound('door'); render('tab-city'); }
   function roomOut() { lobIn(ROOMOF, true); }   // down the stairs
   function roomBed() { if (SLEEP.start || !M.roomTonight(S)) return; hkReset(); $('say').textContent = 'Kreos got into bed.'; goToSleep(); }
-  function bedtime() { if (placeOf() === 'city' && M.roomTonight(S)) { if (CITYAT !== 'room') roomIn(); return roomBed(); } goToSleep(); }
+  function bedtime() { if (placeOf() === 'camp') { if (bedOk()) return bedGo(); campScene.bed = false; return; } if (placeOf() === 'city' && M.roomTonight(S)) { if (CITYAT !== 'room') roomIn(); return roomBed(); } goToSleep(); }
   var ROOMOF = 'inn';
   function roomScene(c, t, nowS) {   // Room 12, or the one at the top of the oak
     var oak = ROOMOF === 'oak', i, tm = S.time || 0, dark = tm > 0.6 || SLEEP.start && !SLEEP.done, mine = !!M.roomTonight(S), rm = prefs.reducedMotion, bx = 400, by = 440; LIGHTS = []; GLOWS = [];
