@@ -1185,3 +1185,6 @@ Bed at camp was there from 8 PM, but inside a picture in the panel, and it was m
 - **The Imagination Realm keeps its own look** (`realWorld`), and so does the cave when Kreos is a warrior or a magician.
 - **Postcards** (`cardOpen`, `postPic`): the painting on the front, and a message on the back. Rustig's has his trail map. They're at the shops, and on the fridge at home.
 - **Building materials** are at the hardware store too, for the same price as Oulik's stall. The automatic order is still set at the stall.
+- **At night in the house** there are two things to do, and nothing else: Sleep, and the Imagination Realm (once there's an egg). The tabs, postcards, repairs and links come back when Kreos wakes up.
+- **Windstorm talks in a speech bubble** over his head, not in a pop-up. The first tap says hello, and each one after that tells one more piece of news. It's an HTML element, so the words stay readable on a small screen.
+- **The garden is in tabs**: Veggies, Flowers, Stand (with deliveries and the basket) and Barn. Each one fits beside the picture. Tapping a part of the picture opens its tab.
