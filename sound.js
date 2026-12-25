@@ -60,6 +60,7 @@
         wake: function (at) { ['E6', 'C6', 'A5', 'G5', 'E5', 'C5'].forEach(function (n, i) { var f = hz(n); tone(at + i * 0.11, f, f, 0.8, 0.05, 'triangle', bus, 0.004); }); },
         munch: function (at) { [0, 0.2, 0.4].forEach(function (d) { hiss(at + d, 0.07, 0.14, 'bandpass', 1500, 700, 1.2, bus); }); },
         clink: function (at) { [2100, 2850].forEach(function (f, i) { tone(at + i * 0.09, f, f, 0.32, 0.05, 'sine', bus, 0.002); tone(at + i * 0.09, f * 2.7, f * 2.7, 0.14, 0.02, 'sine', bus, 0.002); }); },
+        thunder: function (at) { hiss(at, 0.5, 0.2, 'lowpass', 420, 160, 0.6, bus); hiss(at + 0.25, 2.6, 0.42, 'lowpass', 190, 60, 0.7, bus); [0.3, 0.85, 1.5].forEach(function (d, i) { tone(at + d, 62 - i * 6, 34, 0.9, 0.34 - i * 0.08, 'sine', bus, 0.08); }); },   // a long way off: no crack, only the roll
         whiff: function (at) { whoosh(at, 0.32, 0.4, 420, 2400); tone(at + 0.12, 520, 210, 0.22, 0.12, 'triangle', bus); },
         hit: function (at) { crack(at, 0.55); thump(at, 190, 58, 0.17, 0.75); crunch(at, 0.13, 0.5, 3600, 380); ring(at + 0.004, [2140, 3190, 4370], 0.2, 0.07); },
         smash: function (at) { F.hit(at); thump(at + 0.01, 120, 30, 0.42, 0.7); crunch(at + 0.03, 0.34, 0.42, 1900, 140); },   // a strong one: while it's dizzy, or the last hit

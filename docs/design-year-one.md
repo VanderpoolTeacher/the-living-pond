@@ -1137,3 +1137,13 @@ The first half of step 3 in `docs/design-camp.md` (sections 87 and 91).
 - **The course (`courseOf`, `courseTick`):** four hidden posts around camp, then six across the wild country. Each is a direction and a number of paces. A compass and a counter are on the screen, and there are buttons to walk by direction and count.
 - **The lost game (`lostTry`, `lostGo`):** walking on makes Kreos harder to find, and a little map shows it. Then what helps, and three blasts.
 - **Two new camp skills,** so there are six.
+
+## 1.83: Reading the sky
+
+Section 88 in `docs/design-camp.md`.
+
+- **Look up (`campClouds`, `skyGo`, `skyArt`):** the clouds at the camp come from the weather that's really coming. Now and then the wisps come to nothing.
+- **The lesson (`SKYASK`, `skyLesson`):** four kinds of clouds, and what to do about thunder.
+- **The weather log (`skyGuess`, `skyResult`, `skyLog`):** guess wet or dry for tomorrow. The morning says how it went. A sudden thunderstorm doesn't count. The first checked guess earns the seventh camp skill.
+- **Thunderstorms (`campStorm`, `stormGo`, `stormTick`):** some warm summer afternoons, only at the camp. A cloud grows for three hours first. At the first rumble everything stops until Kreos is in the cabin, and then it's 30 minutes after the last thunder, with one more rumble to start the count again.
+- **Debug words:** `camp sky` and `camp storm`.

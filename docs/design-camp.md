@@ -108,9 +108,9 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 **Problem:** Weather changes, and nobody is there to say so.
 **Change:** Kreos learns a few clouds and what they often bring, and keeps a small weather log to compare with what happened. Thunder has one rule: go inside right away. Rustig's cabin is safe. The tent isn't.
 **Done when:**
-- [ ] The clouds match the game's real weather ahead
-- [ ] At the first thunder, everybody goes to the cabin and waits 30 minutes after the last
-- [ ] The log shows how often the player's guess was right
+- [x] The clouds match the game's real weather ahead
+- [x] At the first thunder, everybody goes to the cabin and waits 30 minutes after the last
+- [x] The log shows how often the player's guess was right
 
 ## 89. The field journal
 
@@ -218,7 +218,7 @@ New creatures live down there, made of cardboard and of what's around them: bark
 
 1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent. **Built in 1.80, with twelve pages.**
 2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food. **Built in 1.81.**
-3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost. **87 and 91 built in 1.82, with the yellow blazes explained.** Still to come: 88 (the sky) and 92 (look, don't touch).
+3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost. **87 and 91 built in 1.82, with the yellow blazes explained. 88 built in 1.83.** Still to come: 92 (look, don't touch).
 4. **The caves** (96, 97, 98): by day, by night, and the key.
 5. **The big hike** (90, 93, 94): night, the bridge and the lookout.
 6. **All year** (95): the rest of the journal, season by season.
@@ -257,6 +257,12 @@ These can all be changed. They follow the suggestions above.
 - **Winter nights are in the cabin,** and so is any night without a finished tent. Nobody can get stuck.
 - **A dead branch over the tent is the one spot that isn't funny,** so Rustig says no. The other poor spots are allowed, and the morning tells the story.
 - **Rustig lights the fire** in the late afternoon. Kreos's own turn came with section 84, in 1.81.
+
+## Checked while building 1.83
+
+- **Clouds:** small cumulus mean fair weather; cirrus are often the first sign of a warm front, and thicken into cirrostratus, which often means rain or snow within 24 hours; cumulonimbus is a thunderstorm; nimbostratus brings steady rain or snow (National Weather Service, NOAA).
+- **Thunder:** indoors at the first rumble, into a real building with wiring and plumbing or a hard-topped car, never a tent, and 30 minutes after the last thunder (National Weather Service, CDC, National Park Service).
+- **Afternoon thunderstorms are new, and only at the camp,** on about a quarter of warm summer days. The pond's weather hasn't changed.
 
 ## Facts checked for this plan
 
