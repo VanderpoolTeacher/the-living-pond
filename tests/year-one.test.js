@@ -1906,3 +1906,11 @@ test('the tent is still there in the morning, even after a bad night', function 
   var s = camper(dryDay()); s.camp.at = 4; s.camp.tent = { site: 'slope', step: 3 }; s.time = 0.8; nextDay0(s);
   if (s.camp.morning) { assert.ok(s.camp.tent && s.camp.tent.site === 'slope'); assert.ok(/still standing/.test(s.camp.morning)); s.time = 0.45; assert.ok(M.campGuide(s).some(function (q) { return q.id === 'move'; })); assert.ok(M.act(s, 'campStrike').ok); } else assert.fail('no morning');
 });
+test('finding the way: the blazes, the map, the course and the lost game', function () {
+  var s = camper(dryDay()), a = function () { return M.act.apply(null, [s].concat([].slice.call(arguments))); }, copy = function () { return M.validate(JSON.parse(JSON.stringify(s))).state.camp; }; s.camp.at = 4; s.time = 0.2;
+  assert.ok(a('campBlaze').first && !a('campBlaze').first); assert.ok(!a('courseGo', 0, 4).ok, 'the map comes first'); assert.ok(a('mapTurn', true).again && !s.camp.turned); a('mapTurn', false); assert.ok(s.camp.turned);
+  assert.ok(!a('courseGo', 1, 6).ok, 'the short one first'); assert.ok(a('courseGo', 0, 3).ok); a('courseFind'); assert.deepStrictEqual(copy().course, { long: 0, at: 1, n: 3 }); a('courseFind'); var r = a('courseFind'); assert.ok(r.done && r.learned && s.camp.skill.map && !s.camp.course); assert.strictEqual(copy().courses, 1); assert.ok(a('courseGo', 1, 6).ok); a('courseStop');
+  assert.ok(M.campGuide(s).some(function (q) { return q.id === 'lost0'; })); assert.ok(a('lostTry', 'walk').again && a('lostTry', 'run').again && !s.camp.lost); a('lostTry', 'stay'); assert.ok(!a('lostTry', 'rock').good && !a('lostTry', 'rock').ok); a('lostTry', 'whistle'); assert.deepStrictEqual(copy().lostkit, { rock: true, whistle: true }); a('lostTry', 'layers'); assert.ok(a('lostTry', 'blanket').done);
+  [0, 1, 2, 4].forEach(function (n) { assert.ok(a('lostTry', n).again, n); }); r = a('lostTry', 3); assert.ok(r.found && r.learned); assert.strictEqual(copy().lost, 3); assert.ok(a('lostTry', 'stay').ok, 'it can be played again');
+  delete s.camp.blaze; delete s.camp.course; delete s.camp.courses; delete s.camp.lost; delete s.camp.turned; delete s.camp.lostkit; var o = copy(); assert.ok(o.course === null && !o.lost && !o.blaze, 'an older save');
+});

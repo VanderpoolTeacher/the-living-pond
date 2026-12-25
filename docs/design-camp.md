@@ -99,9 +99,9 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 **Problem:** The lookout trail has places where it splits.
 **Change:** Kreos learns to turn the map to match the land, follow a compass direction, count paces, and use landmarks. It works like the treasure hunts in summer camps: find each post with a direction and a distance.
 **Done when:**
-- [ ] The compass really points north, and the map can be turned
-- [ ] There's a short course of posts to find, and longer ones later
-- [ ] Distance comes from counting paces
+- [x] The compass really points north, and the map can be turned
+- [x] There's a short course of posts to find, and longer ones later
+- [x] Distance comes from counting paces
 
 ## 88. Read the sky
 
@@ -136,9 +136,9 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 **Problem:** This is the most important thing here, and it's mostly about stopping.
 **Change:** Rustig plays it as a game, close to camp. The rule is STOP: stop, think, observe, plan. Stay in one place by a tree, stay warm, and be easy to see and hear: three blasts on a whistle.
 **Done when:**
-- [ ] Walking on makes Kreos harder to find, and staying put makes it quicker, and the map shows it
-- [ ] The player uses what's in the bag: a whistle, something bright, a warm layer
-- [ ] It's calm, and never scary
+- [x] Walking on makes Kreos harder to find, and staying put makes it quicker, and the map shows it
+- [x] The player uses what's in the bag: a whistle, something bright, a warm layer
+- [x] It's calm, and never scary
 
 ## 92. Look, don't touch
 
@@ -218,7 +218,7 @@ New creatures live down there, made of cardboard and of what's around them: bark
 
 1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent. **Built in 1.80, with twelve pages.**
 2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food. **Built in 1.81.**
-3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost.
+3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost. **87 and 91 built in 1.82, with the yellow blazes explained.** Still to come: 88 (the sky) and 92 (look, don't touch).
 4. **The caves** (96, 97, 98): by day, by night, and the key.
 5. **The big hike** (90, 93, 94): night, the bridge and the lookout.
 6. **All year** (95): the rest of the journal, season by season.
@@ -234,6 +234,13 @@ The elven kingdom itself is a chapter of its own, with its own plan.
 5. **Do the dream caves have battles,** like the first cave, or only puzzles? **Only puzzles.**
 6. **Who are the elves?** What the kingdom needs from Kreos decides what's behind the door.
 7. **Is it only for learning,** or does Rustig also need help running the campground as a business?
+
+## Checked while building 1.82
+
+- **Lost:** stop, think, observe, plan. Stay by a tree, or a bench or a big rock. Three whistle blasts, a rest, and three more (National Park Service, U.S. Forest Service).
+- **Blazes:** painted marks that lead along a trail (Pennsylvania DCNR, Appalachian Trail Conservancy). Real trails use their own colors, so yellow means camp only here.
+- **Map:** turn it until north on the map points to north in the real world (USGS, Missouri Department of Conservation). The game leaves out that a needle points to magnetic north, a little off true north.
+- **Paces:** counting them is a real way to estimate distance (Mississippi State University Extension, Michigan Tech).
 
 ## Checked while building 1.81
 
@@ -273,4 +280,4 @@ These can all be changed. They follow the suggestions above.
 | Lichen: a fungus and an alga living as one | U.S. Forest Service |
 | Turkey vulture: wings in a V, tipping from side to side, on rising warm air | National Park Service, Cornell Lab of Ornithology |
 
-**Still to check before building the rest:** poison ivy and what looks like it, ticks, first aid, clouds, three whistle blasts, red light at night, cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.
+**Still to check before building the rest:** poison ivy and what looks like it, ticks, first aid, clouds, red light at night, cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.
