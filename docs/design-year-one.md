@@ -1111,3 +1111,14 @@ The first step of `docs/design-camp.md` (sections 80, 82, 83, and the first twel
 - **To try it:** type `camp` in the debug box, or `camp journal` for every page.
 - 1.80.1: **the pill bug is drawn from above**, so both legs of each of its seven pairs can be counted.
 - 1.80.2: **the vulture no longer pops into the sky:** it was being hidden by a point 300 pixels below it.
+
+## 1.81: Camp skills, and Windstorm's visits
+
+The second step of `docs/design-camp.md` (sections 81, 84, 85 and 86).
+
+- **The bag (`CAMPBAG`, `bagPack`, `bagTell`):** 16 pounds at most, packed at the bus stop with the forecast in view. Somebody at home has to know the plan before the bus goes. The first morning tells what was missing.
+- **The fire (`firePrep`, `fireLay`, `fireTest`, `fireDouse`):** everything ready first, then small to big, with room for air. Rustig holds the matches. Nobody goes to bed, or home, until it's cold. No fires in wind, rain or a heat wave.
+- **Water (`campPot`, `potTick`):** the boil lasts one real minute.
+- **Food (`campSupper`, `campBox`):** whatever smells goes in the bear box. What's left out brings somebody in the night, and leaves tracks to read.
+- **The dragon's visits (`dragonVisit`, `dragonNews`, `dragonTell`, `dragonTreat`):** every third day he's in the barn. Before, he only stood there. Now he follows Kreos, tells the news from wherever the realm's story has got to, and there's a ball, a snack and a brush. The house says when he's there.
+- **The hollow tree** had a whole small tree pasted on top as its crown, trunk and shadow too. Now it's only the crown (`mapTree`'s `crown`), and it has limbs of its own in winter.
