@@ -1137,3 +1137,4 @@ The first half of step 3 in `docs/design-camp.md` (sections 87 and 91).
 - **The course (`courseOf`, `courseTick`):** four hidden posts around camp, then six across the wild country. Each is a direction and a number of paces. A compass and a counter are on the screen, and there are buttons to walk by direction and count.
 - **The lost game (`lostTry`, `lostGo`):** walking on makes Kreos harder to find, and a little map shows it. Then what helps, and three blasts.
 - **Two new camp skills,** so there are six.
+- 1.82.1: **no trees between the posts** (`wayClear`). The straight line from each post to the next is clear the whole way. Finding a post brings Kreos right up to it, so the next count starts from the right place.
