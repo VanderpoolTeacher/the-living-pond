@@ -1110,3 +1110,4 @@ The first step of `docs/design-camp.md` (sections 80, 82, 83, and the first twel
 - **The tent (`CAMPSITES`):** five spots with things for and against, three steps to put it up, and a morning that tells how it went.
 - **To try it:** type `camp` in the debug box, or `camp journal` for every page.
 - 1.80.1: **the pill bug is drawn from above**, so both legs of each of its seven pairs can be counted.
+- 1.80.2: **the vulture no longer pops into the sky:** it was being hidden by a point 300 pixels below it.
