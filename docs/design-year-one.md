@@ -1177,3 +1177,10 @@ The poison ivy lesson says *leaves in a bunch*, with numbers on the picture (`le
 ## 1.85.2: Sleep, from 8 PM, on the picture
 
 Bed at camp was there from 8 PM, but inside a picture in the panel, and it was missed more than once. Now the same Sleep button as everywhere else is on the scene from 8 PM, on every part of the campground. The panel opens on Bed, too. The number 4 brings Kreos back to the shops, where he got on, and not to the house.
+
+## 1.86: Pictures in every real-world menu, and postcards that turn over
+
+- **Tabs** (`TABPIC`, `tabPics`) and **buttons** (`BTNPIC`, `dressButtons`) get a picture from one table each. A new button only needs a line there.
+- **Tiles:** selling, pond upgrades, home goods, the map and the city's blocks. Tap one, and what it does opens under it.
+- **The Imagination Realm keeps its own look** (`realWorld`), and so does the cave when Kreos is a warrior or a magician.
+- **Postcards** (`cardOpen`, `postPic`): the painting on the front, and a message on the back. Rustig's has his trail map. They're at the shops, and on the fridge at home.
