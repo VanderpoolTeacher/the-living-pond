@@ -454,4 +454,19 @@ body.keysonly, body.keysonly * { cursor: none !important; }
 .campskills { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .campskills li { padding: 8px; border: 2px dashed #d9c39a; border-radius: 10px; font-size: 13px; text-align: center; }
 .campskills li.on { border-style: solid; border-color: #2f9e55; background: #eefaf0; font-weight: 700; }
-
+/* the camp menu: pictures, a drawer, and a compass of trails */
+.cic { width: 30px; height: 30px; display: block; }
+.ctiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 7px; }
+.ctile { position: relative; min-height: 66px; padding: 6px 4px 5px; display: grid; justify-items: center; align-content: start; gap: 2px; border: 2.5px solid var(--line); border-radius: 13px; background: #fff; color: var(--ink); font: 700 12px/1.15 var(--font); text-align: center; cursor: pointer; overflow-wrap: anywhere; }
+.ctile.on { background: #e9defd; box-shadow: inset 0 0 0 2px var(--purple); }
+.cdot { position: absolute; top: -6px; right: -5px; min-width: 20px; height: 20px; border: 2px solid var(--line); border-radius: 11px; background: #ffd23f; color: #18202b; font: 900 12px/16px var(--font); text-align: center; }
+.cdot.ok { background: #5cc47c; }
+.cdrawer { display: grid; gap: 6px; padding: 8px 10px; border-radius: 12px; background: #f4eefe; } .cdrawer[hidden] { display: none; }
+.cplace { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding-top: 5px; }
+.ctrails { display: grid; justify-items: center; gap: 4px; max-width: 142px; } .cwhere { font-size: 12px !important; line-height: 1.25; }
+.cpads { display: grid; grid-template-columns: repeat(3, 44px); grid-auto-rows: 44px; gap: 3px; justify-content: center; }
+.cpad { display: grid; place-items: center; padding: 0; border: 2.5px solid var(--line); border-radius: 12px; background: #fff; color: #3a7d4c; cursor: pointer; } .cpad.new { background: #fff3c4; } .cpad.on { background: var(--green); color: #fff; } .cpad .cic { width: 24px; height: 24px; }
+.cpad .cic path { stroke: var(--line); } .cmid { display: grid; place-items: center; color: var(--ink); font-size: 18px; } .cmid .cic { width: 28px; height: 28px; }
+.ctile:hover, .cpad:hover { filter: brightness(.96); } .ctile:focus-visible, .cpad:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.ctiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nosaved .scene .save { display: none; }
