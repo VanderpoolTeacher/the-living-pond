@@ -1184,3 +1184,4 @@ Bed at camp was there from 8 PM, but inside a picture in the panel, and it was m
 - **Tiles:** selling, pond upgrades, home goods, the map and the city's blocks. Tap one, and what it does opens under it.
 - **The Imagination Realm keeps its own look** (`realWorld`), and so does the cave when Kreos is a warrior or a magician.
 - **Postcards** (`cardOpen`, `postPic`): the painting on the front, and a message on the back. Rustig's has his trail map. They're at the shops, and on the fridge at home.
+- **Building materials** are at the hardware store too, for the same price as Oulik's stall. The automatic order is still set at the stall.

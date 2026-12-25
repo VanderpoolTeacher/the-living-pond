@@ -602,6 +602,10 @@ test('pellet delivery is set up at the market and comes when pellets run low', f
   s.place = 'market'; s.time = 0.3; assert.ok(M.act(s, 'setDelivery', 0).ok); M.nextDay(s); assert.strictEqual(s.coins, 3);
 });
 
+test('building materials at the hardware store: the same price, and in its account', function () {
+  var s = at(50, 'shops'); s.time = 0.1; s.coins = 30; s.inv.materials = 0; assert.ok(!M.act(s, 'buyMaterials', 3).ok, 'before nine'); s.time = 0.3; assert.ok(M.shopsOpen(s)); var r = M.act(s, 'buyMaterials', 6); assert.ok(r.ok, r.msg); assert.strictEqual(s.inv.materials, 6); assert.strictEqual(s.coins, 30 - 6 * M.BALANCE.lumber.cost);
+  assert.strictEqual(s.books.tx[s.books.tx.length - 1].w, 'hardware'); s.coins = 2; assert.ok(!M.act(s, 'buyMaterials', 1).ok); s.place = 'home'; s.coins = 30; assert.ok(!M.act(s, 'buyMaterials', 1).ok);
+});
 test('building materials can be bought at the market for repairs', function () {
   var s = at(50); s.time = 0.3; s.inv.materials = 0; s.coins = 30;
   var r = M.act(s, 'travel', 'home'); r = M.act(s, 'fixRepair', 'roof'); assert.strictEqual(r.ok, false); assert.ok(/market/.test(r.msg));
