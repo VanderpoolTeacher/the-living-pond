@@ -145,9 +145,9 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 **Problem:** A few plants and small animals are worth knowing before they know you.
 **Change:** Kreos learns to spot poison ivy, checks for ticks after a walk, and gives wild animals plenty of room. Wild berries and mushrooms are for looking at.
 **Done when:**
-- [ ] The player can tell poison ivy from plants that look like it
-- [ ] A tick check is part of coming back to camp
-- [ ] There's a first-aid kit, and Rustig uses it with Kreos for small things, such as a blister
+- [x] The player can tell poison ivy from plants that look like it
+- [x] A tick check is part of coming back to camp
+- [x] There's a first-aid kit, and Rustig uses it with Kreos for small things, such as a blister
 
 ## 93. The bridge on the lookout trail
 
@@ -218,7 +218,7 @@ New creatures live down there, made of cardboard and of what's around them: bark
 
 1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent. **Built in 1.80, with twelve pages.**
 2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food. **Built in 1.81.**
-3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost. **87 and 91 built in 1.82, with the yellow blazes explained. 88 built in 1.83.** Still to come: 92 (look, don't touch).
+3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost. **87 and 91 built in 1.82, with the yellow blazes explained. 88 built in 1.83, and 92 in 1.85.**
 4. **The caves** (96, 97, 98): by day, by night, and the key.
 5. **The big hike** (90, 93, 94): night, the bridge and the lookout.
 6. **All year** (95): the rest of the journal, season by season.
@@ -258,6 +258,15 @@ These can all be changed. They follow the suggestions above.
 - **A dead branch over the tent is the one spot that isn't funny,** so Rustig says no. The other poor spots are allowed, and the morning tells the story.
 - **Rustig lights the fire** in the late afternoon. Kreos's own turn came with section 84, in 1.81.
 
+## Checked while building 1.85
+
+- **Poison ivy:** three leaflets, the middle one on a longer stalk, leaves that alternate along the stem; red in fall; a hairy vine or a low plant. Virginia creeper usually has five leaflets, but young plants can have three. Box elder leaves are opposite each other (University of Maryland Extension, Missouri Department of Conservation, CDC/NIOSH). Brambles have prickles and saw-toothed leaves (Michigan State University).
+- **After touching it:** wash right away with soap and lots of water, wash clothes too, and never burn it (CDC/NIOSH).
+- **Ticks:** check in the hair, in and around the ears, under the arms, in the belly button, around the waist and behind the knees, and shower within two hours. A tick can be as small as a poppy seed (CDC, NIH). Remove it with tweezers, close to the skin, straight up and steady, then wash. In the game, a grown-up does that. A rash or fever afterwards is for a doctor (CDC). The game leaves out one place on CDC's list, between the legs, and says to have a grown-up help at home.
+- **Animals:** if your thumb covers the whole animal at arm's length, that's a good distance (Leave No Trace). Many parks ask for 25 yards, and 100 yards for bears and wolves (National Park Service).
+- **Blisters:** don't pop it, put a ring of padding around it, and cover it loosely. Most heal in a week or two (American Academy of Dermatology).
+- **Not checked against a source:** that more redness, heat or pain means telling a grown-up, and that wild berries a bird eats can make a person sick. Both are common advice, and should be read over by a person.
+
 ## Checked while building 1.83
 
 - **Clouds:** small cumulus mean fair weather; cirrus are often the first sign of a warm front, and thicken into cirrostratus, which often means rain or snow within 24 hours; cumulonimbus is a thunderstorm; nimbostratus brings steady rain or snow (National Weather Service, NOAA).
@@ -286,4 +295,4 @@ These can all be changed. They follow the suggestions above.
 | Lichen: a fungus and an alga living as one | U.S. Forest Service |
 | Turkey vulture: wings in a V, tipping from side to side, on rising warm air | National Park Service, Cornell Lab of Ornithology |
 
-**Still to check before building the rest:** poison ivy and what looks like it, ticks, first aid, clouds, red light at night, cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.
+**Still to check before building the rest:** red light at night, cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.
