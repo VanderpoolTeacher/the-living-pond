@@ -2739,13 +2739,13 @@
   function campOpen(s) { return !!s.camp.map; }
   function campNext(s) { var h = hourNow(s) - 0.02; return (s.place === 'camp' ? CAMPBUS.back : CAMPBUS.out).filter(function (q) { return q >= h; })[0] || 0; }
   function campWhy(s) { var a = s.place === 'camp' && campStorm(s.day), h0 = hourNow(s); return stormDue(s) ? 'Not with thunder about. The bus can wait, and so can Kreos.' : a && h0 >= a - 3 && h0 < a && campNext(s) >= a ? 'There’s a storm building, and it’s a long wait at an open bus stop. Stay close to the cabin until it’s over.' : !campOpen(s) ? 'Kreos doesn’t know the way to the campground yet.' : !campNext(s) ? s.place === 'camp' ? 'The last bus has gone. It’s a night at camp, and there’s a bus at 8 in the morning.' : 'The last bus to the trailhead has gone for today.' : s.place !== 'camp' && s.coins < CAMPBUS.fare ? 'A ticket, there and back, costs ' + CAMPBUS.fare + ' coins.' : s.place !== 'camp' && !s.camp.told ? 'First, somebody at home should know where Kreos is going, and when to expect Kreos back.' : s.place === 'camp' && campLit(s) ? 'Not with the fire still hot. It has to be out, and cold, first.' : ''; }
-  A.campBus = function (s) {   // there from the shops, or back home. wait: until the bus, on the bus, and the last mile on foot, in hours
+  A.campBus = function (s) {   // there from the shops, and back to the shops. wait: until the bus, on the bus, and the last mile on foot, in hours
     var why = campWhy(s), out = s.place !== 'camp', h = campNext(s), r, c = s.camp; if (why) return no(why);
     r = ok(''); r.out = out; r.at = h; r.wait = Math.max(0, h - hourNow(s)) + CAMPBUS.ride + CAMPBUS.walk; r.first = out && !c.trips;
     r.along = out && folkToday(s).some(function (f) { return f.id === 'rustig'; });   // Rustig was in town, and rides back on the same bus
     if (out) { pay(s, 'bus', -CAMPBUS.fare, { w: 'farm', x: 'Bus to the trailhead' }); c.trips++; c.at = 4; c.seen[4] = true; c.tent = null; campClear(c); c.bag = c.bag || {}; if (r.first) log(s, 'Kreos took the bus to the trailhead, and walked up to the campground for the first time.'); }
     else { c.tent = null; c.morning = ''; campClear(c); c.told = false; }   // the tent comes down, and goes back in its bag
-    dropStick(s); r.to = s.place = out ? 'camp' : 'home'; r.msg = out ? 'The campground! It smells of pine trees and wood smoke.' : 'Home again, with some of the campground still on Kreos’s shoes.'; return r;
+    dropStick(s); r.to = s.place = out ? 'camp' : 'shops'; r.msg = out ? 'The campground! It smells of pine trees and wood smoke.' : 'Back at the shops, with some of the campground still on Kreos’s shoes.'; return r;
   };
   A.campEnter = function (s, id) {
     var T = campMap(s.cave.seed).tiles[id], c = s.camp; if (typeof id !== 'number' || !T) return no('There’s no such place.');

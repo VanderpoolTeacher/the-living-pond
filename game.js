@@ -576,7 +576,7 @@ var BSET = null;
     var here = placeOf(), open = M.townOpen(S), shut = open && !M.marketOpen(S) ? ' (closed)' : '';
     var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage']].concat(M.groceryOpen(S) ? [['garden', 'The garden']] : [], [['market', 'The market' + shut], ['shops', 'The shops' + (open && !M.shopsOpen(S) ? ' (closed)' : '')]]) : []);
     var IN = { home: 'Back inside the house', garage: 'Back inside the garage', cave: 'Back inside the cave', pond: 'Back to the pond', forest: 'Back to the woods', market: 'Back to the market', shops: 'Back to the shops', garden: 'Back to the garden', city: 'Back to the city', camp: 'Back to the camp' };
-    return '<div class="card" id="sec-map"><h3>Out and about</h3><p>' + (here === 'camp' ? (M.campNext(S) ? 'The next number 4 home leaves the trailhead at ' + clockWords(M.campNext(S)) + '.' : M.campWhy(S)) + ' Where should Kreos go?' : here === 'city' ? (M.bikeWhy(S, 'home') ? 'Home is a bus ride away. ' : 'Home is half an hour away by bike, or there’s the bus. ') + (M.busWhy(S) || 'The next bus leaves at ' + clockWords(M.nextBus(S)) + '.') + ' Where should Kreos go?' : 'Where should Kreos go?') + '</p><div class="row"><button class="btn go" data-ui="closemap">' + IN[here] + '</button>' + (here !== 'city' && !M.bikeWhy(S) ? '<button class="btn" data-go="city">The city, by bike</button>' : '') + (here === 'shops' && M.campOpen(S) ? '<button class="btn" data-go="camp">The campground, by bus</button>' : '') + '</div><div class="row">' +
+    return '<div class="card" id="sec-map"><h3>Out and about</h3><p>' + (here === 'camp' ? (M.campNext(S) ? 'The next number 4 back to the shops leaves the trailhead at ' + clockWords(M.campNext(S)) + '.' : M.campWhy(S)) + ' Where should Kreos go?' : here === 'city' ? (M.bikeWhy(S, 'home') ? 'Home is a bus ride away. ' : 'Home is half an hour away by bike, or there’s the bus. ') + (M.busWhy(S) || 'The next bus leaves at ' + clockWords(M.nextBus(S)) + '.') + ' Where should Kreos go?' : 'Where should Kreos go?') + '</p><div class="row"><button class="btn go" data-ui="closemap">' + IN[here] + '</button>' + (here !== 'city' && !M.bikeWhy(S) ? '<button class="btn" data-go="city">The city, by bike</button>' : '') + (here === 'shops' && M.campOpen(S) ? '<button class="btn" data-go="camp">The campground, by bus</button>' : '') + '</div><div class="row">' +
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { return '<button class="btn" data-go="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' + (here === 'city' && MAP.whole ? '<h4 class="skb-h">Around the city</h4><div class="row">' + BLOCKS.map(function (b) { return '<button class="btn" data-go="b:' + b.id + '">' + blockName(b) + '</button>'; }).join('') + (M.libOpen(S) ? '<button class="btn" data-go="b:library">Library</button>' : '') + '<button class="btn" data-go="b:museum">Museum</button>' + '</div>' : '') + '</div>';
   }
   function mapTrace(step) { if (!PREVIEW) return; try { if (step) localStorage.setItem('living-pond-last-step', step); else localStorage.removeItem('living-pond-last-step'); } catch (e) {} }
@@ -1232,7 +1232,7 @@ var BSET = null;
   function slowBy() { return placeOf() === 'camp' && isNight(S.time || 0) ? 1 : placeOf() === 'city' || placeOf() === 'camp' ? 7 : S.cave.dream ? DREAMSLOW : M.makeBelieve(S) ? SLOW : 1; }
   function tickClock(nowMs) {
     var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs;
-    var night = (S.time || 0) >= kreosHome() - 0.02 && !HATCH && !SLEEP.start && !S.cave.dream && !DREAM; if ($('next-day').hidden === night) $('next-day').hidden = !night;
+    var night = (S.time || 0) >= kreosHome() - 0.02 && !HATCH && !SLEEP.start && !S.cave.dream && !DREAM || bedOk() && !RSC && !MAP.open; if ($('next-day').hidden === night) $('next-day').hidden = !night;
     if (!document.hidden && $('dialog').hidden && $('hero').hidden && !SLEEP.start && !DREAM && !HATCH) {
       if (!(GJ && /^(cleanJunk|bringIn)$/.test(GJ.name)) && !(placeOf() === 'city' && (ERA !== 2 || /^(clock|era)$/.test(CITYAT)))) advance(dt / DAY_SECONDS / slowBy());   // each trip in or out of the garage has its own set time, so the whole clear-out fits in a day
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
@@ -6176,7 +6176,7 @@ var BSET = null;
     add(L.fire, 90, function () { var on = fireOn(); campFire(c, t, on, fireLeaves()); if (on) campLight(L.fire[0], L.fire[1] - 14, 190, still ? 0.9 : 0.85 + Math.sin(t * 9) * 0.06); });
     add(L.rustig, 190, function () { drawFriend(c, 'rustig', 0, 0, t, 0.98, { flip: HK.x < L.rustig[0] ? -1 : 1, wave: !S.camp.met && t % 4 < 2 }); });
     if (!S.camp.met) add([L.rustig[0], L.rustig[1] + 1], 200, function () { cityHint(c, 0, -190, t, 0); });
-    add(L.sign, 80, function () { c.fillStyle = 'rgba(30,50,15,.3)'; c.beginPath(); c.ellipse(3, 1, 18, 5, 0, 0, 7); c.fill(); c.fillStyle = '#7a5232'; c.fillRect(-4, -62, 8, 62); signOn(c, -46, -72, 92, 26, 'BUS HOME', '#2f6f4a', '#fff6e4'); });
+    add(L.sign, 80, function () { c.fillStyle = 'rgba(30,50,15,.3)'; c.beginPath(); c.ellipse(3, 1, 18, 5, 0, 0, 7); c.fill(); c.fillStyle = '#7a5232'; c.fillRect(-4, -62, 8, 62); signOn(c, -46, -72, 92, 26, 'BUS STOP', '#2f6f4a', '#fff6e4'); });
     add([L.sites.dead[0] + 34, L.sites.dead[1] - 40], 220, function () {   // the big old tree, and the branch that's only just holding on
       c.fillStyle = 'rgba(20,45,15,.25)'; c.beginPath(); c.ellipse(10, 3, 60, 12, 0, 0, 7); c.fill(); c.strokeStyle = '#8a8074'; c.lineCap = 'round'; [[22, 0, 0, -6, -70, 0, -120], [11, 0, -84, -30, -110, -64, -128], [10, 0, -100, 26, -140, 52, -156], [8, 0, -118, -6, -150, -18, -178], [5, -40, -116, -52, -136, -56, -154]].forEach(function (q) { c.lineWidth = q[0]; c.beginPath(); c.moveTo(q[1], q[2]); c.quadraticCurveTo(q[3], q[4], q[5], q[6]); c.stroke(); });
       c.strokeStyle = '#6e655a'; c.lineWidth = 2; [[-5, -20, -4, -60], [4, -14, 3, -70], [0, -40, -1, -90]].forEach(function (q) { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.stroke(); }); c.save(); c.translate(-58, -126); c.rotate(0.9 + (still ? 0 : Math.sin(t * 1.4) * 0.05)); c.strokeStyle = '#9a9084'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, 0); c.lineTo(52, 6); c.moveTo(30, 3); c.lineTo(44, -14); c.stroke(); c.restore(); });
@@ -6413,7 +6413,7 @@ var BSET = null;
   }
   // what's in the menu here. go: there's something to do. The first one with go is open, until somebody picks another
   function campMenu(T) {
-    var C = S.camp, L = []; if (!C.met) return T.id === 4 ? [{ id: 'tent', name: 'Tent', h: tentBody() }, { id: 'bus', name: 'Bus home', h: busBody() }] : [];
+    var C = S.camp, L = []; if (!C.met) return T.id === 4 ? [{ id: 'tent', name: 'Tent', h: tentBody() }, { id: 'bus', name: 'Bus', h: busBody() }] : [];
     var no = M.fireWhy(S), lit = M.campLit(S), out = C.supper && !C.supper.shut, sup = !C.supper && !M.supperWhy(S), last = C.log[C.log.length - 1], learn = C.sky < M.SKYASK.length;
     if (T.id === 4) {
       L.push({ id: 'supper', name: 'Supper', go: out || sup, done: C.skill.food, h: supperBody(), n: 1 });
@@ -6426,7 +6426,7 @@ var BSET = null;
       if (!C.course) { L.push({ id: 'way', name: 'Compass', go: !C.skill.map, done: C.skill.map, h: wayBody(), n: 5 }); L.push({ id: 'lost', name: 'Lost?', go: C.lost < 3 && !!C.skill.map, done: C.skill.lost, h: lostBody(), n: 5 }); }
       L.push({ id: 'leaf', name: 'Leaves', go: C.leafrun < M.LEAFWIN, done: C.leafrun >= M.LEAFWIN, h: leafBody(), n: 6 });
       L.push({ id: 'aid', name: 'First aid', go: M.tickDue(S) || !M.aidWhy(S), done: C.skill.look, h: aidBody(), n: M.tickDue(S) ? 1.5 : 5.5 });
-      L.push({ id: 'bus', name: 'Bus home', h: busBody() });
+      L.push({ id: 'bus', name: 'Bus', h: busBody() });
     }
     return L;
   }
@@ -6439,7 +6439,7 @@ var BSET = null;
   function tentBody() {
     var tn = S.camp.tent, why = M.tentWhy(S); return '<p>' + (tn ? tn.step >= 3 ? 'The tent is ready.' : tn.step === 1 ? 'The tent is standing, but nothing is holding it down.' : 'The pegs are in. It still needs the rain cover.' : why ? why : 'Where should it go? Look at each spot first. Up as well as down.') + (tn && tn.step >= 3 || why ? '' : ' If it’s not up by dark, there’s a bunk in the cabin.') + '</p>' + (isNight(S.time || 0) ? '' : '<div class="row">' + (bedOk() ? cBtn('bed:', 'Go to bed' + (M.campReady(S) ? '' : ', in the cabin'), true) : '') + (tn ? cBtn('tent:', tn.step === 1 ? 'Put in the pegs' : tn.step === 2 ? 'Put on the rain cover' : 'The tent', tn.step < 3) : why ? '' : M.CAMPSITES.map(function (q) { return cBtn('site:' + q.id, q.name); }).join('')) + '</div>');
   }
-  function busBody() { var nx = M.campNext(S); return '<p>' + (nx ? 'The next number 4 leaves the trailhead at ' + clockWords(nx) + '. The ticket is already paid for.' : M.campWhy(S)) + '</p>' + (nx && !isNight(S.time || 0) ? '<div class="row">' + cBtn('sign:', 'Go home') + '</div>' : ''); }
+  function busBody() { var nx = M.campNext(S); return '<p>' + (nx ? 'The next number 4 leaves the trailhead at ' + clockWords(nx) + '. The ticket is already paid for.' : M.campWhy(S)) + '</p>' + (nx && !isNight(S.time || 0) ? '<div class="row">' + cBtn('sign:', 'Bus to the shops') + '</div>' : ''); }
   function fireBody() {
     var C = S.camp, F = C.fire, no = M.fireWhy(S), lit = M.campLit(S); return '<p>' + (lit ? F.step === 5 ? 'It’s wet, but is it out?' : 'It’s burning nicely.' : no ? '“' + no + '”' : F ? 'It isn’t ready to light yet.' : 'Rustig will help Kreos make one.') + '</p><div class="row">' + cBtn('fire:', lit ? F.step === 5 ? 'Finish putting it out' : 'The campfire' : no ? 'Ask why not' : F ? 'Go on with the fire' : 'Make a campfire', !no && !C.skill.fire || lit) + '</div>';
   }
@@ -6468,7 +6468,7 @@ var BSET = null;
   }
   function campIdea() {
     var C = S.camp, n = Object.keys(C.pages).length; if (!C.met) return 'Say hello to Rustig, by the fire.'; if (M.campClouds(S) === 'tower') return 'That cloud keeps growing. Stay close to the cabin.'; if (isNight(S.time || 0)) return 'Listen to the owl for a minute, and then sleep.'; if (!campWinter() && !M.campReady(S) && (S.time || 0) > 0.36) return 'Get the tent up before dark.';
-    if (bedOk() && !(C.supper && !C.supper.shut)) return M.campLit(S) ? 'It’s getting late. Put the fire out, and then it’s bedtime.' : 'It’s getting late. Kreos can go to bed.';
+    if (bedOk() && !(C.supper && !C.supper.shut)) return M.campLit(S) ? 'It’s getting late. Put the fire out, and then it’s bedtime.' : 'It’s getting late. Press Sleep whenever Kreos is ready.';
     var sk = skillIdea(); if (sk) return sk; return n >= M.CAMPPAGES.length ? 'Go for a walk with nothing to look for. That’s allowed.' : Object.keys(C.seen).length < 9 ? 'Follow a trail Kreos hasn’t walked yet, and look for anything with a glint.' : 'Look for the pages still missing from the field journal.';
   }
   function campScene(c, t, nowS) {
@@ -6480,7 +6480,7 @@ var BSET = null;
     }
     if (night || SLEEP.start) { HK.x = bed[0]; HK.y = bed[1] + 30; HK.phase = 'idle'; HK.path = []; HK.free = false; campScene.up = true; }
     else if (campScene.up) { campScene.up = false; HK.x = bed[0]; HK.y = bed[1] + 40; if (L.solid(HK.x, HK.y)) { HK.x = L.ctr[4][0]; HK.y = L.ctr[4][1] + 50; } WCAM.snap = true; }
-    if (campScene.bedok !== bedOk()) { campScene.bedok = bedOk(); render(); } potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; if ($('dialog').hidden) courseTick(); stormTick(); if (campScene.sky !== M.campClouds(S)) { campScene.sky = M.campClouds(S); render(); } } woodsCam();
+    if (campScene.bedok !== bedOk()) { campScene.bedok = bedOk(); if (campScene.bedok) CAMPOPEN = 'tent'; render(); } potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; if ($('dialog').hidden) courseTick(); stormTick(); if (campScene.sky !== M.campClouds(S)) { campScene.sky = M.campClouds(S); render(); } } woodsCam();
     if (!night && !SLEEP.start && !MAP.open && !RSC && !S.camp.morning && !S.camp.course && $('dialog').hidden && HK.phase === 'idle' && M.noFire(S)) { var nf = campAct('campNoFire'); if (nf.ok) rustig('No campfire today', '“' + nf.msg + '”', [{ label: 'Supper inside, then', go: true }]); }
     if (S.camp.morning && !night && !SLEEP.start && !MAP.open && !RSC && $('dialog').hidden) { var why = S.camp.morning; campAct('campMorning'); dialog('Good morning!', why, [{ label: 'Up and out', go: true }].concat(M.campReady(S) && !M.CAMPSITES.filter(function (q) { return q.id === S.camp.tent.site; })[0].ok ? [{ label: 'Take the tent down', run: function () { toast(campAct('campStrike').msg); } }] : []), furl('rustig')); }
     Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^campwild-(\d+)-/.exec(k); if (m && +m[1] !== seed) delete PLACE_CACHE[k]; });
@@ -6617,10 +6617,10 @@ var BSET = null;
     if (isNight(S.time || 0) || M.hourNow(S) < 20) return skillDone(r, 'Out cold', r.msg); var U = S.camp.supper, open = U && !U.shut;
     dialog('Out cold', r.msg + (r.learned ? '\n\nKreos learned a camp skill! That’s ' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + '.' : '') + '\n\nThe stars are out, and somebody yawned. It might have been the moose.' + (open ? ' But supper hasn’t been put away yet.' : ' Time for bed.'), (open ? [{ label: 'Put the food away first', go: true }] : []).concat([{ label: 'Go to bed', go: !open, run: later(campBed) }]), furl('rustig'));
   }
-  // from eight o'clock, bed is always an option: by the fire, at the tent, in the cabin or from the panel
-  function bedOk() { return placeOf() === 'camp' && S.camp.at === 4 && !!S.camp.met && !isNight(S.time || 0) && !SLEEP.start && M.hourNow(S) >= 20; }
+  // from eight o'clock, bed is always an option: the Sleep button is on the picture, anywhere in the campground (1.85.2), and it's by the fire, at the tent, in the cabin and in the panel, too
+  function bedOk() { return placeOf() === 'camp' && !isNight(S.time || 0) && !SLEEP.start && M.hourNow(S) >= 20; }
   function bedGo() {
-    if (!bedOk() || campBusy()) return; if (M.campLit(S)) return fireOutAsk('It’s bedtime, but nobody goes to bed with a fire going. When is a fire really out?'); var U = S.camp.supper;
+    if (!bedOk()) return; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; if (S.camp.at === 4 && M.campLit(S)) return fireOutAsk('It’s bedtime, but nobody goes to bed with a fire going. When is a fire really out?'); var U = S.camp.supper;
     if (U && !U.shut) return dialog('Bedtime', 'Supper hasn’t been put away yet. Anything with a smell could bring somebody in the night.', [{ label: 'Put the food away first', go: true }, { label: 'Go to bed anyway', run: later(campBed) }], furl('rustig')); campBed();
   }
   function campBed() { if (placeOf() !== 'camp' || SLEEP.start) return; if (!isNight(S.time || 0)) advance(kreosHome() - (S.time || 0) + 0.001); save(); render(); }   // bedtime comes early. campScene does the rest
@@ -6898,11 +6898,11 @@ var BSET = null;
   function campBusGo() {
     var why = M.campWhy(S); if (why) return toast(why); if (placeOf() !== 'shops' && placeOf() !== 'camp') return toast('The number 4 stops at the shopping center.'); SKB = null; PCARD = null; if (JQ.length) release(); if (MAP.open) MAP.open = false;
     var r = M.act(S, 'campBus'); if (!r.ok) return toast(r.msg); hkReset(); BOIL = null; campScene.up = campScene.bed = false; tab = tabsAt()[0]; advance(r.wait / 24); save(); render('tab-' + tab); if (placeOf() !== r.to) return; var L = campLayout, at = ROAD.woods + 620;
-    rscGo([{ set: 'ride', sign: r.out ? '4 TRAILHEAD' : '4 SHOPS', a: r.out ? ROAD.shops : at, b: r.out ? at : ROAD.home, go: true, stop: true, len: r.out ? 9 : 6, say: r.out ? 'The ' + clockWords(r.at) + ' number 4' + (r.along ? ', with Rustig and forty feet of new rope in the seat behind' : '') + '. Past the farm, past the woods, to where the road gives up. After that it’s a mile on foot.' : 'The number 4 home. Kreos fell asleep on the window, and woke up at the right stop.' }], function () { if (placeOf() === 'camp') { var p = L().ctr[4]; woodsStartAt([p[0] + 82, p[1] + 44]); } toast(r.msg); render(); if (placeOf() === 'camp') $('panel').focus({ preventScroll: true }); });
+    rscGo([{ set: 'ride', sign: r.out ? '4 TRAILHEAD' : '4 SHOPS', a: r.out ? ROAD.shops : at, b: r.out ? at : ROAD.shops, go: true, stop: true, len: 9, say: r.out ? 'The ' + clockWords(r.at) + ' number 4' + (r.along ? ', with Rustig and forty feet of new rope in the seat behind' : '') + '. Past the farm, past the woods, to where the road gives up. After that it’s a mile on foot.' : 'The number 4, back to the shops. Kreos fell asleep on the window, and woke up at the right stop.' }], function () { if (placeOf() === 'camp') { var p = L().ctr[4]; woodsStartAt([p[0] + 82, p[1] + 44]); } toast(r.msg); render(); if (placeOf() === 'camp') $('panel').focus({ preventScroll: true }); });
   }
   function campHome() {
     var nx = M.campNext(S), why = M.campWhy(S); if (why) return toast(why);
-    dialog('The number 4', 'The next bus leaves the trailhead at ' + clockWords(nx) + ', and it stops at the house. ' + (S.camp.tent ? 'Kreos will take down the tent first.' : 'It’s a mile’s walk down.'), [{ label: 'Stay a while', go: !S.camp.nights }, { label: 'Go home', go: !!S.camp.nights, run: later(function () { if (placeOf() === 'camp') campBusGo(); }) }]);
+    dialog('The number 4', 'The next bus leaves the trailhead at ' + clockWords(nx) + ', and it goes back to the shops. ' + (S.camp.tent ? 'Kreos will take down the tent first.' : 'It’s a mile’s walk down.'), [{ label: 'Stay a while', go: !S.camp.nights }, { label: 'Take the bus', go: !!S.camp.nights, run: later(function () { if (placeOf() === 'camp') campBusGo(); }) }]);
   }
 
   // ---------- the cave: one room at a time, in bedazzled cardboard (issues #60, #61) ----------
@@ -10188,7 +10188,7 @@ var BSET = null;
   function roomIn() { var at = M.roomTonight(S); if (!at || SLEEP.start) return; SKB = null; STAGE = null; CRANE = null; HDRAW = false; HPARTY = 0; CITYAT = 'room'; ROOMOF = at; fxSound('door'); render('tab-city'); }
   function roomOut() { lobIn(ROOMOF, true); }   // down the stairs
   function roomBed() { if (SLEEP.start || !M.roomTonight(S)) return; hkReset(); $('say').textContent = 'Kreos got into bed.'; goToSleep(); }
-  function bedtime() { if (placeOf() === 'city' && M.roomTonight(S)) { if (CITYAT !== 'room') roomIn(); return roomBed(); } goToSleep(); }
+  function bedtime() { if (placeOf() === 'camp') { if (bedOk()) return bedGo(); campScene.bed = false; return; } if (placeOf() === 'city' && M.roomTonight(S)) { if (CITYAT !== 'room') roomIn(); return roomBed(); } goToSleep(); }
   var ROOMOF = 'inn';
   function roomScene(c, t, nowS) {   // Room 12, or the one at the top of the oak
     var oak = ROOMOF === 'oak', i, tm = S.time || 0, dark = tm > 0.6 || SLEEP.start && !SLEEP.done, mine = !!M.roomTonight(S), rm = prefs.reducedMotion, bx = 400, by = 440; LIGHTS = []; GLOWS = [];
