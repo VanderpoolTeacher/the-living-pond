@@ -1165,3 +1165,11 @@ Section 88 in `docs/design-camp.md`.
 - **First-aid box (`AIDASK`, `aidStep`):** once Kreos has seen four parts of the map, there's a sore heel to look after.
 - All three together earn the eighth camp skill.
 - **Debug word:** `camp leaves`. It starts this part again from the beginning.
+
+## 1.85.1: The shops, in pictures
+
+The shops' tabs, the hardware store, seeds, bikes, the bus stop and packing the bag are pictures now (`pTile`, `facts`, `shopArt`). Tap one, and its words and its button open under it. The bus tab asks where to first, so only one bus shows at a time, and the timetable is behind *All times*.
+
+Supper at camp now needs a lit campfire (`supperFire`). When it's too wet or windy for one, Rustig cooks on the cabin stove.
+
+The poison ivy lesson says *leaves in a bunch*, with numbers on the picture (`leafMarks`). Botanists call the whole bunch one leaf, and each part a leaflet, but that got in the way. Hot, dry days count as too dangerous for a fire. Rustig says so himself, once a day (`noFire`), and says that supper is inside.
