@@ -1109,3 +1109,4 @@ The first step of `docs/design-camp.md` (sections 80, 82, 83, and the first twel
 - **The field journal (`CAMPPAGES`, `campArt`):** each page is a close-up drawing and one thing to notice in it. Some can only be found in their season.
 - **The tent (`CAMPSITES`):** five spots with things for and against, three steps to put it up, and a morning that tells how it went.
 - **To try it:** type `camp` in the debug box, or `camp journal` for every page.
+- 1.80.1: **the pill bug is drawn from above**, so both legs of each of its seven pairs can be counted.
