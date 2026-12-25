@@ -2748,11 +2748,43 @@
     var r = ok(''); r.first = !c.seen[id]; c.at = id; c.seen[id] = true; r.land = T.land; r.all = r.first && Object.keys(c.seen).length === 9;
     r.msg = r.all ? 'That’s the whole map filled in!' : r.first ? 'Somewhere new: ' + CAMPNAMES[T.land] + '.' : ''; if (r.all) log(s, 'Walked all of the wild country around the campground.'); return r;
   };
+  // What Rustig has to say (1.81.1): everything that would help right now, the most useful first. id: changes when the job does, so the screen can tell what he's said already.
+  // go: the button that starts it, and what it says. The last few are only good company
+  function campRoute(s, id) {   // which trails to take from where Kreos is, as compass letters
+    var T = campMap(s.cave.seed).tiles, q = [s.camp.at], way = {}; way[s.camp.at] = [];
+    while (q.length) { var a = q.shift(); if (a === id) return way[a]; Object.keys(T[a].doors).forEach(function (d) { var b = T[a].doors[d]; if (!way[b]) { way[b] = way[a].concat(d); q.push(b); } }); } return [];
+  }
+  function campGuide(s) {
+    var c = s.camp, t = s.time || 0, win = season(s).id === 'winter', late = t > 0.42, F = c.fire, U = c.supper, L = [], T = campMap(s.cave.seed).tiles, D = { n: 'north', s: 'south', e: 'east', w: 'west' }, N = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'],
+      add = function (id, line, go, label) { L.push({ id: id, line: line, go: go || '', label: label || '' }); },
+      way = function (id) { return campRoute(s, id).map(function (d, i) { return (i ? 'then ' : '') + D[d]; }).join(', '); }, walk = function (id) { var d = campRoute(s, id)[0]; return d ? ['go:' + d, 'Walk ' + D[d]] : ['', '']; }, w;
+    if (c.tracks) add('tracks', 'Somebody came through in the night, and wasn’t shy about it. Go and read the tracks. Count the toes.', 'tracks:', 'Look at the tracks');
+    if (campLit(s) && F.step === 5) add('douse', 'That fire’s only pretending to be out. Water, stir, water again, and then hold the back of your hand above it. Cold is out. Warm isn’t.', 'fire:', 'Go to the fire');
+    if (U && !U.shut) { var left = CAMPSMELL.filter(function (q) { return q.smell && !U.box[q.id]; }).length; if (left) add('smell' + left, 'My nose says there’s still something out. ' + N[left] + (left === 1 ? ' thing.' : ' things.') + ' It doesn’t have to be food. It only has to smell like something.'); else add('lid', 'I can’t smell a thing. That’s everything. Shut the lid, and hear it click.', 'bear:', 'Go to the bear box'); }
+    var tent = function () { if (win || campReady(s)) return; var k = c.tent; if (!k) add('site', (late ? 'Sun’s going, so pick a spot now. ' : 'The tent needs a spot. ') + 'Look up first: nothing dead hanging over it. Then look down: flat, and a little bit high, so rain runs away from it and not into it.'); else if (k.step === 1) add('peg', 'The tent’s standing, but only because it’s being polite. It needs pegs. Lean them away from the tent, so the rope pulls against them.', 'tent:', 'Peg it down'); else add('cover', 'Pegs are in. Now the rain cover. Pull it tight. A saggy one drips on you at two in the morning.', 'tent:', 'Put the cover on'); };
+    if (late) tent();
+    if (c.pot === 1) add('boil', 'That pot’s full of creek, and creek is full of company. Boil it. Big rolling bubbles, one whole minute, and don’t count fast.', 'boil:', 'Put the pot on');
+    if (c.pot === 2) add('pour', 'It’s boiled. Leave the lid on and let it cool, and then it can go in your bottle.' + (t < c.cool ? ' Not yet, though. Hot water is patient. Be more patient.' : ' Should be about right by now.'), t < c.cool ? '' : 'pour:', 'Fill the bottle');
+    if (campLit(s) && F.step === 4) add('burning', 'That’s a good fire. Nothing to do but feed it and keep an eye on it. Before bed, we put it all the way out, together.' + (c.skill.fire ? '' : ' That’s the half of it most people forget.'));
+    else if (!campLit(s) && c.cold !== s.day && !c.skill.fire && t < 0.55) { w = fireWhy(s); if (w) add('nofire', w); else if (!F) add('fire', 'Want to learn to make a fire? You do the thinking, and I hold the matches. Three things to get ready before we even look at a match.', 'fire:', 'Make a campfire'); else if (F.step === 0) { var P = F.prep; add('prep' + Object.keys(P).length, 'We’re not ready for a match yet. ' + (!P.ring ? 'Look at the ring. What’s in there that shouldn’t be?' : !P.water ? 'What do you want right beside you, if a fire gets ideas?' : 'And something to stir the ashes with, for later.'), 'fire:', 'Go on with the fire'); } else add('lay' + F.step, 'Small first, then bigger. One match can light a dry leaf. It can’t light a log, and it gets its feelings hurt trying. And leave gaps. A fire breathes.', 'fire:', 'Go on with the fire'); }
+    if (!c.skill.water && !c.pot) { w = potWhy(s); if (w) add('frozen', w); else { var Cr = T.filter(function (q) { return q.land === 'creek'; })[0]; add('water', 'We’ll want water. My pot is down by the creek: go ' + (way(Cr.id) || 'and look on the bank') + '. It looks clean. Have a closer look before you believe it.', walk(Cr.id)[0], walk(Cr.id)[1]); } }
+    if (!late) tent();
+    if (!supperWhy(s)) add('supper', 'I’ve got soup on. Sit down. And after, we put away everything that smells, because we’re not the only ones who like soup.', 'supper:', 'Have supper'); else if (!U && !c.skill.food) add('soon', 'Supper’s when the sun starts down. After that I’ll show you what the big metal box is for.');
+    if (!c.skill.bag) add('bag', 'Next trip, have a good look at the forecast before you pack. Cold night, warm layers. And whatever the sky says, a light, some water, and a map.');
+    CAMPPAGES.filter(function (P) { return !c.pages[P.id] && campOut(s, P); }).map(function (P) { var Q = T.filter(function (q) { return q.land === P.land && q.n === P.n; })[0]; return { P: P, id: Q.id, d: campRoute(s, Q.id).length }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 4).forEach(function (o, i) {   // the four closest empty pages, each in his own words
+      var y = way(o.id), at = y ? 'go ' + y + ', to ' + CAMPNAMES[o.P.land] : 'right around here', sp = o.P.spot.charAt(0).toLowerCase() + o.P.spot.slice(1), g = walk(o.id);
+      add('page-' + o.P.id, ['Your journal’s got room in it. ' + cap(at) + ', and look for this: ' + sp + '.', 'I saw something this morning that you’d like. ' + cap(sp) + '. ' + (y ? 'To find it, ' + at : 'It’s ' + at) + '.', cap(sp) + '. That’s all I’ll say about it. ' + cap(at) + '.', 'Most people walk straight past this one: ' + sp + '. You won’t. ' + cap(at) + '.'][i], g[0], g[1]); });
+    if (Object.keys(c.pages).length === CAMPPAGES.length) add('full', 'Twelve pages. … I’ve been here a long time, and I still walk past half of that.');
+    if (campSkillN(s) === CAMPSKILLS.length) add('all', 'All four camp skills. I haven’t got anything left to nag you about. I’ll think of something.');
+    if (win) add('stove', 'Winter nights, everybody sleeps in the cabin. The stove does the talking.');
+    add('blaze', 'Lost the trail? Find a yellow blaze. They all lead back here.'); add('slow', 'Walk slower. No, slower than that. There you go.'); add('close', 'If it runs away, you were too close. If it doesn’t notice you, you’re doing it right.'); add('owl', 'You can hear an owl think, up here. Mostly it thinks about mice.');
+    return L;
+  }
   // Rustig: hello the first time, with a journal and a tent. After that, whatever is most useful to say
   A.campTalk = function (s) {
-    var c = s.camp, r = ok(''), n = Object.keys(c.pages).length, win = season(s).id === 'winter', late = (s.time || 0) > 0.42;
+    var c = s.camp, r = ok(''), win = season(s).id === 'winter';
     if (!c.met) { c.met = s.day; r.first = true; log(s, 'Rustig gave Kreos a field journal, and the loan of a tent.'); r.line = 'You came. Good. Sit anywhere that isn’t the fire. … Here’s a field journal, and it’s empty, which is the best kind. Don’t pick things and don’t catch them. Just look, until you see something you missed. … ' + (win ? 'Too cold for the tent tonight. There’s a bunk in the cabin.' : 'And there’s a tent you can borrow. Take your time finding a spot for it. The spot’s the hard part.'); return r; }
-    r.line = win && late ? 'Winter nights, everybody sleeps in the cabin. The stove does the talking.' : late && !win && !campReady(s) ? 'Sun’s going. I’d get that tent up while you can still see your own feet.' : !n ? 'Nothing in the journal yet? Try a muddy bank. Mud remembers everybody.' : n === CAMPPAGES.length ? 'Twelve pages. … I’ve been here a long time, and I still walk past half of that.' : ['Lost the trail? Find a yellow blaze. They all lead back here.', 'Walk slower. No, slower than that. There you go.', 'If it runs away, you were too close. If it doesn’t notice you, you’re doing it right.', 'You can hear an owl think, up here. Mostly it thinks about mice.'][(s.day + n) % 4]; return r;
+    r.line = campGuide(s)[0].line; return r;
   };
   // The landmarks, one worth the walk in every part
   var CAMPSIGHTS = {
@@ -4018,7 +4050,7 @@
       if (need && here !== need) return no('Kreos is at ' + PLACES[here].name + '. Open the map and go to ' + PLACES[need].name + ' first.');
       return A[name].apply(null, [s].concat([].slice.call(arguments, 2)));
     },
-    CAMPBUS: CAMPBUS, CAMPNAMES: CAMPNAMES, CAMPSIGHTS: CAMPSIGHTS, CAMPPAGES: CAMPPAGES, CAMPSITES: CAMPSITES, campMap: campMap, campTile: campTile, campOpen: campOpen, campNext: campNext, campWhy: campWhy, campPage: campPage, campOut: campOut, campReady: campReady, tentWhy: tentWhy, CAMPBAG: CAMPBAG, CAMPSMELL: CAMPSMELL, CAMPSKILLS: CAMPSKILLS, BAGMAX: BAGMAX, bagWeight: bagWeight, campLit: campLit, fireWhy: fireWhy, potWhy: potWhy, supperWhy: supperWhy, campSky: campSky, campSkillN: campSkillN,
+    CAMPBUS: CAMPBUS, CAMPNAMES: CAMPNAMES, CAMPSIGHTS: CAMPSIGHTS, CAMPPAGES: CAMPPAGES, CAMPSITES: CAMPSITES, campGuide: campGuide, campMap: campMap, campTile: campTile, campOpen: campOpen, campNext: campNext, campWhy: campWhy, campPage: campPage, campOut: campOut, campReady: campReady, tentWhy: tentWhy, CAMPBAG: CAMPBAG, CAMPSMELL: CAMPSMELL, CAMPSKILLS: CAMPSKILLS, BAGMAX: BAGMAX, bagWeight: bagWeight, campLit: campLit, fireWhy: fireWhy, potWhy: potWhy, supperWhy: supperWhy, campSky: campSky, campSkillN: campSkillN,
     MONEY: MONEY, moneySummary: moneySummary, booksReport: booksReport, bookName: bookName, BOOKWHO: BOOKWHO, nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, carpRest: carpRest, frostDay: frostDay, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,

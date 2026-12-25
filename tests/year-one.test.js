@@ -1894,3 +1894,11 @@ test('the dragon’s visits: he has true news from the realm, and one of each tr
   ['play', 'brush', 'feed'].forEach(function (q) { D.on = D.on || 0; assert.ok(M.act(s, 'dragonTreat', q).ok, q); assert.ok(!M.act(s, 'dragonTreat', q).ok, 'once a day'); }); assert.ok(M.validate(JSON.parse(JSON.stringify(s))).ok !== false);
   s.day++; assert.ok(!M.dragonVisit(s)); assert.ok(!M.act(s, 'dragonTell', 0).ok); assert.ok(!M.act(s, 'dragonTreat', 'play').ok);
 });
+test('Rustig’s guidance: the next useful thing first, and never the same thing twice in a row', function () {
+  var s = camper(dryDay()), ids = function () { return M.campGuide(s).map(function (q) { return q.id; }); }, first = function () { return M.campGuide(s)[0]; }; s.time = 0.2; s.camp.at = 4;
+  var L = M.campGuide(s); assert.strictEqual(first().id, 'fire'); assert.ok(L.length > 8); assert.strictEqual(new Set(ids()).size, L.length); assert.strictEqual(new Set(L.map(function (q) { return q.line; })).size, L.length); L.forEach(function (q) { assert.strictEqual(!!q.go, !!q.label || q.id === 'pour', q.id); assert.ok(!/undefined/.test(q.line + q.go)); });
+  var T = M.campMap(s.cave.seed).tiles, W = L.filter(function (q) { return q.id === 'water'; })[0], at = 4, D = { north: 'n', south: 's', east: 'e', west: 'w' }; W.line.match(/go ([a-z, ]+)\./)[1].split(', ').forEach(function (d) { at = T[at].doors[D[d.replace('then ', '')]]; }); assert.strictEqual(T[at].land, 'creek', 'his directions are right');
+  M.act(s, 'firePrep', 'ring'); assert.ok(/right beside you/.test(first().line)); M.act(s, 'firePrep', 'water'); assert.ok(/stir the ashes/.test(first().line)); M.act(s, 'firePrep', 'shovel'); assert.strictEqual(first().id, 'lay1');
+  s.camp.pot = 1; assert.strictEqual(first().id, 'boil'); s.camp.pot = 0; s.time = 0.45; assert.strictEqual(first().id, 'site'); s.camp.tent = { site: 'pine', step: 1 }; assert.strictEqual(first().id, 'peg'); s.camp.tent.step = 3; assert.ok(ids().indexOf('site') < 0);
+  M.act(s, 'campSupper'); assert.strictEqual(first().id, 'smell6'); M.act(s, 'campBox', 'soup'); assert.strictEqual(first().id, 'smell5'); M.CAMPSMELL.forEach(function (q) { M.act(s, 'campBox', q.id); }); assert.strictEqual(first().id, 'lid');
+});

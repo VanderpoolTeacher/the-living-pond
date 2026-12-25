@@ -6289,8 +6289,16 @@ var BSET = null;
     if (campBusy()) return false; var near = campThings().map(function (q) { return [Math.min(Math.hypot(q.at[0] - HK.x, q.at[1] - HK.y), Math.hypot(q.x - HK.x, q.y - HK.y)), q]; }).filter(function (z) { return z[0] < 95; }).sort(function (a, b) { return a[0] - b[0]; })[0]; if (!near) return false; KEYS = {}; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.dir = near[1].x < HK.x ? -1 : 1; campDo(near[1]); return true;
   }
   function campAct() { var r = M.act.apply(null, [S].concat([].slice.call(arguments))); if (r.ok) { save(); render(); } return r; }
+  // Rustig, by the fire: the most useful thing he hasn't said yet today. When he's said it all, he starts again
+  var SAIDBY = { day: 0, ids: {} };
+  function rustigTalk() {
+    if (!S.camp.met) { var r = campAct('campTalk'); if (r.first) fxSound('friend'); return dialog('Rustig', '“' + r.line + '”', [{ label: 'What should I do first?', go: true, run: later(rustigTalk) }, { label: 'Thank you, Rustig', run: function () { toast('Kreos has a field journal! Look for anything with a glint.'); } }], furl('rustig')); }
+    if (SAIDBY.day !== S.day) SAIDBY = { day: S.day, ids: {} };
+    var L = M.campGuide(S).filter(function (q) { return q.id !== 'boil' || !BOIL; }), q = L.filter(function (z) { return !SAIDBY.ids[z.id]; })[0]; if (!q) { SAIDBY.ids = {}; q = L[0]; } SAIDBY.ids[q.id] = 1;
+    dialog('Rustig', '“' + q.line + '”', (q.go ? [{ label: q.label, go: true, run: later(function () { campClick(q.go); }) }] : []).concat([{ label: 'What else?', go: !q.go, run: later(function () { if (!campBusy()) rustigTalk(); }) }, { label: 'See you, Rustig' }]), furl('rustig'));
+  }
   function campDo(q) {
-    if (q.kind === 'rustig') { var r = campAct('campTalk'); if (r.first) fxSound('friend'); return dialog('Rustig', '“' + r.line + '”', [{ label: r.first ? 'Thank you, Rustig' : 'See you, Rustig', go: true, run: function () { if (r.first) toast('Kreos has a field journal! Look for anything with a glint.'); } }], furl('rustig')); }
+    if (q.kind === 'rustig') return rustigTalk();
     if (q.kind === 'cabin') return dialog('Rustig’s cabin', 'One room, one stove, and eleven coils of rope. There’s a spare bunk' + (campWinter() ? ', and in winter that’s where everybody sleeps.' : ', in case the tent doesn’t work out.'), [{ label: 'Back outside', go: true }].concat(S.camp.pot === 1 && !BOIL ? [{ label: 'Boil the pot on the stove', run: function () { potBoil('stove'); } }] : []));
     if (SKILLDO[q.kind]) return SKILLDO[q.kind](q.id);
     if (q.kind === 'sign') return campHome();
