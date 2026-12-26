@@ -1203,6 +1203,7 @@ test('equipment: bought in the village, one thing in each slot, better gear need
   s.fantasy.coins = 0; assert.strictEqual(M.act(s, 'buyKit', 'button').ok, false);
 });
 function shopAt(s, who) { var h = M.realmHere(s).houses.filter(function (q) { return q.who === who; })[0]; assert.ok(M.act(s, 'realmStep', h.x + 2.5, h.y + 1.5).ok); }
+function won(s) { [0, 1, 2, 3, 4].forEach(function (n) { s.realm.opened['prize' + n] = 1; }); return s; }   // all five treasures: the secret stairs are open
 function dreamer(seed) { var s = M.demo(); s.place = 'home'; s.fantasy.egg = 1; s.cave.seed = seed || 1; assert.ok(M.act(s, 'enterDream', 'warrior').ok); return s; }
 test('the realm: the same seed makes the same world, with six lands, three villages, a castle and a two-level cave much bigger than the real one', function () {
   var a = M.realmMap(77, 'world'); for (var i = 0; i < 18; i++) M.realmMap(900 + i, 'world'); var b = M.realmMap(77, 'world'); assert.notStrictEqual(a, b); assert.deepStrictEqual(a, b); assert.notDeepStrictEqual(a.t, M.realmMap(78, 'world').t);
@@ -1298,8 +1299,8 @@ test('gear blocks damage instead of adding hearts, and the blocked share adds up
   s.fantasy.wear.armor = 'dragonmail'; s.fantasy.wear.charm = 'glow'; assert.strictEqual(M.maxHp(s), M.CAVE.hp); assert.ok(Math.abs(M.resist(s) - 0.7) < 1e-9);
 });
 test('the knights’ path: a secret stair in the Rootwork, a map made at random once and then kept, and a masked knight to free', function () {
-  var s = dreamer(5), R = s.realm, v0 = M.realmMap(R.seed, 'v0'), st = v0.things.filter(function (q) { return q.type === 'stair'; })[0];
-  assert.ok(st, 'the Rootwork has a secret stair'); [1, 2, 3, 4].forEach(function (n) { var vm = M.realmMap(R.seed, 'v' + n), sn = vm.things.filter(function (q) { return q.type === 'stair'; })[0]; assert.ok(sn && sn.n === n, 'star dungeon ' + n + ' has its stair'); assert.ok(M.realmOpen(vm, sn.x - 0.5, sn.y + 1.6)); });
+  var s = won(dreamer(5)), R = s.realm, v0 = M.realmMap(R.seed, 'v0'), st = v0.things.filter(function (q) { return q.type === 'stair'; })[0];
+  assert.ok(st, 'the Rootwork has a secret stair'); [1, 2, 3, 4].forEach(function (n) { var vm = M.realmMap(R.seed, 'v' + n), sn = vm.things.filter(function (q) { return q.type === 'stair'; })[0]; assert.ok(sn && sn.n === n, 'star dungeon ' + n + ' has its stair'); assert.ok(M.realmOpen(vm, sn.x + 0.5, sn.y + 1.6)); });
   R.map = 'v0'; R.x = st.x - 0.5; R.y = st.y + 1.6; assert.ok(M.realmOpen(v0, R.x, R.y), 'Kreos can stand by the stair');
   var r = M.act(s, 'realmTouch', st.id); assert.ok(r.ok, r.msg); assert.strictEqual(R.map, 'k0'); var seed = R.kseed.k0; assert.ok(seed >= 1);
   var k = M.realmHere(s); assert.ok(k.path >= 5); assert.ok(M.realmOpen(k, R.x, R.y));
@@ -1358,7 +1359,7 @@ test('the path’s own mini bosses have names of their own: the Sogworks still h
   var src = require('fs').readFileSync(__dirname + '/../model.js', 'utf8'); [].concat.apply(['thrall'], Object.keys(M.PATH_MINIS).map(function (k) { return M.PATH_MINIS[k].concat([M.PATH_GATE[k]]); })).forEach(function (k) { assert.strictEqual(src.split('\n    ' + k + ': {').length, 2, k + ' is defined once'); });
 });
 test('every star dungeon has its knights’ path, its own knight to free and its own charm', function () {
-  var s = dreamer(5), R = s.realm, F = s.fantasy; F.kit.holder = 1;
+  var s = won(dreamer(5)), R = s.realm, F = s.fantasy; F.kit.holder = 1;
   [0, 1, 2, 3, 4].forEach(function (n) { var vm = M.realmMap(R.seed, 'v' + n), st = vm.things.filter(function (q) { return q.type === 'stair'; })[0]; R.map = 'v' + n; R.x = st.x - 0.5; R.y = st.y + 1.6;
     assert.ok(M.act(s, 'realmTouch', st.id).ok); assert.strictEqual(R.map, 'k' + n); assert.ok(R.kseed['k' + n] >= 1); var k = M.realmHere(s), tr = k.things.filter(function (q) { return q.type === 'treasure'; })[0];
     R.beaten['k' + n + 'knight'] = 1; R.x = tr.x + 0.5; R.y = tr.y + 1.6; var r = M.act(s, 'realmTouch', tr.id); assert.ok(r.ok, r.msg); assert.ok(F.kit[M.PATH_KIT[n]]); });
@@ -1374,7 +1375,7 @@ test('potions by the handful: 1, 5, 10 or as many as the coins buy, up to 999', 
   F.potions = 0; assert.ok(M.act(s, 'buyFantasy', 'potion').ok); assert.strictEqual(F.potions, 1, 'one when no number is given');
 });
 test('freed Star Knights go back to the castle one at a time: when the next is freed, and the last when Kreos leaves its path', function () {
-  var s = dreamer(5), R = s.realm, free = function (n) { var vm = M.realmMap(R.seed, 'v' + n), st = vm.things.filter(function (q) { return q.type === 'stair'; })[0]; R.map = 'v' + n; R.x = st.x - 0.5; R.y = st.y + 1.6; M.act(s, 'realmTouch', st.id);
+  var s = won(dreamer(5)), R = s.realm, free = function (n) { var vm = M.realmMap(R.seed, 'v' + n), st = vm.things.filter(function (q) { return q.type === 'stair'; })[0]; R.map = 'v' + n; R.x = st.x - 0.5; R.y = st.y + 1.6; M.act(s, 'realmTouch', st.id);
     var b = M.realmHere(s).foes.filter(function (f) { return f.boss; })[0]; R.x = b.x; R.y = b.y; assert.ok(M.act(s, 'realmMeet', b.id).ok); s.cave.foeHp = 1; s.cave.hp = 99; M.act(s, 'caveFight', 'attack', 0.5); assert.ok(R.beaten['k' + n + 'knight']); };
   free(0); assert.ok(!M.knightHome(R, 0), 'stays in the hall for now');
   var up = M.realmHere(s).things.filter(function (q) { return q.type === 'up'; })[0]; R.x = up.x + 0.5; R.y = up.y + 1.6; M.act(s, 'realmTouch', 'up'); assert.ok(!M.knightHome(R, 0), 'still there after Kreos leaves');
@@ -1822,6 +1823,27 @@ test('look, don’t touch: the leaves, the tick check and the blister make one s
   M.TICKSPOTS.forEach(function (q) { var r = a('tickLook', q.id); assert.ok(r.ok, r.msg); if (r.found) { assert.strictEqual(copy().tickon, 1); assert.ok(!a('tickLook', 'hair').ok); assert.ok(a('tickOff', 'pull').again && a('tickOff', 'wait').again); assert.ok(a('tickOff', 'tell').ok); } }); assert.strictEqual(s.camp.tickn, 1); assert.ok(!M.tickDue(s) && !s.camp.skill.look);
   [0, 1, 2, 3].forEach(function (k) { s.camp.seen[k] = true; }); var r; M.AIDASK.forEach(function (q) { r = a('aidStep', q.a); }); assert.ok(r.done && r.learned && s.camp.skill.look); assert.ok(!a('aidStep', 0).ok); assert.ok(copy().skill.look && copy().aid === 3);
   ['leaf', 'leafn', 'leafrun', 'brush', 'ticks', 'tickon', 'tickn', 'aid'].forEach(function (k) { delete s.camp[k]; }); var o = copy(); assert.ok(o.leaf === 0 && o.tickn === 0 && o.ticks === null, 'an older save');
+});
+test('the secret stairs stay sealed until all five treasures are found', function () {
+  var s = dreamer(5), R = s.realm; [0, 1, 2, 3, 4, 5].forEach(function (got) { if (got) R.opened['prize' + (got - 1)] = 1; [0, 1, 2, 3, 4].forEach(function (n) { var st = M.realmMap(R.seed, 'v' + n).things.filter(function (q) { return q.type === 'stair'; })[0]; R.map = 'v' + n; R.x = st.x - 0.5; R.y = st.y + 1.6; var r = M.act(s, 'realmTouch', st.id); assert.strictEqual(r.ok, got === 5, got + ' found, door ' + n); assert.strictEqual(R.map, (got === 5 ? 'k' : 'v') + n); }); });
+  // somebody already down there when the seals came in can still walk out
+  delete R.opened.prize2; var up = M.realmHere(s).things.filter(function (q) { return q.type === 'up'; })[0]; R.x = up.x + 0.5; R.y = up.y + 1.6; assert.ok(M.act(s, 'realmTouch', 'up').ok); assert.strictEqual(R.map, 'v4');
+});
+test('the Magic Key opens all five star doors, and can’t be lost', function () {
+  var s = dreamer(5), R = s.realm, doors = M.realmMap(R.seed, 'world').things.filter(function (q) { return q.type === 'door'; }), at = function (d) { R.map = 'world'; R.x = d.x + 0.5; R.y = d.y + 1.6; return M.act(s, 'realmTouch', d.id); };
+  assert.ok(!at(doors[0]).ok, 'no key yet'); assert.ok(!M.validate(JSON.parse(JSON.stringify(s))).state.realm.key); R.key = s.day; doors.forEach(function (d) { assert.ok(at(d).ok); assert.ok(R.key); });
+  R.key = 0; assert.ok(M.validate(JSON.parse(JSON.stringify(s))).state.realm.key, 'back when the game loads'); R.opened = { treasure: 1 }; assert.ok(at(doors[3]).ok, 'and at the next door'); assert.ok(R.key);
+});
+// 1.85.7: stairs, slabs, chests and treasures keep clear of the tunnels
+test('nothing stands in a way through', function () {
+  ['d1', 'd2', 'v0', 'v3', 'k0'].forEach(function (key) {
+    var crowded = 0, all = 0; for (var n = 0; n < 40; n++) {
+      var m = M.realmMap(1000 + n * 7919, key), at = {}, ids = {}; m.things.forEach(function (T) { if (T.type === 'find') return; assert.ok(!at[T.x + ',' + T.y], 'two things in one spot'); at[T.x + ',' + T.y] = 1; ids[T.id] = 1; });
+      assert.ok(M.realmOpen(m, m.start.x, m.start.y), 'the start is open');
+      m.things.forEach(function (T) { if (!/^(up|down|stair|treasure)$/.test(T.type)) return; var R = m.rooms.filter(function (q) { return T.x >= q.x && T.x < q.x + q.w && T.y === q.y; })[0]; all++; if (R && [-1, 0, 1].some(function (d) { return T.x + d >= R.x && T.x + d < R.x + R.w && M.realmOpen(m, T.x + d + 0.5, R.y - 0.5); })) crowded++; });
+    }
+    assert.ok(crowded / all < 0.04, key + ': ' + crowded + ' of ' + all + ' crowd a tunnel');
+  });
 });
 console.log(passed + ' tests passed');
 test('looking after the dragon: good days add up, he grows slowly, and a missed day does no harm', function () {
