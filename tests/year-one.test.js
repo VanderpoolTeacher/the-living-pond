@@ -602,6 +602,17 @@ test('pellet delivery is set up at the market and comes when pellets run low', f
   s.place = 'market'; s.time = 0.3; assert.ok(M.act(s, 'setDelivery', 0).ok); M.nextDay(s); assert.strictEqual(s.coins, 3);
 });
 
+test('the skate leaderboard: where the last run came, who is just ahead, and the top score', function () {
+  var s = M.demo(), R = s.city.run; assert.strictEqual(M.lastRun(s), null); M.debugJump(s, 'grocery'); assert.ok(M.debugJump(s, 'free skate').ok); s.time = 0.3; s.place = 'city';
+  var go = function (m, st) { var r = M.act(s, 'freeSkate', m, st); assert.ok(r.ok, r.msg); return M.lastRun(s); }, L = go(200, 11); assert.deepStrictEqual([L.run.p, L.rank, L.next.id, L.next.p, L.top.id, L.top.p], [255, 5, 'stil', 300, 'oupa', 1500]);
+  L = go(1500, 10); assert.deepStrictEqual([L.rank, L.next, L.top], [1, null, null]); L = go(20, 0); assert.deepStrictEqual([L.run.p, L.rank, L.next.id, L.top.p], [20, 9, 'cogi', 1550]);
+  for (var i = 0; i < 12; i++) go(900, 0); L = go(10, 0); assert.ok(!R.board.some(function (q) { return q.k === L.run.k; })); assert.strictEqual(L.run.p, 10, 'kept, even when it is not one of his best'); assert.ok(M.act(s, 'skateName', 'ABC').ok);
+  var b = M.lastRun(M.validate(JSON.parse(JSON.stringify(s))).state); assert.deepStrictEqual([b.run.p, b.run.n, b.next.id], [10, 'ABC', 'cogi']);
+});
+test('building materials at the hardware store: the same price, and in its account', function () {
+  var s = at(50, 'shops'); s.time = 0.1; s.coins = 30; s.inv.materials = 0; assert.ok(!M.act(s, 'buyMaterials', 3).ok, 'before nine'); s.time = 0.3; assert.ok(M.shopsOpen(s)); var r = M.act(s, 'buyMaterials', 6); assert.ok(r.ok, r.msg); assert.strictEqual(s.inv.materials, 6); assert.strictEqual(s.coins, 30 - 6 * M.BALANCE.lumber.cost);
+  assert.strictEqual(s.books.tx[s.books.tx.length - 1].w, 'hardware'); s.coins = 2; assert.ok(!M.act(s, 'buyMaterials', 1).ok); s.place = 'home'; s.coins = 30; assert.ok(!M.act(s, 'buyMaterials', 1).ok);
+});
 test('building materials can be bought at the market for repairs', function () {
   var s = at(50); s.time = 0.3; s.inv.materials = 0; s.coins = 30;
   var r = M.act(s, 'travel', 'home'); r = M.act(s, 'fixRepair', 'roof'); assert.strictEqual(r.ok, false); assert.ok(/market/.test(r.msg));
