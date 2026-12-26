@@ -158,6 +158,28 @@ test('map: travel between places, and jobs only work where Kreos is', function (
   var g = at(40, 'garage'); nextDay0(g); assert.strictEqual(g.place, 'home');
 });
 
+test('the house opens the morning after the first fish settle in, long before the town (1.89.1)', function () {
+  var s = M.newState(); s.flags.inletClear = s.flags.bankRepaired = s.flags.filled = s.flags.full = true; s.flags.filledDay = 1; s.pond = { water: 90, oxygen: 70, phyto: 40, zoo: 35, sediment: 10, welfare: 80 };
+  assert.strictEqual(M.homeOpen(s), false); assert.ok(M.act(s, 'stock', 'common').ok);
+  assert.strictEqual(M.act(s, 'travel', 'home').ok, false, 'not before the fish have settled');
+  nextDay0(s); assert.ok(s.milestones.residents); assert.ok(M.homeOpen(s)); assert.strictEqual(M.townOpen(s), false);
+  assert.strictEqual(s.place, 'home', 'he wakes up in his own bed');
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.place, 'home', 'and a save keeps him there');
+  s.time = 0.3; ['market', 'garage', 'shops'].forEach(function (p) { assert.strictEqual(M.act(s, 'travel', p).ok, false, p); });
+  assert.ok(M.act(s, 'travel', 'pond').ok); assert.ok(M.act(s, 'travel', 'home').ok);
+  assert.strictEqual(M.openRepairs(s).length, 0, 'no repairs before he can buy materials');
+});
+
+test('a bad day at the pond does not count, but the healthy days so far are kept (1.89.1)', function () {
+  var s = at(20); delete s.milestones.living; s.streak = 3;
+  s.pond.oxygen = 5; s.pond.welfare = 20; s.pond.sediment = 95; nextDay0(s);
+  assert.strictEqual(s.streak, 3); assert.strictEqual(M.townOpen(s), false);
+  s.ducks.built = false; nextDay0(s); assert.strictEqual(s.streak, 3, 'not even when something is missing');
+  s = at(20); delete s.milestones.living; s.streak = 4; nextDay0(s); assert.ok(M.townOpen(s), 'the fifth healthy day opens the town');
+  assert.ok(M.livingSteps(s).every(function (q) { return q.done; }));
+  var L = M.livingSteps(M.newState()); assert.strictEqual(L.length, 6); assert.ok(L.every(function (q) { return !q.done; }));
+});
+
 test('map: town places stay closed before the pond is alive', function () {
   var s = M.newState();
   assert.strictEqual(M.act(s, 'travel', 'market').ok, false);

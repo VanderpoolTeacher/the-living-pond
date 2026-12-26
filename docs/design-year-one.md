@@ -1209,3 +1209,11 @@ Section 90 in `docs/design-camp.md`. The first way to the elves (section 98) com
 - **Finding north (`starJoin`, `starNorth`):** a red light first. Tap the Dipper's stars, then the two pointers, then follow them to the North Star, and straight down to the ground. `camp.stars.north` remembers the day.
 - **After that:** the whole night in a few seconds (`starTurn`), Cassiopeia, and one pattern for each season. Eight night pages in the field journal.
 - **Debug word:** `camp stars`.
+
+## 1.89.1: The house opens sooner
+
+Players were on day 26 and still couldn't go into the house, and nothing told them why.
+
+- **The house (`homeOpen`)** opens the morning after the first carp settle in, about day 4. Kreos wakes up at home from then on. The market, the garage and the shops still open with "A living pond" (`townOpen`).
+- **Healthy days add up.** Five are still needed, but a bad day no longer sets the count back to zero.
+- **The list (`livingSteps`):** everything the pond still needs, ticked off, with how far along each one is. It's at home, in the Guide under Milestones, and on any locked card.
