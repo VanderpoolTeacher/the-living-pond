@@ -1223,3 +1223,45 @@ Players were on day 26 and still couldn't go into the house, and nothing told th
 - **The note:** the first time somebody opens the game after an update, a "What's new" note lists what changed since the version they last saw (three versions at most). Brand-new players don't get one. It waits for talks, battles, dreams and cut scenes to finish.
 - **Reading it again:** Guide, Settings, What's new.
 - **For every merge:** add an entry at the top of `news.js`, in words for players. A test fails when the version in `index.html` has no entry.
+
+## 1.90: The first visit to the elves, and Rustig always knows what's next
+
+Section 98 in `docs/design-camp.md`.
+
+- **When (`elfDue`):** a clear night at camp, with the tent up, any night after the one when Kreos found the North Star. Not in winter. It happens once.
+- **The way in (`leafStart`, `leafDraw`, `elfDream`):** the real sky first. Only after his eyes are shut is there a leaf among the stars, and then the stars come down and turn into lanterns. It works for players who have never been to the Imagination Realm.
+- **The Lantern Wood (`elfMap`, `elfSays`):** Skemer, the lantern-keeper, asks Kreos to look at the biggest tree. It's sick. The clues for section 99 are there to see (beetles, a dry spring, carvings), and nobody explains them. The name is in one place (`ELF.name`).
+- **Waking up (`elfWake`, `campWake`):** in the tent, with a silver leaf. A dream that began in the tent ends in the tent, also at sunrise.
+- **The leaf door:** in Under-Peak, past the Glowcap Lake, and there and back.
+- **What's next? (`guideCard`, `campTonight`):** at the top of the camp's panel, Rustig's next useful thing, with a button that goes there. *Rest until supper* and *Rest until dark* (`campRest`) skip the waiting. It stops before a thunderstorm.
+- **Debug words:** `elves` and `leaf door`.
+
+**1.90.1:** once Kreos has the campfire skill, making a fire and putting it out are one tap each (`fireQuick`, `fireOutQuick`). The steps are only for learning.
+
+**1.90.2:** the same for water. With the safe water skill, filling the pot asks nothing, and one tap boils it for the full minute, cools it and bottles it (`potQuick`). The clock at camp moves on by about 20 minutes.
+
+Also in 1.90.2: a **Rest** tile, everywhere in the campground (`campRests`, `restBody`): an hour, until supper, until dark, or to bed after eight. It never goes past the start of a storm, or bedtime.
+
+## 1.91: Back to the elves from any bed, and the leaf on the dresser
+
+- **The leaf goes home (`leafHome`, `dresserLeaf`):** the first time Kreos is home with it, it goes in a jar on the dresser, like the egg did. It glows at night. Touch it, or tap *The Lantern Wood*.
+- **Any bed (`bedHere`, `elfWhy`, `elfBed`):** home, the tent or the cabin, a hotel room, Vinnig's sofa, and the sleeping bag in the woods or the cave. He wakes up where he lay down (`campWake`, `bedMorning`). From the sofa, he takes the first bus home. The first visit still has to be from the tent, under the stars.
+
+## 1.92: The elf town, and the front gate
+
+Section 99 in `docs/design-camp.md`, up to working out the chain. How to stop it is the next part.
+
+- **Two ways in.** The silver leaf opens the gate at the top of the Lantern Wood. The front gate (`frontgate`) is deep in the forest on the main map, in every realm, and it's marked on the map once he has the leaf. It's barred until the elves open it.
+- **The dragon (`frontGo`, set `visit`):** the first time Kreos walks to the front gate, the dragon lands and tells him what's going on, then offers to fly him over it. After that, the elf town is on the list of places to call him to. Without the silver leaf he gives a hint instead: sleep under the stars.
+- **The town (`townMap`, `elftown`):** a meeting stump, four elves, and six things to look at.
+- **The elves (`ELVES`, `townSays`):** Dou blames the spring, Kewer the beetles, Grens the wastelands. Toeval says it's bad luck, and is the one who carves the names.
+- **The clues (`ELFCLUES`, `townLook`):** one question each, about what the evidence means. A wrong answer gets something to think about.
+- **The chain (`ELFCHAIN`, `ELFASKS`, `townChain`):** the causes in order, then that it's a circle, and then that taking away only one cause doesn't stop it. The elves open the front gate.
+- **Battles:** only against the rot, the Crumbly Rotling and the Spongy Shelfcap, and a new player can win them. Out of hearts, Kreos stays in town.
+- **Debug words:** `elf town`, `elf chain`, `elf gate`, `elf gate early`.
+- **Also:** the Home tab says by day that the leaf is on the dresser, and long journal entries aren't cut off after saving any more.
+
+## 1.92.1: Quicker seeds, quicker paths
+
+- **Seeds (`seedTile`, `seedTap`):** the first tap picks a seed, and the buy buttons (+1 bed, +6 beds) sit on its picture. Tapping the picture again buys seeds for one bed. A quick double tap only picks it.
+- **Elf paths (`roadTile`):** the paths in the Lantern Wood and the elf town use tile 5, which is slow in the mountain passes. Now they count as roads, for walking speed and for finding the way.
