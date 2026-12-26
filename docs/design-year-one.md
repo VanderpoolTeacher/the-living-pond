@@ -1227,3 +1227,8 @@ Section 98 in `docs/design-camp.md`.
 **1.90.2:** the same for water. With the safe water skill, filling the pot asks nothing, and one tap boils it for the full minute, cools it and bottles it (`potQuick`). The clock at camp moves on by about 20 minutes.
 
 Also in 1.90.2: a **Rest** tile, everywhere in the campground (`campRests`, `restBody`): an hour, until supper, until dark, or to bed after eight. It never goes past the start of a storm, or bedtime.
+
+## 1.91: Back to the elves from any bed, and the leaf on the dresser
+
+- **The leaf goes home (`leafHome`, `dresserLeaf`):** the first time Kreos is home with it, it goes in a jar on the dresser, like the egg did. It glows at night. Touch it, or tap *The Lantern Wood*.
+- **Any bed (`bedHere`, `elfWhy`, `elfBed`):** home, the tent or the cabin, a hotel room, Vinnig's sofa, and the sleeping bag in the woods or the cave. He wakes up where he lay down (`campWake`, `bedMorning`). From the sofa, he takes the first bus home. The first visit still has to be from the tent, under the stars.

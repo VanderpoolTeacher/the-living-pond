@@ -273,7 +273,7 @@ The elven kingdom itself is a chapter of its own, with its own plan.
 7. **Is it only for learning,** or does Rustig also need help running the campground as a business?
 8. **How does Kreos first reach the elves?** **Camping, and looking up at the stars, after he has found the North Star** (section 98).
 9. **Do the dream caves stay?** (section 97) They aren't needed for the key any more. Suggested: leave them out, and keep the caves by day.
-10. **Where is the lasting way in?** **A door in Under-Peak, by the Glowcap Lake, that the silver leaf opens.**
+10. **Where is the lasting way in?** **A door in Under-Peak, by the Glowcap Lake, that the silver leaf opens.** Also, since 1.91: **any bed**, once he has the leaf. It goes home with him, onto the dresser, like the dragon egg.
 
 ## Checked while building 1.89
 
