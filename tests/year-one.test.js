@@ -158,7 +158,7 @@ test('map: travel between places, and jobs only work where Kreos is', function (
   var g = at(40, 'garage'); nextDay0(g); assert.strictEqual(g.place, 'home');
 });
 
-test('the house opens the morning after the first fish settle in, long before the town (1.90)', function () {
+test('the house opens the morning after the first fish settle in, long before the town (1.89.1)', function () {
   var s = M.newState(); s.flags.inletClear = s.flags.bankRepaired = s.flags.filled = s.flags.full = true; s.flags.filledDay = 1; s.pond = { water: 90, oxygen: 70, phyto: 40, zoo: 35, sediment: 10, welfare: 80 };
   assert.strictEqual(M.homeOpen(s), false); assert.ok(M.act(s, 'stock', 'common').ok);
   assert.strictEqual(M.act(s, 'travel', 'home').ok, false, 'not before the fish have settled');
@@ -170,7 +170,7 @@ test('the house opens the morning after the first fish settle in, long before th
   assert.strictEqual(M.openRepairs(s).length, 0, 'no repairs before he can buy materials');
 });
 
-test('a bad day at the pond does not count, but the healthy days so far are kept (1.90)', function () {
+test('a bad day at the pond does not count, but the healthy days so far are kept (1.89.1)', function () {
   var s = at(20); delete s.milestones.living; s.streak = 3;
   s.pond.oxygen = 5; s.pond.welfare = 20; s.pond.sediment = 95; nextDay0(s);
   assert.strictEqual(s.streak, 3); assert.strictEqual(M.townOpen(s), false);

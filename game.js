@@ -435,7 +435,7 @@ var BSET = null;
   var FIMG = {};
 
   // ---------- Year One: market and home (docs/design-year-one.md) ----------
-  function livingList() {   // what the pond still needs, ticked off (1.90)
+  function livingList() {   // what the pond still needs, ticked off (1.89.1)
     return '<ul class="list steps">' + M.livingSteps(S).map(function (q) { return '<li>' + (q.done ? '<span class="done">✓</span> ' : '') + esc(q.text) + (q.now && !q.done ? ' <b>(' + q.now + ')</b>' : '') + '</li>'; }).join('') + '</ul>';
   }
   function lockedCard(place) {

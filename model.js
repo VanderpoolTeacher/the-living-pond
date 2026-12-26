@@ -476,7 +476,7 @@
   }
   function marketDay(s) { return dayOfYear(s) % 7 === 0; }   // every seventh day is market day: more shoppers
   function townOpen(s) { return !!s.milestones.living; }   // the market, the garage and the shops open once the pond is alive
-  function homeOpen(s) { return townOpen(s) || !!s.milestones.residents; }   // his own house opens much sooner: the morning after the first fish settle in (1.90)
+  function homeOpen(s) { return townOpen(s) || !!s.milestones.residents; }   // his own house opens much sooner: the morning after the first fish settle in (1.89.1)
   function price(s, g) {
     var G = GOODS[g], sold = (s.market.sold[g] || 0);
     return Math.max(MARKET.floor, G.base + (marketDay(s) ? MARKET.marketDayBonus : 0) - Math.floor(sold / (G.every || MARKET.dropEvery)) * (G.drop || 1));
@@ -4055,7 +4055,7 @@
     });
     // 9 milestones and streak
     var got = checkMilestones(s);
-    // healthy days count once every kind of carp is half grown. The duck house, the mud and the tree can still be on their way (1.90)
+    // healthy days count once every kind of carp is half grown. The duck house, the mud and the tree can still be on their way (1.89.1)
     if (fishGrown(s)) {
       if (p.welfare >= B.healthy.welfare && p.oxygen >= B.healthy.oxygen) s.streak++;
       else if (!has(s, 'living')) notes.push('Not a healthy day for the pond, so it didn’t count. Check the pond report.');   // a bad day doesn't count, but nothing is lost
@@ -4116,7 +4116,7 @@
     return { level: 'good', text: 'The pond is in good shape.' + (SEASON_NOTE[season(s).id] || '') };
   }
 
-  // everything it takes to bring the pond alive, as a list to tick off (1.90)
+  // everything it takes to bring the pond alive, as a list to tick off (1.89.1)
   function livingSteps(s) {
     var kinds = ORDER.filter(function (k) { return s.fish[k].n > 0; }).length, grown = ORDER.filter(function (k) { return s.fish[k].n > 0 && s.fish[k].mat >= B.finish.fishMat; }).length;
     var tree = s.trees.reduce(function (m, t) { return t.planted ? Math.max(m, t.growth) : m; }, 0), live = has(s, 'living');

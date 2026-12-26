@@ -1210,7 +1210,7 @@ Section 90 in `docs/design-camp.md`. The first way to the elves (section 98) com
 - **After that:** the whole night in a few seconds (`starTurn`), Cassiopeia, and one pattern for each season. Eight night pages in the field journal.
 - **Debug word:** `camp stars`.
 
-## 1.90: The house opens sooner
+## 1.89.1: The house opens sooner
 
 Players were on day 26 and still couldn't go into the house, and nothing told them why.
 
