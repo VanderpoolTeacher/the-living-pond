@@ -918,7 +918,7 @@ var BSET = null;
     var r = M.act.apply(null, [S, name].concat(args || []));
     if (r.ok && placeOf() !== was && name !== 'travel') {   // into or out of the cave
       tab = tabsAt()[0]; if (placeOf() === 'forest') woodsStartAt(woodsCavePt());
-      if (placeOf() === 'home') hkReset(); if (name === 'wakeUp') { WAKE = performance.now() / 1000; fxSound('wake'); }
+      if (placeOf() === 'home') hkReset(); if (name === 'wakeUp') { WAKE = performance.now() / 1000; fxSound('wake'); wakeMorning(r.msg); if (r.tip) groceryNews(); return; }
       if (placeOf() === 'village') { hkReset(); HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; HK.dir = 1; RW.key = null; RW.name = ''; RW.banner = -99; RW.fight = false; RW.map = false; RW.hot = null; CFX = { at: -99 }; LOOT = null; }
       if (placeOf() === 'cave') { CFX = { at: -99 }; HK.x = CIN.n[0]; HK.y = CIN.n[1]; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.dir = 1; }
       save(); render('tab-' + tab); if (/^(cave|village|forest|garden)$/.test(placeOf())) $('panel').focus({ preventScroll: true });   // so the arrow keys walk, and don't flip through the tabs
@@ -1158,7 +1158,13 @@ var BSET = null;
     else if (t.dataset.toggle === 'duckAccess') doAct('duckAccess', [t.checked]);
   });
   var LASTK = null;
-  function endDay() { var inn = placeOf() === 'city' && M.roomTonight(S); if (inn) { planReset(); CITYAT = 'room'; ROOMOF = inn; tab = 'city'; } else if (placeOf() === 'city') { M.act(S, 'citySofa'); planReset(); tab = 'home'; }   // a night on Vinnig's sofa, and the first bus home
+  // a dream lasts the whole night, so it's always morning when Kreos wakes up from the Imagination Realm (1.85.7)
+  function wakeMorning(msg) {
+    var tm = S.time || 0, up = kreosOut(); tab = tabsAt()[0]; if (tm >= up && tm < up + 0.08) { save(); render('tab-' + tab); return toast(msg); }   // it's morning already
+    if (tm < up) { S.time = Math.max(tm, up - 0.01); save(); render('tab-' + tab); return toast(msg); }   // he dozed off after midnight: it's still today
+    endDay(msg);
+  }
+  function endDay(dream) { var inn = placeOf() === 'city' && M.roomTonight(S); if (inn) { planReset(); CITYAT = 'room'; ROOMOF = inn; tab = 'city'; } else if (placeOf() === 'city') { M.act(S, 'citySofa'); planReset(); tab = 'home'; }   // a night on Vinnig's sofa, and the first bus home
    
     var before = {}; M.ORDER.forEach(function (k) { before[k] = S.fish[k].n; });
     release(); var r = M.nextDay(S);
@@ -1166,7 +1172,7 @@ var BSET = null;
     save(); render();
     var died = M.ORDER.filter(function (k) { return S.fish[k].n < before[k]; });
     if (died.length) { toast('A sick ' + M.SPECIES[died[0]].name.toLowerCase() + ' died overnight and sank. Net it out before it rots and fouls the water' + (placeOf() === 'pond' ? '. Tap it, or use the Pond tab.' : ': Kreos is needed at the pond.')); maybeComplete(); return; }
-    toast(r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' : r.news && r.news.length ? r.news.join(' ') : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
+    toast(dream && !r.milestones.length ? dream : r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' : r.news && r.news.length ? r.news.join(' ') : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
     maybeComplete();
   }
   var SLEEP = { start: 0, done: false, ff: 0, indoors: false };
@@ -8633,6 +8639,15 @@ var BSET = null;
   ];
   var FIVEUP = { 'Sir Bram': ['Boom, tap-tap, boom! That’s all five of us, Kreos. ALL FIVE! I can hear every one from here.', 'I keep the beat, and the others hang everything on it. Like coats on a hook.'], 'Dame Sefa': ['Shake, shake, CHING! We’re all playing! I can hear Wren from HERE!', 'If that door doesn’t open now, I’ll dance it down.'], 'Sir Rowan': ['Five knights, and we’re all in the same song. We haven’t managed that since we were squires.', 'Go on to the tower, Kreos. We’ll keep it going.'], 'Sir Hale': ['Hear how the horn sits under the others? It’s holding them up. That’s my favorite place to stand.', 'The door can hear us now. Go and see.'], 'Dame Wren': ['That’s everyone. That’s the whole band. The door is waiting, and you’ll hear us the whole way up.', 'I asked the string for a little of itself, and it gave me four. It only wanted to be asked.'] };
   function allPlaying() { return !!S.realm && M.WASTE_ORDER.every(function (k) { return M.played(S.realm, k); }); }
+  // the Robed Figure keeps close to the secret stair, but never in front of a way through, or of the way out (1.85.7)
+  function robeAt(m, st) {
+    var q = m.rooms.filter(function (z) { return st.x >= z.x && st.x < z.x + z.w && st.y >= z.y && st.y < z.y + z.h; })[0], best = null, ways = [], x, y; if (!q) return [st.x - 1.2, st.y + 2.2];
+    for (x = q.x; x < q.x + q.w; x++) { if (M.realmOpen(m, x + 0.5, q.y - 0.5)) ways.push([x + 0.5, q.y]); if (M.realmOpen(m, x + 0.5, q.y + q.h + 0.5)) ways.push([x + 0.5, q.y + q.h]); }
+    for (y = q.y; y < q.y + q.h; y++) { if (M.realmOpen(m, q.x - 0.5, y + 0.5)) ways.push([q.x, y + 0.5]); if (M.realmOpen(m, q.x + q.w + 0.5, y + 0.5)) ways.push([q.x + q.w, y + 0.5]); }
+    m.things.forEach(function (T) { if (T !== st) ways.push([T.x + 0.5, T.y + 1.2]); }); ways.push([st.x + 0.5, st.y + 1.2], [m.start.x, m.start.y]);
+    [-1.9, -1.2, 1.2, 1.9, 2.6, -2.6].forEach(function (dx) { [1.2, 2.2, 3].forEach(function (dy) { var X = st.x + 0.5 + dx, Y = st.y + dy; if (X < q.x + 0.4 || X > q.x + q.w - 0.4 || Y > q.y + q.h || !M.realmOpen(m, X, Y - 0.1)) return; var d = Math.min.apply(null, ways.map(function (w) { return Math.hypot(w[0] - X, w[1] - Y); })), c = Math.min(d, 2) * 3 - Math.hypot(dx, dy) * 0.4; if (!best || c > best[0]) best = [c, X, Y]; }); });
+    return best ? [best[1], best[2]] : [st.x - 1.2, st.y + 2.2];
+  }
   function peopleHere() { var P = whoIsHere(), Dq = S.realm.dwarf; if (Dq.throne && S.realm.map !== 'underpeak') P = P.filter(function (p) { return !/^Digger /.test(p.name); }); if (allPlaying() && S.realm.map !== 'underpeak') P.forEach(function (p) { var q = TUNED[p.name]; if (q && !p.shout) p.says = Dq.throne && HOMEAGAIN[p.name] || S.realm.flew && TAPPING[p.name] || S.realm.song && q.b || q.a; if (p.band && S.realm.flew && TAPPING[p.name]) p.says = TAPPING[p.name]; else if (p.band && FIVEUP[p.name] && !S.realm.lute) p.says = FIVEUP[p.name].concat(p.says.slice(-1)); }); return P; }
   function whoIsHere() {
     var LN = S.realm.lute && S.realm.lute.name;
@@ -8648,7 +8663,7 @@ var BSET = null;
     if (S.realm.map === 'tower') { if (!S.realm.lute || !S.realm.lute.down) add([S.realm.lute ? S.realm.lute.name : 'The lute player', 0, 0, '#e8dcff', '#3a7a8a', ['…']], 12.6, 8.4, { lutist: true, talk: true }); return out; }
     // under each star door, a knights' path: the robed figure by the secret stair, and the knight in the hall once free
     var vm = M.vaultOf(S.realm.map), pm = M.pathOf(S.realm.map), pn = +S.realm.map[1], freed = [0, 1, 2, 3, 4].filter(function (n) { return S.realm.beaten['k' + n + 'knight']; }).length;
-    if (vm) { var st = m.things.filter(function (q) { return q.type === 'stair'; })[0], kf = S.realm.beaten['k' + pn + 'knight']; if (st) add(['Robed Figure', 0, 0, '#3a2a5a', '#4a3a7a', kf ? ['You freed the knight below! The strings went all the way up into the dark…', freed >= 5 ? 'All five Star Knights are free. Now we find out who was pulling the strings.' : 'Someone, somewhere, was pulling them. ' + (5 - freed) + ' more knight' + (5 - freed === 1 ? '' : 's') + ' to go.'] : !allFive() ? ['The stair behind me is sealed. Five stars, for the five treasures behind the star doors.', M.treasuresIn(S.realm) ? M.treasuresIn(S.realm) + ' of the five ' + (M.treasuresIn(S.realm) === 1 ? 'is' : 'are') + ' glowing. Win the rest, and the seal will break.' : 'Win them all, and the seal will break. Then come and find me.'] : [pn ? 'We meet again. Over here, by the wall.' : 'Psst. Over here, by the roots.', 'There’s a secret stair here. It goes down to the knights’ path, in the dungeon below.', 'A knight stands guard down there. Something from outside has taken control of that knight. Be careful.']], st.x - 1.2, st.y + 2.2, { robe: true, shout: kf || !allFive() ? null : 'Psst! Kreos! Over here!' }); return out; }
+    if (vm) { var st = m.things.filter(function (q) { return q.type === 'stair'; })[0], kf = S.realm.beaten['k' + pn + 'knight']; if (st) add(['Robed Figure', 0, 0, '#3a2a5a', '#4a3a7a', kf ? ['You freed the knight below! The strings went all the way up into the dark…', freed >= 5 ? 'All five Star Knights are free. Now we find out who was pulling the strings.' : 'Someone, somewhere, was pulling them. ' + (5 - freed) + ' more knight' + (5 - freed === 1 ? '' : 's') + ' to go.'] : !allFive() ? ['The stair behind me is sealed. Five stars, for the five treasures behind the star doors.', M.treasuresIn(S.realm) ? M.treasuresIn(S.realm) + ' of the five ' + (M.treasuresIn(S.realm) === 1 ? 'is' : 'are') + ' glowing. Win the rest, and the seal will break.' : 'Win them all, and the seal will break. Then come and find me.'] : [pn ? 'We meet again. Over here, by the wall.' : 'Psst. Over here, by the roots.', 'There’s a secret stair here. It goes down to the knights’ path, in the dungeon below.', 'A knight stands guard down there. Something from outside has taken control of that knight. Be careful.']], robeAt(m, st)[0], robeAt(m, st)[1], { robe: true, shout: kf || !allFive() ? null : 'Psst! Kreos! Over here!' }); return out; }
     if (pm) { if (S.realm.beaten[S.realm.map + 'knight'] && !M.knightHome(S.realm, pn)) { var kb = m.foes.filter(function (f) { return f.boss; })[0], KL = KNIGHT_LINES[pn], end = freed >= 5 ? 'That makes all five of us. I’ll rest, then meet the others at the castle.' : 'I’ll rest here a while, then head to the castle. Inchworth needs to hear about this.';
       add(['Freed Knight', 0, 0, KL.hair, '#5a4a8a', ['Thank you, Kreos. That mask moved me like a puppet. I couldn’t stop my own arms.'].concat(KL.lines, [end, 'Take what’s in the chest. It’s the least I can do.'])], kb.x + 1.6, kb.y, { bare: true, talk: true }); } return out; }
     if (S.realm.map === 'wastes') { var HOME5 = { meadow: [92.6, 66.8], stumpwood: [94, 65.9], threadbare: [97.3, 65.9], darklake: [98.8, 66.8], dustflats: [100.4, 66.4] }, home5 = function (k, b) { return LN ? near(HOME5[k][0], HOME5[k][1]) : b; };

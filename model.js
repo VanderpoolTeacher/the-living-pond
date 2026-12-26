@@ -2108,6 +2108,24 @@
     [[7, 7], [20, 7], [7, 11], [20, 11], [7, 15], [20, 15]].forEach(function (q) { m.solid[q[1] * w + q[0]] = 1; }); m.solid[4 * w + 13] = m.solid[4 * w + 14] = 1;
     m.things.push({ id: 'gate', type: 'gate', x: 13, y: h - 1 }, { id: 'ruler', type: 'ruler', x: 13, y: 4 }, { id: 'royal0', type: 'chest', x: 3, y: 3, gold: 25, extra: 0.1 }, { id: 'royal1', type: 'chest', x: 24, y: 3, gold: 25, extra: 0.5 }); m.solid[3 * w + 3] = m.solid[3 * w + 24] = 1; m.start = { x: 14, y: h - 2.6 }; return m;
   }
+  // nothing stands in a way through (1.85.7). Stairs, slabs, chests, springs and treasures go against a bare stretch of wall, clear of
+  // every tunnel that comes into the room and of each other. The tunnels themselves stay where they were, so saved maps still fit
+  function clearWays(m) {
+    var w = m.w, floor = function (x, y) { var t = m.t[y * w + x]; return !!OPEN[t] || t === 4; }, ORDER = ['up', 'down', 'treasure', 'stair', 'spring', 'chest'], put = [], where = {};
+    var hung = m.things.filter(function (T) { return ORDER.indexOf(T.type) >= 0; }).sort(function (a, b) { return ORDER.indexOf(a.type) - ORDER.indexOf(b.type); });
+    hung.forEach(function (T) { where[T.id] = m.rooms.filter(function (q) { return T.y === q.y && T.x >= q.x && T.x < q.x + q.w; })[0]; m.solid[T.y * w + T.x] = 0; });
+    hung.forEach(function (T) {
+      var q = where[T.id], best = null, small = T.type === 'chest' || T.type === 'spring', x0 = q.x, x1 = q.x + q.w - 1, y1 = q.y + q.h - 1, tryAt = function (x, y, extra) {
+        var c = extra + Math.abs(x - T.x) * 0.2, k; for (k = -2; k <= 2; k++) { var a = Math.abs(k), pen = a === 0 ? 60 : a === 1 ? 30 : 6; if (floor(x + k, q.y - 1) && x + k >= x0 && x + k <= x1) c += Math.max(0, pen - (y - q.y) * 12); if (floor(x + k, y1 + 1) && x + k >= x0 && x + k <= x1) c += Math.max(0, pen - (y1 - y) * 12); if (y + k >= q.y && y + k <= y1) { if (floor(x0 - 1, y + k)) c += Math.max(0, pen - (x - x0) * 12); if (floor(x1 + 1, y + k)) c += Math.max(0, pen - (x1 - x) * 12); } }
+        put.forEach(function (o) { var d = Math.max(Math.abs(o.x - x), Math.abs(o.y - y)); c += d < 2 ? 80 : d < 3 ? 26 : d < 4 ? 4 : 0; if (/^(up|down)$/.test(o.type) && Math.abs(o.x - x) < 2 && y > o.y && y < o.y + 4) /* and never right where he lands */ c += 40; if (o.x === x && y > o.y && y < o.y + 3 && o.type !== 'spring' && o.type !== 'chest') c += 300; }); if (!best || c < best[0]) best = [c, x, y]; };
+      for (var x = x0; x <= x1; x++) tryAt(x, q.y, 0);
+      if (small || best[0] >= 20) for (var y = q.y + 1; y < y1 + (small ? 1 : 0); y++) { tryAt(x0, y, 5); tryAt(x1, y, 5); }   // no room on the back wall: a side wall will do
+      T.x = best[1]; T.y = best[2]; put.push(T);
+    });
+    hung.forEach(function (T) { m.solid[T.y * w + T.x] = 1; for (var y = -1; y <= 2; y++) for (var x = -1; x <= 1; x++) { var k = (T.y + y) * w + T.x + x; if (m.t[k] === 4) m.t[k] = 10; }
+      if (T.type === 'up') m.start = { x: T.x + 0.5, y: T.y + 1.6 }; if (T.type === 'down') m.end = { x: T.x + 0.5, y: T.y + 1.6 }; });
+    return m;
+  }
   function dungeonMap(seed, key) {
     var C = REALM, w = C.dw, h = C.dh, V = vaultOf(key), two = key !== 'd1', most = V ? 11 : 17, r = seeded(Math.imul(seed ^ (V ? 0x1b873593 + 7919 * (+key[1] + 1) : two ? 0x51ed270b : 0x2545f491), 2654435761) >>> 0), m = newMap(key, w, h, 12), rooms = [], n, i, x, y, k;
     for (n = 0; n < 500 && rooms.length < most; n++) { var rw = 6 + Math.floor(r() * 7), rh = 5 + Math.floor(r() * 5), rx = 3 + Math.floor(r() * (w - rw - 6)), ry = 4 + Math.floor(r() * (h - rh - 7)); if (rooms.some(function (q) { return rx < q.x + q.w + 3 && rx + rw + 3 > q.x && ry < q.y + q.h + 4 && ry + rh + 4 > q.y; })) continue; rooms.push({ x: rx, y: ry, w: rw, h: rh, cx: rx + (rw >> 1), cy: ry + (rh >> 1), to: [], d: -1 }); }
@@ -2132,7 +2150,7 @@
       rooms.forEach(function (q, i) { for (var n = 0; n < 12; n++) { var px = q.x + 1 + Math.floor(r() * (q.w - 2)), py = q.y + 1 + Math.floor(r() * (q.h - 2)), pk = py * w + px; if (Math.abs(px - q.cx) < 2 || Math.abs(py - q.cy) < 2 && i !== fi || Math.hypot(px - Z.cx, py - Z.y) < 4 || [0, 1, -1, w, -w, w + 1, w - 1, 1 - w, -1 - w].some(function (d) { var t = m.t[pk + d]; return (t !== 10 && t !== 5) || m.solid[pk + d]; })) continue; m.t[pk] = 4; } });
     }
     left.forEach(function (a) { var q = rooms[a], L = V ? V.foes : CAVE_FOES[key], c = 1 + Math.floor(r() * 2); for (var j = 0; j < c; j++) { var fx = q.x + 1 + r() * (q.w - 2), fy = q.y + 1.5 + r() * (q.h - 2.5), kd = L[Math.floor(r() * L.length)]; if (!realmOpen(m, fx, fy)) { fx = q.cx + 0.5; fy = q.cy + 0.5; } m.foes.push({ id: key + 'f' + m.foes.length, kind: kd, x: fx, y: fy }); } });
-    m.rooms = rooms; return m;
+    m.rooms = rooms; return clearWays(m);
   }
   // the knights' path under a star door ('k0' under 'v0'): the same land, darker. A winding chain of rooms from the
   // secret stair to the hall where a knight stands guard, under the control of something from outside. A few side
@@ -2446,7 +2464,7 @@
     // a mini boss in every room along the path, each a different one, and the Hollow Stag in the room before the hall
     var minis = PATH_MINIS[key].slice();
     chain.slice(1, -1).forEach(function (q, i, L) { var c = 1; for (var j = 0; j < c; j++) { var fx = q.x + 1 + r() * (q.w - 2), fy = q.y + 1.5 + r() * (q.h - 2.5), kd = i === L.length - 1 ? PATH_GATE[key] : minis.splice(Math.floor(r() * minis.length), 1)[0]; if (!realmOpen(m, fx, fy)) { fx = q.cx + 0.5; fy = q.cy + 0.5; } m.foes.push({ id: key + 'f' + m.foes.length, kind: kd, x: fx, y: fy }); } });
-    m.rooms = chain.concat(sides); m.path = chain.length; return m;
+    m.rooms = chain.concat(sides); m.path = chain.length; return clearWays(m);
   }
   function realmMap(seed, key) { var id = seed + key; if (!REALM_CACHE[id]) { var ks = Object.keys(REALM_CACHE); if (ks.length > 16) delete REALM_CACHE[ks[0]]; REALM_CACHE[id] = key === 'world' ? worldMap(seed) : key === 'castle' ? castleMap() : key === 'underpeak' ? peakMap(seed) : key === 'deepmine' ? mineMap(seed) : key === 'stargate' ? stargateMap() : key === 'heights' ? heightsMap(seed) : key === 'deeps' ? deepsMap(seed) : key === 'farside' ? farsideMap() : key === 'wastes' ? wastesMap(seed) : key === 'isle' ? isleMap(seed) : key === 'calm' || key === 'mended' ? calmMap(seed, key === 'mended') : key === 'tower' ? towerMap(seed) : pathOf(key) ? knightsMap(seed, key) : dungeonMap(seed, key); } return REALM_CACHE[id]; }
   // a knights' path has a seed of its own, picked at random the first time Kreos goes down (until then, one made from the realm's)
@@ -2646,7 +2664,7 @@
     if (T.type === 'lookout') { var rel = RELIC_ORDER.filter(function (k) { return R.relics[k]; }).length, again = !!R.looked; R.looked = R.looked || s.day; r = ok('The tower stands far across the plain, its strings of light running up into the sky. The road there starts at the realm’s eastern edge. (Relics found: ' + rel + ' of ' + RELIC_ORDER.length + '. The other way over the mountains is still open.)'); r.again = again; return r; }
     if (T.type === 'stair' && treasuresIn(R) < 5) return no('A stone seal covers the stair, with five stars cut in it. ' + (treasuresIn(R) ? treasuresIn(R) + ' of them ' + (treasuresIn(R) === 1 ? 'is' : 'are') + ' glowing: one for each treasure Kreos has won.' : 'None of them are glowing. There’s one for each treasure behind the star doors.'));
     if (T.type === 'stair') { var pk = 'k' + T.n, firstK = !(R.kseed && R.kseed[pk]); if (firstK) { R.kseed = R.kseed || {}; R.kseed[pk] = 1 + Math.floor(Math.random() * 4294967294); } toPlace(s, pk, mapOf(R, pk).start); return ok(firstK ? 'Behind the roots, a secret stair! Down and down… onto the knights’ path.' : 'Down the secret stair, onto the knights’ path.'); }
-    if (T.type === 'up' && pathOf(R.map)) { var vk0 = 'v' + R.map[1], St = realmMap(R.seed, vk0).things.filter(function (q) { return q.type === 'stair'; })[0]; toPlace(s, vk0, { x: St.x - 0.5, y: St.y + 1.6 }); return ok('Back up the secret stair, into ' + VAULTS[+R.map[1]].name + '.'); }
+    if (T.type === 'up' && pathOf(R.map)) { var vk0 = 'v' + R.map[1], St = realmMap(R.seed, vk0).things.filter(function (q) { return q.type === 'stair'; })[0]; toPlace(s, vk0, { x: St.x + 0.5, y: St.y + 1.6 }); return ok('Back up the secret stair, into ' + VAULTS[+R.map[1]].name + '.'); }
     if (T.type === 'up' && vaultOf(R.map)) { var O = realmMap(R.seed, 'world').things.filter(function (q) { return q.id === 'door' + R.map[1]; })[0]; toPlace(s, 'world', { x: O.x + 0.5, y: O.y + 1.6 }); return ok('Back out through the star door.'); }
     if (T.type === 'door') {
       keepKey(R, s.day); if (!R.key) return no('A sealed door with a star-shaped keyhole. No ordinary key will open it.');
