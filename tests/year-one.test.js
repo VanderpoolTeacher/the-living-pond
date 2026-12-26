@@ -1818,6 +1818,11 @@ test('the secret stairs stay sealed until all five treasures are found', functio
   // somebody already down there when the seals came in can still walk out
   delete R.opened.prize2; var up = M.realmHere(s).things.filter(function (q) { return q.type === 'up'; })[0]; R.x = up.x + 0.5; R.y = up.y + 1.6; assert.ok(M.act(s, 'realmTouch', 'up').ok); assert.strictEqual(R.map, 'v4');
 });
+test('the Magic Key opens all five star doors, and can’t be lost', function () {
+  var s = dreamer(5), R = s.realm, doors = M.realmMap(R.seed, 'world').things.filter(function (q) { return q.type === 'door'; }), at = function (d) { R.map = 'world'; R.x = d.x + 0.5; R.y = d.y + 1.6; return M.act(s, 'realmTouch', d.id); };
+  assert.ok(!at(doors[0]).ok, 'no key yet'); assert.ok(!M.validate(JSON.parse(JSON.stringify(s))).state.realm.key); R.key = s.day; doors.forEach(function (d) { assert.ok(at(d).ok); assert.ok(R.key); });
+  R.key = 0; assert.ok(M.validate(JSON.parse(JSON.stringify(s))).state.realm.key, 'back when the game loads'); R.opened = { treasure: 1 }; assert.ok(at(doors[3]).ok, 'and at the next door'); assert.ok(R.key);
+});
 console.log(passed + ' tests passed');
 test('looking after the dragon: good days add up, he grows slowly, and a missed day does no harm', function () {
   var s = dreamer(13); M.act(s, 'wakeUp'); s.place = 'home'; assert.ok(!M.act(s, 'careDragon', 'feed').ok, 'no dragon yet'); s.fantasy.egg = 1; s.fantasy.dragon = { day: s.day, name: 'Ember', good: 0, on: 0, did: {} };
