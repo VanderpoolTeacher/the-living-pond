@@ -1815,6 +1815,11 @@ test('a thunderstorm: into the cabin, and out 30 minutes after the last thunder'
   assert.ok(a('cabin').mins && s.camp.at === 4); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.camp.storm, { d: d, step: 1 }); assert.ok(a('out').again); assert.ok(a('wait').rumble); assert.ok(a('out').again, 'the count starts again'); a('wait'); assert.ok(a('out').out); assert.ok(!M.stormDue(s) && !M.campWhy(s));
   s.day = 93; s.camp.storm = null; s.place = 'pond'; assert.ok(!M.stormDue(s), 'only at the camp');
 });
+test('the debug box: every word in its list is one it knows', function () {
+  var W = M.debugWords(), had = {}, src = require('fs').readFileSync(require('path').join(__dirname, '..', 'game.js'), 'utf8'), city = src.match(/CITYJUMPS = \{([^}]*)\}/)[1]; assert.ok(W.length > 90);
+  W.forEach(function (q) { assert.ok(!had[q[0]], 'twice: ' + q[0]); had[q[0]] = true; assert.ok(q[1]); if (/^(hide|show) saved$/.test(q[0]) || new RegExp("(^|[ ,'])" + q[0].replace(/ /g, '') + "'?:").test(city)) return; var s = M.demo(); M.debugJump(s, 'grocery'); if (/^(wastes|knights|reset|lament|reunion|dwarves|under|deep|emberjaw|throne)/.test(q[0])) M.debugJump(s, 'realm'); if (/^flying/.test(q[0])) M.debugJump(s, 'dragon 5'); var r = M.debugJump(s, q[0]); assert.ok(!/Unknown season/.test(r.msg), q[0] + ': ' + r.msg); });
+  var z = M.demo(); M.debugJump(z, 'level 8'); assert.strictEqual(M.level(z), 8); M.debugJump(z, 'dragon 30'); assert.strictEqual(z.fantasy.dragon.good, 30);
+});
 test('the Dripping Cave: found first, packed second, never alone, and every cause in order', function () {
   var s = M.demo(), D; M.debugJump(s, 'grocery'); s.camp.map = 1; s.camp.met = 1; s.place = 'camp'; s.time = 0.12; s.camp.nofire = s.day; D = s.camp.drip; assert.ok(!M.act(s, 'dripFind').ok, 'only up in the hills'); assert.ok(!M.act(s, 'dripKit', 'helmet').ok);
   s.camp.at = M.caveTile(s); assert.ok(M.act(s, 'dripFind').first); assert.ok(!M.act(s, 'dripGo').ok, 'not without the right things'); assert.strictEqual(M.act(s, 'dripKit', 'candle').right, false); assert.ok(!D.kit.candle);

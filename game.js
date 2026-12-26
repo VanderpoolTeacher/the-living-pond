@@ -1275,10 +1275,14 @@ var BSET = null;
   // Press "/" (outside a text box), type a season name or a day of the year (1-365) and press Enter. For testing seasonal content.
   // Or the name of any game object to get it free: "lantern", "eggs 20", "coins 500", "map", "solar", "rug". "items" lists them all.
   var dbg = document.createElement('form'); dbg.className = 'debug-box'; dbg.hidden = true;
-  dbg.innerHTML = '<label for="debug-input">Debug</label><input id="debug-input" autocomplete="off" spellcheck="false" placeholder="a season, a day, snow, or a thing like lantern or fantasy coins 50 (items lists them)">';
+  dbg.innerHTML = '<label for="debug-input">Debug</label><input id="debug-input" list="debug-words" autocomplete="off" spellcheck="false" placeholder="start typing, or pick from the list"><datalist id="debug-words"></datalist>';
   document.body.appendChild(dbg);
   var dbgIn = dbg.querySelector('input');
-  function debugBox(open) { dbg.hidden = !open; if (open) { dbgIn.value = ''; dbgIn.focus(); } }
+  var DBGWORDS = null;   // the pick list, filled in the first time the box opens
+  function debugBox(open) {
+    dbg.hidden = !open; if (!open) return; dbgIn.value = ''; dbgIn.focus(); if (DBGWORDS) return; DBGWORDS = {}; $('debug-words').innerHTML = M.debugWords().concat(typeof xmasUp === 'function' ? [['christmas', 'Christmas at the shops, on or off']] : []).map(function (q) { DBGWORDS[q[0]] = true; return '<option value="' + esc(q[0]) + '" label="' + esc(q[1]) + '"></option>'; }).join('');
+  }
+  dbgIn.addEventListener('input', function (e) { if (DBGWORDS && DBGWORDS[dbgIn.value] && (!e.inputType || e.inputType === 'insertReplacementText')) setTimeout(function () { if (!dbg.hidden) dbg.requestSubmit(); }, 0); });   // picked from the list, not typed: go right away
   document.addEventListener('keydown', function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
     if (e.key === '/' && DEBUG && !typing && dbg.hidden) { e.preventDefault(); debugBox(true); }
@@ -1286,6 +1290,10 @@ var BSET = null;
   dbgIn.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); debugBox(false); } });
   // words for places in the city go right to the spot (1.59.1), from anywhere, whatever the weather or the time of day
   var CITYJUMPS = { city: 'map', freeskate: 0, alltricks: 'skate', skatepark: 'skate', park: 'park', citypark: 'park', library: 'library', books: 'library', museum: 'museum', sorting: 'sort', sort: 'sort', recycling: 'sort', downhill: 1, boardwalk: 2, pier: 3, viewer: 'view', timetravel: 'square', time: 'square', clock: 'square', hotel: 'lot', hotelplan: 'lot', hotelbuild: 'lot', hotelopen: 'lot', restaurants: 'eats', restaurantrow: 'eats', lobby: 'lobby', hotellobby: 'lobby', lobbybell: 'lobby', bell: 'lobby', sketchbook: 'sketch', oldtown: 'oldtown', dinosaurs: 'dino', dino: 'dino', dino1: 'dino', dino2: 'dino', dino3: 'dino', dino4: 'dino', dino5: 'dino', dinotown: 'dino', swing: 'park', swings: 'park', police: 'police', firestation: 'fire', cityhall: 'hall' };
+  function realmJump(text) {   // "realm": into the Imagination Realm, from anywhere
+    if (!/^(imagination( ?realm)?|realm|dream)( (warrior|magician))?$/i.test(text.trim())) return false; if (FREE) freeOff(); if (MAP.open) MAP.open = false; $('dialog').hidden = true; SLEEP.start = 0; SKB = null; STAGE = null; RSC = null; release(); planReset(); hkReset();
+    var r = M.debugJump(S, text); if (r.ok) { RW.key = null; RW.map = false; LOOT = null; clockText = ''; tab = tabsAt()[0]; save(); render('tab-' + tab); $('panel').focus({ preventScroll: true }); } toast(r.msg); return true;
+  }
   function campJump(text) {
     if (/^((hide|show) )?saved$/i.test(text.trim())) { prefs.hideSaved = /^show/i.test(text.trim()) ? false : /^hide/i.test(text.trim()) ? true : !prefs.hideSaved; savePrefs(); save(); toast(prefs.hideSaved ? 'The “Saved” label is hidden. Type “show saved” to bring it back.' : 'The “Saved” label is back.'); return true; }
     if (!/^((camp|campground)( journal)?|(camp )?(sky|storm|thunder)|camp (leaves|leaf|ivy|ticks?|aid|cave)|dripping cave)$/i.test(text.trim())) return false; if (!M.townOpen(S)) { toast('The campground opens once your pond is alive.'); return true; } if (S.cave && S.cave.dream) M.act(S, 'wakeUp'); if (FREE) freeOff(); if (MAP.open) MAP.open = false; $('dialog').hidden = true; SLEEP.start = 0; SKB = null; RSC = null; release(); hkReset();
@@ -1299,8 +1307,8 @@ var BSET = null;
   }
   dbg.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (campJump(dbgIn.value) || cityJump(dbgIn.value)) return debugBox(false);
-    var r = M.debugJump(S, dbgIn.value);
+    if (realmJump(dbgIn.value) || campJump(dbgIn.value) || cityJump(dbgIn.value)) return debugBox(false);
+    var r = M.debugJump(S, dbgIn.value); if (!r.ok && /Type grocery first/.test(r.msg) && M.debugJump(S, 'grocery').ok) r = M.debugJump(S, dbgIn.value); if (!r.ok && /Start a dream first|hasn’t been to the Imagination Realm/.test(r.msg) && !S.cave.dream) { realmJump('realm'); if (S.cave.dream) { r = M.debugJump(S, dbgIn.value); if (r.ok) RW.key = null; } }   // whatever it needs first, it does first
     toast(r.msg);
     if (r.ok) { SLEEP.start = 0; release(); clockText = ''; save(); render(); debugBox(false); }
     else dbgIn.select();

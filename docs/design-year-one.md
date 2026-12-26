@@ -1197,3 +1197,5 @@ Bed at camp was there from 8 PM, but inside a picture in the panel, and it was m
 - **Walks take time** (`walkMins`): the market is 10 minutes from the house and the shops are 15, all on one road. Kreos won't set off for a market that will be shut when he gets there.
 - **Jobs take as long as they would** (`JOBMINS`): 5 minutes to buy something, 10 to collect eggs, an hour for a toy, 4 hours for a duck house. The wagon still halves the picking.
 - **The market closes at sunset,** and at 8 PM at the latest.
+
+**1.88.1, the debug box:** it has a pick list of every word it knows (`DEBUGWORDS` in model.js, plus everything Kreos can be given). A new debug word goes in that list, and a test checks that each one works. If a word needs the grocery store or a dream first, the box does that by itself. `realm` goes straight into the Imagination Realm.
