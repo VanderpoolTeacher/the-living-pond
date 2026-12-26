@@ -210,20 +210,21 @@ New creatures live down there, made of cardboard and of what's around them: bark
 **Michael's idea, December 26, 2026:** the first time Kreos enters the elf realm, it starts in the real world, camping and looking up at the stars. It happens **after he has found the North Star** (section 90). The elf realm plays like the rest of the Imagination Realm, as an RPG, and connects to the dwarves and the rest of the Realm.
 
 **Problem:** The next chapter needs a way in, and a reason to go.
-**Change, suggested:**
+**Change:** (built in 1.90)
 1. **A real night.** The fire is out and cold. Kreos and Rustig lie back and look up. Everything is true here: the right stars for the season, and the Big Dipper pointing to the North Star.
-2. **One shape too many.** The player joins up the real constellations. Then there's one that isn't on Rustig's star chart: a leaf. Rustig is already snoring.
+2. **One shape too many.** The player joins up the real constellations. Once his eyes are shut, there's one that isn't on Rustig's star chart: a leaf. Rustig is already snoring.
 3. **Drifting off.** Kreos's eyes close, and only then do the stars come drifting down through the branches. They're lanterns, in enormous trees.
 4. **A short first look.** He walks about, meets one elf, and sees that a great tree is sick. She asks for his help, and he starts to wake up.
 5. **Morning.** He wakes up in the tent, with a silver leaf in his paw.
 
-**After that, suggested:** the leaf is the key to a door in Under-Peak, by the Glowcap Lake, where soft, dark roots have broken through the wall. Behind it, a road of roots climbs to the elves' forest. A gate from the forest opens onto the main map of the Realm, and the dragon can land there. The dwarves can make the elves a new way to honor the trees (section 99).
+**After that, agreed on December 26, 2026:** the first elf is the lantern-keeper, called Skemer for now, and the leaf is the key to a door in Under-Peak, by the Glowcap Lake, where soft, dark roots have broken through the wall. Behind it, a road of roots climbs to the elves' forest. A gate from the forest opens onto the main map of the Realm, and the dragon can land there. The dwarves can make the elves a new way to honor the trees (section 99).
 **Done when:**
-- [ ] It can't happen until Kreos has found the North Star, and then it comes on the next clear night in the tent
-- [ ] It never happens on a cloudy or rainy night, or in the cabin in winter, because he has to see the sky
-- [ ] Nothing strange happens until he's asleep, and the name of the place says plainly that it's the Imagination Realm
-- [ ] Players can meet the elves before they finish the dwarves' story
-- [ ] The elf realm can be reached from the dwarves, and from the rest of the Realm
+- [x] It can't happen until Kreos has found the North Star, and then it comes on the next clear night in the tent
+- [x] It never happens on a cloudy or rainy night, or in the cabin in winter, because he has to see the sky
+- [x] Nothing strange happens until he's asleep, and the name of the place says plainly that it's the Imagination Realm
+- [x] Players can meet the elves before they finish the dwarves' story
+- [x] The elf realm can be reached from the dwarves
+- [ ] It can be reached from the rest of the Realm, by a gate and by dragon
 - [ ] It works with the glowing book in the library, which is being kept for this chapter
 
 **The plan before this one:** a leaf-shaped door at the bottom of the Root Cave, and a key grown from three things: a drop that never dries, an echo that hasn't faded, and a seed, one from each dream cave (section 97). If the stars take its place, section 97 isn't needed to reach the elves.
@@ -272,7 +273,7 @@ The elven kingdom itself is a chapter of its own, with its own plan.
 7. **Is it only for learning,** or does Rustig also need help running the campground as a business?
 8. **How does Kreos first reach the elves?** **Camping, and looking up at the stars, after he has found the North Star** (section 98).
 9. **Do the dream caves stay?** (section 97) They aren't needed for the key any more. Suggested: leave them out, and keep the caves by day.
-10. **Where is the lasting way in?** Suggested: a door in Under-Peak, by the Glowcap Lake, that the silver leaf opens.
+10. **Where is the lasting way in?** **A door in Under-Peak, by the Glowcap Lake, that the silver leaf opens.**
 
 ## Checked while building 1.89
 

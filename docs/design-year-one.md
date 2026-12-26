@@ -1209,3 +1209,15 @@ Section 90 in `docs/design-camp.md`. The first way to the elves (section 98) com
 - **Finding north (`starJoin`, `starNorth`):** a red light first. Tap the Dipper's stars, then the two pointers, then follow them to the North Star, and straight down to the ground. `camp.stars.north` remembers the day.
 - **After that:** the whole night in a few seconds (`starTurn`), Cassiopeia, and one pattern for each season. Eight night pages in the field journal.
 - **Debug word:** `camp stars`.
+
+## 1.90: The first visit to the elves, and Rustig always knows what's next
+
+Section 98 in `docs/design-camp.md`.
+
+- **When (`elfDue`):** a clear night at camp, with the tent up, any night after the one when Kreos found the North Star. Not in winter. It happens once.
+- **The way in (`leafStart`, `leafDraw`, `elfDream`):** the real sky first. Only after his eyes are shut is there a leaf among the stars, and then the stars come down and turn into lanterns. It works for players who have never been to the Imagination Realm.
+- **The Lantern Wood (`elfMap`, `elfSays`):** Skemer, the lantern-keeper, asks Kreos to look at the biggest tree. It's sick. The clues for section 99 are there to see (beetles, a dry spring, carvings), and nobody explains them. The name is in one place (`ELF.name`).
+- **Waking up (`elfWake`, `campWake`):** in the tent, with a silver leaf. A dream that began in the tent ends in the tent, also at sunrise.
+- **The leaf door:** in Under-Peak, past the Glowcap Lake, and there and back.
+- **What's next? (`guideCard`, `campTonight`):** at the top of the camp's panel, Rustig's next useful thing, with a button that goes there. *Rest until supper* and *Rest until dark* (`campRest`) skip the waiting. It stops before a thunderstorm.
+- **Debug words:** `elves` and `leaf door`.
