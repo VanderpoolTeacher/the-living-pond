@@ -442,6 +442,10 @@ body.keysonly, body.keysonly * { cursor: none !important; }
 /* the skate leaderboard (1.32) */
 .skb td, .skb th { padding: 3px 6px; vertical-align: middle; } .skb img { width: 22px; height: 26px; object-fit: contain; vertical-align: middle; margin-right: 6px; } .skb .me { background: #ffe066; } .skb tbody th { font-weight: 600; } .skb-h { margin: 10px 0 0; font-size: 15px; }
 #dialog-extra { max-height: 46vh; overflow: auto; }
+/* what's new (1.89.2) */
+.news { text-align: left; } .news section + section { margin-top: 14px; padding-top: 10px; border-top: 1px dotted rgba(59,42,26,.35); } .news h3 { margin: 0 0 6px; font-size: 17px; } .news h3 small { font-weight: 600; color: var(--soft); }
+.news ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .news li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; } .news .cic { flex: none; width: 24px; height: 24px; }
+#dialog-text:empty { display: none; }
 .skb-in { display: flex; align-items: center; gap: 10px; font-weight: 800; flex-wrap: wrap; } .skb-in input { width: 4.4em; font: 900 24px ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; text-align: center; padding: 6px; border: 3px solid var(--line); border-radius: 10px; background: #fff; color: #222; }
 /* the campground's field journal (1.80) */
 .dialog-img.wide { width: min(300px, 82%); border-radius: 12px; }

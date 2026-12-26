@@ -27,11 +27,28 @@
   function statusText() {
     $('save-status').textContent = { saved: 'Saved on this device', session: 'Not saving: this browser blocks storage', failed: 'Save failed. Export your save from the Guide tab', none: 'Not saved yet' }[saveMode]; document.body.classList.toggle('nosaved', !!prefs.hideSaved && saveMode === 'saved');   // debug: hide saved. A warning still shows
   }
+  // ---------- what's new (1.89.2): a note the first time somebody comes back after an update. The words are in news.js ----------
+  var NEWS = window.LivingPondNews || [], NEWSUI = { back: false };   // back: there was a farm here already
+  function newsHTML(L) {
+    return L.map(function (n) { return '<section><h3>' + esc(n.name) + ' <small>version ' + esc(n.v) + '</small></h3><ul>' + n.lines.map(function (q) { return '<li>' + cIcon(q[0]) + '<span>' + esc(q[1]) + '</span></li>'; }).join('') + '</ul></section>'; }).join('');
+  }
+  function newsOpen(L, title) {
+    dialog(title, '', [{ label: 'Let’s play', go: true }]);
+    var x = document.createElement('div'); x.id = 'dialog-extra'; x.className = 'news'; x.tabIndex = 0; x.setAttribute('role', 'group'); x.setAttribute('aria-label', 'What’s new'); x.innerHTML = newsHTML(L); $('dialog-actions').before(x);
+  }
+  // everything since the version this player last saw, three versions at most. Somebody brand new has nothing to catch up on
+  function newsSince(seen) { for (var i = 0; i < NEWS.length && NEWS[i].v !== seen; i++); return NEWS.slice(0, Math.min(i, 3)); }
+  function newsCheck() {
+    var L = NEWSUI.back ? newsSince(prefs.news) : [], done = function () { if (NEWS.length && prefs.news !== NEWS[0].v) { prefs.news = NEWS[0].v; savePrefs(); } };
+    if (!L.length) return done();
+    if (!$('dialog').hidden || !$('hero').hidden || INTRO.on || SLEEP.start || CUT || DREAM || HATCH || S.realm && S.realm.foe || S.cave.foeHp > 0) return setTimeout(newsCheck, 1500);   // not in the middle of something
+    done(); newsOpen(L, 'What’s new');
+  }
   function load() {
-    try { var p = store && JSON.parse(store.getItem(PREFS)); if (p && typeof p.reducedMotion === 'boolean') prefs.reducedMotion = p.reducedMotion; if (p && typeof p.music === 'boolean') prefs.music = p.music; if (p && p.hideSaved === true) prefs.hideSaved = true; if (p && p.songs && typeof p.songs === 'object') Object.keys(SONG_START).forEach(function (k) { var i = p.songs[k]; if (i === Math.floor(i) && i >= 0 && i < SONGS.length) prefs.songs[k] = i; }); } catch (e) {}
+    try { var p = store && JSON.parse(store.getItem(PREFS)); if (p && typeof p.reducedMotion === 'boolean') prefs.reducedMotion = p.reducedMotion; if (p && typeof p.music === 'boolean') prefs.music = p.music; if (p && p.hideSaved === true) prefs.hideSaved = true; if (p && typeof p.news === 'string') prefs.news = p.news.slice(0, 20); if (p && p.songs && typeof p.songs === 'object') Object.keys(SONG_START).forEach(function (k) { var i = p.songs[k]; if (i === Math.floor(i) && i >= 0 && i < SONGS.length) prefs.songs[k] = i; }); } catch (e) {}
     try {
       var raw = store && store.getItem(KEY);
-      if (raw) { var v = M.validate(JSON.parse(raw)); if (v.ok) { S = v.state; saveMode = 'saved'; return; } }
+      if (raw) { var v = M.validate(JSON.parse(raw)); if (v.ok) { S = v.state; saveMode = 'saved'; NEWSUI.back = true; return; } }
     } catch (e) {}
     S = PREVIEW ? M.demo() : M.newState();
     if (!store) saveMode = 'session';
@@ -843,7 +860,7 @@ var BSET = null;
       '<label class="toggle"><input type="checkbox" id="t-motion" data-pref="reducedMotion"' + (prefs.reducedMotion ? ' checked' : '') + '> Reduce motion</label>' +
       '<p>Out at the pond and in the garden, a day goes by in about 2 minutes. At home, in town and at the campground the clock is slower, so there’s time to look around. A job moves the clock on by as long as it would take: 5 minutes to buy something, an hour to build a toy. So does a walk. Sleep skips to the next morning. Time stops while the game is closed or hidden.</p>' +
       '<div class="row"><button class="btn" id="b-export" data-ui="export">Export save</button><button class="btn" id="b-import" data-ui="import">Import save</button></div>' +
-      '<div class="row"><button class="btn" id="b-restart" data-ui="restart">Start a new pond</button></div></div>';
+      '<div class="row"><button class="btn" id="b-restart" data-ui="restart">Start a new pond</button><button class="btn" id="b-news" data-ui="news">What’s new</button></div></div>';
   }
 
   // when coins go up, gold coins fly from where you tapped up to the coin counter
@@ -1135,6 +1152,7 @@ var BSET = null;
     else if (b.dataset.ui === 'export') exportSave();
     else if (b.dataset.ui === 'import') $('import-file').click();
     else if (b.dataset.ui === 'restart') restart();
+    else if (b.dataset.ui === 'news') newsOpen(NEWS, 'What’s new');
   });
   // the workshop builder: picking parts redraws the toy; typing a name doesn't redraw, so the cursor stays put
   function pickPart(group, val, id) {
@@ -13476,5 +13494,5 @@ var BSET = null;
   }
 
   // ---------- start ----------
-  friendPictures(); load(); statusText(); showMusic(prefs.music); resize(); render(); requestAnimationFrame(frame); startIntro();
+  friendPictures(); load(); statusText(); showMusic(prefs.music); resize(); render(); requestAnimationFrame(frame); startIntro(); setTimeout(newsCheck, 900);
 })();
