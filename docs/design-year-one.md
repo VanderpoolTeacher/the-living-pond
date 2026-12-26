@@ -1265,3 +1265,13 @@ Section 99 in `docs/design-camp.md`, up to working out the chain. How to stop it
 
 - **Seeds (`seedTile`, `seedTap`):** the first tap picks a seed, and the buy buttons (+1 bed, +6 beds) sit on its picture. Tapping the picture again buys seeds for one bed. A quick double tap only picks it.
 - **Elf paths (`roadTile`):** the paths in the Lantern Wood and the elf town use tile 5, which is slow in the mountain passes. Now they count as roads, for walking speed and for finding the way.
+
+## 1.93: The Dry River
+
+Section 100 in `docs/design-camp.md`, part 1.
+
+- **The land:** `dryMap(bits)`. The bits are the clues about the way (`way` in `DRYCLUES`), so the same map is drawn with more of the riverbed showing.
+- **The way in:** `drygate` on the main map, placed last in `worldMap`, and `m.bed`, the tiles where the old riverbed shows.
+- **Saved in** `realm.elf.dry`: the first day there, the clues, the last camp, and the day he found the wall.
+- **Out of hearts:** he wakes up at the last camp he rested at.
+- **Debug words:** `dry gate`, `dry river`, `dry canyon`, `dry falls`, `dry wall`.

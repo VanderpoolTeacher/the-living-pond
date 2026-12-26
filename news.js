@@ -3,6 +3,11 @@
 // Write for players, not developers: two or three short lines about what they can do or will notice. Don't give away surprises.
 // Each line is [picture, words]. The pictures are the ones cIcon draws in game.js.
 var LivingPondNews = [
+  { v: '1.93', name: 'The Dry River', lines: [
+    ['water', 'Where did the elves’ river go? Once they know it’s a circle, follow the dry riverbed out of their front gate and see.'],
+    ['book', 'Read the clues the water left behind: tipped stones, ripples and boulders.'],
+    ['tent', 'There’s a canyon to get lost in, treasure down the wrong turns, and somebody very big at the top.']
+  ] },
   { v: '1.92.1', name: 'Quicker seeds, quicker paths', lines: [
     ['basket', 'At the grocery store, tap a seed to pick it, and tap it again to buy.'],
     ['leaf', 'The paths in the Lantern Wood and the elf town are quick to walk now.']
