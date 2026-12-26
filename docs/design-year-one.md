@@ -1272,6 +1272,7 @@ Section 100 in `docs/design-camp.md`, part 1.
 
 - **The land:** `dryMap(bits)`. The bits are the clues about the way (`way` in `DRYCLUES`), so the same map is drawn with more of the riverbed showing.
 - **The way in:** `drygate` on the main map, placed last in `worldMap`, and `m.bed`, the tiles where the old riverbed shows.
+- **How the river is drawn (`riverLine`, `riverIn`, `riverTile`):** as a winding curve of round blobs (`m.rv`), dot by dot, and not from the tiles, so it has no square corners. Tile 5 and `m.bed` are worked out from the same curve.
 - **Saved in** `realm.elf.dry`: the first day there, the clues, the last camp, and the day he found the wall.
 - **Out of hearts:** he wakes up at the last camp he rested at.
 - **Debug words:** `dry gate`, `dry river`, `dry canyon`, `dry falls`, `dry wall`.
