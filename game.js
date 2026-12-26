@@ -6472,6 +6472,7 @@ var BSET = null;
     'clock': '<circle cx="12" cy="12" r="9.300" fill="#fffaf0"/><path d="M12 6.500V12l3.800 2.300"/>',
     'trip': '<path d="M4 20c0-7 14-3 14-10" stroke-dasharray="2.500 2.500"/><circle cx="4" cy="20" r="1.800" fill="#5cc47c"/><path d="M18 11c-3-3-3.500-4.500-3.500-6a3.500 3.500 0 0 1 7 0c0 1.500-.5 3-3.500 6z" fill="#e23b2e"/>',
     'phone': '<path d="M6.500 2.500l3.500 5-2.300 2.300c1 2.700 3.500 5.200 6.300 6.300l2.400-2.300 5.100 3.500c-.5 2.700-2.500 4.200-5 4.200C9.500 21.500 2.500 14 2.500 7.500c0-2.500 1.500-4.500 4-5z" fill="#5cc47c"/>',
+    'rest': '<circle cx="12" cy="12" r="8.500" fill="#fff3c4"/><path d="M12 7v5l3.500 2.500"/>',
     'stars': '<path d="M10 3l2 5 5.300.400-4.100 3.400 1.300 5.200L10 14.200 5.500 17l1.300-5.200L2.700 8.400 8 8z" fill="#ffd23f"/><path d="M19 14.500v5M16.500 17h5"/>',
     'moon': '<path d="M20 14.500A9 9 0 0 1 9.500 4 9 9 0 1 0 20 14.500z" fill="#c9d4f4"/>',
     'w-sun': '<circle cx="12" cy="12" r="4.800" fill="#ffd23f"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/>',
@@ -6511,7 +6512,7 @@ var BSET = null;
   }
   // what's in the menu here. go: there's something to do. The first one with go is open, until somebody picks another
   function campMenu(T) {
-    var C = S.camp, L = []; if (!C.met) return T.id === 4 ? [{ id: 'tent', name: 'Tent', h: tentBody() }, { id: 'bus', name: 'Bus', h: busBody() }] : [];
+    var C = S.camp, L = []; if (!C.met) return (T.id === 4 ? [{ id: 'tent', name: 'Tent', h: tentBody() }, { id: 'bus', name: 'Bus', h: busBody() }] : []).concat([{ id: 'rest', name: 'Rest', h: restBody(), n: 9 }]);
     var no = M.fireWhy(S), lit = M.campLit(S), out = C.supper && !C.supper.shut, sup = !C.supper && !M.supperWhy(S), last = C.log[C.log.length - 1], learn = C.sky < M.SKYASK.length;
     if (T.id === 4) {
       L.push({ id: 'supper', name: 'Supper', go: out || sup, done: C.skill.food, h: supperBody(), n: 1 });
@@ -6519,7 +6520,7 @@ var BSET = null;
       L.push({ id: 'water', name: 'Water', go: C.pot === 1 && !BOIL || C.pot === 2, done: C.skill.water, h: potCard(true), n: C.pot ? 2 : 6 });
       L.push({ id: 'tent', name: bedOk() ? 'Bed' : 'Tent', go: bedOk() || !!C.tent && C.tent.step < 3 || !C.tent && !M.tentWhy(S) && (S.time || 0) > 0.42, h: tentBody(), n: bedOk() ? 2 : 3 });
     } else if (T.land === 'creek') L.push({ id: 'water', name: 'Water', go: !C.pot && !C.skill.water && !M.potWhy(S), done: C.skill.water, h: potCard(true), n: 1 });
-    L.push({ id: 'sky', name: 'Sky', go: learn ? T.id === 4 && !!C.skill.map : !(last && last.d === S.day) && !M.skyWhy(S), done: C.skill.sky, h: skyBody(), n: 7 }); if (T.id === 4) L.push({ id: 'stars', name: 'Stars', go: (!C.stars.north || M.elfDue(S)) && !M.starWhy(S), done: !!C.stars.north && !M.elfDue(S), h: starBody(), n: 1.9 });
+    L.push({ id: 'sky', name: 'Sky', go: learn ? T.id === 4 && !!C.skill.map : !(last && last.d === S.day) && !M.skyWhy(S), done: C.skill.sky, h: skyBody(), n: 7 }); if (T.id === 4) L.push({ id: 'stars', name: 'Stars', go: (!C.stars.north || M.elfDue(S)) && !M.starWhy(S), done: !!C.stars.north && !M.elfDue(S), h: starBody(), n: 1.9 }); L.push({ id: 'rest', name: 'Rest', h: restBody(), n: 9 });
     if (T.id === 4) {
       if (!C.course) { L.push({ id: 'way', name: 'Compass', go: !C.skill.map, done: C.skill.map, h: wayBody(), n: 5 }); L.push({ id: 'lost', name: 'Lost?', go: C.lost < 3 && !!C.skill.map, done: C.skill.lost, h: lostBody(), n: 5 }); }
       L.push({ id: 'leaf', name: 'Leaves', go: C.leafrun < M.LEAFWIN, done: C.leafrun >= M.LEAFWIN, h: leafBody(), n: 6 });
@@ -6563,13 +6564,16 @@ var BSET = null;
     if (!S.camp.met) return ''; var q = M.campGuide(S).filter(function (z) { return (z.id !== 'boil' || !BOIL) && (z.go || !/^(burning|full|all|stove|blaze|slow|close|owl|bag)$/.test(z.id)); })[0], To = M.campTonight(S), L = q && q.line || To.line; if (!L) return '';
     return '<div class="card" id="sec-guide"><h3>What’s next?</h3><p>“' + L + '”</p>' + (q && q.go ? '<div class="row"><button class="btn go" id="guide-go" data-camp="' + q.go + '">' + q.label + '</button></div>' : '') + (To.short && !(q && /^(tonight|stars|elfnight)$/.test(q.id)) ? '<p class="note"><b>Later:</b> ' + To.short + '</p>' : '') + '</div>';
   }
-  function restGo() { if (campBusy()) return; var r = campAct('campRest'); if (!r.ok) return toast(r.msg); HK.path = []; HK.phase = 'idle'; fxSound('dream'); advance(r.to - (S.time || 0)); if (placeOf() !== 'camp') return; CAMPOPEN = undefined; save(); render(); toast(r.msg); }
+  function restBody() {
+    var L = M.campRests(S); return '<p>' + (L.length ? 'Sit down for a while, and let the time go by.' + (M.campStorm(S.day) && M.hourNow(S) < M.campStorm(S.day) ? ' There’s a storm building, so not for too long.' : '') : bedOk() ? 'It’s nearly bedtime.' : 'Not now.') + '</p><div class="row">' + L.map(function (q) { return cBtn('rest:' + q.id, q.label); }).join('') + (bedOk() ? cBtn('bed:', 'Until morning: go to bed') : '') + '</div>';
+  }
+  function restGo(id) { if (campBusy()) return; if (BOIL) return toast('The pot’s on. Somebody has to watch it.'); var r = campAct('campRest', id); if (!r.ok) return toast(r.msg); HK.path = []; HK.phase = 'idle'; fxSound('dream'); advance(r.to - (S.time || 0)); if (placeOf() !== 'camp') return; if (!id) CAMPOPEN = undefined; save(); render(); toast(r.msg); }
   function campBookPanel() {
     var C = S.camp, n = Object.keys(C.pages).length; if (!C.met) return '<div class="card"><h3>Field journal</h3><p>Kreos doesn’t have one yet. Rustig is by the fire.</p></div>';
     return skillBadges() + skyLog() + nightBook() + caveBook() + '<div class="card" id="sec-campbook"><h3>Field journal <small>' + n + ' of ' + M.CAMPPAGES.length + '</small></h3><p>' + (n === M.CAMPPAGES.length ? 'Every page is full.' : 'Things to look at closely. Nothing gets picked, and nothing gets caught.') + '</p><div class="campbook">' + M.CAMPPAGES.map(function (P) { var had = C.pages[P.id], where = M.CAMPNAMES[P.land], when = P.in && !M.campOut(S, P) ? P.in[0] : ''; return had ? '<button class="campcard" id="cj-' + P.id + '" data-camp="read:' + P.id + '"><img src="' + campPic(P.id) + '" alt=""><b>' + P.name + '</b></button>' : '<div class="campcard empty"><span aria-hidden="true">?</span><b>' + (when ? 'Not until ' + when : 'Somewhere in ' + where) + '</b></div>'; }).join('') + '</div></div>';
   }
   function campClick(v) {
-    var a = v.split(':'); if (a[0] === 'drip') return dripClick(a[1], a[2]); if (a[0] === 'rest') return restGo(); if (a[0] === 'stars') return starClick(a[1], a[2]); if (a[0] === 'cave' && a[1] !== 'x') return dripStart(); if (a[0] === 'read') return campRead(a[1]); if (a[0] === 'bus') return campBusGo(); if (a[0] === 'go') return campTrail(a[1]); if (a[0] === 'menu') return campMenuTap(a[1]); if (a[0] === 'pack') return bagTap(a[1]); if (a[0] === 'tell') { fxSound('friend'); return toast(campAct('bagTell').msg); } if (a[0] === 'bed') return bedGo(); if (a[0] === 'sky') { if (!campBusy()) skyGo(); return; } if (a[0] === 'skylearn') { if (!campBusy()) skyLesson(); return; } if (wayClick(a)) return; if (lookClick(a)) return; if (skillClick(a)) return; if (campBusy()) return;
+    var a = v.split(':'); if (a[0] === 'drip') return dripClick(a[1], a[2]); if (a[0] === 'rest') return restGo(a[1] || ''); if (a[0] === 'stars') return starClick(a[1], a[2]); if (a[0] === 'cave' && a[1] !== 'x') return dripStart(); if (a[0] === 'read') return campRead(a[1]); if (a[0] === 'bus') return campBusGo(); if (a[0] === 'go') return campTrail(a[1]); if (a[0] === 'menu') return campMenuTap(a[1]); if (a[0] === 'pack') return bagTap(a[1]); if (a[0] === 'tell') { fxSound('friend'); return toast(campAct('bagTell').msg); } if (a[0] === 'bed') return bedGo(); if (a[0] === 'sky') { if (!campBusy()) skyGo(); return; } if (a[0] === 'skylearn') { if (!campBusy()) skyLesson(); return; } if (wayClick(a)) return; if (lookClick(a)) return; if (skillClick(a)) return; if (campBusy()) return;
     if (a[0] === 'sign') return campHome(); if (a[0] === 'site') return campGo(campThing('site', a[1])); campGo(campThing(a[0], a[1]));
   }
   function campIdea() {
@@ -6758,7 +6762,12 @@ var BSET = null;
   function potCarry() {   // back at camp, over to whatever is hot, and on it goes
     if (!potHeld()) return; var src = M.campLit(S) && S.camp.fire.step === 4 ? 'fire' : 'stove'; potWalk(campThing(src === 'fire' ? 'fire' : 'cabin', '').at, function () { potBoil(src); });
   }
-  function potBoil(src) { if (S.camp.pot !== 1 || BOIL) return; POTSRC = src; fxSound('knock'); BOIL = { at: performance.now() / 1000, src: src, rolled: false }; toast('The pot is on. Little bubbles aren’t boiling yet. Wait for the big ones.'); render(); }
+  // once he has the safe water skill (1.90.2), nobody has to watch the minute: it's boiled for all of it, cooled and bottled, and the camp's clock moves on instead
+  function potQuick(src) {
+    var r = campAct('campPot', 'boil'); if (!r.ok) return toast(r.msg); fxSound('knock'); fxSound('friend', 0.4); advance(Math.max(0, S.camp.cool - (S.time || 0)) + 0.0003); if (placeOf() !== 'camp') return; r = campAct('campPot', 'pour'); save(); render();
+    toast((src === 'fire' ? 'On the campfire' : 'On the cabin stove') + ': one full minute at a rolling boil. ' + (r.ok ? 'Then it cooled with the lid on, and went into a clean bottle. Safe to drink!' : 'Now it has to cool, with the lid on.'));
+  }
+  function potBoil(src) { if (S.camp.pot !== 1 || BOIL) return; POTSRC = src; if (S.camp.skill.water) return potQuick(src); fxSound('knock'); BOIL = { at: performance.now() / 1000, src: src, rolled: false }; toast('The pot is on. Little bubbles aren’t boiling yet. Wait for the big ones.'); render(); }
   function potTick() {
     if (!BOIL) return; if (placeOf() !== 'camp' || S.camp.pot !== 1 || SLEEP.start || isNight(S.time || 0)) { BOIL = null; return; }
     if (BOIL.src === 'fire' && !(S.camp.fire && S.camp.fire.step === 4)) { BOIL = null; render(); return toast('The fire is out, so the pot isn’t boiling any more. The minute has to start again.'); }
@@ -6830,7 +6839,7 @@ var BSET = null;
       if (S.camp.skill.fire && !M.campLit(S)) { var fq = campAct('fireQuick'); if (!fq.ok) return toast(fq.msg); fxSound('knock'); fxSound('friend', 0.4); advance(HOUR / 3); save(); render(); return fireLitAsk(fq.msg); } if (!F || !F.step) return firePrepAsk(); if (F.step < 4) return fireLayAsk(); if (F.step === 5) return fireOutAsk(); fireLitAsk();
     },
     pan: function () {
-      if (S.camp.pot) return toast('The pot is full already.'); dialog('Creek water', 'It’s cold, and it’s as clear as glass. Kreos is thirsty. Is it safe to drink?', [{ label: 'It looks clean to me', run: here(function () { potLook('It does look clean. That’s why Rustig carries a pocket microscope. '); }) }, { label: 'Look closer first', run: here(function () { potLook(''); }) }], campPic('sk-cup'), true);
+      if (S.camp.pot) return toast('The pot is full already.'); if (S.camp.skill.water) { var pf = campAct('campPot', 'fill'); if (pf.ok) fxSound('knock'); return toast(pf.msg); } dialog('Creek water', 'It’s cold, and it’s as clear as glass. Kreos is thirsty. Is it safe to drink?', [{ label: 'It looks clean to me', run: here(function () { potLook('It does look clean. That’s why Rustig carries a pocket microscope. '); }) }, { label: 'Look closer first', run: here(function () { potLook(''); }) }], campPic('sk-cup'), true);
     },
     bear: function () { var U = S.camp.supper; if (!U) return dialog('The bear box', 'A strong box with a latch that no paw can work. After supper, everything with a smell goes in here, a good long way from the tent.', [{ label: 'Good idea', go: true }]); if (U.shut) return toast('The lid is shut for the night.'); boxShut(); },
     kit: function (id) { var r = campAct('campBox', id); if (r.ok) fxSound(r.stay ? 'blip' : 'knock'); toast(r.msg); },

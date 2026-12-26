@@ -1223,3 +1223,7 @@ Section 98 in `docs/design-camp.md`.
 - **Debug words:** `elves` and `leaf door`.
 
 **1.90.1:** once Kreos has the campfire skill, making a fire and putting it out are one tap each (`fireQuick`, `fireOutQuick`). The steps are only for learning.
+
+**1.90.2:** the same for water. With the safe water skill, filling the pot asks nothing, and one tap boils it for the full minute, cools it and bottles it (`potQuick`). The clock at camp moves on by about 20 minutes.
+
+Also in 1.90.2: a **Rest** tile, everywhere in the campground (`campRests`, `restBody`): an hour, until supper, until dark, or to bed after eight. It never goes past the start of a storm, or bedtime.
