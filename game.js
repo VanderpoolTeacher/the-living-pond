@@ -435,8 +435,12 @@ var BSET = null;
   var FIMG = {};
 
   // ---------- Year One: market and home (docs/design-year-one.md) ----------
+  function livingList() {   // what the pond still needs, ticked off (1.90)
+    return '<ul class="list steps">' + M.livingSteps(S).map(function (q) { return '<li>' + (q.done ? '<span class="done">✓</span> ' : '') + esc(q.text) + (q.now && !q.done ? ' <b>(' + q.now + ')</b>' : '') + '</li>'; }).join('') + '</ul>';
+  }
   function lockedCard(place) {
-    return '<div class="card"><h3>' + place + ' <small>opens after “A living pond”</small></h3><p>Bring the pond back to life first. Once it stays healthy on its own, Kreos can head to the market to sell, buy pond upgrades that do daily chores, and fix up a plain little house.</p></div>';
+    if (place === 'Kreos’s house') return '<div class="card"><h3>' + place + ' <small>opens after “First residents”</small></h3><p>Put some common carp in the pond, feed them, and let a day go by. Then Kreos can go home.</p></div>';
+    return '<div class="card"><h3>' + place + ' <small>opens after “A living pond”</small></h3><p>Here’s what the pond needs. A bad day doesn’t count, but nothing is lost.</p>' + livingList() + '</div>';
   }
   function marketPanel() {   // Sell: only what Kreos has to sell today; the rest is one line
     if (!M.townOpen(S)) return lockedCard('The market');
@@ -530,8 +534,8 @@ var BSET = null;
     var o = '<canvas id="map-pic" aria-hidden="true"></canvas><svg viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet">';
     function place(id, x, y, label, art, small) {   // small: the house and garage sit close together
       var N = MAPNAME[id] || [x, y + 66], lx = N[0], ly = N[1], R = small ? 58 : 92, pw = Math.max(small ? 46 : 80, label.length * 7);   // wide enough for "(closed)"
-      var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !open, atCave = here === 'forest' && S.woods.found && M.woodsTile(S).cave, me = id === 'cave' ? here === id || atCave : here === id && !(id === 'forest' && atCave);   // one pin only
-      return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? ', opens after A living pond' : ', go here') + '">' + (N.length > 2 ? '<rect class="ring" x="' + N[2] + '" y="' + N[3] + '" width="' + (N[4] - N[2]) + '" height="' + (N[5] - N[3]) + '" fill="rgba(255,255,255,0)"/>' : '<circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>') + art +
+      var locked = id !== 'pond' && id !== 'forest' && id !== 'cave' && !(id === 'home' ? M.homeOpen(S) : open), atCave = here === 'forest' && S.woods.found && M.woodsTile(S).cave, me = id === 'cave' ? here === id || atCave : here === id && !(id === 'forest' && atCave);   // one pin only
+      return '<g class="mp' + (locked ? ' locked' : '') + '" data-go="' + id + '" tabindex="0" role="button" aria-label="' + label + (me ? ', you are here' : locked ? id === 'home' ? ', opens after First residents' : ', opens after A living pond' : ', go here') + '">' + (N.length > 2 ? '<rect class="ring" x="' + N[2] + '" y="' + N[3] + '" width="' + (N[4] - N[2]) + '" height="' + (N[5] - N[3]) + '" fill="rgba(255,255,255,0)"/>' : '<circle class="ring" cx="' + x + '" cy="' + y + '" r="' + R + '" fill="rgba(255,255,255,0)"/>') + art +
         (locked ? '<text x="' + x + '" y="' + (y + 10) + '" text-anchor="middle" font-size="40">🔒</text>' : '') +
         '<g class="name"><rect class="pill" x="' + (lx - pw) + '" y="' + ly + '" width="' + pw * 2 + '" height="34" rx="17" fill="' + (me ? '#8c52ff' : '#fff') + '" stroke="#000" stroke-width="3"/><text x="' + lx + '" y="' + (ly + 23) + '" text-anchor="middle" ' + F + ' font-size="16" font-weight="900" fill="' + (me ? '#fff' : '#18202b') + '">' + label.toUpperCase() + '</text></g>' +
         (me ? '<g class="here" style="pointer-events:none" transform="translate(0,-12)"><path d="M' + lx + ' ' + ly + 'c-14-17-14-36 0-36s14 19 0 36z" fill="#ff3131" stroke="#000" stroke-width="3"/><circle cx="' + lx + '" cy="' + (ly - 22) + '" r="5" fill="#fff"/></g>' : '') + '</g>';
@@ -568,7 +572,7 @@ var BSET = null;
   // beside the open map: where he can go, instead of what he can do where he was
   function mapPanel() {
     var here = placeOf(), open = M.townOpen(S), shut = open && !M.marketOpen(S) ? ' (closed)' : '';
-    var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage']].concat(M.groceryOpen(S) ? [['garden', 'The garden']] : [], [['market', 'The market' + shut], ['shops', 'The shops' + (open && !M.shopsOpen(S) ? ' (closed)' : '')]]) : []);
+    var all = [['pond', 'The pond'], ['forest', 'The woods']].concat(S.woods && S.woods.found ? [['cave', 'The cave']] : [], open ? [['home', 'Home'], ['garage', 'The garage']].concat(M.groceryOpen(S) ? [['garden', 'The garden']] : [], [['market', 'The market' + shut], ['shops', 'The shops' + (open && !M.shopsOpen(S) ? ' (closed)' : '')]]) : M.homeOpen(S) ? [['home', 'Home']] : []);
     var IN = { home: 'Back inside the house', garage: 'Back inside the garage', cave: 'Back inside the cave', pond: 'Back to the pond', forest: 'Back to the woods', market: 'Back to the market', shops: 'Back to the shops', garden: 'Back to the garden', city: 'Back to the city', camp: 'Back to the camp' };
     return '<div class="card" id="sec-map"><h3>Out and about</h3><p>' + (here === 'camp' ? (M.campNext(S) ? 'The next number 4 back to the shops leaves the trailhead at ' + clockWords(M.campNext(S)) + '.' : M.campWhy(S)) + ' Where should Kreos go?' : here === 'city' ? (M.bikeWhy(S, 'home') ? 'Home is a bus ride away. ' : 'Home is half an hour away by bike, or there’s the bus. ') + (M.busWhy(S) || 'The next bus leaves at ' + clockWords(M.nextBus(S)) + '.') + ' Where should Kreos go?' : 'Where should Kreos go?') + '</p><div class="row"><button class="btn go" data-ui="closemap">' + cIcon(BTNPIC.go[here] || 'home') + IN[here] + '</button></div><div class="ctiles four">' +
       all.filter(function (a) { return a[0] !== here; }).map(function (a) { var no = / \(closed\)$/.test(a[1]); return navTile('data-go', a[0], BTNPIC.go[a[0]] || 'home', cap1(a[1].replace(' (closed)', '').replace(/^The /, '')), { sub: no ? 'closed' : '', off: no }); }).join('') + (here !== 'city' && !M.bikeWhy(S) ? navTile('data-go', 'city', 'city', 'City', { sub: 'by bike' }) : '') + (here === 'shops' && M.campOpen(S) ? navTile('data-go', 'camp', 'tent', 'Campground', { sub: 'by bus' }) : '') + '</div>' + (here === 'city' && MAP.whole ? '<h4 class="skb-h">Around the city</h4><div class="ctiles four">' + BLOCKS.map(function (b) { return navTile('data-go', 'b:' + b.id, blockPic(b), blockName(b)); }).join('') + (M.libOpen(S) ? navTile('data-go', 'b:library', 'book', 'Library') : '') + navTile('data-go', 'b:museum', 'c-civic', 'Museum') + '</div>' : '') + '</div>';
@@ -628,12 +632,12 @@ var BSET = null;
       (nx ? '<div class="bar" role="progressbar" aria-label="Something is on its way" aria-valuemin="0" aria-valuemax="' + (nx.at - a) + '" aria-valuenow="' + (g - a) + '"><i style="width:' + Math.round((g - a) / (nx.at - a) * 100) + '%"></i></div><p class="note">I wonder what will happen…</p>' + dragonRoom(z) : '<p>He’s all grown up, and his wings are strong. Inchworth will want to know!</p>' + dragonRoom(z)) + '</div>';
   }
   function homePanel() {
-    if (!M.townOpen(S)) return lockedCard('Kreos’s house');
+    if (!M.homeOpen(S)) return lockedCard('Kreos’s house');
     if (placeOf() !== 'home') return '<div class="card"><h3>Kreos’s house</h3><p>Open the map and walk home.</p></div>';
     if (homeNight()) return nightCard();
     var reps = M.openRepairs(S), owned = M.DECOR_ORDER.filter(function (k) { return S.house.owned[k]; });
     var h = '<div class="card" id="sec-house"><h3>Kreos’s house <small>cozy ' + M.cozy(S) + ' · materials ' + SV().inv.materials + '</small></h3>' +
-      (owned.length ? '' : '<p>Plain and nondescript for now. Buy home goods at the market to make it Kreos’s own.</p>') +
+      (owned.length ? '' : '<p>Plain and nondescript for now. ' + (M.townOpen(S) ? 'Buy home goods at the market to make it Kreos’s own.' : 'Once the pond is alive, the market opens, and Kreos can buy things for it.') + '</p>') +
       (S.fantasy.dragon ? '' : M.canHatch(S) && isNight(S.time || 0) ? '<p>The dragon egg is humming. It’s waiting for a song.</p><div class="row"><button class="btn go" data-ui="egg">Go to the egg</button></div>' : S.fantasy.egg ? isNight(S.time || 0) ? '<div class="row"><button class="btn go" data-ui="egg">Touch the ' + M.eggName(S) + '</button></div>' : '<p>The ' + M.eggName(S) + ' is on the dresser in his bedroom. It glows at night.' + (M.canHatch(S) ? ' Tonight, Kreos can hum it the hatching song.' : S.fantasy.knows ? '' : ' What could it be?') + '</p>' : '');
     // what Kreos owns is already out in the room, so the list only opens when the player wants to move things
     if (owned.length) {
@@ -648,7 +652,7 @@ var BSET = null;
       reps.forEach(function (r) { h += '<div class="shop-row pic">' + cIcon('r-' + r.id) + '<p><b>' + r.name + '</b><br>' + r.text + '</p><div class="row">' + btn('Fix (' + r.materials + ' materials, ' + r.coins + ' {coin})', 'fixRepair', [r.id], 'go') + '</div></div>'; });
       h += '</div>';
     }
-    return h + (M.postcards(S).length ? '<div class="card" id="sec-cards"><h3>On the fridge</h3>' + cardRow() + '</div>' : '') + libHomeCard() + '<div class="row links"><button class="btn go" data-go="pond">Go to the pond</button><button class="btn" data-go="garage">Go to the garage</button></div>';
+    return h + (M.postcards(S).length ? '<div class="card" id="sec-cards"><h3>On the fridge</h3>' + cardRow() + '</div>' : '') + libHomeCard() + '<div class="row links"><button class="btn go" data-go="pond">Go to the pond</button>' + (M.townOpen(S) ? '<button class="btn" data-go="garage">Go to the garage</button>' : '') + '</div>' + (M.townOpen(S) ? '' : '<div class="card" id="sec-living"><h3>Bring the pond alive <small>opens the market, garage and shops</small></h3>' + livingList() + '</div>');
   }
 
   // ---------- the garage toy workshop (design section 8) ----------
@@ -828,7 +832,7 @@ var BSET = null;
   function guideGoals() {
     return '<div class="card"><h3>Milestones</h3><ul class="list">' + M.MILESTONES.map(function (m) {
       return '<li>' + (S.milestones[m.id] ? '<span class="done">Done:</span> ' : '') + '<b>' + m.name + '.</b> ' + m.goal + '</li>';
-    }).join('') + '</ul></div>';
+    }).join('') + '</ul></div>' + (M.townOpen(S) ? '' : '<div class="card"><h3>Bring the pond alive</h3><p>A bad day doesn’t count, but nothing is lost.</p>' + livingList() + '</div>');
   }
   function guideJournal() {   // the newest few; older ones on request
     var J = S.journal, n = OLDER ? J.length : Math.min(9, J.length);
@@ -1054,7 +1058,7 @@ var BSET = null;
   function maybeComplete() {
     if (S.milestones.living && !S.completeSeen) {
       S.completeSeen = true; save();
-      dialog('A living pond!', 'Four kinds of carp, a duck flock and mulberry trees all feed each other, and the pond stayed healthy for ' + M.BALANCE.healthy.days + ' days in a row. Nothing wasted. Look: monarch butterflies have found your pond! The market and Kreos’s house are open now: tap Map to walk there.', [
+      dialog('A living pond!', 'Four kinds of carp, a duck flock and mulberry trees all feed each other, and the pond has had ' + M.BALANCE.healthy.days + ' healthy days. Nothing wasted. Look: monarch butterflies have found your pond! The market, the garage and the shops are open now: tap Map to walk there.', [
         { label: 'Keep growing', go: true }, { label: 'Start a new pond', run: restart }
       ]);
     }
@@ -1167,7 +1171,7 @@ var BSET = null;
     save(); render();
     var died = M.ORDER.filter(function (k) { return S.fish[k].n < before[k]; });
     if (died.length) { toast('A sick ' + M.SPECIES[died[0]].name.toLowerCase() + ' died overnight and sank. Net it out before it rots and fouls the water' + (placeOf() === 'pond' ? '. Tap it, or use the Pond tab.' : ': Kreos is needed at the pond.')); maybeComplete(); return; }
-    toast(dream && !r.milestones.length ? dream : r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' : r.news && r.news.length ? r.news.join(' ') : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
+    toast(dream && !r.milestones.length ? dream : r.milestones.length ? 'Milestone: ' + r.milestones.map(function (m) { return m.name; }).join(', ') + '!' + (r.milestones.some(function (m) { return m.id === 'residents'; }) && !M.townOpen(S) ? ' Kreos’s house is open now, and Kreos slept in a real bed.' : '') : r.news && r.news.length ? r.news.join(' ') : 'Day ' + (S.day - 1) + ' done. ' + M.report(S).text);
     maybeComplete();
   }
   var SLEEP = { start: 0, done: false, ff: 0, indoors: false };
@@ -3927,7 +3931,7 @@ var BSET = null;
   }
   // once Kreos has walked off the pond for the night, the game follows him home, where he goes to sleep
   function bedtimeHome() {
-    if (placeOf() !== 'pond' || !M.townOpen(S) || MAP.open) return;
+    if (placeOf() !== 'pond' || !M.homeOpen(S) || MAP.open) return;
     var r = M.act(S, 'travel', 'home'); if (!r.ok) return;
     toast('Kreos walked home and went to bed.'); tab = tabsAt()[0]; save(); render('tab-' + tab);
   }

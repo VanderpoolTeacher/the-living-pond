@@ -431,7 +431,7 @@
       Dm.throne = Dm.found = Dm.deep = Dm.woke = Dm.gate = 0; Dm.torch = {}; Dm.miners = {}; Dm.torches = 0; Object.keys(Rm.beaten).forEach(function (k) { if (/^(guard|deepfoe|emberjaw)/.test(k)) delete Rm.beaten[k]; }); Object.keys(Rm.opened).forEach(function (k) { if (/^(torchbox|minechest)/.test(k)) delete Rm.opened[k]; }); if (th) { toPlace(s, 'underpeak', { x: 64.5, y: 97.8 }); return ok('The throne of the mountain is right there.'); }
       Dm.found = s.day; Dm.torches = MINE.first; if (ej) { Dm.deep = s.day; DARKS.forEach(function (q, n) { Dm.torch['dark' + n] = s.day; }); MINERS.forEach(function (q, n) { Dm.miners[n] = s.day; Dm.torch['light' + n] = s.day; Rm.beaten['guard' + n] = Rm.trip || 1; }); toPlace(s, 'deepmine', { x: 48.5, y: 55.5 }); return ok('The furnace gate. Seven miners are ready.'); } toPlace(s, 'underpeak', { x: 62.5, y: 89.5 }); return ok('Garnet’s little door is open.'); }
     // "realm", "imagination realm" or "dream": straight into the Imagination Realm, as a warrior (or "realm magician"), with an egg on the dresser if there wasn't one
-    var dr = /^(?:imagination(?: ?realm)?|realm|dream)(?: (warrior|magician))?$/i.exec(String(text || '').trim()); if (dr) { if (s.cave.dream) return no('Kreos is already in the Imagination Realm.'); if (!townOpen(s)) return no('Kreos needs a house to dream in first. It comes once your pond is alive.'); var pd = s.place; dropStick(s); s.fantasy.egg = s.fantasy.egg || s.day; s.place = 'home'; s.time = 0.75; var er = A.enterDream(s, (dr[1] || 'warrior').toLowerCase()); if (!er.ok) s.place = pd; return er; }
+    var dr = /^(?:imagination(?: ?realm)?|realm|dream)(?: (warrior|magician))?$/i.exec(String(text || '').trim()); if (dr) { if (s.cave.dream) return no('Kreos is already in the Imagination Realm.'); if (!homeOpen(s)) return no('Kreos needs a house to dream in first. It opens once the first fish have settled in.'); var pd = s.place; dropStick(s); s.fantasy.egg = s.fantasy.egg || s.day; s.place = 'home'; s.time = 0.75; var er = A.enterDream(s, (dr[1] || 'warrior').toLowerCase()); if (!er.ok) s.place = pd; return er; }
     if (/^(lament|reunion|dragon back)$/i.test(String(text || '').trim())) { var rl = debugJump(s, 'song'); if (s.place !== 'village') return rl.ok ? no('Start a dream first: this one only works in the Imagination Realm.') : rl; var Rl = s.realm; if (!Rl.lute) return no('The lute player needs a name first. Type wastes top, and climb.'); Rl.song = Rl.song || s.day; Rl.lute.down = Rl.lute.down || s.day; s.fantasy.dragon = { day: s.day, name: s.fantasy.dragon && s.fantasy.dragon.name || 'Ember', good: SIZES[SIZES.length - 1].at, on: 0, did: {}, fly: TRICKS.length * GOES, t5: true, left: s.day, met: { garage: true, garden: true } }; s.fantasy.saddle = s.fantasy.saddle || s.day; Rl.lament = 0; Rl.flew = 0; if (/^l/i.test(text)) { toPlace(s, 'wastes', { x: 95.5, y: 70 }); return ok('The band is waiting in Homespun.'); } Rl.lament = s.day; toPlace(s, 'tower', { x: 10, y: floorRow(6) + 9 }); return ok('He’s up on the roof.'); }
     // "bus": the stop is there, and Kreos has a board, an ollie and the fare
     if (/^(bus|city)$/i.test(String(text || '').trim())) { var rb = debugJump(s, 'bikes'); if (!rb.ok) return rb; s.city.news = s.city.news || s.day; s.wheels.goes = Math.max(3, s.wheels.goes); s.coins = Math.max(60, s.coins); s.city.today = 0; return ok('The bus to the city stops at the shops now.'); }
@@ -475,7 +475,8 @@
     return m ? jumpToDay(s, m[1]) : jumpToSeason(s, text);
   }
   function marketDay(s) { return dayOfYear(s) % 7 === 0; }   // every seventh day is market day: more shoppers
-  function townOpen(s) { return !!s.milestones.living; }   // the market and house open once the pond is alive
+  function townOpen(s) { return !!s.milestones.living; }   // the market, the garage and the shops open once the pond is alive
+  function homeOpen(s) { return townOpen(s) || !!s.milestones.residents; }   // his own house opens much sooner: the morning after the first fish settle in (1.90)
   function price(s, g) {
     var G = GOODS[g], sold = (s.market.sold[g] || 0);
     return Math.max(MARKET.floor, G.base + (marketDay(s) ? MARKET.marketDayBonus : 0) - Math.floor(sold / (G.every || MARKET.dropEvery)) * (G.drop || 1));
@@ -947,11 +948,11 @@
 
   var MILESTONES = [
     { id: 'water', name: 'Water returns', grant: 10, goal: 'Clear the inlet, repair the bank and fill the pond.' },
-    { id: 'residents', name: 'First residents', grant: 15, goal: 'Stock common carp, feed them and finish a day.' },
+    { id: 'residents', name: 'First residents', grant: 15, goal: 'Stock common carp, feed them and finish a day. Opens Kreos’s house.' },
     { id: 'roles', name: 'Four feeding roles', grant: 20, goal: 'Have all four carp species in the pond.' },
     { id: 'ducks', name: 'Ducks at home', grant: 10, goal: 'Build the duck house.' },
     { id: 'wasted', name: 'Nothing wasted', grant: 15, goal: 'Plant a mulberry, recover pond mud and use it on the tree.' },
-    { id: 'living', name: 'A living pond', grant: 0, goal: 'Keep the whole farm healthy for 5 days in a row.' },
+    { id: 'living', name: 'A living pond', grant: 0, goal: 'Grow the whole farm up, and keep it healthy for 5 days. Opens the market, the garage and the shops.' },
     { id: 'friends', name: 'Good neighbors', grant: 10, goal: 'Help all five visitors.' }
   ];
 
@@ -1067,8 +1068,9 @@
   function pondAge(s) { return s.flags.filled ? s.day - (s.flags.filledDay || -99) : -1; }
   // each fish grows on its own; mat is the average, used for the pond-wide rules
   function avgMat(f) { return f.each.length ? f.each.reduce(function (a, b) { return a + b; }, 0) / f.each.length : 0; }
+  function fishGrown(s) { return ORDER.every(function (k) { return s.fish[k].n > 0 && s.fish[k].mat >= B.finish.fishMat; }); }
   function farmComplete(s) {
-    return ORDER.every(function (k) { return s.fish[k].n > 0 && s.fish[k].mat >= B.finish.fishMat; }) && s.ducks.built &&
+    return fishGrown(s) && s.ducks.built &&
       s.trees.some(function (t) { return t.planted && t.growth >= B.finish.treeGrowth; }) && has(s, 'wasted');
   }
 
@@ -1474,7 +1476,8 @@
       var rode = canRide(s), rc = ok(rode ? 'Kreos rode through the woods to the cave.' : 'Kreos walked through the woods to the cave.'); rc.steps = steps; rc.rode = rode; return rc;
     }
     if (to === 'camp') return no('The bus to the trailhead stops at the shopping center.'); if (s.place === 'camp') return no('It’s much too far to walk. The number 4 bus goes back from the trailhead.'); if (s.place === 'city') return no('It’s much too far to walk. The bus goes back from the stop by the clock tower.'); if (to === 'city') return no('The bus to the city stops at the shopping center.');
-    if (to !== 'pond' && to !== 'forest' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : to === 'garage' ? 'The garage' : to === 'shops' ? 'The shopping center' : 'The market') + ' opens once your pond is alive.');
+    if (to === 'home' && !homeOpen(s)) return no('Kreos’s house opens once the first fish have settled in.');
+    if (to !== 'pond' && to !== 'forest' && to !== 'home' && !townOpen(s)) return no((to === 'garage' ? 'The garage' : to === 'shops' ? 'The shopping center' : 'The market') + ' opens once your pond is alive.');
     if (to === 'garden' && !groceryOpen(s)) return no('There is only grass beside the house for now.');
     if (to === 'market' && !marketOpen(s)) return no(marketClosedMsg(s));
     if (to === 'market' && (s.time || 0) + walkMins(s.place, to) / 1440 >= marketHours(s).close) return no('It’s a ' + walkMins(s.place, to) + '-minute walk, and the market closes at ' + timeLabel(marketHours(s).close) + '. It would be shut before Kreos got there.');
@@ -4052,12 +4055,12 @@
     });
     // 9 milestones and streak
     var got = checkMilestones(s);
-    var complete = farmComplete(s);
-    if (complete) {
+    // healthy days count once every kind of carp is half grown. The duck house, the mud and the tree can still be on their way (1.90)
+    if (fishGrown(s)) {
       if (p.welfare >= B.healthy.welfare && p.oxygen >= B.healthy.oxygen) s.streak++;
-      else { if (s.streak) notes.push('The healthy streak reset. Check the pond report.'); s.streak = 0; }
-      if (s.streak >= B.healthy.days) { var m = award(s, 'living'); if (m) got.push(m); }
-    } else s.streak = 0;
+      else if (!has(s, 'living')) notes.push('Not a healthy day for the pond, so it didn’t count. Check the pond report.');   // a bad day doesn't count, but nothing is lost
+      if (s.streak >= B.healthy.days && farmComplete(s)) { var m = award(s, 'living'); if (m) got.push(m); }
+    }
     var soft = spoilBerries(s); if (soft) notes.push(soft);
     // 10 journal
     var summary = 'Day ' + s.day + ' ended. ' + (s.flags.filled ? report(s).text : s.flags.filling ? 'Water is running in: ' + Math.round(s.pond.water) + '% full.' : 'The basin is still dry.');
@@ -4072,7 +4075,7 @@
     var camp = s.gear && s.gear.sleepingbag && ((s.place === 'cave' && s.cave.at >= 0) || s.place === 'forest');   // with a sleeping bag, Kreos camps in the cave or the woods and wakes up there
     var inn = s.place === 'city' && roomTonight(s);   // a night in a hotel: he wakes up in the city
     var stayNews = roomNight(s, inn), out = s.place === 'camp', campNews = out ? campNight(s, !!(WX && WX.id === 'rain')) : '';
-    s.day++; s.time = 0; s.market = { sold: {}, earned: 0, looked: {}, buzz: 0 }; s.place = camp || inn || out ? s.place : townOpen(s) ? 'home' : 'pond';   // each morning Kreos wakes up in the house (at the pond until the house opens)
+    s.day++; s.time = 0; s.market = { sold: {}, earned: 0, looked: {}, buzz: 0 }; s.place = camp || inn || out ? s.place : homeOpen(s) ? 'home' : 'pond';   // each morning Kreos wakes up in the house (at the pond until the house opens)
     dropStick(s);
     if (camp && s.place === 'cave') s.cave.hp = maxHp(s);
     else if (s.cave) { s.cave.at = -1; s.cave.foeHp = 0; s.cave.guard = false; }
@@ -4113,6 +4116,20 @@
     return { level: 'good', text: 'The pond is in good shape.' + (SEASON_NOTE[season(s).id] || '') };
   }
 
+  // everything it takes to bring the pond alive, as a list to tick off (1.90)
+  function livingSteps(s) {
+    var kinds = ORDER.filter(function (k) { return s.fish[k].n > 0; }).length, grown = ORDER.filter(function (k) { return s.fish[k].n > 0 && s.fish[k].mat >= B.finish.fishMat; }).length;
+    var tree = s.trees.reduce(function (m, t) { return t.planted ? Math.max(m, t.growth) : m; }, 0), live = has(s, 'living');
+    return [
+      { text: 'All four kinds of carp in the pond', now: kinds + ' of 4', done: live || kinds === 4 },
+      { text: 'Every kind at least half grown', now: grown + ' of 4', done: live || grown === 4 },
+      { text: 'A duck house', now: '', done: live || s.ducks.built },
+      { text: 'Pond mud spread around a mulberry tree', now: '', done: live || has(s, 'wasted') },
+      { text: 'One full-grown mulberry tree', now: Math.floor(tree) + '%', done: live || tree >= B.finish.treeGrowth },
+      { text: B.healthy.days + ' healthy days once the fish are half grown: welfare 65 or more, oxygen 45 or more', now: Math.min(s.streak, B.healthy.days) + ' of ' + B.healthy.days, done: live || s.streak >= B.healthy.days }
+    ];
+  }
+
   function objective(s) {
     if (!s.flags.inletClear) return 'Clear the blocked inlet so water can flow again.';
     if (!s.flags.bankRepaired) return 'Repair the broken bank with the materials you recovered.';
@@ -4134,7 +4151,7 @@
       var young = ORDER.filter(function (k) { return s.fish[k].mat < B.finish.fishMat; }).map(function (k) { return SPECIES[k].name.toLowerCase(); });
       if (young.length) return 'Grow your fish: every kind needs to be at least half grown (' + young.join(', ') + ' still growing).';
       if (!s.trees.some(function (t) { return t.planted && t.growth >= B.finish.treeGrowth; })) return 'Grow a mulberry to full size. Pond mud helps it grow faster.';
-      return 'Keep the whole farm healthy for ' + B.healthy.days + ' days in a row (' + s.streak + ' of ' + B.healthy.days + '). Welfare 65+ and oxygen 45+.';
+      return 'Keep the whole farm healthy for ' + B.healthy.days + ' days (' + s.streak + ' of ' + B.healthy.days + '). Welfare 65+ and oxygen 45+.';
     }
     if (!s.house.owned.rug && !DECOR_ORDER.some(function (k) { return s.house.owned[k]; })) return 'The market is open! Tap Map to walk there, sell eggs and leaves, and buy something to make Kreos’s plain house feel like home.';
     if (openRepairs(s).length) return 'House trouble: ' + openRepairs(s)[0].name.toLowerCase() + '. Fix it on the Home tab.';
@@ -4202,7 +4219,7 @@
           var cf = ca.fire, cs2 = ca.supper, ct = ca.tracks; if (cf && Cm.met) { Cm.fire = { step: clamp(Math.floor(cf.step) || 0, 0, 5), prep: {}, out: typeof cf.out === 'string' ? cf.out.replace(/[^ws]/g, '').slice(-8) : '' }; ['ring', 'water', 'shovel'].forEach(function (k) { if (cf.prep && cf.prep[k] === true || Cm.fire.step > 0) Cm.fire.prep[k] = true; }); } Cm.pot = clamp(Math.floor(ca.pot) || 0, 0, 3); Cm.cool = clamp(+ca.cool || 0, 0, 1); if (cs2 && Cm.met) { Cm.supper = { box: {}, shut: cs2.shut === true }; CAMPSMELL.forEach(function (q) { if (q.smell && cs2.box && cs2.box[q.id] === true) Cm.supper.box[q.id] = true; }); } if (ct && CAMPSMELL.some(function (q) { return q.id === ct.item && q.who === ct.who; })) Cm.tracks = { item: ct.item, who: ct.who }; } }
       var wh = obj.wheels || {}, Wn = s.wheels = freshWheels(), wn = function (v, most) { return clamp(Math.floor(v) || 0, 0, most || 1e6); }; if (s.grocery.open) { Wn.tip = wn(wh.tip); Wn.open = Wn.tip ? wn(wh.open) : 0; if (Wn.open) { ['bike', 'board', 'skated', 'round', 'rounds'].forEach(function (k) { Wn[k] = wn(wh[k]); }); if (Wn.board) Wn.goes = wn(wh.goes, 99); Wn.today = wn(wh.today, WHEELS.dayGoes); if (WHEELS.colors.hasOwnProperty(wh.color)) Wn.color = wh.color; } }
       if (ga.order && ga.order.items) { var oi = {}, og = {}; cnt(ga.order.items, oi, 99); cnt(ga.order.got, og, 99); if (Object.keys(oi).length) s.garden.order = { until: clamp(Math.floor(ga.order.until) || 0, 0, 1e6), items: oi, got: og }; }
-      s.place = PLACES[obj.place] && (obj.place !== 'garden' || s.grocery.open) && (obj.place !== 'city' || s.city.news) && (obj.place !== 'camp' || s.camp.map) && (obj.place === 'pond' || obj.place === 'forest' || townOpen(s)) && obj.place !== 'cave' ? obj.place : obj.place === 'cave' ? 'forest' : 'pond';
+      s.place = PLACES[obj.place] && (obj.place !== 'garden' || s.grocery.open) && (obj.place !== 'city' || s.city.news) && (obj.place !== 'camp' || s.camp.map) && (obj.place === 'pond' || obj.place === 'forest' || obj.place === 'home' && homeOpen(s) || townOpen(s)) && obj.place !== 'cave' ? obj.place : obj.place === 'cave' ? 'forest' : 'pond';
       var mk = obj.market || {}; s.market = { sold: {}, earned: clamp(Math.floor(mk.earned || 0), 0, 1e7), looked: {}, buzz: clamp(Math.floor(mk.buzz) || 0, 0, STALL.maxBuzz) };
       var nb = obj.notebook || {}; FRIENDS.forEach(function (f) { if (mk.looked && mk.looked[f.id] === true) s.market.looked[f.id] = true; if (nb.friends && nb.friends[f.id] === true) s.notebook.friends[f.id] = true; });
       SHOPPERS.forEach(function (x) { if (nb.shoppers && nb.shoppers[x.id] === true) s.notebook.shoppers[x.id] = true; });
@@ -4333,7 +4350,7 @@
     MONEY: MONEY, moneySummary: moneySummary, booksReport: booksReport, bookName: bookName, BOOKWHO: BOOKWHO, nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, carpRest: carpRest, frostDay: frostDay, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,
-    dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, debugWords: debugWords, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
+    homeOpen: homeOpen, livingSteps: livingSteps, dayOfYear: dayOfYear, year: year, season: season, weather: weather, visitorOfDay: visitorOfDay, airTemp: airTemp, snowDepth: snowDepth, requestKinds: requestKinds, greeting: greeting, friendHelpFor: friendHelpFor, snowCover: snowCover, iceCover: iceCover, ducksOffIce: ducksOffIce, duckFeed: duckFeed, seasonLook: seasonLook, GOODS_ORDER: GOODS_ORDER, BERRY: BERRY, berrySeason: berrySeason, stock: stock, waterTemp: waterTemp, jumpToSeason: jumpToSeason, jumpToDay: jumpToDay, debugJump: debugJump, debugWords: debugWords, marketDay: marketDay, townOpen: townOpen, price: price, openRepairs: openRepairs, cozy: cozy, demo: demo,
     CIVCASES: CIVCASES, CIVWHERE: CIVWHERE, CIVWHEN: CIVWHEN, CIVWAIT: CIVWAIT, civCase: civCase, civEnd: civEnd, civOpen: civOpen, civNews: civNews, SHOWFORM: SHOWFORM, showFits: showFits, MUOLD: MUOLD, MUSCALE: MUSCALE, MUMODELS: MUMODELS, staying: staying, canRide: canRide, bikeWhy: bikeWhy, bikeHours: bikeHours, bikeMiles: bikeMiles, BIKETRIP: BIKETRIP, busHome: busHome, bikeInCity: bikeInCity, ARCHES: ARCHES, archCheck: archCheck, archDone: archDone, lendWhy: lendWhy, crewAway: crewAway, LIBRARY: LIBRARY, LIBMOST: LIBMOST, libOpen: libOpen, libBook: libBook, libPages: libPages, libDone: libDone, libFresh: libFresh, SORT: SORT, sortWhy: sortWhy, sortLoad: sortLoad, PEAK: PEAK, MINE: MINE, MINERS: MINERS, DARKS: DARKS, minerCount: minerCount, crewOf: crewOf, mineLit: mineLit, TORCHES_AT: TORCHES_AT, mineWhy: mineWhy, ORES: ORES, ORE_ORDER: ORE_ORDER, LAMPS: LAMPS, LAMP_ORDER: LAMP_ORDER, STONES: STONES, WORKS: WORKS, PEAK_NAMES: PEAK_NAMES, lampCount: lampCount, oreList: oreList, BUS: BUS, busOpen: busOpen, nextBus: nextBus, busWhy: busWhy, hourNow: hourNow, CREW: CREW, PARK: PARK, parkLeft: parkLeft, parkWhy: parkWhy, freeWhy: freeWhy, CITYFINDS: CITYFINDS, PARKTRASH: PARKTRASH, trashLeft: trashLeft, HOTEL: HOTEL, INN: INN, EATS: EATS, roomTonight: roomTonight, hotelPart: hotelPart, hotelReady: hotelReady, hotelCost: hotelCost, hotelRooms: hotelRooms, hotelOrder: hotelOrder, hotelCheck: hotelCheck, hotelAsked: hotelAsked, hotelUp: hotelUp, hotelStage: hotelStage, craneLeft: craneLeft, hotelFull: hotelFull, hotelOwed: hotelOwed, DINO: DINO, dinoPail: dinoPail, dinoPace: dinoPace, dinoRaid: dinoRaid, TIMESTEPS: TIMESTEPS, timeWhy: timeWhy, skateBoard: skateBoard, lastRun: lastRun, skatePoints: skatePoints, initials: initials, FOLK: FOLK, folkToday: folkToday, postcards: postcards, WHEELS: WHEELS, wheelsOpen: wheelsOpen, boardTricks: boardTricks, boardNext: boardNext, goesLeft: goesLeft, roundStops: roundStops, roundWhy: roundWhy, BARN: BARN, STAND: STAND, standStock: standStock, standPrice: standPrice, standToday: standToday, standDue: standDue, LEMONADE: LEMONADE, barnWorking: barnWorking, lemonadeToday: lemonadeToday, barnStep: barnStep, GROCERY: GROCERY, GARDENS: GARDENS, GARDEN_ORDER: GARDEN_ORDER, CROPS: CROPS, CROP_ORDER: CROP_ORDER, groceryOpen: groceryOpen, cropsFor: cropsFor, cropPrice: cropPrice, many: many, pondFeeds: pondFeeds, bedReady: bedReady, bedDays: bedDays, orderPays: orderPays,
     JOBS: JOBS, JOB_ORDER: JOB_ORDER, FORGE_KIT: FORGE_KIT, jobState: jobState, jobProg: jobProg, smithHelps: smithHelps, forgePower: forgePower, forgeReady: forgeReady, findWanted: findWanted, tongsHint: tongsHint,
     treasuresIn: treasuresIn, TREASURE: TREASURE, treasureReady: treasureReady, CAVE: CAVE, LEVELS: LEVELS, KIT: KIT, KIT_ORDER: KIT_ORDER, SLOTS: SLOTS, slotKind: slotKind, BEST_ORDER: BEST_ORDER, REALM: REALM, LANDS: LANDS, townAt: townAt, REALM_BEASTS: REALM_BEASTS, BEASTS: BEASTS, realmMap: realmMap, realmHere: realmHere, realmFoes: realmFoes, foeHp: foeHp, foeHit: foeHit, eggHere: eggHere, eggName: eggName, LORE: LORE, CLIMB: CLIMB, onIsle: onIsle, canHatch: canHatch, CARE: CARE, CARE_ORDER: CARE_ORDER, DRAGON: DRAGON, SIZES: SIZES, dragonSize: dragonSize, dragonPlace: dragonPlace, dragonHeard: dragonHeard, TRICKS: TRICKS, GOES: GOES, lessonNow: lessonNow, gearSold: gearSold, tricksKnown: tricksKnown, toyBodies: toyBodies, dragonInches: dragonInches, caredToday: caredToday, dragonMeal: dragonMeal, dragonName: dragonName, songNotes: songNotes, ROUND: ROUND, towerFloor: towerFloor, floorRow: floorRow, LUTE: LUTE, luteName: luteName, loreCount: loreCount, realmOpen: realmOpen, VAULTS: VAULTS, vaultOf: vaultOf, realmNear: realmNear, realmLeft: realmLeft, inVillage: inVillage, SLOTS: SLOTS, xpFor: xpFor, level: level, maxHp: maxHp, resist: resist, knightsMap: knightsMap, KNIGHT_HELP: KNIGHT_HELP, partyOf: partyOf, withKnight: withKnight, tidy: tidy, TREK: TREK, trekOf: trekOf, WASTE: WASTE, WASTES: WASTES, WASTE_ORDER: WASTE_ORDER, WASTE_NAMES: WASTE_NAMES, notesOf: notesOf, BAND: BAND, BAND_READY: BAND_READY, partOk: partOk, partHits: partHits, blend: blend, noteAt: noteAt, singing: singing, played: played, inBand: inBand, bandRegion: bandRegion, songHere: songHere, wasteThe: wasteThe, allNotes: allNotes, passageNeeds: passageNeeds, passageOpen: passageOpen, wasteRegion: wasteRegion, RELICS: RELICS, RELIC_ORDER: RELIC_ORDER, KNIGHT_NAMES: KNIGHT_NAMES, allKnightsHome: allKnightsHome, passOpen: passOpen, onTrek: onTrek, landHere: landHere, homeCharms: homeCharms, knightOrder: knightOrder, knightHome: knightHome, pathOf: pathOf, PATH_NAME: PATH_NAME, PATH_KIT: PATH_KIT, PATH_MINIS: PATH_MINIS, PATH_GATE: PATH_GATE, mapOf: mapOf, darkness: darkness, missChance: missChance, heroHit: heroHit, kit: kit, CREATURES: CREATURES, MOVES: MOVES, ROLES: ROLES, GEAR: GEAR, GEAR_ORDER: GEAR_ORDER, caveMap: caveMap, caveRoom: caveRoom, woodsMap: woodsMap, woodsTile: woodsTile, caveFoe: caveFoe, roomFoe: roomFoe, BESTIARY: BESTIARY, PALS: PALS, PARTS: PARTS, PART_ORDER: PART_ORDER, POTION: POTION, palPower: palPower, STYLES: STYLES, STYLE_OF: STYLE_OF, palStyle: palStyle, palHit: palHit, palText: palText, canSummon: canSummon, palLevel: palLevel, trainCost: trainCost, PAL_LV: PAL_LV, buddy: buddy, makeBelieve: makeBelieve, atTrader: atTrader, caveKnown: caveKnown, hasLight: hasLight, GARAGE: GARAGE, JUNK: JUNK, SETUP: SETUP, FINDS: FINDS, FIND_ORDER: FIND_ORDER, junkLeft: junkLeft, hasBoombox: hasBoombox, TOY: TOY, SHOPPERS: SHOPPERS, WANTS: WANTS, TASTES: TASTES, KINDS: KINDS, friendsToday: friendsToday, friendsDue: friendsDue, STALL: STALL, toySpec: toySpec, toyValue: toyValue, toyCost: toyCost, shoppersToday: shoppersToday, toyFit: toyFit
