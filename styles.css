@@ -79,7 +79,7 @@ a.logo:hover, a.logo:focus-visible { text-decoration: underline; text-underline-
 .season-badge b { font-weight: 800; }
 .debug-box { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #1f2433; color: #fff; border: 2.5px solid var(--line); border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.3); font-size: 13px; font-weight: 800; }
 .debug-box[hidden] { display: none; }
-.debug-box input { width: 230px; font: inherit; font-weight: 600; padding: 5px 8px; border-radius: 8px; border: 2px solid #6c7a99; }
+.debug-box input { width: min(320px, 62vw); font: inherit; font-weight: 600; padding: 5px 8px; border-radius: 8px; border: 2px solid #6c7a99; }
 .season-badge.summer { background: #ffd23f; } .season-badge.fall { background: #ff9a4a; } .season-badge.winter { background: #cfe8ff; }
 .room { display: block; width: 100%; height: auto; border: 3px solid var(--line); border-radius: 14px; margin: 6px 0 8px; background: #f3ead8; }
 .shop-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1.5px dashed rgba(59,42,26,.25); }

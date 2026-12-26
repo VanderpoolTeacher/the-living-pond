@@ -1197,3 +1197,15 @@ Bed at camp was there from 8 PM, but inside a picture in the panel, and it was m
 - **Walks take time** (`walkMins`): the market is 10 minutes from the house and the shops are 15, all on one road. Kreos won't set off for a market that will be shut when he gets there.
 - **Jobs take as long as they would** (`JOBMINS`): 5 minutes to buy something, 10 to collect eggs, an hour for a toy, 4 hours for a duck house. The wagon still halves the picking.
 - **The market closes at sunset,** and at 8 PM at the latest.
+
+**1.88.1, the debug box:** it has a pick list of every word it knows (`DEBUGWORDS` in model.js, plus everything Kreos can be given). A new debug word goes in that list, and a test checks that each one works. If a word needs the grocery store or a dream first, the box does that by itself. `realm` goes straight into the Imagination Realm.
+
+## 1.89: Night at camp, and the North Star
+
+Section 90 in `docs/design-camp.md`. The first way to the elves (section 98) comes after this.
+
+- **A real sky (`STARS`, `starAt`, `starHour`):** 90 real stars, placed for the day, the hour, and 40 degrees north. The Big Dipper goes around during the year, and Orion is gone in summer. The faintest stars, the planets and the moon aren't real or aren't there.
+- **When (`starWhy`, `starDark`):** any clear night at camp, from an hour and a half after sunset, or just before bed in summer. Not under cloud, and not with a fire going.
+- **Finding north (`starJoin`, `starNorth`):** a red light first. Tap the Dipper's stars, then the two pointers, then follow them to the North Star, and straight down to the ground. `camp.stars.north` remembers the day.
+- **After that:** the whole night in a few seconds (`starTurn`), Cassiopeia, and one pattern for each season. Eight night pages in the field journal.
+- **Debug word:** `camp stars`.
