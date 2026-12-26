@@ -224,7 +224,7 @@ New creatures live down there, made of cardboard and of what's around them: bark
 - [x] Nothing strange happens until he's asleep, and the name of the place says plainly that it's the Imagination Realm
 - [x] Players can meet the elves before they finish the dwarves' story
 - [x] The elf realm can be reached from the dwarves
-- [ ] It can be reached from the rest of the Realm, by a gate and by dragon
+- [x] It can be reached from the rest of the Realm, by a gate and by dragon (1.92)
 - [ ] It works with the glowing book in the library, which is being kept for this chapter
 
 **The plan before this one:** a leaf-shaped door at the bottom of the Root Cave, and a key grown from three things: a drop that never dries, an echo that hasn't faded, and a seed, one from each dream cave (section 97). If the stars take its place, section 97 isn't needed to reach the elves.
@@ -245,6 +245,7 @@ New creatures live down there, made of cardboard and of what's around them: bark
 - Every elf blames one thing, and each of them is partly right. Nobody wants to mention the carving. There's no villain.
 - Kreos collects clues, and puts them in order: this happened because of that. It works like the chain in the Dripping Cave.
 - Fixing only one thing doesn't last, because the cause is still there.
+- **Built in 1.92, up to working out the chain:** the elf town, four elves (Dou, Kewer, Grens and Toeval), six clues with a question each, the chain at the meeting stump, and two harder questions. Soft, damp creatures stand in for the rot. The beetles and the elves are never enemies. The fix comes next.
 - What works: bring back the water, find the elves a new way to honor the trees, and plant new ones. A badly rotted tree doesn't heal, but others can wall the rot off.
 - By day, Rustig shows Kreos a real tree with an old wound, near the Root Cave, so Kreos knows what it is at night.
 

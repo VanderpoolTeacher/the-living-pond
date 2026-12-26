@@ -1210,6 +1210,20 @@ Section 90 in `docs/design-camp.md`. The first way to the elves (section 98) com
 - **After that:** the whole night in a few seconds (`starTurn`), Cassiopeia, and one pattern for each season. Eight night pages in the field journal.
 - **Debug word:** `camp stars`.
 
+## 1.89.1: The house opens sooner
+
+Players were on day 26 and still couldn't go into the house, and nothing told them why.
+
+- **The house (`homeOpen`)** opens the morning after the first carp settle in, about day 4. Kreos wakes up at home from then on. The market, the garage and the shops still open with "A living pond" (`townOpen`).
+- **Healthy days add up.** Five are still needed, but a bad day no longer sets the count back to zero.
+- **The list (`livingSteps`):** everything the pond still needs, ticked off, with how far along each one is. It's at home, in the Guide under Milestones, and on any locked card.
+
+## 1.89.2: What's new
+
+- **The note:** the first time somebody opens the game after an update, a "What's new" note lists what changed since the version they last saw (three versions at most). Brand-new players don't get one. It waits for talks, battles, dreams and cut scenes to finish.
+- **Reading it again:** Guide, Settings, What's new.
+- **For every merge:** add an entry at the top of `news.js`, in words for players. A test fails when the version in `index.html` has no entry.
+
 ## 1.90: The first visit to the elves, and Rustig always knows what's next
 
 Section 98 in `docs/design-camp.md`.
@@ -1232,3 +1246,17 @@ Also in 1.90.2: a **Rest** tile, everywhere in the campground (`campRests`, `res
 
 - **The leaf goes home (`leafHome`, `dresserLeaf`):** the first time Kreos is home with it, it goes in a jar on the dresser, like the egg did. It glows at night. Touch it, or tap *The Lantern Wood*.
 - **Any bed (`bedHere`, `elfWhy`, `elfBed`):** home, the tent or the cabin, a hotel room, Vinnig's sofa, and the sleeping bag in the woods or the cave. He wakes up where he lay down (`campWake`, `bedMorning`). From the sofa, he takes the first bus home. The first visit still has to be from the tent, under the stars.
+
+## 1.92: The elf town, and the front gate
+
+Section 99 in `docs/design-camp.md`, up to working out the chain. How to stop it is the next part.
+
+- **Two ways in.** The silver leaf opens the gate at the top of the Lantern Wood. The front gate (`frontgate`) is deep in the forest on the main map, in every realm, and it's marked on the map once he has the leaf. It's barred until the elves open it.
+- **The dragon (`frontGo`, set `visit`):** the first time Kreos walks to the front gate, the dragon lands and tells him what's going on, then offers to fly him over it. After that, the elf town is on the list of places to call him to. Without the silver leaf he gives a hint instead: sleep under the stars.
+- **The town (`townMap`, `elftown`):** a meeting stump, four elves, and six things to look at.
+- **The elves (`ELVES`, `townSays`):** Dou blames the spring, Kewer the beetles, Grens the wastelands. Toeval says it's bad luck, and is the one who carves the names.
+- **The clues (`ELFCLUES`, `townLook`):** one question each, about what the evidence means. A wrong answer gets something to think about.
+- **The chain (`ELFCHAIN`, `ELFASKS`, `townChain`):** the causes in order, then that it's a circle, and then that taking away only one cause doesn't stop it. The elves open the front gate.
+- **Battles:** only against the rot, the Crumbly Rotling and the Spongy Shelfcap, and a new player can win them. Out of hearts, Kreos stays in town.
+- **Debug words:** `elf town`, `elf chain`, `elf gate`, `elf gate early`.
+- **Also:** the Home tab says by day that the leaf is on the dresser, and long journal entries aren't cut off after saving any more.

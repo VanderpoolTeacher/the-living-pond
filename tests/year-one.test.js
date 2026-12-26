@@ -158,6 +158,28 @@ test('map: travel between places, and jobs only work where Kreos is', function (
   var g = at(40, 'garage'); nextDay0(g); assert.strictEqual(g.place, 'home');
 });
 
+test('the house opens the morning after the first fish settle in, long before the town (1.89.1)', function () {
+  var s = M.newState(); s.flags.inletClear = s.flags.bankRepaired = s.flags.filled = s.flags.full = true; s.flags.filledDay = 1; s.pond = { water: 90, oxygen: 70, phyto: 40, zoo: 35, sediment: 10, welfare: 80 };
+  assert.strictEqual(M.homeOpen(s), false); assert.ok(M.act(s, 'stock', 'common').ok);
+  assert.strictEqual(M.act(s, 'travel', 'home').ok, false, 'not before the fish have settled');
+  nextDay0(s); assert.ok(s.milestones.residents); assert.ok(M.homeOpen(s)); assert.strictEqual(M.townOpen(s), false);
+  assert.strictEqual(s.place, 'home', 'he wakes up in his own bed');
+  assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.place, 'home', 'and a save keeps him there');
+  s.time = 0.3; ['market', 'garage', 'shops'].forEach(function (p) { assert.strictEqual(M.act(s, 'travel', p).ok, false, p); });
+  assert.ok(M.act(s, 'travel', 'pond').ok); assert.ok(M.act(s, 'travel', 'home').ok);
+  assert.strictEqual(M.openRepairs(s).length, 0, 'no repairs before he can buy materials');
+});
+
+test('a bad day at the pond does not count, but the healthy days so far are kept (1.89.1)', function () {
+  var s = at(20); delete s.milestones.living; s.streak = 3;
+  s.pond.oxygen = 5; s.pond.welfare = 20; s.pond.sediment = 95; nextDay0(s);
+  assert.strictEqual(s.streak, 3); assert.strictEqual(M.townOpen(s), false);
+  s.ducks.built = false; nextDay0(s); assert.strictEqual(s.streak, 3, 'not even when something is missing');
+  s = at(20); delete s.milestones.living; s.streak = 4; nextDay0(s); assert.ok(M.townOpen(s), 'the fifth healthy day opens the town');
+  assert.ok(M.livingSteps(s).every(function (q) { return q.done; }));
+  var L = M.livingSteps(M.newState()); assert.strictEqual(L.length, 6); assert.ok(L.every(function (q) { return !q.done; }));
+});
+
 test('map: town places stay closed before the pond is alive', function () {
   var s = M.newState();
   assert.strictEqual(M.act(s, 'travel', 'market').ok, false);
@@ -1527,6 +1549,13 @@ test('the band: Dame Wren plays harmony to the flute, and then the door opens', 
   assert.strictEqual(M.singing(sing, fl.part), 8); assert.strictEqual(M.act(s, 'realmBand', 'darklake', rub).ok, false, 'all rubbing'); var r = M.act(s, 'realmBand', 'darklake', sing); assert.ok(r.ok && r.first, r.msg); assert.deepStrictEqual(M.partyOf(s), [], 'Kreos is alone');
   r = at('towerdoor'); assert.ok(r.opens && R.door); assert.ok(!at('towerdoor').opens, 'only once'); var v = M.validate(JSON.parse(JSON.stringify(s))).state.realm; assert.deepStrictEqual(v.band, R.band); assert.strictEqual(v.door, R.door); assert.ok(M.partOk('darklake', [528, 0, 2049, 0, 16640]));
 });
+test('every version that goes live has a note for players (1.89.2)', function () {
+  var fs = require('fs'), P = require('path'), N = require('../news.js'), h = fs.readFileSync(P.join(__dirname, '..', 'index.html'), 'utf8'), src = fs.readFileSync(P.join(__dirname, '..', 'game.js'), 'utf8'), had = {};
+  assert.strictEqual(N[0].v, /id="ver">([^<]+)</.exec(h)[1], 'add an entry at the top of news.js for this version');
+  assert.ok(h.indexOf('news.js?v=') > 0 && h.indexOf('news.js?v=') < h.indexOf('game.js?v='));
+  N.forEach(function (n) { assert.ok(!had[n.v], n.v); had[n.v] = 1; assert.ok(n.name && n.lines.length >= 1 && n.lines.length <= 4, n.v); n.lines.forEach(function (q) { assert.ok(new RegExp("[{,\\s]'?" + q[0] + "'?: ?'<").test(src) , 'no picture called ' + q[0]); assert.ok(q[1].length <= 130, q[1]); }); });
+});
+
 test('no canvas filters: they are far too slow to draw every frame', function () { assert.ok(!/\bc\d?\.filter\s*=/.test(require('fs').readFileSync(__dirname + '/../game.js', 'utf8'))); });
 test('the tower: listen on each floor, learn the lore, and name the lute player', function () {
   var s = dreamer(13); assert.ok(M.debugJump(s, 'wastes tower').ok); var R = s.realm, w = 20, walk = function () { var m = M.realmHere(s), S = {}, q = [Math.floor(R.y) * w + Math.floor(R.x)]; assert.ok(M.realmOpen(m, R.x, R.y), 'standing somewhere'); S[q[0]] = 1; while (q.length) { var i = q.pop(); [1, -1, w, -w].forEach(function (d) { var j = i + d; if (!S[j] && M.realmOpen(m, j % w + 0.5, Math.floor(j / w) + 0.5)) { S[j] = 1; q.push(j); } }); } return S; },
@@ -2041,4 +2070,31 @@ test('back to the elves: with the silver leaf, from any bed, and he wakes up in 
   });
   var t = fresh(); t.place = 'forest'; t.gear.sleepingbag = 0; assert.ok(!M.act(t, 'elfBed').ok, 'no sleeping bag'); t.place = 'city'; t.city.news = 1; t.city.room = { d: 0, at: '' }; assert.strictEqual(M.bedHere(t), 'sofa'); assert.ok(M.act(t, 'elfBed').ok, 'Vinnig’s sofa'); t = M.validate(JSON.parse(JSON.stringify(t))).state; assert.ok(M.act(t, 'wakeUp').ok); assert.strictEqual(t.place, 'home', 'the first bus home'); t.place = 'home'; t.realm.elf.leaf = 0; assert.ok(!M.act(t, 'elfBed').ok, 'no leaf');
   t = fresh(); assert.ok(!t.realm.elf.home); t.place = 'home'; nextDay0(t); assert.ok(t.realm.elf.home, 'the leaf is on the dresser'); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(t))).state.realm.elf.home, t.realm.elf.home);
+});
+test('the elf town: every clue can be walked to, and the causes only go in order once he has looked at all of them', function () {
+  var s = M.demo(), a = function () { return M.act.apply(null, [s].concat([].slice.call(arguments))); }, load = function () { return M.validate(JSON.parse(JSON.stringify(s))).state; }; M.debugJump(s, 'realm'); assert.ok(M.debugJump(s, 'elf town').ok); assert.strictEqual(s.realm.map, 'elftown');
+  var m = M.realmMap(0, 'elftown'), seen = {}, q = [[30, 43]]; while (q.length) { var p = q.pop(), k = p.join(); if (seen[k] || !M.realmOpen(m, p[0] + 0.5, p[1] + 0.5)) continue; seen[k] = 1; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { q.push([p[0] + d[0], p[1] + d[1]]); }); }
+  m.things.forEach(function (T) { if (T.type === 'elflamp') return; if (T.type === 'woodtrail') return assert.ok(seen['30,46'], 'the way out'); assert.ok(seen[[T.x, T.y + 1].join()], 'somewhere to stand below ' + T.id); }); M.ELVES.forEach(function (E) { assert.ok(seen[[Math.floor(E.x), Math.floor(E.y)].join()], E.name); }); m.foes.forEach(function (F) { assert.ok(seen[[Math.floor(F.x), Math.floor(F.y)].join()], F.id); assert.ok(Math.hypot(F.x - 30, F.y - 27) > 12 && Math.hypot(F.x - 30, F.y - 43) > 12, F.id + ' keeps away from the stump and the way in'); });
+  assert.strictEqual(M.ELFCLUES.length, 6); assert.ok(!a('townChain', 0).ok, 'nothing looked at yet');
+  M.ELVES.forEach(function (E) { a('realmStep', E.x, E.y + 1); assert.strictEqual(a('townTalk', E.id).step, 'sure'); assert.strictEqual(a('townTalk', E.id).step, 'go'); });
+  M.ELFCLUES.forEach(function (C, i) { assert.ok(!a('townLook', C.id, C.a).ok, 'too far away'); a('realmStep', C.x + 0.5, C.y + 1.6); var no = a('townLook', C.id, (C.a + 1) % 3); assert.ok(no.ok && !no.right && no.msg === C.again); var r = a('townLook', C.id, C.a); assert.ok(r.right && r.n === i + 1 && r.all === (i === 5)); assert.ok(!a('townLook', C.id, C.a).ok); });
+  var b = load(); assert.deepStrictEqual(b.realm.elf, s.realm.elf, 'saved'); assert.strictEqual(b.realm.map, 'elftown'); a('realmStep', M.ELVES[3].x, M.ELVES[3].y + 1); assert.strictEqual(a('townTalk', 'toeval').step, 'looked');
+  assert.ok(!a('realmTouch', 'towngate').ok, 'barred'); a('realmStep', 30.5, 31.5); assert.ok(!a('townChain', 1).right); M.ELFCHAIN.forEach(function (L, i) { assert.ok(a('townChain', i).right, L); }); M.ELFASKS.forEach(function (Q, i) { assert.ok(!a('townChain', (Q.a + 1) % 3).right); var c0 = s.fantasy.coins, r = a('townChain', Q.a); assert.ok(r.right); assert.strictEqual(!!r.done, i === 1); assert.strictEqual(s.fantasy.coins - c0, i ? 40 : 0); });
+  assert.ok(s.realm.elf.solved && !a('townChain', 0).ok); assert.deepStrictEqual(load().realm.elf, s.realm.elf); a('realmStep', 30.5, 5.8); assert.ok(a('realmTouch', 'towngate').ok); assert.strictEqual(s.realm.map, 'world'); assert.ok(a('realmTouch', 'frontgate').ok); assert.strictEqual(s.realm.map, s.realm.flew ? 'world' : 'elftown', 'and back in');
+});
+test('the elves’ front gate: in every realm, deep in the woods, and it cuts nothing off', function () {
+  for (var i = 1; i < 80; i++) { var m = M.realmMap(i * 7919, 'world'), G = m.front; assert.ok(G, 'seed ' + i); assert.strictEqual(m.b[G.y * m.w + G.x], 1, 'in the forest'); var T0 = m.start, q = [[Math.floor(T0.x), Math.floor(T0.y)]], seen = {}; while (q.length) { var p = q.pop(), k = p[1] * m.w + p[0]; if (seen[k] || !M.realmOpen(m, p[0] + 0.5, p[1] + 0.5)) continue; seen[k] = 1; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { q.push([p[0] + d[0], p[1] + d[1]]); }); }
+    assert.ok(seen[(G.y + 1) * m.w + G.x], 'he can walk to it, seed ' + i); m.things.forEach(function (T) { if (T.type === 'chest' || T.type === 'door' || T.type === 'pass' || T.type === 'wastes') assert.ok(seen[(T.y + 1) * m.w + T.x], T.id + ', seed ' + i); }); m.towns.forEach(function (T) { assert.ok(Math.hypot(T.x + T.w / 2 - G.x, T.y + T.h / 2 - G.y) > 14, 'not beside a village'); }); }
+});
+test('the dragon at the front gate: a hint before the leaf, the whole story after it, and then he flies there', function () {
+  var s = M.demo(), a = function () { return M.act.apply(null, [s].concat([].slice.call(arguments))); }, spots = function () { return M.callSpots(s).map(function (q) { return q.id; }); }; assert.ok(M.debugJump(s, 'elf gate early').ok); assert.ok(s.realm.flew && !s.realm.elf.leaf); assert.strictEqual(a('realmTouch', 'frontgate').scene, 'hint'); assert.ok(!a('realmTouch', 'frontgate').scene, 'once'); assert.ok(spots().indexOf('elftown') < 0);
+  ['in', 'met', 'saw', 'leaf'].forEach(function (k) { s.realm.elf[k] = 3; }); assert.strictEqual(a('realmTouch', 'frontgate').scene, 'tale'); assert.strictEqual(a('realmTouch', 'frontgate').scene, 'fly'); assert.ok(spots().indexOf('elftown') >= 0); assert.ok(a('callDragon', 'elftown').ok); assert.strictEqual(s.realm.map, 'elftown'); assert.ok(s.realm.elf.town); assert.ok(M.realmOpen(M.realmMap(0, 'elftown'), s.realm.x, s.realm.y)); assert.ok(spots().indexOf('castle') >= 0 && spots().indexOf('elftown') < 0, 'and out again');
+  assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.realm.elf, s.realm.elf); s.realm.flew = 0; s.realm.elf.drag = 0; var f = M.realmMap(s.realm.seed, 'world').front; s.realm.map = 'world'; s.realm.x = f.x + 0.5; s.realm.y = f.y + 1.7; var r = a('realmTouch', 'frontgate'); assert.ok(r.ok && !r.scene && /barred/.test(r.msg), 'no dragon yet'); assert.strictEqual(s.realm.map, 'world');
+});
+test('out of hearts in the elf town: he stays there, and the elves look after him', function () {
+  var s = M.demo(); M.debugJump(s, 'realm'); M.debugJump(s, 'elf town'); s.realm.elf.camp = 1; var F = M.realmFoes(s); assert.strictEqual(F.length, 7); assert.ok(F.every(function (f) { return /^(rotling|spongecap)$/.test(f.kind); }), 'only the rot'); assert.ok(M.act(s, 'realmMeet', F[0].id).ok); s.cave.hp = 1; s.fantasy.wear = {};
+  for (var i = 0; i < 60 && s.realm.foe; i++) { s.cave.hp = 1; s.cave.foeHp = 50; M.act(s, 'caveFight', 'attack', 0.5); } assert.ok(!s.realm.foe, 'it ended'); assert.strictEqual(s.realm.map, 'elftown'); assert.strictEqual(s.cave.hp, M.maxHp(s)); assert.ok(s.cave.dream);
+});
+test('a long night in the journal is still whole after saving', function () {
+  var s = M.demo(), T = new Array(120).join('A long night. ').slice(0, 1200); s.journal.unshift({ day: s.day, text: T }); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.journal[0].text, T);
 });
