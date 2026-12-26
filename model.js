@@ -1065,9 +1065,9 @@
   // midsummer and about 8 AM to 5 PM in midwinter. Friends only come by between 9 AM and sunset.
   function daylight(s) { var f = Math.cos((dayOfYear(s) - 92) / 365 * Math.PI * 2); return { rise: 0.085 - 0.04 * f, set: 0.591 + 0.084 * f }; }
   var FRIENDS_FROM = 4 / 24;   // 9 AM
-  // the market keeps shop from 9 AM until 3 hours after sunset
-  var MARKET_OPENS = 4 / 24, MARKET_AFTER_SUNSET = 3 / 24;
-  function marketHours(s) { return { open: MARKET_OPENS, close: Math.min(0.99, daylight(s).set + MARKET_AFTER_SUNSET) }; }
+  // the market keeps shop from 9 AM until sunset, and never later than 8 PM (1.88). It's all outdoors
+  var MARKET_OPENS = 4 / 24, MARKET_LAST = 15 / 24;
+  function marketHours(s) { return { open: MARKET_OPENS, close: Math.min(MARKET_LAST, daylight(s).set) }; }
   function marketOpen(s) { var h = marketHours(s), t = s.time || 0; return t >= h.open && t < h.close; }
   function timeLabel(tm) { var m = Math.round((5 * 60 + tm * 24 * 60) / 15) * 15, h = Math.floor(m / 60) % 24, mm = m % 60; return (h % 12 || 12) + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + (h < 12 ? ' AM' : ' PM'); }
   function marketClosedMsg(s) { var h = marketHours(s); return 'The market is closed. It’s open from 9 AM to ' + timeLabel(h.close) + ' today.'; }
@@ -1442,6 +1442,9 @@
     return ok(H.text);
   };
 
+  // how long the walk takes, in minutes (1.88). Everything is on one road, with the house in the middle: the pond and the woods one way, and the market and the shops the other
+  var WALKAT = { forest: -8, pond: -3, home: 0, garage: 0, garden: 1, market: 10, shops: 15 };
+  function walkMins(from, to) { if (WALKAT[to] === undefined) return 0; return Math.abs(WALKAT[to] - (WALKAT[from === 'cave' ? 'forest' : from] || 0)); }
   A.travel = function (s, to) {
     var P = PLACES[to]; if (!P) return no('There is no such place on the map.');
     if (to === 'village') return no('There is no such place on the map.');
@@ -1459,6 +1462,7 @@
     if (to !== 'pond' && to !== 'forest' && !townOpen(s)) return no((to === 'home' ? 'Kreos’s house' : to === 'garage' ? 'The garage' : to === 'shops' ? 'The shopping center' : 'The market') + ' opens once your pond is alive.');
     if (to === 'garden' && !groceryOpen(s)) return no('There is only grass beside the house for now.');
     if (to === 'market' && !marketOpen(s)) return no(marketClosedMsg(s));
+    if (to === 'market' && (s.time || 0) + walkMins(s.place, to) / 1440 >= marketHours(s).close) return no('It’s a ' + walkMins(s.place, to) + '-minute walk, and the market closes at ' + timeLabel(marketHours(s).close) + '. It would be shut before Kreos got there.');
     if (s.place === 'cave') { s.cave.at = -1; s.cave.guard = false; }
     if (to === 'forest') { var Ws = woodsMap(s.cave.seed).start; s.woods.at = Ws; s.woods.seen[Ws] = true; }
     dragonMet(s, s.place); s.place = to; dragonMet(s, to); dropStick(s); var egged = eggHome(s); if (egged) { var re = ok(egged); re.egg = true; return re; }
@@ -4262,7 +4266,7 @@
       if (need && here !== need) return no('Kreos is at ' + PLACES[here].name + '. Open the map and go to ' + PLACES[need].name + ' first.');
       return A[name].apply(null, [s].concat([].slice.call(arguments, 2)));
     },
-    CAVETEMP: CAVETEMP, CAVEKIT: CAVEKIT, CAVEPAGES: CAVEPAGES, DRIPCHAIN: DRIPCHAIN, cavePage: cavePage, caveTile: caveTile, dripKit: dripKit, dripPages: dripPages, dripWhy: dripWhy, CAMPBUS: CAMPBUS, CAMPNAMES: CAMPNAMES, CAMPSIGHTS: CAMPSIGHTS, CAMPPAGES: CAMPPAGES, CAMPSITES: CAMPSITES, LOSTKIT: LOSTKIT, CLOUDS: CLOUDS, SKYASK: SKYASK, LEAFASK: LEAFASK, LEAFKINDS: LEAFKINDS, LEAFWIN: LEAFWIN, leafRound: leafRound, TICKSPOTS: TICKSPOTS, tickDue: tickDue, tickSpot: tickSpot, AIDASK: AIDASK, aidWhy: aidWhy, campClouds: campClouds, campStorm: campStorm, stormDue: stormDue, stormBusy: stormBusy, skyWhy: skyWhy, skyResult: skyResult, skyScore: skyScore, wetDay: wetDay, campRoute: campRoute, campGuide: campGuide, campMap: campMap, campTile: campTile, campOpen: campOpen, campNext: campNext, campWhy: campWhy, campPage: campPage, campOut: campOut, campReady: campReady, tentWhy: tentWhy, CAMPBAG: CAMPBAG, CAMPSMELL: CAMPSMELL, CAMPSKILLS: CAMPSKILLS, BAGMAX: BAGMAX, bagWeight: bagWeight, campLit: campLit, fireWhy: fireWhy, potWhy: potWhy, supperWhy: supperWhy, supperFire: supperFire, noFire: noFire, campSky: campSky, campSkillN: campSkillN,
+    walkMins: walkMins, CAVETEMP: CAVETEMP, CAVEKIT: CAVEKIT, CAVEPAGES: CAVEPAGES, DRIPCHAIN: DRIPCHAIN, cavePage: cavePage, caveTile: caveTile, dripKit: dripKit, dripPages: dripPages, dripWhy: dripWhy, CAMPBUS: CAMPBUS, CAMPNAMES: CAMPNAMES, CAMPSIGHTS: CAMPSIGHTS, CAMPPAGES: CAMPPAGES, CAMPSITES: CAMPSITES, LOSTKIT: LOSTKIT, CLOUDS: CLOUDS, SKYASK: SKYASK, LEAFASK: LEAFASK, LEAFKINDS: LEAFKINDS, LEAFWIN: LEAFWIN, leafRound: leafRound, TICKSPOTS: TICKSPOTS, tickDue: tickDue, tickSpot: tickSpot, AIDASK: AIDASK, aidWhy: aidWhy, campClouds: campClouds, campStorm: campStorm, stormDue: stormDue, stormBusy: stormBusy, skyWhy: skyWhy, skyResult: skyResult, skyScore: skyScore, wetDay: wetDay, campRoute: campRoute, campGuide: campGuide, campMap: campMap, campTile: campTile, campOpen: campOpen, campNext: campNext, campWhy: campWhy, campPage: campPage, campOut: campOut, campReady: campReady, tentWhy: tentWhy, CAMPBAG: CAMPBAG, CAMPSMELL: CAMPSMELL, CAMPSKILLS: CAMPSKILLS, BAGMAX: BAGMAX, bagWeight: bagWeight, campLit: campLit, fireWhy: fireWhy, potWhy: potWhy, supperWhy: supperWhy, supperFire: supperFire, noFire: noFire, campSky: campSky, campSkillN: campSkillN,
     MONEY: MONEY, moneySummary: moneySummary, booksReport: booksReport, bookName: bookName, BOOKWHO: BOOKWHO, nextDay: nextDay, flow: flow, greenness: greenness, report: report, objective: objective, totalFish: totalFish, farmComplete: farmComplete,
     canRescue: canRescue, pelletNeed: pelletNeed, grassNeed: grassNeed, carpRest: carpRest, frostDay: frostDay, validate: validate, clamp: clamp,
     YEAR: YEAR, SEASONS: SEASONS, GOODS: GOODS, UPGRADES: UPGRADES, UPGRADE_ORDER: UPGRADE_ORDER, DECOR: DECOR, DECOR_ORDER: DECOR_ORDER, REPAIRS: REPAIRS,

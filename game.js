@@ -600,7 +600,7 @@ var BSET = null;
     if (id === 'garage') { HK.x = from === 'home' ? HDOOR[0] : 610; HK.y = from === 'home' ? 372 : 430; }   // in through the house door, or in from the yard
     if (id === 'home' && from === 'garage') { HK.x = 64; HK.y = 350; }
     if (id === 'forest') HK.dir = 1;
-    MAP.open = false; doAct('travel', [id]); tab = tabsAt()[0]; render('tab-' + tab);
+    MAP.open = false; doAct('travel', [id]); if (placeOf() === id) { var wm = M.walkMins(from, id); if (wm) { advance(wm / 1440); save(); if (wm >= 10 && !$('toast').textContent.match(/closed|open!/)) toast($('toast').textContent.replace(/\.$/, '') + ', ' + wm + ' minutes away.'); } } tab = tabsAt()[0]; render('tab-' + tab);
     if (id === 'forest' && placeOf() === 'forest') woodsStartAt(woodsGatePt());   // in through the gate at the bottom
     if (id === 'cave' && placeOf() === 'forest') { woodsStartAt(woodsCavePt()); WBIKE = r.rode ? { at: performance.now() / 1000, x: HK.x, y: HK.y } : null; advance(r.steps * HOUR / 12); save(); render(); }   // straight to the cave, but the walk still takes as long
     if (placeOf() === 'pond') backAtPond();
@@ -837,7 +837,7 @@ var BSET = null;
   function guideSettings() {
     return '<div class="card"><h3>Settings</h3>' +
       '<label class="toggle"><input type="checkbox" id="t-motion" data-pref="reducedMotion"' + (prefs.reducedMotion ? ' checked' : '') + '> Reduce motion</label>' +
-      '<p>A day takes about 3 minutes: dawn, day, dusk and night. Each job moves the clock on about an hour, so busy days go faster. Sleep skips to the next morning. Time stops while the game is closed or hidden.</p>' +
+      '<p>Out at the pond and in the garden, a day goes by in about 2 minutes. At home, in town and at the campground the clock is slower, so there’s time to look around. A job moves the clock on by as long as it would take: 5 minutes to buy something, an hour to build a toy. So does a walk. Sleep skips to the next morning. Time stops while the game is closed or hidden.</p>' +
       '<div class="row"><button class="btn" id="b-export" data-ui="export">Export save</button><button class="btn" id="b-import" data-ui="import">Import save</button></div>' +
       '<div class="row"><button class="btn" id="b-restart" data-ui="restart">Start a new pond</button></div></div>';
   }
@@ -924,16 +924,16 @@ var BSET = null;
     if (r.ok && !prefs.reducedMotion && (name === 'skateGo' || name === 'parkGo')) TRICKSAY = r.msg;   // told once he has landed, or hasn't (1.60)
     else if (!r.ok || prefs.reducedMotion || !spotFor(name, args)) toast(r.msg);
     if (r.ok) {
-      // the clock moves on an hour when Kreos finishes the job, not when it is asked for
+      // the clock moves on when Kreos finishes the job (how far: JOBMINS), not when it is asked for
       var owesHour = name !== 'setFeed' && name !== 'travel' && !/^(enterCave|pickStick|putStick|leaveCave|caveFight|caveMove|openChest|takeEgg|buyFantasy|buildPal|palPart|pickBuddy|drinkPotion|buyKit|wearKit|toggleCharm|realm\w+|wakeUp|playLament|dragonFlight|callDragon|dwarfTale|peakForge)$/.test(name) && name !== 'fixGarage' && name !== 'placeDecor' && name !== 'setDelivery' && name !== 'setSupplies' && name !== 'setToyPrice', queued = !prefs.reducedMotion && !!spotFor(name, args);
-      if (owesHour && !queued) if (name !== 'bikePaint' && !(name === 'skateGo' && args[0]) && !(name === 'parkGo' && r.landed && !r.learned)) advance(S.gear.wagon && /^pick(Bed|Garden)$/.test(name) ? HOUR / (name === 'pickBed' ? 24 : 8) : /^(cleanJunk|bringIn|skateGo)$/.test(name) ? HOUR / 3 : name === 'parkGo' ? HOUR / 6 : /^(plantBed|pickBed|buySeeds|sellCrop|fillOrder)$/.test(name) ? HOUR / 12 : /^(plantAll|lemonade|waterGarden|feedGarden|pickGarden|sellGood|buyUpgrade|buyDecor|buyMaterials|stallToy|buyGear|buyWheels)$/.test(name) ? HOUR / 4 : HOUR); save();   // a stall purchase or sale takes a quarter of an hour; a piece of junk or of the workshop, 20 minutes in all (the clock waits while Kreos carries it)
+      if (owesHour && !queued) if (name !== 'bikePaint' && !(name === 'skateGo' && args[0]) && !(name === 'parkGo' && r.landed && !r.learned)) advance(jobMins(name) / 1440); save();   // the clock waits while Kreos carries a piece of junk, and then it takes 20 minutes in all
       if (prefs.reducedMotion) { kreosGo(name, args); release(); }
       else if (spotFor(name, args)) {
         // hold back this job's result until Kreos gets to it, also when it's asked for while Kreos is finishing another
         if (!VS) VS = before; if (!LS) LS = before;
         if (/^(stock|sellFish)$/.test(name) && !FV) FV = before.fishN;
         if (name === 'pickUp' && !LITV) LITV = before.litter;
-        JQ.push({ name: name, args: args, after: snapshot(), msg: r.msg, undo: r.undo, hour: owesHour });
+        JQ.push({ name: name, args: args, after: snapshot(), msg: r.msg, undo: r.undo, mins: owesHour ? jobMins(name) : 0 });
         if (JQ.length === 1) kreosGo(name, args);
         toast(doing(name, args) + '…' + (JQ.length > 1 ? ' (next in line)' : ''));
       } else if (!JQ.length) reveal(null);
@@ -1196,11 +1196,11 @@ var BSET = null;
   $('next-day').addEventListener('click', bedtime);
 
   // ---------- the clock ----------
-  // A day runs dawn → day → dusk → night in about 3 minutes if the player does nothing.
-  // Each job moves the clock on an hour. The clock stops while the game is hidden or a
+  // At the pond, a day runs dawn → day → dusk → night in about 3 minutes if the player does nothing.
+  // Each job moves the clock on (JOBMINS). The clock stops while the game is hidden or a
   // message is open, so nothing happens while the player is away.
   var DAY_SECONDS = 180, HOUR = 1 / 24, clockLast = performance.now(), clockSaved = 0, clockText = '';
-  function clockLabel(tm) { var h = Math.floor(5 + tm * 24) % 24; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
+  function clockLabel(tm) { var h = Math.floor(5 + tm * 24) % 24, q = slowBy() === TOWNSLOW ? Math.floor((5 + tm * 24) % 1 * 4 + 1e-6) * 15 : 0; return (h % 12 || 12) + (q ? ':' + q : '') + (h < 12 ? ' AM' : ' PM'); }   // where the clock goes slowly, by the quarter hour
   function phaseName(tm) { var s = sun(); return tm < s.rise - 0.04 ? 'Night' : tm < s.rise + 0.03 ? 'Dawn' : tm < s.set - 0.04 ? 'Day' : tm < s.set + 0.05 ? 'Dusk' : 'Night'; }
   var lastPct = -1;
   // news from the pond only pops up while Kreos is at the pond. Away from it, the news waits, and the latest of it
@@ -1230,7 +1230,13 @@ var BSET = null;
   function shownVisitor() { if (isNight(S.time || 0) || INTRO.on) return null; var v = Object.assign({}, S, { today: SV().today }); return M.visitor(v); }
   // time goes slower in the Imagination Realm: in the egg's dream, and in the cave as a warrior or a magician
   var SLOW = 6, DREAMSLOW = 40;   // a whole night's adventure fits in what's left of the day
-  function slowBy() { return placeOf() === 'camp' && isNight(S.time || 0) ? 1 : placeOf() === 'city' || placeOf() === 'camp' ? 7 : S.cave.dream ? DREAMSLOW : M.makeBelieve(S) ? SLOW : 1; }
+  // How long a job takes, in minutes (1.88). Anything not listed takes half an hour.
+  var JOBMINS = { pickUp: 10, clearInlet: 120, repairBank: 120, fillPond: 30, stock: 20, sellFish: 20, buyPellets: 10, gatherGrass: 30, topUp: 30, aerate: 10, skimLeaves: 45, clearSnow: 45, recoverMud: 60, buildDucks: 240, plantTree: 45, netDead: 10, buryDead: 30, fertilize: 20, harvestTree: 30, pickBerries: 30, collectEggs: 10, sellEggs: 5, sellLeaves: 5, sellGood: 5, sellCrop: 5, fillOrder: 5, stallToy: 5, takeOffer: 5, friendLook: 5, helpVisitor: 30, digTreasure: 60, buildGarden: 240, buyBarn: 15, lemonade: 15, plantBed: 5, pickBed: 5, plantAll: 30, waterGarden: 20, feedGarden: 20, pickGarden: 20, buySeeds: 5, buyDecor: 5, buyMaterials: 5, buyGear: 5, buyUpgrade: 10, buyWheels: 15, fixRepair: 60, makeToy: 60, cleanJunk: 20, bringIn: 20, skateGo: 20, parkGo: 10, careDragon: 15, bikeRound: 60, rescue: 60 };
+  function jobMins(name) { var m = JOBMINS[name] || 30; return S.gear.wagon && /^pick(Bed|Garden)$/.test(name) ? m / 2 : m; }
+  // The same speed everywhere there are people and opening hours (1.88): the house, the garage, the market, the shops, the city and the campground. Out at the pond and in the garden it goes faster, so nobody has to
+  // sit and wait for things to grow. Once Kreos is in bed, the night goes quickly too
+  var TOWNSLOW = 7;
+  function slowBy() { return /^(camp|home|garage)$/.test(placeOf()) && isNight(S.time || 0) ? 1 : /^(city|camp|shops|market|home|garage)$/.test(placeOf()) ? TOWNSLOW : S.cave.dream ? DREAMSLOW : M.makeBelieve(S) ? SLOW : 1; }
   function tickClock(nowMs) {
     var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs; speechStep(); freeAskOff(); if (placeOf() !== 'shops') SHOPW = null; if (placeOf() !== 'camp') DRIP.on = false;
     var night = (S.time || 0) >= kreosHome() - 0.02 && !HATCH && !SLEEP.start && !S.cave.dream && !DREAM && !(homeNight() && !MAP.open) || bedOk() && !RSC && !MAP.open; if ($('next-day').hidden === night) $('next-day').hidden = !night;
@@ -2348,7 +2354,7 @@ var BSET = null;
   function finishJob() {
     var j = JQ[0]; if (!j || j.finished) return; j.finished = true;
     var rest = JQ.slice(1);
-    if (j.hour) { advance(HOUR); save(); }
+    if (j.mins) { advance(j.mins / 1440); save(); }
     if (j.name === 'pickUp') LITV = rest.some(function (q) { return q.name === 'pickUp'; }) ? j.after.litter : null;
     if (/^(stock|sellFish)$/.test(j.name)) FV = rest.some(function (q) { return /^(stock|sellFish)$/.test(q.name); }) ? j.after.fishN : null;
     LS = rest.length ? j.after : null;

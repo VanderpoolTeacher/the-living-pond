@@ -574,16 +574,17 @@ test('winter visitors ask for one egg', function () {
 test('the shops are open from 9 AM to 7 PM, whatever the season', function () {
   [170, 355].forEach(function (d) { var s = at(d); s.place = 'home'; s.coins = 200; s.time = 0.1; assert.ok(M.act(s, 'travel', 'shops').ok, 'he can go there any time'); assert.ok(!M.act(s, 'buyGear', 'lantern').ok, 'but not in, before 9'); s.time = 14 / 24;
     assert.ok(/7 PM/.test(M.act(s, 'buyGear', 'lantern').msg)); s.grocery.tip = s.grocery.open = 1; assert.ok(/7 PM/.test(M.act(s, 'buySeeds', 'carrots', 1).msg)); assert.strictEqual(M.closeMarket(s), null); assert.strictEqual(s.place, 'shops', 'nobody sends him home'); s.time = 13.9 / 24; assert.ok(M.act(s, 'buyGear', 'lantern').ok); s.time = 0.9; assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.place, 'shops'); });
-  var e = at(170); e.time = 15 / 24; e.place = 'home'; assert.ok(M.act(e, 'travel', 'market').ok, 'the market stays open later in summer');
+  var e = at(170); e.time = 14.2 / 24; e.place = 'home'; e.day = 100; assert.ok(M.act(e, 'travel', 'market').ok, 'the market stays open later in summer'); e.place = 'home'; e.time = 15 / 24 - 5 / 1440; assert.ok(/shut before/.test(M.act(e, 'travel', 'market').msg), 'too far to make it');
 });
-test('the market opens at 9 AM and closes 3 hours after sunset', function () {
+test('the market opens at 9 AM and closes at sunset, by 8 PM at the latest', function () {
   var s = at(200); s.time = 0.3; var h = M.marketHours(s), set = M.daylight(s).set;
-  assert.ok(Math.abs(h.close - (set + 3 / 24)) < 1e-9);
+  assert.ok(Math.abs(h.close - set) < 1e-9);
   s.time = 0.1; assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'closed before 9 AM');
   s.time = 0.3; assert.strictEqual(M.act(s, 'travel', 'market').ok, true);
   s.time = h.close + 0.01; assert.strictEqual(M.act(s, 'sellGood', 'eggs', 1).ok, false, 'no selling after closing');
   assert.ok(M.closeMarket(s)); assert.strictEqual(s.place, 'home', 'Kreos walks home at closing');
   s.place = 'pond'; assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'closed at night');
+  assert.strictEqual(M.marketHours(at(92)).close, 15 / 24, '8 PM in midsummer'); assert.strictEqual(M.walkMins('home', 'shops'), 15); assert.strictEqual(M.walkMins('shops', 'market'), 5); assert.strictEqual(M.walkMins('garage', 'home'), 0); assert.ok(M.walkMins('pond', 'market') > 10);
   assert.ok(M.marketHours(at(355)).close < M.marketHours(at(170)).close, 'closes earlier in winter');
 });
 
