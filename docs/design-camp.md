@@ -127,10 +127,10 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 **Problem:** Half of nature wakes up when Kreos goes to bed.
 **Change:** After dark there are stars, an owl, bats, moths and fireflies. Kreos learns to find the North Star, and why a red light is kinder to eyes that are used to the dark. There are stories by the fire.
 **Done when:**
-- [ ] The stars are the right ones for the season
-- [ ] The Big Dipper leads to the North Star, and that gives north
-- [ ] Night has its own pages in the journal
-- [ ] The game remembers that Kreos has found the North Star, because that opens the way to the elves (section 98)
+- [x] The stars are the right ones for the season
+- [x] The Big Dipper leads to the North Star, and that gives north
+- [x] Night has its own pages in the journal
+- [x] The game remembers that Kreos has found the North Star, because that opens the way to the elves (section 98)
 
 ## 91. If you're lost
 
@@ -255,7 +255,7 @@ New creatures live down there, made of cardboard and of what's around them: bark
 2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food. **Built in 1.81.**
 3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost. **87 and 91 built in 1.82, with the yellow blazes explained. 88 built in 1.83, and 92 in 1.85.**
 4. **The caves** (96, and maybe 97): by day, and by night. **The Dripping Cave, by day, built in 1.87.**
-5. **Night at camp, and the stars** (90), and then the first way to the elves (98). Suggested: next, ahead of the other caves.
+5. **Night at camp, and the stars** (90), and then the first way to the elves (98). **The stars were built in 1.89.** The night animals and the stories by the fire are still to come.
 6. **The big hike** (93, 94): the bridge and the lookout.
 7. **All year** (95): the rest of the journal, season by season.
 
@@ -273,6 +273,12 @@ The elven kingdom itself is a chapter of its own, with its own plan.
 8. **How does Kreos first reach the elves?** **Camping, and looking up at the stars, after he has found the North Star** (section 98).
 9. **Do the dream caves stay?** (section 97) They aren't needed for the key any more. Suggested: leave them out, and keep the caves by day.
 10. **Where is the lasting way in?** Suggested: a door in Under-Peak, by the Glowcap Lake, that the silver leaf opens.
+
+## Checked while building 1.89
+
+- **Red light:** eyes take 20 to 30 minutes to get used to the dark, and a red light hardly spoils it (National Park Service).
+- **The North Star:** the two stars at the end of the Dipper's cup point to it, and it sits almost above the Earth's north pole (NASA). It's about five times as far as the pointers are apart, and only about the 50th brightest star (Space.com, EarthSky).
+- **From general knowledge, and should be read over:** the short texts for Cassiopeia, Leo, the Summer Triangle, the Great Square and Orion, and the star positions.
 
 ## Checked while building 1.82
 
@@ -343,4 +349,4 @@ These can all be changed. They follow the suggestions above.
 | Lichen: a fungus and an alga living as one | U.S. Forest Service |
 | Turkey vulture: wings in a V, tipping from side to side, on rising warm air | National Park Service, Cornell Lab of Ornithology |
 
-**Still to check before building the rest:** red light at night, cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.
+**Still to check before building the rest:** cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.

@@ -1238,8 +1238,8 @@ var BSET = null;
   var TOWNSLOW = 7;
   function slowBy() { return /^(camp|home|garage)$/.test(placeOf()) && isNight(S.time || 0) ? 1 : /^(city|camp|shops|market|home|garage)$/.test(placeOf()) ? TOWNSLOW : S.cave.dream ? DREAMSLOW : M.makeBelieve(S) ? SLOW : 1; }
   function tickClock(nowMs) {
-    var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs; speechStep(); freeAskOff(); if (placeOf() !== 'shops') SHOPW = null; if (placeOf() !== 'camp') DRIP.on = false;
-    var night = (S.time || 0) >= kreosHome() - 0.02 && !HATCH && !SLEEP.start && !S.cave.dream && !DREAM && !(homeNight() && !MAP.open) || bedOk() && !RSC && !MAP.open; if ($('next-day').hidden === night) $('next-day').hidden = !night;
+    var dt = Math.min(0.25, (nowMs - clockLast) / 1000); clockLast = nowMs; speechStep(); freeAskOff(); if (placeOf() !== 'shops') SHOPW = null; if (placeOf() !== 'camp') DRIP.on = STARS.on = false;
+    var night = (S.time || 0) >= kreosHome() - 0.02 && !STARS.on && !HATCH && !SLEEP.start && !S.cave.dream && !DREAM && !(homeNight() && !MAP.open) || bedOk() && !RSC && !MAP.open; if ($('next-day').hidden === night) $('next-day').hidden = !night;
     if (!document.hidden && $('dialog').hidden && $('hero').hidden && !SLEEP.start && !DREAM && !HATCH) {
       if (!(GJ && /^(cleanJunk|bringIn)$/.test(GJ.name)) && !(placeOf() === 'city' && (ERA !== 2 || /^(clock|era)$/.test(CITYAT)))) advance(dt / DAY_SECONDS / slowBy());   // each trip in or out of the garage has its own set time, so the whole clear-out fits in a day
       if (nowMs - clockSaved > 10000) { clockSaved = nowMs; save(); }
@@ -1296,8 +1296,8 @@ var BSET = null;
   }
   function campJump(text) {
     if (/^((hide|show) )?saved$/i.test(text.trim())) { prefs.hideSaved = /^show/i.test(text.trim()) ? false : /^hide/i.test(text.trim()) ? true : !prefs.hideSaved; savePrefs(); save(); toast(prefs.hideSaved ? 'The “Saved” label is hidden. Type “show saved” to bring it back.' : 'The “Saved” label is back.'); return true; }
-    if (!/^((camp|campground)( journal)?|(camp )?(sky|storm|thunder)|camp (leaves|leaf|ivy|ticks?|aid|cave)|dripping cave)$/i.test(text.trim())) return false; if (!M.townOpen(S)) { toast('The campground opens once your pond is alive.'); return true; } if (S.cave && S.cave.dream) M.act(S, 'wakeUp'); if (FREE) freeOff(); if (MAP.open) MAP.open = false; $('dialog').hidden = true; SLEEP.start = 0; SKB = null; RSC = null; release(); hkReset();
-    var r = M.debugJump(S, text); if (r.ok) { if (S.time < 0.08 || S.time > 0.5) S.time = 0.2; FLASH = -99; clockText = ''; campScene.lastT = -9; tab = 'camp'; save(); render('tab-camp'); $('panel').focus({ preventScroll: true }); } toast(r.msg); return true;
+    if (!/^((camp|campground)( journal)?|(camp )?(sky|storm|thunder)|camp (leaves|leaf|ivy|ticks?|aid|cave|stars?|night)|dripping cave)$/i.test(text.trim())) return false; if (!M.townOpen(S)) { toast('The campground opens once your pond is alive.'); return true; } if (S.cave && S.cave.dream) M.act(S, 'wakeUp'); if (FREE) freeOff(); if (MAP.open) MAP.open = false; $('dialog').hidden = true; SLEEP.start = 0; SKB = null; RSC = null; release(); hkReset();
+    var r = M.debugJump(S, text); if (r.ok) { STARS.on = false; if (/stars?$|night$/i.test(text.trim())) CAMPOPEN = 'stars'; else if (S.time < 0.08 || S.time > 0.5) S.time = 0.2; FLASH = -99; clockText = ''; campScene.lastT = -9; tab = 'camp'; save(); render('tab-camp'); $('panel').focus({ preventScroll: true }); } toast(r.msg); return true;
   }
   function cityJump(text) {
     var k = text.trim().toLowerCase().replace(/\s+/g, ''), to = CITYJUMPS.hasOwnProperty(k) ? CITYJUMPS[k] : null; if (to === null) return false; if (!M.townOpen(S)) { toast('The city opens once your pond is alive.'); return true; }
@@ -5940,6 +5940,7 @@ var BSET = null;
     if (placeOf() === 'city' && CITYAT === 'era' && DRW && !typing && $('dialog').hidden && !MAP.open && !(e.target.closest && (e.target.closest('.tabs') || (e.key === 'Enter' || e.key === ' ') && e.target.closest('button,a')))) { if (e.repeat) return e.preventDefault(); if (drawKey(k, e)) return e.preventDefault(); }
     if (placeOf() === 'city' && CITYAT === 'era' && !typing && $('dialog').hidden && !MAP.open && (e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); return e.repeat || WARP ? null : eraUse(); }
     if (placeOf() === 'camp' && DRIP.on && !typing && $('dialog').hidden && !MAP.open && !k && !(e.target.closest && e.target.closest('#map')) && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') && !(e.key !== 'Escape' && e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); return e.repeat ? null : dripKey(e.key); }
+    if (placeOf() === 'camp' && STARS.on && e.key === 'Escape' && !typing && $('dialog').hidden && !MAP.open) { e.preventDefault(); return starOut(); }
     if (placeOf() === 'camp' && k && !typing && !MAP.open && $('dialog').hidden && e.target.closest && e.target.closest('#panel button')) e.target.blur();   // walking off lets go of the last button, so Enter talks and looks
     if (placeOf() === 'camp' && (e.key === 'Enter' || e.key === ' ') && !typing && $('dialog').hidden && $('hero').hidden && !MAP.open && !RSC && !(e.target.closest && e.target.closest('button,a')) && !e.repeat && campUse()) return e.preventDefault();
     if (!k || typing || (placeOf() !== 'forest' && placeOf() !== 'camp' && placeOf() !== 'cave' && placeOf() !== 'village' && placeOf() !== 'garden' && !(placeOf() === 'city' && /^(park|era|view|library|museum|lobby|office)$/.test(CITYAT))) || !$('dialog').hidden || !$('hero').hidden || MAP.open) return;
@@ -6317,8 +6318,8 @@ var BSET = null;
   }
   function campThing(kind, id) { return campThings().filter(function (q) { return q.kind === kind && q.id === (id || ''); })[0]; }
   function campAt(x, y) { if (placeOf() !== 'camp' || MAP.open) return null; var w = woodsPt(x, y), hit = campThings().filter(function (q) { return Math.abs(w[0] - q.x) < q.rx && w[1] > q.y - q.up && w[1] < q.y + q.down; }); hit.sort(function (a, b) { return Math.hypot(w[0] - a.x, w[1] - a.y + a.up / 2) - Math.hypot(w[0] - b.x, w[1] - b.y + b.up / 2); }); return hit[0] || null; }
-  function campBusy() { return placeOf() !== 'camp' || DRIP.on || SLEEP.start || isNight(S.time || 0) || (HK.phase !== 'idle' && !HK.free); }
-  function campTap(x, y) { if (DRIP.on) return dripTap(x, y); if (campBusy()) return; var q = campAt(x, y), w = woodsPt(x, y); if (q) return campGo(q); if (S.camp.met && onBlaze(x, y)) return blazeLook(false); woodsWalkTo(w[0], w[1]); }
+  function campBusy() { return placeOf() !== 'camp' || DRIP.on || STARS.on || SLEEP.start || isNight(S.time || 0) || (HK.phase !== 'idle' && !HK.free); }
+  function campTap(x, y) { if (DRIP.on) return dripTap(x, y); if (STARS.on) return starTap(x, y); if (campBusy()) return; var q = campAt(x, y), w = woodsPt(x, y); if (q) return campGo(q); if (S.camp.met && onBlaze(x, y)) return blazeLook(false); woodsWalkTo(w[0], w[1]); }
   function campGo(q) { if (!q || campBusy()) return; woodsWalkTo(q.at[0], q.at[1], function () { if (placeOf() !== 'camp' || isNight(S.time || 0) || SLEEP.start) return; HK.dir = q.x < HK.x ? -1 : 1; campDo(q); }); }
   function campUse() {   // Enter or Space: whatever is nearest
     if (campBusy()) return false; var near = campThings().map(function (q) { return [Math.min(Math.hypot(q.at[0] - HK.x, q.at[1] - HK.y), Math.hypot(q.x - HK.x, q.y - HK.y)), q]; }).filter(function (z) { return z[0] < 95; }).sort(function (a, b) { return a[0] - b[0]; })[0]; if (!near) return false; KEYS = {}; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.dir = near[1].x < HK.x ? -1 : 1; campDo(near[1]); return true;
@@ -6471,6 +6472,7 @@ var BSET = null;
     'clock': '<circle cx="12" cy="12" r="9.300" fill="#fffaf0"/><path d="M12 6.500V12l3.800 2.300"/>',
     'trip': '<path d="M4 20c0-7 14-3 14-10" stroke-dasharray="2.500 2.500"/><circle cx="4" cy="20" r="1.800" fill="#5cc47c"/><path d="M18 11c-3-3-3.500-4.500-3.500-6a3.500 3.500 0 0 1 7 0c0 1.500-.5 3-3.500 6z" fill="#e23b2e"/>',
     'phone': '<path d="M6.500 2.500l3.500 5-2.300 2.300c1 2.700 3.500 5.200 6.300 6.300l2.400-2.300 5.100 3.500c-.5 2.700-2.500 4.200-5 4.200C9.500 21.500 2.500 14 2.500 7.500c0-2.500 1.500-4.500 4-5z" fill="#5cc47c"/>',
+    'stars': '<path d="M10 3l2 5 5.300.400-4.100 3.400 1.300 5.200L10 14.200 5.500 17l1.300-5.200L2.700 8.400 8 8z" fill="#ffd23f"/><path d="M19 14.500v5M16.500 17h5"/>',
     'moon': '<path d="M20 14.500A9 9 0 0 1 9.500 4 9 9 0 1 0 20 14.500z" fill="#c9d4f4"/>',
     'w-sun': '<circle cx="12" cy="12" r="4.800" fill="#ffd23f"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/>',
     'w-dry': '<path d="M7 19a4.500 4.500 0 0 1-.4-9 6.300 6.300 0 0 1 12 1.200A4 4 0 0 1 18 19z" fill="#eef3f8"/>',
@@ -6517,7 +6519,7 @@ var BSET = null;
       L.push({ id: 'water', name: 'Water', go: C.pot === 1 && !BOIL || C.pot === 2, done: C.skill.water, h: potCard(true), n: C.pot ? 2 : 6 });
       L.push({ id: 'tent', name: bedOk() ? 'Bed' : 'Tent', go: bedOk() || !!C.tent && C.tent.step < 3 || !C.tent && !M.tentWhy(S) && (S.time || 0) > 0.42, h: tentBody(), n: bedOk() ? 2 : 3 });
     } else if (T.land === 'creek') L.push({ id: 'water', name: 'Water', go: !C.pot && !C.skill.water && !M.potWhy(S), done: C.skill.water, h: potCard(true), n: 1 });
-    L.push({ id: 'sky', name: 'Sky', go: learn ? T.id === 4 && !!C.skill.map : !(last && last.d === S.day) && !M.skyWhy(S), done: C.skill.sky, h: skyBody(), n: 7 });
+    L.push({ id: 'sky', name: 'Sky', go: learn ? T.id === 4 && !!C.skill.map : !(last && last.d === S.day) && !M.skyWhy(S), done: C.skill.sky, h: skyBody(), n: 7 }); if (T.id === 4) L.push({ id: 'stars', name: 'Stars', go: !C.stars.north && !M.starWhy(S), done: !!C.stars.north, h: starBody(), n: 1.9 });
     if (T.id === 4) {
       if (!C.course) { L.push({ id: 'way', name: 'Compass', go: !C.skill.map, done: C.skill.map, h: wayBody(), n: 5 }); L.push({ id: 'lost', name: 'Lost?', go: C.lost < 3 && !!C.skill.map, done: C.skill.lost, h: lostBody(), n: 5 }); }
       L.push({ id: 'leaf', name: 'Leaves', go: C.leafrun < M.LEAFWIN, done: C.leafrun >= M.LEAFWIN, h: leafBody(), n: 6 });
@@ -6547,7 +6549,7 @@ var BSET = null;
   function wayBody() { var C = S.camp; return '<p>' + (C.skill.map ? 'Courses finished: ' + C.courses + '.' : C.turned ? 'Rustig has hidden some posts around the camp.' : 'The map and the compass. Rustig will show Kreos how.') + '</p><div class="row">' + cBtn('way:', C.turned ? C.skill.map ? 'Another short course' : 'Start the course' : 'Learn the map', !C.skill.map) + (C.skill.map ? cBtn('waylong:', 'The long course') : '') + '</div>'; }
   function lostBody() { var C = S.camp; return '<p>' + (C.lost >= 3 ? 'Stay by a tree. Three blasts, and wait.' : 'What to do if you’re lost. It’s the most important one, and it’s mostly about stopping.') + '</p><div class="row">' + cBtn('lost:', C.lost >= 3 ? 'Play it again' : 'Play the lost game', C.lost < 3) + '</div>'; }
   function campPanel() {
-    if (DRIP.on) return dripPanel();
+    if (DRIP.on) return dripPanel(); if (STARS.on) return starPanel();
     var T = M.campTile(S), C = S.camp, night = isNight(S.time || 0), things = campThings().filter(function (q) { return q.tile === T.id && !/^(sign|site|cabin|fire|pan|bear|kit|tent)$/.test(q.kind); }), h;
     var words = { camp: 'A cabin, a ring of stones with a fire in it, and a lot of sky.', hills: 'Big gray rocks, warm where the sun has been.', creek: 'Cold, clear water, talking to itself all the way down.', beaver: 'A wide, quiet pond that wasn’t always here. Somebody built it.', marsh: 'Half land and half water, and it hasn’t decided. A boardwalk goes out into it.', meadow: 'Open grass, all the way across, and something humming in it.', forest: 'The oldest trees here. It’s darker, and very quiet.' }[T.land];
     if (campWinter() && T.land === 'meadow') words = 'Open snow, all the way across, and not a sound.';
@@ -6558,21 +6560,21 @@ var BSET = null;
   }
   function campBookPanel() {
     var C = S.camp, n = Object.keys(C.pages).length; if (!C.met) return '<div class="card"><h3>Field journal</h3><p>Kreos doesn’t have one yet. Rustig is by the fire.</p></div>';
-    return skillBadges() + skyLog() + caveBook() + '<div class="card" id="sec-campbook"><h3>Field journal <small>' + n + ' of ' + M.CAMPPAGES.length + '</small></h3><p>' + (n === M.CAMPPAGES.length ? 'Every page is full.' : 'Things to look at closely. Nothing gets picked, and nothing gets caught.') + '</p><div class="campbook">' + M.CAMPPAGES.map(function (P) { var had = C.pages[P.id], where = M.CAMPNAMES[P.land], when = P.in && !M.campOut(S, P) ? P.in[0] : ''; return had ? '<button class="campcard" id="cj-' + P.id + '" data-camp="read:' + P.id + '"><img src="' + campPic(P.id) + '" alt=""><b>' + P.name + '</b></button>' : '<div class="campcard empty"><span aria-hidden="true">?</span><b>' + (when ? 'Not until ' + when : 'Somewhere in ' + where) + '</b></div>'; }).join('') + '</div></div>';
+    return skillBadges() + skyLog() + nightBook() + caveBook() + '<div class="card" id="sec-campbook"><h3>Field journal <small>' + n + ' of ' + M.CAMPPAGES.length + '</small></h3><p>' + (n === M.CAMPPAGES.length ? 'Every page is full.' : 'Things to look at closely. Nothing gets picked, and nothing gets caught.') + '</p><div class="campbook">' + M.CAMPPAGES.map(function (P) { var had = C.pages[P.id], where = M.CAMPNAMES[P.land], when = P.in && !M.campOut(S, P) ? P.in[0] : ''; return had ? '<button class="campcard" id="cj-' + P.id + '" data-camp="read:' + P.id + '"><img src="' + campPic(P.id) + '" alt=""><b>' + P.name + '</b></button>' : '<div class="campcard empty"><span aria-hidden="true">?</span><b>' + (when ? 'Not until ' + when : 'Somewhere in ' + where) + '</b></div>'; }).join('') + '</div></div>';
   }
   function campClick(v) {
-    var a = v.split(':'); if (a[0] === 'drip') return dripClick(a[1], a[2]); if (a[0] === 'cave' && a[1] !== 'x') return dripStart(); if (a[0] === 'read') return campRead(a[1]); if (a[0] === 'bus') return campBusGo(); if (a[0] === 'go') return campTrail(a[1]); if (a[0] === 'menu') return campMenuTap(a[1]); if (a[0] === 'pack') return bagTap(a[1]); if (a[0] === 'tell') { fxSound('friend'); return toast(campAct('bagTell').msg); } if (a[0] === 'bed') return bedGo(); if (a[0] === 'sky') { if (!campBusy()) skyGo(); return; } if (a[0] === 'skylearn') { if (!campBusy()) skyLesson(); return; } if (wayClick(a)) return; if (lookClick(a)) return; if (skillClick(a)) return; if (campBusy()) return;
+    var a = v.split(':'); if (a[0] === 'drip') return dripClick(a[1], a[2]); if (a[0] === 'stars') return starClick(a[1], a[2]); if (a[0] === 'cave' && a[1] !== 'x') return dripStart(); if (a[0] === 'read') return campRead(a[1]); if (a[0] === 'bus') return campBusGo(); if (a[0] === 'go') return campTrail(a[1]); if (a[0] === 'menu') return campMenuTap(a[1]); if (a[0] === 'pack') return bagTap(a[1]); if (a[0] === 'tell') { fxSound('friend'); return toast(campAct('bagTell').msg); } if (a[0] === 'bed') return bedGo(); if (a[0] === 'sky') { if (!campBusy()) skyGo(); return; } if (a[0] === 'skylearn') { if (!campBusy()) skyLesson(); return; } if (wayClick(a)) return; if (lookClick(a)) return; if (skillClick(a)) return; if (campBusy()) return;
     if (a[0] === 'sign') return campHome(); if (a[0] === 'site') return campGo(campThing('site', a[1])); campGo(campThing(a[0], a[1]));
   }
   function campIdea() {
-    if (DRIP.on) return dripIdea();
+    if (DRIP.on) return dripIdea(); if (STARS.on) return 'Tap the stars, one at a time. There’s no hurry.';
     var C = S.camp, n = Object.keys(C.pages).length; if (!C.met) return 'Say hello to Rustig, by the fire.'; if (M.campClouds(S) === 'tower') return 'That cloud keeps growing. Stay close to the cabin.'; if (isNight(S.time || 0)) return 'Listen to the owl for a minute, and then sleep.'; if (!campWinter() && !M.campReady(S) && (S.time || 0) > 0.36) return 'Get the tent up before dark.';
     if (bedOk() && !(C.supper && !C.supper.shut)) return M.campLit(S) ? 'It’s getting late. Put the fire out, and then it’s bedtime.' : 'It’s getting late. Press Sleep whenever Kreos is ready.';
     var sk = skillIdea(); if (sk) return sk; return n >= M.CAMPPAGES.length ? 'Go for a walk with nothing to look for. That’s allowed.' : Object.keys(C.seen).length < 9 ? 'Follow a trail Kreos hasn’t walked yet, and look for anything with a glint.' : 'Look for the pages still missing from the field journal.';
   }
   function campScene(c, t, nowS) {
     var s = cv.width / W, L = campLayout(), seed = S.cave.seed, night = isNight(S.time || 0), bed = M.campReady(S) ? L.sites[S.camp.tent.site] : L.cabin; LIGHTS = []; GLOWS = [];
-    if (DRIP.on && dripScene(c, t, nowS)) return;
+    if (DRIP.on && dripScene(c, t, nowS)) return; if (STARS.on && starScene(c, t, nowS)) return;
     if (nowS - (campScene.lastT || -9) > 0.5 && !WCAM.fresh) { var p0 = L.ctr[S.camp.at]; woodsStartAt(S.camp.at === 4 ? [p0[0] + 82, p0[1] + 44] : p0.slice()); } WCAM.fresh = false; campScene.lastT = nowS;   // the page was reloaded, or a new morning
     if (!night) campScene.bed = false; else if (!campScene.bed && !SLEEP.start && !MAP.open && $('dialog').hidden && !bedFire()) {   // bedtime. The fire has to be out first. If Kreos is still out on a trail, Rustig comes along with a lantern
       campScene.bed = true; var far = S.camp.at !== 4; M.act(S, 'campEnter', 4); HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; save(); render();
@@ -6580,7 +6582,7 @@ var BSET = null;
     }
     if (night || SLEEP.start) { HK.x = bed[0]; HK.y = bed[1] + 30; HK.phase = 'idle'; HK.path = []; HK.free = false; campScene.up = true; }
     else if (campScene.up) { campScene.up = false; HK.x = bed[0]; HK.y = bed[1] + 40; if (L.solid(HK.x, HK.y)) { HK.x = L.ctr[4][0]; HK.y = L.ctr[4][1] + 50; } WCAM.snap = true; }
-    if (campScene.bedok !== bedOk()) { campScene.bedok = bedOk(); if (campScene.bedok) CAMPOPEN = 'tent'; render(); } potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; if ($('dialog').hidden) courseTick(); stormTick(); if (campScene.sky !== M.campClouds(S)) { campScene.sky = M.campClouds(S); render(); } } woodsCam();
+    if (campScene.bedok !== bedOk()) { campScene.bedok = bedOk(); if (campScene.bedok) CAMPOPEN = !S.camp.stars.north && !(S.camp.supper && !S.camp.supper.shut) && !M.starWhy(S) ? 'stars' : 'tent'; render(); } potTick(); if (!night && !SLEEP.start) { hkStep(); keyWalk(); campTrack(); if (placeOf() !== 'camp') return; if ($('dialog').hidden) courseTick(); stormTick(); if (campScene.sky !== M.campClouds(S)) { campScene.sky = M.campClouds(S); render(); } } woodsCam();
     if (!night && !SLEEP.start && !MAP.open && !RSC && !S.camp.morning && !S.camp.course && $('dialog').hidden && HK.phase === 'idle' && M.noFire(S)) { var nf = campAct('campNoFire'); if (nf.ok) rustig('No campfire today', '“' + nf.msg + '”', [{ label: 'Supper inside, then', go: true }]); }
     if (S.camp.morning && !night && !SLEEP.start && !MAP.open && !RSC && $('dialog').hidden) { var why = S.camp.morning; campAct('campMorning'); dialog('Good morning!', why, [{ label: 'Up and out', go: true }].concat(M.campReady(S) && !M.CAMPSITES.filter(function (q) { return q.id === S.camp.tent.site; })[0].ok ? [{ label: 'Take the tent down', run: function () { toast(campAct('campStrike').msg); } }] : []), furl('rustig')); }
     Object.keys(PLACE_CACHE).forEach(function (k) { var m = /^campwild-(\d+)-/.exec(k); if (m && +m[1] !== seed) delete PLACE_CACHE[k]; });
@@ -6847,10 +6849,10 @@ var BSET = null;
   // the fire is out, and it's after eight: that's the end of the day. If something with a smell is still out, there's a chance to put it away first
   function fireBed(r) {
     if (isNight(S.time || 0) || M.hourNow(S) < 20) return skillDone(r, 'Out cold', r.msg); var U = S.camp.supper, open = U && !U.shut;
-    dialog('Out cold', r.msg + (r.learned ? '\n\nKreos learned a camp skill! That’s ' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + '.' : '') + '\n\nThe stars are out, and somebody yawned. It might have been the moose.' + (open ? ' But supper hasn’t been put away yet.' : ' Time for bed.'), (open ? [{ label: 'Put the food away first', go: true }] : []).concat([{ label: 'Go to bed', go: !open, run: later(campBed) }]), furl('rustig'));
+    dialog('Out cold', r.msg + (r.learned ? '\n\nKreos learned a camp skill! That’s ' + M.campSkillN(S) + ' of ' + M.CAMPSKILLS.length + '.' : '') + '\n\nThe stars are out, and somebody yawned. It might have been the moose.' + (open ? ' But supper hasn’t been put away yet.' : ' Time for bed.'), (open ? [{ label: 'Put the food away first', go: true }] : []).concat(open || M.starWhy(S) ? [] : [{ label: 'Look at the stars', go: !S.camp.stars.north, run: later(starStart) }]).concat([{ label: 'Go to bed', go: !open && !!S.camp.stars.north, run: later(campBed) }]), furl('rustig'));
   }
   // from eight o'clock, bed is always an option: the Sleep button is on the picture, anywhere in the campground (1.85.2), and it's by the fire, at the tent, in the cabin and in the panel, too
-  function bedOk() { return placeOf() === 'camp' && !DRIP.on && !isNight(S.time || 0) && !SLEEP.start && M.hourNow(S) >= 20; }
+  function bedOk() { return placeOf() === 'camp' && !DRIP.on && !STARS.on && !isNight(S.time || 0) && !SLEEP.start && M.hourNow(S) >= 20; }
   function bedGo() {
     if (!bedOk()) return; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; if (S.camp.at === 4 && M.campLit(S)) return fireOutAsk('It’s bedtime, but nobody goes to bed with a fire going. When is a fire really out?'); var U = S.camp.supper;
     if (U && !U.shut) return dialog('Bedtime', 'Supper hasn’t been put away yet. Anything with a smell could bring somebody in the night.', [{ label: 'Put the food away first', go: true }, { label: 'Go to bed anyway', run: later(campBed) }], furl('rustig')); campBed();
@@ -7057,6 +7059,117 @@ var BSET = null;
     var k = kind === 'ivy' && M.season(S).id === 'fall' ? 'ivyred' : kind, ivy = kind === 'ivy', q = M.LEAFKINDS[k], tell = function (yes) { return here(function () { fxSound(yes === ivy ? 'friend' : 'knock'); dialog(q.name, (yes === ivy ? 'Yes! ' : 'Look again. ') + q.why + (ivy ? ' Kreos stayed a few steps back.' : ' It’s harmless to look at, and the birds like the berries. They aren’t for people.'), [{ label: 'Look, don’t touch', go: true }], lookPic(k), true); }); };
     dialog('A leafy vine', 'Kreos stopped a few steps away, and looked at the leaves. Is it poison ivy?' + (S.camp.leaf < M.LEAFASK.length ? '\n\nRustig has some drawings, back at camp. Until then, leave it be.' : ''), [{ label: 'Yes, poison ivy', run: tell(true) }, { label: 'No, something else', run: tell(false) }, { label: 'Leave it be' }], lookPic(k), true);
   }
+  // ---------- night at camp (1.89): lying back, and finding the North Star. docs/design-camp.md, section 90 ----------
+  // The sky is the model's (starAt). This is only a camera, turned to face part of it: az and al are where it points, z is how close
+  var STARS = { on: false, goal: '', step: '', hit: {}, miss: 0, hint: false, cam: null, to: null, spin: 0, turning: 0, say: '', last: 0 }, NIGHTPIC = {}, DUSTSTARS = null;
+  var STARTINT = { betelgeuse: '#ffc08a', antares: '#ffb08a', aldebaran: '#ffcf9a', arcturus: '#ffd9a0', kochab: '#ffdcb0', rigel: '#cfe0ff', vega: '#dbe7ff', sirius: '#e0ebff', spica: '#cfdfff', regulus: '#dbe6ff', bellatrix: '#d2e0ff' };
+  function starStart() {
+    if (campBusy() || SLEEP.start) return; if (S.camp.at !== 4) return toast('Rustig is back at camp. The stars will wait.'); var why = M.starWhy(S), U = S.camp.supper; if (why) return rustig('Not now', '“' + why + '”', [{ label: 'All right', go: true }]);
+    if (U && !U.shut) return rustig('Not yet', '“Put supper away first. I’m not lying down in the dark next to an open sandwich.”', [{ label: 'Good point', go: true }]);
+    var wait = M.starDark(S) - (S.time || 0) > 0.001; if (wait) advance(M.starDark(S) - (S.time || 0) + 0.0005); if (placeOf() !== 'camp') return; var r = campAct('starGo'); if (!r.ok) return toast(r.msg);
+    var out = fireOn() ? 'Rustig put the fire out: water, stir, water, and a hand to check. ' : ''; if (!S.camp.stars.red) return starRedAsk(out + (wait ? 'They sat on the log, and watched the light go. One star came out, and then six, and then there were too many to count.' : 'It’s dark, and there isn’t a cloud up there.')); if (out) toast(out); starIn();
+  }
+  function starRedAsk(msg) {
+    rustig('Which light?', msg + '\n\n“Before we lie back,” said Rustig. “We need to see where our feet are. Which light do we use?”', ['Kreos’s bright white headlamp', 'The little red light', 'The big white lantern'].map(function (o, i) { return { label: o, run: here(function () { var r = campAct('starRed', i); if (!r.ok) return toast(r.msg); if (r.again) { fxSound('knock'); return starRedAsk('“' + r.msg + '”'); } fxSound('friend'); rustig('The red one', '“' + r.msg + '”' + (campWinter() ? '\n\nHe put a blanket on the snow, and another one on Kreos, and they both lay back.' : '\n\nThey found a flat bit of grass, away from the trees, and lay back.'), [{ label: 'Look up', go: true, run: here(starIn) }]); }) }; }));
+  }
+  function starIn() { KEYS = {}; HK.path = []; HK.phase = 'idle'; HK.free = false; HK.then = null; Object.assign(STARS, { on: true, cam: null, to: null, spin: 0, turning: 0, last: performance.now() / 1000 }); fxSound('dream'); var p = S.camp.stars.p; if (!p.dipper) starGoal('dipper'); else if (!S.camp.stars.north) starPoint(); else starFree(); }
+  function starOut() { if (!STARS.on) return; STARS.on = false; NIGHTPIC = {}; campScene.lastT = performance.now() / 1000; CAMPOPEN = 'tent'; save(); render(); }
+  // ----- where to look -----
+  function starVec(a) { var D = Math.PI / 180, z = a[0] * D, h = a[1] * D; return [Math.sin(z) * Math.cos(h), Math.cos(z) * Math.cos(h), Math.sin(h)]; }
+  function starCam(az, al, z) { var D = Math.PI / 180, a = az * D, h = al * D; return { az: az, al: al, z: z, f: [Math.sin(a) * Math.cos(h), Math.cos(a) * Math.cos(h), Math.sin(h)], r: [Math.cos(a), -Math.sin(a), 0], u: [-Math.sin(a) * Math.sin(h), -Math.cos(a) * Math.sin(h), Math.cos(h)] }; }
+  function starXY(C, a, cx, cy) { var p = starVec(a), dot = function (b) { return p[0] * b[0] + p[1] * b[1] + p[2] * b[2]; }, f = dot(C.f), k = 2 * C.z / Math.max(0.02, 1 + f); return [cx + k * dot(C.r), cy - k * dot(C.u), f]; }
+  function starFit(ids, w, h, most, hour) {   // point at the middle of these, and as close as they allow
+    var hr = hour === undefined ? M.starHour(S, S.time || 0) : hour, A = ids.map(function (k) { return M.starAt(k, hr); }), v = [0, 0, 0]; A.forEach(function (a) { starVec(a).forEach(function (q, i) { v[i] += q; }); }); var n = Math.hypot(v[0], v[1], v[2]) || 1, al = Math.asin(v[2] / n) * 180 / Math.PI, az = (Math.atan2(v[0], v[1]) * 180 / Math.PI + 360) % 360, C = starCam(az, al, 1), mx = 0.01, my = 0.01;
+    A.forEach(function (a) { var p = starXY(C, a, 0, 0); mx = Math.max(mx, Math.abs(p[0])); my = Math.max(my, Math.abs(p[1])); }); return starCam(az, al, Math.min(most, w / mx, h / my));
+  }
+  function starAim(C) { STARS.to = C; if (!STARS.cam || prefs.reducedMotion) STARS.cam = C; }
+  function starNear(id) { return id === 'dipper' || id === 'cass' ? ['polaris'] : []; }
+  function starNeedNow() { return STARS.goal ? M.starNeed(S, STARS.goal) : []; }
+  function starGoal(id) { Object.assign(STARS, { goal: id, step: 'join', hit: {}, miss: 0, hint: false, spin: 0, turning: 0, say: '' }); starAim(starFit(M.starNeed(S, id).concat(starNear(id)), 310, 205, 760)); render(); }
+  function starPoint() { Object.assign(STARS, { goal: 'dipper', step: 'point', hit: {}, miss: 0, hint: false, spin: 0, turning: 0, say: '' }); starAim(starFit(M.starNeed(S, 'dipper').concat(['polaris']), 310, 205, 760)); render(); }
+  function starFree(id) { Object.assign(STARS, { goal: id || '', step: 'free', hit: {}, miss: 0, hint: false, spin: 0, turning: 0, say: '' }); starAim(id && id !== 'north' && id !== 'turn' ? starFit(M.starNeed(S, id).concat(starNear(id)), 310, 205, 760) : starCam(0, 25, 520)); render(); }
+  // ----- tapping -----
+  var STARSAY = { dubhe: 'Dubhe', merak: 'Merak', polaris: 'the North Star', kochab: 'Kochab, in the Little Dipper', vega: 'Vega', deneb: 'Deneb', altair: 'Altair', arcturus: 'Arcturus', capella: 'Capella', regulus: 'Regulus', betelgeuse: 'Betelgeuse', rigel: 'Rigel', sirius: 'Sirius, the brightest star of all at night', procyon: 'Procyon', aldebaran: 'Aldebaran, the eye of the Bull', castor: 'Castor, one of the Twins', pollux: 'Pollux, one of the Twins', spica: 'Spica', antares: 'Antares', fomalhaut: 'Fomalhaut', alcyone: 'one of the Pleiades, a little cluster of stars' };
+  function starWant() { return STARS.step === 'join' ? starNeedNow() : STARS.step === 'point' ? ['dubhe', 'merak'] : STARS.step === 'follow' ? ['polaris'] : []; }
+  function starPick(x, y) {
+    var hr = M.starHour(S, S.time || 0) + STARS.spin, want = starWant(), best = null; Object.keys(M.STARS).forEach(function (k) { var a = M.starAt(k, hr); if (a[1] < 4) return; var p = starXY(STARS.cam, a, W / 2, 270), d = Math.hypot(p[0] - x, p[1] - y); if (p[2] < 0 || d > 46) return; if (want.indexOf(k) >= 0 && !STARS.hit[k]) d *= 0.6; if (!best || d < best[1]) best = [k, d]; }); return best && best[0];
+  }
+  function starTap(x, y) { if (!$('dialog').hidden || STARS.turning || !STARS.cam) return; var k = starPick(x, y); if (k) starTouch(k); }
+  function starTouch(k) {
+    var want = starWant(); if (!want.length) { if (STARSAY[k]) { STARS.say = 'That’s ' + STARSAY[k] + '.'; render(); } return; } if (STARS.hit[k]) return;
+    if (want.indexOf(k) < 0) { STARS.miss++; fxSound('knock'); if (STARS.miss >= 3) STARS.hint = true; STARS.say = (STARSAY[k] && k !== 'polaris' ? 'That’s ' + STARSAY[k] + '. ' : '') + (STARS.step === 'point' ? 'Not that one. Look at the far side of the pan, away from the handle.' : STARS.step === 'follow' ? 'Not that one. Stay on the line, and keep going.' : 'That one isn’t part of it.'); return render(); }
+    STARS.hit[k] = true; STARS.say = ''; fxSound('clink'); if (want.every(function (q) { return STARS.hit[q]; })) setTimeout(starFull, prefs.reducedMotion ? 0 : 650); render();
+  }
+  function starFull() {
+    if (!STARS.on || !$('dialog').hidden) return; var id = STARS.goal;
+    if (STARS.step === 'point') { STARS.step = 'follow'; STARS.hit = {}; STARS.miss = 0; STARS.hint = false; fxSound('friend'); return render(); }
+    if (STARS.step === 'follow') { STARS.step = 'face'; fxSound('win'); starAim(starCam(0, 22, 520)); render(); setTimeout(function () { if (STARS.on && STARS.step === 'face') starFace(); }, prefs.reducedMotion ? 0 : 2200); return; }
+    if (STARS.step !== 'join') return; var r = campAct('starJoin', id, Object.keys(STARS.hit)); if (!r.ok) return toast(r.msg); fxSound('friend'); if (id !== 'dipper') return nightRead(id, r);
+    var low = M.starNeed(S, id).length < 7; dialog('The Big Dipper', (low ? 'Part of it is down in the treetops tonight, but that’s it! ' : 'That’s it! ') + r.msg + '\n\n“Now for the useful bit,” said Rustig.', [{ label: 'What’s it useful for?', go: true, run: here(starPoint) }], nightPic(id), true);
+  }
+  function starFace(msg) {
+    rustig('The North Star', msg || '“That’s the one. It isn’t the brightest, and it doesn’t need to be. Come straight down from it to the ground, and that’s north. No compass, no batteries.”\n\n“So. You’re facing north. Which way is your right paw pointing?”', [['s', 'South'], ['e', 'East'], ['w', 'West']].map(function (o) { return { label: o[1], run: here(function () { if (!STARS.on) return; var r = campAct('starNorth', o[0]); if (!r.ok) return toast(r.msg); if (r.again) { fxSound('knock'); return starFace('“' + r.msg + ' You’re facing north. Which way is your right paw pointing?”'); } fxSound('win'); STARS.step = 'free'; STARS.goal = 'north'; render(); dialog('Kreos found the North Star!', 'East is on the right, west is on the left, and south is right behind. ' + r.msg + '\n\n“Now you’ve met,” said Rustig, “you’ll always know where to find it.”', [{ label: 'Into the journal', go: true }], nightPic('north'), true); }) }; }));
+  }
+  function starTurnGo() { Object.assign(STARS, { goal: 'turn', step: 'turn', spin: 0, turning: performance.now() / 1000, hit: {}, say: '', hint: false }); starAim(starCam(0, 38, 400)); render(); }
+  function starTurnAsk(msg) {
+    rustig('What’s turning?', msg || '“That’s the whole night, in your head. Everything went around, and one star stayed put. So what’s really turning?”', ['The stars', 'The Earth, with us on it', 'The North Star'].map(function (o, i) { return { label: o, run: here(function () { if (!STARS.on) return; var r = campAct('starTurn', i); if (!r.ok) return toast(r.msg); if (r.again) { fxSound('knock'); return starTurnAsk('“' + r.msg + '”'); } fxSound('friend'); nightRead('turn', r); }) }; }));
+  }
+  function nightRead(id, r) { var P = M.nightPage(id); dialog(P.name, (r ? 'Yes! ' : '') + P.fact + (r ? '\n\nNight page ' + r.n + ' of ' + M.NIGHTPAGES.length + '.' : ''), [{ label: r ? 'Into the journal' : 'Close the journal', go: true, run: later(function () { if (r && STARS.on) starFree(id); }) }], nightPic(id), true); }
+  function starClick(a, b) {
+    if (a === 'read') return nightRead(b); if (!STARS.on) { if (a === 'x' || !a) starStart(); return; } if (!$('dialog').hidden || STARS.turning) return; if (a === 'out') return starOut(); if (a === 'bed') { starOut(); return bedGo(); }
+    if (a === 'hint') { STARS.hint = true; return render(); } if (a === 'show') { starWant().forEach(function (k) { STARS.hit[k] = true; }); fxSound('clink'); render(); setTimeout(starFull, 500); return; } if (a === 'back') return starFree();
+    if (a === 'go') { if (b === 'turn') return starTurnGo(); if (S.camp.stars.p[b]) return starFree(b); if (!M.starUp(S, b)) { var P = M.nightPage(b); return rustig(P.name, '“It isn’t all the way up tonight. ' + cap1(P.when || 'later') + ' evenings are the best for that one. Every night, the stars come up about four minutes earlier, so if you wait long enough, everybody gets a turn.”', [{ label: 'Another night, then', go: true }]); } starGoal(b); }
+  }
+  // ----- the panel, the tile in the menu, and the journal -----
+  function starBody() {
+    var why = M.starWhy(S), C = S.camp.stars, wait = M.starDark(S) - (S.time || 0) > 0.001; return '<p>' + (why ? '“' + why + '”' : C.north ? 'A clear night. Night pages drawn: ' + M.nightPages(S) + ' of ' + M.NIGHTPAGES.length + '.' : 'It’s going to be a clear night. There’s a star Rustig wants Kreos to meet.') + (!why && wait ? ' It will be dark enough at about ' + clockWords(5 + M.starDark(S) * 24) + '.' : '') + '</p>' + (why ? '' : '<div class="row">' + cBtn('stars:', wait ? 'Wait for the stars' : 'Lie back and look up', !C.north) + '</div>');
+  }
+  function starPanel() {
+    var P = STARS.goal && M.nightPage(STARS.goal), need = starWant(), n = need.filter(function (k) { return STARS.hit[k]; }).length, h = '<div class="card" id="sec-stars"><h3>' + (STARS.step === 'free' ? 'The night sky' : STARS.step === 'join' ? P.name : STARS.step === 'turn' ? 'The turning sky' : 'The North Star') + ' <small>' + M.nightPages(S) + ' of ' + M.NIGHTPAGES.length + ' night pages</small></h3>', say = STARS.say ? '<p><b>' + STARS.say + '</b></p>' : '';
+    if (need.length) return h + '<p>' + (STARS.step === 'join' ? P.clue + (STARS.goal === 'dipper' && need.length < 7 ? ' Tonight, part of it is down in the treetops.' : '') + ' Tap each star.' : STARS.step === 'point' ? 'Two of these stars are called the pointers. They’re the side of the pan that’s farthest from the handle. Tap them both.' : 'The pointers point at it. Follow the line out of the top of the pan, about five times as far as they are apart, and tap the star at the end.') + '</p>' + say + '<p class="note" aria-live="polite">' + n + ' of ' + need.length + ' found</p><div class="row">' + (STARS.hint ? cBtn('stars:show', 'Show me') : cBtn('stars:hint', 'A hint')) + cBtn('stars:out', 'Back to camp') + '</div></div>';
+    if (STARS.step === 'face') return h + '<p>There it is. Straight down from it is north.</p></div>'; if (STARS.step === 'turn') return h + '<p>Kreos shut one eye, and pictured the rest of the night going by, all at once.</p></div>';
+    h += '<p>' + (P ? P.fact : 'So quiet that Kreos can hear Rustig thinking. Pick something to look for.') + '</p>' + say + '<div class="ctiles four">' + M.NIGHTPAGES.filter(function (q) { return q.id !== 'north'; }).map(function (q) { var had = S.camp.stars.p[q.id], up = q.id === 'turn' || M.starUp(S, q.id); return cTile({ id: 'ns-' + q.id, v: 'stars:go:' + q.id, icon: q.id === 'turn' ? 'clock' : up ? 'stars' : 'moon', name: esc(q.name), go: !had && up, done: !!had }); }).join('') + '</div></div>';
+    return h + '<div class="row links">' + cBtn('stars:out', 'Back to camp') + (M.hourNow(S) >= 20 ? cBtn('stars:bed', 'Go to bed') : '') + '</div>';
+  }
+  function nightBook() { var C = S.camp.stars; if (!C.n) return ''; return '<div class="card" id="sec-nightbook"><h3>The night sky <small>' + M.nightPages(S) + ' of ' + M.NIGHTPAGES.length + '</small></h3><div class="campbook">' + M.NIGHTPAGES.map(function (P) { return C.p[P.id] ? '<button class="campcard" id="cj-' + P.id + '" data-camp="stars:read:' + P.id + '"><img src="' + nightPic(P.id) + '" alt=""><b>' + P.name + '</b></button>' : '<div class="campcard empty"><span aria-hidden="true">?</span><b>' + (P.when ? 'Best in ' + P.when : 'On a clear night') + '</b></div>'; }).join('') + '</div></div>'; }
+  // ----- drawing it -----
+  function starDust() { if (DUSTSTARS) return DUSTSTARS; var q = rng(4242), L = []; for (var i = 0; i < 900; i++) L.push([q() * 24, Math.asin(q() * 2 - 1) * 180 / Math.PI, 4.6 + q() * 1.2]); return (DUSTSTARS = L); }   // the faint ones, too many to list. These are only for company
+  function starDot(c, x, y, m, col, k) { var r = Math.max(1, (5.6 - m) * 1.05) * k; if (m < 2.7) { var G = c.createRadialGradient(x, y, 0, x, y, r * 3.6); G.addColorStop(0, 'rgba(200,220,255,.42)'); G.addColorStop(1, 'rgba(200,220,255,0)'); c.fillStyle = G; c.fillRect(x - r * 4, y - r * 4, r * 8, r * 8); } c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  function starHill(az) { var a = az * Math.PI / 180, t = Math.abs((az * 0.55) % 1 - 0.5) * 2; return 1.3 + Math.sin(a * 3 + 1) * 0.6 + Math.sin(a * 7) * 0.3 + t * (1.5 + Math.sin(a * 11) * 0.8); }   // hills, and the tops of the trees. Never above five degrees
+  function starSky(c, C, hr, o) {   // o: { cx, cy, w, h, t, spin, k }
+    c.fillStyle = lin(c, 0, 0, 0, o.h, '#070b22', '#141c44'); c.fillRect(0, 0, o.w, o.h); var hz = starXY(C, [C.az, 0], o.cx, o.cy), g = c.createLinearGradient(0, hz[1] - o.h * 0.42, 0, hz[1]); g.addColorStop(0, 'rgba(70,96,170,0)'); g.addColorStop(1, 'rgba(92,120,186,.42)'); c.fillStyle = g; c.fillRect(0, 0, o.w, o.h);
+    var on = function (p) { return p[2] > -0.2 && p[0] > -20 && p[0] < o.w + 20 && p[1] > -20 && p[1] < o.h + 20; };
+    if (o.spin > 0.02) { c.lineWidth = 1.3 * o.k; Object.keys(M.STARS).forEach(function (id) { var N = Math.max(3, Math.ceil(o.spin * 5)), any = false; c.beginPath(); for (var i = 0; i <= N; i++) { var p = starXY(C, M.starAt(id, hr - o.spin + o.spin * i / N), o.cx, o.cy); if (on(p)) any = true; c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); } if (!any) return; c.strokeStyle = id === 'polaris' ? '#ffd23f' : 'rgba(190,212,255,.5)'; c.stroke(); }); }
+    else starDust().forEach(function (q) { var p = starXY(C, M.starAt(q, hr), o.cx, o.cy); if (on(p)) { c.fillStyle = 'rgba(205,218,255,' + (0.85 - (q[2] - 4.6) * 0.35).toFixed(2) + ')'; c.fillRect(p[0], p[1], 2 * o.k, 2 * o.k); } });
+    Object.keys(M.STARS).forEach(function (id, i) { var p = starXY(C, M.starAt(id, hr), o.cx, o.cy); if (on(p)) starDot(c, p[0], p[1], M.STARS[id][2], STARTINT[id] || '#ffffff', o.k * (o.t && !prefs.reducedMotion ? 1 + 0.09 * Math.sin(o.t * 2.3 + i * 1.7) : 1)); });
+  }
+  function starGround(c, C, o) { c.fillStyle = '#04070f'; c.beginPath(); c.rect(-9000, -9000, 18000, 18000); for (var a = 0; a < 360; a += 0.5) { var p = starXY(C, [a, starHill(a)], o.cx, o.cy); c[a ? 'lineTo' : 'moveTo'](p[0], p[1]); } c.closePath(); c.fill('evenodd'); }
+  function starLines(c, C, hr, P, o, has, col) { c.strokeStyle = col; c.lineWidth = 2.4 * o.k; P.lines.forEach(function (L) { if (has && (!has[L[0]] || !has[L[1]])) return; var a = starXY(C, M.starAt(L[0], hr), o.cx, o.cy), b = starXY(C, M.starAt(L[1], hr), o.cx, o.cy); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }); }
+  function starRing(c, p, r, col, w) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.stroke(); }
+  function starTag(c, p, text, k, dy) { c.font = '800 ' + Math.round(17 * k) + 'px "Avenir Next", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeStyle = 'rgba(5,8,26,.9)'; c.lineWidth = 5 * k; c.strokeText(text, p[0], p[1] + dy); c.fillStyle = '#ffe9a0'; c.fillText(text, p[0], p[1] + dy); }
+  function starPointers(c, C, hr, o, u) { var a = starXY(C, M.starAt('dubhe', hr), o.cx, o.cy), b = starXY(C, M.starAt('polaris', hr), o.cx, o.cy); c.save(); c.setLineDash([7 * o.k, 9 * o.k]); c.strokeStyle = '#ffd23f'; c.lineWidth = 2.6 * o.k; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u); c.stroke(); c.restore(); }
+  function starScene(c, t, nowS) {
+    var s = cv.width / W, dt = Math.min(0.1, Math.max(0, nowS - STARS.last)), rm = prefs.reducedMotion, to = STARS.to, C = STARS.cam, hr, o, u, P = STARS.goal && M.nightPage(STARS.goal); STARS.last = nowS;
+    if (SLEEP.start || !S.camp.met || !to) { STARS.on = false; campScene.lastT = nowS; return false; } var most = M.starHome(S) - 0.004; if ((S.time || 0) > most) S.time = most;   // nobody is sent to bed in the middle of a constellation
+    if (C !== to) { var e = rm ? 1 : 1 - Math.exp(-dt * 2.6), da = ((to.az - C.az + 540) % 360) - 180; if (Math.abs(da) + Math.abs(to.al - C.al) + Math.abs(to.z - C.z) / 20 < 0.15) C = to; else C = starCam((C.az + da * e + 360) % 360, C.al + (to.al - C.al) * e, C.z + (to.z - C.z) * e); STARS.cam = C; }
+    if (STARS.turning) { var long = Math.min(8, Math.max(4, (1 + M.daylight(S).rise - 0.0625 - (S.time || 0)) * 24)); u = rm ? 1 : Math.max(0, Math.min(1, (nowS - STARS.turning - 1.2) / 7)); STARS.spin = long * u * u * (3 - 2 * u); if (u >= 1 && nowS - STARS.turning > (rm ? 1.5 : 9.2) && $('dialog').hidden) { STARS.turning = 0; starTurnAsk(); } }
+    hr = M.starHour(S, S.time || 0) + STARS.spin; o = { cx: W / 2, cy: 270, w: W, h: H, t: t, k: 1, spin: STARS.spin }; c.setTransform(s, 0, 0, s, 0, 0); c.lineJoin = c.lineCap = 'round'; starSky(c, C, hr, o);
+    var want = starWant(), north = !!S.camp.stars.north || STARS.step === 'face', at = function (k) { return starXY(C, M.starAt(k, hr), o.cx, o.cy); };
+    if (P && P.lines.length) { if (STARS.step === 'join') { if (STARS.hint) starLines(c, C, hr, P, o, null, 'rgba(160,190,255,.28)'); starLines(c, C, hr, P, o, STARS.hit, '#8fd0ff'); } else if (STARS.step === 'free' || STARS.step === 'point' || STARS.step === 'follow') starLines(c, C, hr, P, o, null, '#8fd0ff'); }
+    if (STARS.step === 'follow') starPointers(c, C, hr, o, STARS.hint ? 1 : 0.42); if (STARS.step === 'free' && STARS.goal === 'dipper') starPointers(c, C, hr, o, 1);
+    want.forEach(function (k) { if (STARS.hit[k]) starRing(c, at(k), 13, '#ffd23f', 2.6); else if (STARS.hint) starRing(c, at(k), 15 + (rm ? 0 : Math.sin(t * 4) * 2.5), 'rgba(255,255,255,.75)', 2); }); if (STARS.step === 'follow') ['dubhe', 'merak'].forEach(function (k) { starRing(c, at(k), 13, '#ffd23f', 2.6); });
+    starGround(c, C, o);
+    if (north) { var np = at('polaris'); if (/^(face|turn|free)$/.test(STARS.step) && np[2] > 0.3) { starRing(c, np, 14, '#ffd23f', 2.6); starTag(c, np, 'North Star', 1, -28); } var gp = starXY(C, [0, 0], o.cx, o.cy); if (STARS.step === 'face' || STARS.step === 'free' && (STARS.goal === 'north' || !STARS.goal)) { c.save(); c.setLineDash([4, 10]); c.strokeStyle = 'rgba(255,210,63,.75)'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(np[0], np[1] + 16); c.lineTo(gp[0], gp[1] - 6); c.stroke(); c.restore(); }
+      [[0, 'N'], [45, 'NE'], [90, 'E'], [135, 'SE'], [180, 'S'], [225, 'SW'], [270, 'W'], [315, 'NW']].forEach(function (q) { if (STARS.step === 'face' && q[0]) return; var p = starXY(C, [q[0], -2.6], o.cx, o.cy); if (p[2] > 0 && p[0] > 14 && p[0] < W - 14 && p[1] < H - 8 && !(p[0] < 250 && p[1] > H - 80 && !prefs.hideSaved)) starTag(c, p, q[1], 1.15, 0); }); }
+    if (STARS.step === 'free' && P && P.lines.length && P.id !== 'dipper') { var L = P.stars.map(at), top = Math.max(26, Math.min.apply(null, L.map(function (q) { return q[1]; })) - 34); starTag(c, [L.reduce(function (n, q) { return n + q[0]; }, 0) / L.length, top], P.name, 1.15, 0); }
+    return true;
+  }
+  function nightPic(id) {   // for the journal, 300 by 220: the pattern as it was tonight, or as it is in its best season
+    if (NIGHTPIC[id]) return NIGHTPIC[id]; return (NIGHTPIC[id] = wayPic(function (c) {
+      var P = M.nightPage(id), hr = P.when ? P.stars.reduce(function (n, k) { return n + (M.STARS[k][0] + (id === 'square' && M.STARS[k][0] < 12 ? 24 : 0)); }, 0) / P.stars.length - 1 : 9, C = P.lines.length ? starFit(P.stars.concat(id === 'dipper' ? ['polaris'] : []), 118, 74, 420, hr) : id === 'turn' ? starCam(0, 38, 170) : starCam(0, 24, 210), o = { cx: 150, cy: id === 'north' ? 96 : 106, w: 300, h: 220, k: 0.62, spin: id === 'turn' ? 6 : 0 };
+      starSky(c, C, hr, o); if (P.lines.length) starLines(c, C, hr, P, o, null, '#8fd0ff'); if (id === 'dipper') starPointers(c, C, hr, o, 1); starGround(c, C, o); if (/^(dipper|north|turn)$/.test(id)) { var p = starXY(C, M.starAt('polaris', hr), o.cx, o.cy); starRing(c, p, 9, '#ffd23f', 2); starTag(c, [Math.max(48, Math.min(252, p[0])), p[1]], 'North Star', 0.72, id === 'dipper' && p[1] > 180 ? -19 : 20); } if (id === 'north') starTag(c, starXY(C, [0, -3.4], o.cx, o.cy), 'N', 0.9, 0);
+    }));
+  }
   // ----- reading the sky (1.83): looking up, Rustig's lesson, the weather log, and the thunderstorm -----
   var SKYPICS = {}, FLASH = -99;
   function skyPic(id) { return SKYPICS[id] || (SKYPICS[id] = wayPic(function (c) { skyArt(c, id); })); }
@@ -7133,7 +7246,7 @@ var BSET = null;
     rscGo([{ set: 'ride', sign: r.out ? '4 TRAILHEAD' : '4 SHOPS', a: r.out ? ROAD.shops : at, b: r.out ? at : ROAD.shops, go: true, stop: true, len: 9, say: r.out ? 'The ' + clockWords(r.at) + ' number 4' + (r.along ? ', with Rustig and forty feet of new rope in the seat behind' : '') + '. Past the farm, past the woods, to where the road gives up. After that it’s a mile on foot.' : 'The number 4, back to the shops. Kreos fell asleep on the window, and woke up at the right stop.' }], function () { if (placeOf() === 'camp') { var p = L().ctr[4]; woodsStartAt([p[0] + 82, p[1] + 44]); } toast(r.msg); render(); if (placeOf() === 'camp') $('panel').focus({ preventScroll: true }); });
   }
   function campHome() {
-    if (DRIP.on) return toast('Out of the cave first.');
+    if (DRIP.on) return toast('Out of the cave first.'); if (STARS.on) starOut();
     var nx = M.campNext(S), why = M.campWhy(S); if (why) return toast(why);
     dialog('The number 4', 'The next bus leaves the trailhead at ' + clockWords(nx) + ', and it goes back to the shops. ' + (S.camp.tent ? 'Kreos will take down the tent first.' : 'It’s a mile’s walk down.'), [{ label: 'Stay a while', go: !S.camp.nights }, { label: 'Take the bus', go: !!S.camp.nights, run: later(function () { if (placeOf() === 'camp') campBusGo(); }) }]);
   }
@@ -13038,8 +13151,8 @@ var BSET = null;
     INDOORS_DRAW = false;
     var nt = isNight(S.time || 0); if (nt !== placeFrame.night) { placeFrame.night = nt; render(); }   // refresh buttons (like Read a book) at nightfall and morning
     c.setTransform(s, 0, 0, s, 0, 0);
-    if (p === 'market' || p === 'forest' || p === 'camp' || p === 'shops' || p === 'city' && !/^(clock|era|room|view|library|museum|lobby|office)$/.test(CITYAT) || p === 'garden' && !INBARN) weatherFx(c, t);
-    INDOORS = p !== 'market' && p !== 'forest' && p !== 'camp' && p !== 'shops' && (p !== 'city' || CITYAT === 'room' || CITYAT === 'library' || CITYAT === 'museum') && (p !== 'garden' || INBARN); if (p !== 'cave' && p !== 'village') tint(c, lightTime(), t); INDOORS = false;   // the cave has its own dark
+    if (p === 'market' || p === 'forest' || p === 'camp' && !STARS.on || p === 'shops' || p === 'city' && !/^(clock|era|room|view|library|museum|lobby|office)$/.test(CITYAT) || p === 'garden' && !INBARN) weatherFx(c, t);
+    INDOORS = p !== 'market' && p !== 'forest' && p !== 'camp' && p !== 'shops' && (p !== 'city' || CITYAT === 'room' || CITYAT === 'library' || CITYAT === 'museum') && (p !== 'garden' || INBARN); if (p !== 'cave' && p !== 'village' && !(p === 'camp' && STARS.on)) tint(c, lightTime(), t); INDOORS = false;   // the cave has its own dark
     if (p !== 'village') placeGlow(c);
     if (FLAT && RPG()) {
       var bk = battleOn() ? S.realm.foe.id : null; if (bk !== BSTART.key) { BSTART = { key: bk, at: bk ? nowS : -99 }; BCUR = 0; } var be = nowS - BSTART.at, burst = be < 0.55 && !prefs.reducedMotion;   // a battle starts: the picture breaks up into big blocks for a moment
