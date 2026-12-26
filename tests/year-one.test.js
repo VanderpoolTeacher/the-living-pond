@@ -574,16 +574,17 @@ test('winter visitors ask for one egg', function () {
 test('the shops are open from 9 AM to 7 PM, whatever the season', function () {
   [170, 355].forEach(function (d) { var s = at(d); s.place = 'home'; s.coins = 200; s.time = 0.1; assert.ok(M.act(s, 'travel', 'shops').ok, 'he can go there any time'); assert.ok(!M.act(s, 'buyGear', 'lantern').ok, 'but not in, before 9'); s.time = 14 / 24;
     assert.ok(/7 PM/.test(M.act(s, 'buyGear', 'lantern').msg)); s.grocery.tip = s.grocery.open = 1; assert.ok(/7 PM/.test(M.act(s, 'buySeeds', 'carrots', 1).msg)); assert.strictEqual(M.closeMarket(s), null); assert.strictEqual(s.place, 'shops', 'nobody sends him home'); s.time = 13.9 / 24; assert.ok(M.act(s, 'buyGear', 'lantern').ok); s.time = 0.9; assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.place, 'shops'); });
-  var e = at(170); e.time = 15 / 24; e.place = 'home'; assert.ok(M.act(e, 'travel', 'market').ok, 'the market stays open later in summer');
+  var e = at(170); e.time = 14.2 / 24; e.place = 'home'; e.day = 100; assert.ok(M.act(e, 'travel', 'market').ok, 'the market stays open later in summer'); e.place = 'home'; e.time = 15 / 24 - 5 / 1440; assert.ok(/shut before/.test(M.act(e, 'travel', 'market').msg), 'too far to make it');
 });
-test('the market opens at 9 AM and closes 3 hours after sunset', function () {
+test('the market opens at 9 AM and closes at sunset, by 8 PM at the latest', function () {
   var s = at(200); s.time = 0.3; var h = M.marketHours(s), set = M.daylight(s).set;
-  assert.ok(Math.abs(h.close - (set + 3 / 24)) < 1e-9);
+  assert.ok(Math.abs(h.close - set) < 1e-9);
   s.time = 0.1; assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'closed before 9 AM');
   s.time = 0.3; assert.strictEqual(M.act(s, 'travel', 'market').ok, true);
   s.time = h.close + 0.01; assert.strictEqual(M.act(s, 'sellGood', 'eggs', 1).ok, false, 'no selling after closing');
   assert.ok(M.closeMarket(s)); assert.strictEqual(s.place, 'home', 'Kreos walks home at closing');
   s.place = 'pond'; assert.strictEqual(M.act(s, 'travel', 'market').ok, false, 'closed at night');
+  assert.strictEqual(M.marketHours(at(92)).close, 15 / 24, '8 PM in midsummer'); assert.strictEqual(M.walkMins('home', 'shops'), 15); assert.strictEqual(M.walkMins('shops', 'market'), 5); assert.strictEqual(M.walkMins('garage', 'home'), 0); assert.ok(M.walkMins('pond', 'market') > 10);
   assert.ok(M.marketHours(at(355)).close < M.marketHours(at(170)).close, 'closes earlier in winter');
 });
 
@@ -1813,6 +1814,16 @@ test('a thunderstorm: into the cabin, and out 30 minutes after the last thunder'
   clock(at0 - 1); assert.strictEqual(M.campClouds(s), 'tower'); assert.ok(!a('cabin').ok && !M.stormDue(s)); clock(at0 + 0.1); assert.ok(M.stormDue(s) && /thunder/.test(M.campWhy(s))); ['tent', 'tree', 'stay'].forEach(function (w) { assert.ok(a(w).again && !M.stormBusy(s)); });
   assert.ok(a('cabin').mins && s.camp.at === 4); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.camp.storm, { d: d, step: 1 }); assert.ok(a('out').again); assert.ok(a('wait').rumble); assert.ok(a('out').again, 'the count starts again'); a('wait'); assert.ok(a('out').out); assert.ok(!M.stormDue(s) && !M.campWhy(s));
   s.day = 93; s.camp.storm = null; s.place = 'pond'; assert.ok(!M.stormDue(s), 'only at the camp');
+});
+test('the Dripping Cave: found first, packed second, never alone, and every cause in order', function () {
+  var s = M.demo(), D; M.debugJump(s, 'grocery'); s.camp.map = 1; s.camp.met = 1; s.place = 'camp'; s.time = 0.12; s.camp.nofire = s.day; D = s.camp.drip; assert.ok(!M.act(s, 'dripFind').ok, 'only up in the hills'); assert.ok(!M.act(s, 'dripKit', 'helmet').ok);
+  s.camp.at = M.caveTile(s); assert.ok(M.act(s, 'dripFind').first); assert.ok(!M.act(s, 'dripGo').ok, 'not without the right things'); assert.strictEqual(M.act(s, 'dripKit', 'candle').right, false); assert.ok(!D.kit.candle);
+  M.CAVEKIT.filter(function (q) { return q.ok; }).forEach(function (q) { assert.ok(M.act(s, 'dripKit', q.id).right); }); assert.ok(D.ready); for (var i = 0; i < 60 && M.dripWhy(s); i++) s.day++; assert.strictEqual(M.dripWhy(s), ''); s.time = 0.5; assert.ok(/late/.test(M.dripWhy(s))); s.time = 0.12;
+  var d0 = s.day; for (i = 0; i < 400 && M.season(s).id !== 'winter'; i++) s.day++; assert.ok(/winter/.test(M.dripWhy(s)), 'the bats are asleep'); s.day = d0;
+  assert.ok(!M.act(s, 'dripLook', 'air', 1).ok); assert.ok(M.act(s, 'dripGo').first); assert.ok(!M.act(s, 'dripChain', 0).ok); M.CAVEPAGES.forEach(function (P) { assert.strictEqual(M.act(s, 'dripLook', P.id, (P.a + 1) % 3).right, false); assert.ok(!D.p[P.id]); assert.ok(M.act(s, 'dripLook', P.id, P.a).right); });
+  assert.ok(!M.act(s, 'dripWall').ok); assert.strictEqual(M.act(s, 'dripChain', 3).right, false); assert.strictEqual(D.chain, 0); M.DRIPCHAIN.forEach(function (q, n) { assert.ok(M.act(s, 'dripChain', n).right); }); assert.strictEqual(M.act(s, 'dripChain', 2).right, false); assert.ok(M.act(s, 'dripChain', 0).right); assert.ok(D.dry); assert.ok(M.act(s, 'dripWall').ok);
+  var b = M.validate(JSON.parse(JSON.stringify(s))).state.camp.drip; assert.deepStrictEqual(b, D); var bad = JSON.parse(JSON.stringify(s)); delete bad.camp.drip.p.air; bad = M.validate(bad).state.camp.drip; assert.strictEqual(bad.chain + bad.dry + bad.wall, 0, 'no wall without the pages');
+  var old = JSON.parse(JSON.stringify(s)); delete old.camp.drip; assert.strictEqual(M.validate(old).state.camp.drip.found, 0, 'an older save');
 });
 test('look, don’t touch: the leaves, the tick check and the blister make one skill', function () {
   var s = camper(dryDay()), a = function () { return M.act.apply(null, [s].concat([].slice.call(arguments))); }, copy = function () { return M.validate(JSON.parse(JSON.stringify(s))).state.camp; }; s.camp.at = 4; s.time = 0.2;

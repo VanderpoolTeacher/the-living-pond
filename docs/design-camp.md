@@ -214,12 +214,33 @@ New creatures live down there, made of cardboard and of what's around them: bark
 - [ ] The door opens onto the first sight of the elven kingdom, and the chapter ends there
 - [ ] It works with the glowing book in the library, which is being kept for this chapter
 
+## 99. The elves and the wood rot: one thing causes another
+
+**Michael's idea:** the elves are fighting wood rot, a disease of trees, and the story teaches **cause and effect**. Agreed on December 26, 2026: it's a combination of causes, and the elves' own carving is one of them.
+
+**The chain:**
+1. The wastelands spread, and the elves' spring slows down.
+2. The trees get thirsty, so they're weaker.
+3. Beetles move in. They aren't evil. They can tell which trees are weak.
+4. The elves carve the trees, as they always have, to honor them. A strong tree could take it.
+5. The bark is open in many places, and the rot gets in.
+6. Trees fall, there's less shade, the ground dries out, and the wastelands spread faster. It's a loop.
+
+**How it plays:**
+- Every elf blames one thing, and each of them is partly right. Nobody wants to mention the carving. There's no villain.
+- Kreos collects clues, and puts them in order: this happened because of that. It works like the chain in the Dripping Cave.
+- Fixing only one thing doesn't last, because the cause is still there.
+- What works: bring back the water, find the elves a new way to honor the trees, and plant new ones. A badly rotted tree doesn't heal, but others can wall the rot off.
+- By day, Rustig shows Kreos a real tree with an old wound, near the Root Cave, so Kreos knows what it is at night.
+
+**Sources:** bark is a tree's first defense, and rot gets in where it's broken (University of Kentucky Extension); insects, animals, weather, fire and people all make wounds (U.S. Forest Service); beetles are drawn to drought-stressed trees, and can carry disease (a review on PubMed Central, PMC5101214); trees wall off decay (Penn State Extension).
+
 ## Build order
 
 1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent. **Built in 1.80, with twelve pages.**
 2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food. **Built in 1.81.**
 3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost. **87 and 91 built in 1.82, with the yellow blazes explained. 88 built in 1.83, and 92 in 1.85.**
-4. **The caves** (96, 97, 98): by day, by night, and the key.
+4. **The caves** (96, 97, 98): by day, by night, and the key. **The Dripping Cave, by day, built in 1.87.**
 5. **The big hike** (90, 93, 94): night, the bridge and the lookout.
 6. **All year** (95): the rest of the journal, season by season.
 
@@ -232,7 +253,7 @@ The elven kingdom itself is a chapter of its own, with its own plan.
 3. **Who comes along?** Kwaai, Oulik, Slim, Cogi and Efikas are all possible.
 4. **How long is a stay?** One night at a time is simplest for the pond.
 5. **Do the dream caves have battles,** like the first cave, or only puzzles? **Only puzzles.**
-6. **Who are the elves?** What the kingdom needs from Kreos decides what's behind the door.
+6. **Who are the elves?** They're fighting wood rot in their trees, and their own carving is one of the causes (section 99).
 7. **Is it only for learning,** or does Rustig also need help running the campground as a business?
 
 ## Checked while building 1.82
@@ -257,6 +278,15 @@ These can all be changed. They follow the suggestions above.
 - **Winter nights are in the cabin,** and so is any night without a finished tent. Nobody can get stuck.
 - **A dead branch over the tent is the one spot that isn't funny,** so Rustig says no. The other poor spots are allowed, and the morning tells the story.
 - **Rustig lights the fire** in the late afternoon. Kreos's own turn came with section 84, in 1.81.
+
+## Checked while building 1.87: the Dripping Cave
+
+- **What to bring:** three lights each, one of them on a helmet (U.S. Forest Service). Never alone, and a group of at least three (National Park Service) or four (National Speleological Society). Tell somebody where you are and when you'll be back. The game takes four: Rustig, Kreos, Slim and Kwaai.
+- **How it forms:** water picks up carbon dioxide in the soil, dissolves limestone, and leaves calcite behind when the carbon dioxide escapes into the cave air (National Park Service). T for top, G for ground.
+- **How fast:** about 0.1 millimeters a year is typical (Eos, on a world database of stalagmites: median 0.093). The game uses 0.1, and says that real ones grow at different speeds and can stop.
+- **Temperature:** about the same all year, close to the average at the surface (National Park Service). The farm's own average is 51 degrees, so the cave's is too.
+- **Touching:** skin oil keeps water off, and the stone stops growing (National Park Service, Carlsbad Caverns).
+- **Not checked against a source:** that waking bats in winter uses up the fat they need, and that caves can flood in rain. Both are common advice, and should be read over by a person.
 
 ## Checked while building 1.85
 
