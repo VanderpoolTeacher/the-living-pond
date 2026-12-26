@@ -1221,3 +1221,5 @@ Section 98 in `docs/design-camp.md`.
 - **The leaf door:** in Under-Peak, past the Glowcap Lake, and there and back.
 - **What's next? (`guideCard`, `campTonight`):** at the top of the camp's panel, Rustig's next useful thing, with a button that goes there. *Rest until supper* and *Rest until dark* (`campRest`) skip the waiting. It stops before a thunderstorm.
 - **Debug words:** `elves` and `leaf door`.
+
+**1.90.1:** once Kreos has the campfire skill, making a fire and putting it out are one tap each (`fireQuick`, `fireOutQuick`). The steps are only for learning.

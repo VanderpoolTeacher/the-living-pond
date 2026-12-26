@@ -6827,7 +6827,7 @@ var BSET = null;
     fire: function () {
       var why = M.fireWhy(S), F = S.camp.fire; if (why && !M.campLit(S)) return rustig('No fire today', '“' + why + '”', [{ label: 'That makes sense', go: true }]);
       if (!F && fireOn()) return rustig('The campfire', 'Rustig has a small fire going already, with a bucket of water beside it. “Come earlier tomorrow, and we’ll do it together.”', [{ label: 'Sit a while', go: true }]);
-      if (!F || !F.step) return firePrepAsk(); if (F.step < 4) return fireLayAsk(); if (F.step === 5) return fireOutAsk(); fireLitAsk();
+      if (S.camp.skill.fire && !M.campLit(S)) { var fq = campAct('fireQuick'); if (!fq.ok) return toast(fq.msg); fxSound('knock'); fxSound('friend', 0.4); advance(HOUR / 3); save(); render(); return fireLitAsk(fq.msg); } if (!F || !F.step) return firePrepAsk(); if (F.step < 4) return fireLayAsk(); if (F.step === 5) return fireOutAsk(); fireLitAsk();
     },
     pan: function () {
       if (S.camp.pot) return toast('The pot is full already.'); dialog('Creek water', 'It’s cold, and it’s as clear as glass. Kreos is thirsty. Is it safe to drink?', [{ label: 'It looks clean to me', run: here(function () { potLook('It does look clean. That’s why Rustig carries a pocket microscope. '); }) }, { label: 'Look closer first', run: here(function () { potLook(''); }) }], campPic('sk-cup'), true);
@@ -6849,6 +6849,7 @@ var BSET = null;
   }
   function fireTriAsk(msg) { var T = S.camp.tri; dialog('What a fire needs', msg || 'Three things: heat, air and fuel. Take any one away, and it goes out. Rustig has a little tin to try it in. Which one goes first?', [['air', 'Take away the air'], ['fuel', 'Take away the fuel'], ['heat', 'Take away the heat']].map(function (o) { return { label: (T[o[0]] ? '✓ ' : '') + o[1], run: here(function () { var r = campAct('fireTest', o[0]); if (r.ok) fxSound('blip'); fireTriAsk(r.msg + (r.all ? '\n\nThat’s all three!' : '')); }) }; }).concat([{ label: 'Back to the fire', go: true }]), campPic('sk-tri'), true); }
   function fireOutAsk(msg) {
+    if (S.camp.skill.fire) { var fo = campAct('fireOutQuick'); if (!fo.ok) return toast(fo.msg); fxSound('knock'); fxSound('friend', 0.4); return fireBed(fo); }   // he knows how: no questions
     var late = isNight(S.time || 0); dialog(late ? 'Before bed' : 'Putting it out', msg || (late ? 'It’s bedtime, but nobody goes to bed with a fire going. ' : '') + 'There’s a full bucket and a shovel. When is a fire really out?', [['w', 'Pour on water'], ['s', 'Stir the ashes'], ['feel', 'Feel for heat, above the ashes']].map(function (o) { return { label: o[1], run: here(function () { var r = campAct('fireDouse', o[0]); if (!r.ok) return; if (!r.cold) { fxSound(o[0] === 'feel' || r.up ? 'blip' : 'knock'); return fireOutAsk(r.msg); } fxSound('friend'); fireBed(r); }) }; }).concat(late || S.camp.fire && S.camp.fire.step === 5 ? [] : [{ label: 'Leave it burning a while' }]), campPic('sk-out'), true);
   }
   function bedFire() { if (!M.campLit(S)) return false; if (BOIL) BOIL = null; fireOutAsk(); return true; }   // nobody sleeps until it's cold
