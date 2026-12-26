@@ -12,7 +12,7 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 
 **The twist at the end:** on the hike, fog comes in, and the smallest friend is missing. That friend is found quickly, because of staying in one place by a tree, the way Kreos taught everybody. The one who was lost did everything right.
 
-**The secret underneath:** there are caves out here. By day they're real, and worth knowing. In Kreos's imagination they go much deeper, and one of them holds the key to the elven kingdom, the next chapter of the Imagination Realm.
+**The secret underneath:** there are caves out here. By day they're real, and worth knowing. In Kreos's imagination they go much deeper. The way to the elven kingdom, the next chapter of the Imagination Realm, now starts with the stars over the tent (section 98).
 
 **What it teaches**
 - **Nature:** noticing, drawing and naming what's there, and seeing how it all depends on each other.
@@ -130,6 +130,7 @@ A plan for the campground, the place on Rustig's postcard. It follows the format
 - [ ] The stars are the right ones for the season
 - [ ] The Big Dipper leads to the North Star, and that gives north
 - [ ] Night has its own pages in the journal
+- [ ] The game remembers that Kreos has found the North Star, because that opens the way to the elves (section 98)
 
 ## 91. If you're lost
 
@@ -204,15 +205,28 @@ New creatures live down there, made of cardboard and of what's around them: bark
 - [ ] The game says plainly when it's the Imagination Realm, as the clock tower does
 - [ ] New creatures join the bestiary
 
-## 98. The key to the elven kingdom
+## 98. The first way to the elves: the stars
 
-**Problem:** The next chapter needs a door, and a reason to open it.
-**Change:** At the bottom of the Root Cave there's a door with no keyhole, only the shape of a leaf. The key wasn't made by anybody. It has to be **grown**. It needs one thing from each dream cave: a drop that never dries, an echo that hasn't faded, and a seed. Kreos plants the seed, and has to know what a seed needs: water, warmth and time, and then light once it's up. In the morning there's a small tree, with one silver leaf. That leaf is the key.
+**Michael's idea, December 26, 2026:** the first time Kreos enters the elf realm, it starts in the real world, camping and looking up at the stars. It happens **after he has found the North Star** (section 90). The elf realm plays like the rest of the Imagination Realm, as an RPG, and connects to the dwarves and the rest of the Realm.
+
+**Problem:** The next chapter needs a way in, and a reason to go.
+**Change, suggested:**
+1. **A real night.** The fire is out and cold. Kreos and Rustig lie back and look up. Everything is true here: the right stars for the season, and the Big Dipper pointing to the North Star.
+2. **One shape too many.** The player joins up the real constellations. Then there's one that isn't on Rustig's star chart: a leaf. Rustig is already snoring.
+3. **Drifting off.** Kreos's eyes close, and only then do the stars come drifting down through the branches. They're lanterns, in enormous trees.
+4. **A short first look.** He walks about, meets one elf, and sees that a great tree is sick. She asks for his help, and he starts to wake up.
+5. **Morning.** He wakes up in the tent, with a silver leaf in his paw.
+
+**After that, suggested:** the leaf is the key to a door in Under-Peak, by the Glowcap Lake, where soft, dark roots have broken through the wall. Behind it, a road of roots climbs to the elves' forest. A gate from the forest opens onto the main map of the Realm, and the dragon can land there. The dwarves can make the elves a new way to honor the trees (section 99).
 **Done when:**
-- [ ] The three pieces come from the three dream caves, in any order
-- [ ] Growing the key uses what the garden and the journal have taught
-- [ ] The door opens onto the first sight of the elven kingdom, and the chapter ends there
+- [ ] It can't happen until Kreos has found the North Star, and then it comes on the next clear night in the tent
+- [ ] It never happens on a cloudy or rainy night, or in the cabin in winter, because he has to see the sky
+- [ ] Nothing strange happens until he's asleep, and the name of the place says plainly that it's the Imagination Realm
+- [ ] Players can meet the elves before they finish the dwarves' story
+- [ ] The elf realm can be reached from the dwarves, and from the rest of the Realm
 - [ ] It works with the glowing book in the library, which is being kept for this chapter
+
+**The plan before this one:** a leaf-shaped door at the bottom of the Root Cave, and a key grown from three things: a drop that never dries, an echo that hasn't faded, and a seed, one from each dream cave (section 97). If the stars take its place, section 97 isn't needed to reach the elves.
 
 ## 99. The elves and the wood rot: one thing causes another
 
@@ -240,9 +254,10 @@ New creatures live down there, made of cardboard and of what's around them: bark
 1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent. **Built in 1.80, with twelve pages.**
 2. **Camp skills** (81, 84, 85, 86): the bag, the fire, water and food. **Built in 1.81.**
 3. **Finding the way** (87, 88, 91, 92): map, sky, and what to do if you're lost. **87 and 91 built in 1.82, with the yellow blazes explained. 88 built in 1.83, and 92 in 1.85.**
-4. **The caves** (96, 97, 98): by day, by night, and the key. **The Dripping Cave, by day, built in 1.87.**
-5. **The big hike** (90, 93, 94): night, the bridge and the lookout.
-6. **All year** (95): the rest of the journal, season by season.
+4. **The caves** (96, and maybe 97): by day, and by night. **The Dripping Cave, by day, built in 1.87.**
+5. **Night at camp, and the stars** (90), and then the first way to the elves (98). Suggested: next, ahead of the other caves.
+6. **The big hike** (93, 94): the bridge and the lookout.
+7. **All year** (95): the rest of the journal, season by season.
 
 The elven kingdom itself is a chapter of its own, with its own plan.
 
@@ -255,6 +270,9 @@ The elven kingdom itself is a chapter of its own, with its own plan.
 5. **Do the dream caves have battles,** like the first cave, or only puzzles? **Only puzzles.**
 6. **Who are the elves?** They're fighting wood rot in their trees, and their own carving is one of the causes (section 99).
 7. **Is it only for learning,** or does Rustig also need help running the campground as a business?
+8. **How does Kreos first reach the elves?** **Camping, and looking up at the stars, after he has found the North Star** (section 98).
+9. **Do the dream caves stay?** (section 97) They aren't needed for the key any more. Suggested: leave them out, and keep the caves by day.
+10. **Where is the lasting way in?** Suggested: a door in Under-Peak, by the Glowcap Lake, that the silver leaf opens.
 
 ## Checked while building 1.82
 
