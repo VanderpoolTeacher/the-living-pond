@@ -1189,3 +1189,5 @@ Bed at camp was there from 8 PM, but inside a picture in the panel, and it was m
 - **Windstorm talks in a speech bubble** over his head, not in a pop-up. The first tap says hello, and each one after that tells one more piece of news. It's an HTML element, so the words stay readable on a small screen.
 - **The garden is in tabs**: Veggies, Flowers, Stand (with deliveries and the basket) and Barn. Each one fits beside the picture. Tapping a part of the picture opens its tab.
 - **The free skate leaderboard** shows before a run, in the picture: the top three, where the last run came (with the score just ahead of it when it isn't in the top three), and how many points to the next score and the top score. The same board is on the end-of-run card and at the skate park. The last run is saved even when it isn't one of his ten best.
+
+**1.87:** at the shops, Kreos and the visitors from out of town walk in from the edge of the picture, and the visitors walk off again when the shops close.

@@ -1814,6 +1814,16 @@ test('a thunderstorm: into the cabin, and out 30 minutes after the last thunder'
   assert.ok(a('cabin').mins && s.camp.at === 4); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.camp.storm, { d: d, step: 1 }); assert.ok(a('out').again); assert.ok(a('wait').rumble); assert.ok(a('out').again, 'the count starts again'); a('wait'); assert.ok(a('out').out); assert.ok(!M.stormDue(s) && !M.campWhy(s));
   s.day = 93; s.camp.storm = null; s.place = 'pond'; assert.ok(!M.stormDue(s), 'only at the camp');
 });
+test('the Dripping Cave: found first, packed second, never alone, and every cause in order', function () {
+  var s = M.demo(), D; M.debugJump(s, 'grocery'); s.camp.map = 1; s.camp.met = 1; s.place = 'camp'; s.time = 0.12; s.camp.nofire = s.day; D = s.camp.drip; assert.ok(!M.act(s, 'dripFind').ok, 'only up in the hills'); assert.ok(!M.act(s, 'dripKit', 'helmet').ok);
+  s.camp.at = M.caveTile(s); assert.ok(M.act(s, 'dripFind').first); assert.ok(!M.act(s, 'dripGo').ok, 'not without the right things'); assert.strictEqual(M.act(s, 'dripKit', 'candle').right, false); assert.ok(!D.kit.candle);
+  M.CAVEKIT.filter(function (q) { return q.ok; }).forEach(function (q) { assert.ok(M.act(s, 'dripKit', q.id).right); }); assert.ok(D.ready); for (var i = 0; i < 60 && M.dripWhy(s); i++) s.day++; assert.strictEqual(M.dripWhy(s), ''); s.time = 0.5; assert.ok(/late/.test(M.dripWhy(s))); s.time = 0.12;
+  var d0 = s.day; for (i = 0; i < 400 && M.season(s).id !== 'winter'; i++) s.day++; assert.ok(/winter/.test(M.dripWhy(s)), 'the bats are asleep'); s.day = d0;
+  assert.ok(!M.act(s, 'dripLook', 'air', 1).ok); assert.ok(M.act(s, 'dripGo').first); assert.ok(!M.act(s, 'dripChain', 0).ok); M.CAVEPAGES.forEach(function (P) { assert.strictEqual(M.act(s, 'dripLook', P.id, (P.a + 1) % 3).right, false); assert.ok(!D.p[P.id]); assert.ok(M.act(s, 'dripLook', P.id, P.a).right); });
+  assert.ok(!M.act(s, 'dripWall').ok); assert.strictEqual(M.act(s, 'dripChain', 3).right, false); assert.strictEqual(D.chain, 0); M.DRIPCHAIN.forEach(function (q, n) { assert.ok(M.act(s, 'dripChain', n).right); }); assert.strictEqual(M.act(s, 'dripChain', 2).right, false); assert.ok(M.act(s, 'dripChain', 0).right); assert.ok(D.dry); assert.ok(M.act(s, 'dripWall').ok);
+  var b = M.validate(JSON.parse(JSON.stringify(s))).state.camp.drip; assert.deepStrictEqual(b, D); var bad = JSON.parse(JSON.stringify(s)); delete bad.camp.drip.p.air; bad = M.validate(bad).state.camp.drip; assert.strictEqual(bad.chain + bad.dry + bad.wall, 0, 'no wall without the pages');
+  var old = JSON.parse(JSON.stringify(s)); delete old.camp.drip; assert.strictEqual(M.validate(old).state.camp.drip.found, 0, 'an older save');
+});
 test('look, don’t touch: the leaves, the tick check and the blister make one skill', function () {
   var s = camper(dryDay()), a = function () { return M.act.apply(null, [s].concat([].slice.call(arguments))); }, copy = function () { return M.validate(JSON.parse(JSON.stringify(s))).state.camp; }; s.camp.at = 4; s.time = 0.2;
   assert.ok(!a('leafPick', 0).ok, 'the drawings first'); assert.ok(a('leafLesson', 0).again && !s.camp.leaf); M.LEAFASK.forEach(function (q) { assert.ok(!a('leafLesson', q.a).again); }); assert.strictEqual(copy().leaf, M.LEAFASK.length);
