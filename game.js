@@ -7051,9 +7051,9 @@ var BSET = null;
   }
   // ----- reading the sky (1.83): looking up, Rustig's lesson, the weather log, and the thunderstorm -----
   var SKYPICS = {}, FLASH = -99;
-  function skyPic(id) { return SKYPICS[id] || (SKYPICS[id] = wayPic(function (c) { skyArt(c, id); })); }
-  function skyArt(c, id) {
-    var dark = id === 'storm', gray = id === 'rain' || id === 'snow', r = rng(id.length * 31 + id.charCodeAt(0)), i, sky = dark ? ['#39435c', '#8894a8'] : gray ? ['#8d98a6', '#bcc5cd'] : id === 'veil' ? ['#b9d3e6', '#eaf1f4'] : ['#4fa3e0', '#cfeaf7'];
+  function skyPic(id) { var win = campWinter(), k = id + (win ? '-winter' : ''); return SKYPICS[k] || (SKYPICS[k] = wayPic(function (c) { skyArt(c, id, win); })); }   // in winter the hills are snowy
+  function skyArt(c, id, win) {
+    var dark = id === 'storm', gray = id === 'rain' || id === 'snow', r = rng(id.length * 31 + id.charCodeAt(0)), i, sky = dark ? ['#39435c', '#8894a8'] : gray ? ['#8d98a6', '#bcc5cd'] : id === 'veil' ? ['#b9d3e6', '#eaf1f4'] : win ? ['#79b4dc', '#e2eef6'] : ['#4fa3e0', '#cfeaf7'];
     c.fillStyle = lin(c, 0, 0, 0, 190, sky[0], sky[1]); c.fillRect(0, 0, 300, 220);
     var sun = function (x, y, k) { var g = c.createRadialGradient(x, y, 4, x, y, 40); g.addColorStop(0, 'rgba(255,246,196,' + k + ')'); g.addColorStop(1, 'rgba(255,246,196,0)'); c.fillStyle = g; c.fillRect(x - 40, y - 40, 80, 80); c.fillStyle = 'rgba(255,226,120,' + k + ')'; c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill(); };
     var lump = function (list, lit, shade, base) {   // a heap of round tops, cut off flat at the bottom
@@ -7069,7 +7069,15 @@ var BSET = null;
       if (dark) { c.strokeStyle = '#fff6b0'; c.lineWidth = 3.4; c.lineJoin = 'miter'; c.beginPath(); c.moveTo(214, 124); c.lineTo(204, 146); c.lineTo(215, 148); c.lineTo(203, 176); c.stroke(); }
     } else { for (i = 0; i < 26; i++) { c.fillStyle = 'rgba(' + (r() < 0.5 ? '120,132,146' : '178,188,198') + ',.22)'; c.beginPath(); c.ellipse(r() * 300, r() * 120, 60 + r() * 50, 10 + r() * 12, 0, 0, 7); c.fill(); } if (id === 'rain') { c.strokeStyle = 'rgba(232,242,250,.75)'; c.lineWidth = 1.3; c.beginPath(); for (i = 0; i < 90; i++) { var ax = r() * 310, ay = 40 + r() * 150; c.moveTo(ax, ay); c.lineTo(ax - 4, ay + 13); } c.stroke(); } else { c.fillStyle = '#fff'; for (i = 0; i < 90; i++) { c.beginPath(); c.arc(r() * 300, 30 + r() * 170, 1.2 + r() * 1.6, 0, 7); c.fill(); } } }
     // the hills, and the tops of the trees
-    c.fillStyle = dark ? '#3f5a4a' : gray ? '#6f8a78' : '#7fae7a'; c.beginPath(); c.moveTo(0, 190); c.quadraticCurveTo(70, 160, 140, 186); c.quadraticCurveTo(220, 158, 300, 184); c.lineTo(300, 220); c.lineTo(0, 220); c.fill(); for (i = 0; i < 17; i++) { var tx = i * 19 - 2 + r() * 6, th = 24 + r() * 18; c.fillStyle = dark ? '#223a2c' : id === 'snow' ? '#5d7f6c' : i % 2 ? '#2f6b3a' : '#3d7d45'; c.beginPath(); c.moveTo(tx, 214 - th); c.lineTo(tx + 12, 222); c.lineTo(tx - 12, 222); c.closePath(); c.fill(); }
+    var hills = function () { c.beginPath(); c.moveTo(0, 190); c.quadraticCurveTo(70, 160, 140, 186); c.quadraticCurveTo(220, 158, 300, 184); c.lineTo(300, 220); c.lineTo(0, 220); };
+    if (win) {   // winter: snow on the hills, and on the pines
+      c.fillStyle = lin(c, 0, 160, 0, 220, gray ? '#e4e9ef' : '#f7fbff', gray ? '#b9c4d0' : '#cfdeee'); hills(); c.fill(); c.strokeStyle = 'rgba(120,150,190,.45)'; c.lineWidth = 1.5; hills(); c.stroke();
+      for (i = 0; i < 17; i++) { var wx = i * 19 - 2 + r() * 6, wh = 24 + r() * 18; c.fillStyle = gray ? '#4f6b5e' : i % 2 ? '#2a5a36' : '#356a40'; c.beginPath(); c.moveTo(wx, 214 - wh); c.lineTo(wx + 12, 222); c.lineTo(wx - 12, 222); c.closePath(); c.fill();
+        c.fillStyle = '#f7fbff'; c.beginPath(); c.moveTo(wx, 214 - wh); c.lineTo(wx + 5.5, 214 - wh * 0.55); c.lineTo(wx + 1.5, 214 - wh * 0.6); c.lineTo(wx - 2, 214 - wh * 0.5); c.lineTo(wx - 5.5, 214 - wh * 0.55); c.closePath(); c.fill(); }
+      if (!gray) for (i = 0; i < 26; i++) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(r() * 300, 194 + r() * 24, 0.8 + r() * 1.2, 0, 7); c.fill(); }   // sparkles on the snow
+      return;
+    }
+    c.fillStyle = dark ? '#3f5a4a' : gray ? '#6f8a78' : '#7fae7a'; hills(); c.fill(); for (i = 0; i < 17; i++) { var tx = i * 19 - 2 + r() * 6, th = 24 + r() * 18; c.fillStyle = dark ? '#223a2c' : id === 'snow' ? '#5d7f6c' : i % 2 ? '#2f6b3a' : '#3d7d45'; c.beginPath(); c.moveTo(tx, 214 - th); c.lineTo(tx + 12, 222); c.lineTo(tx - 12, 222); c.closePath(); c.fill(); }
   }
   function stormOn() { return placeOf() === 'camp' && !WILDAS && M.campClouds(S) === 'storm'; }   // it's raining at the camp, and nowhere else
   function skyGo() {
