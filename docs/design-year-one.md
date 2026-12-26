@@ -1260,3 +1260,8 @@ Section 99 in `docs/design-camp.md`, up to working out the chain. How to stop it
 - **Battles:** only against the rot, the Crumbly Rotling and the Spongy Shelfcap, and a new player can win them. Out of hearts, Kreos stays in town.
 - **Debug words:** `elf town`, `elf chain`, `elf gate`, `elf gate early`.
 - **Also:** the Home tab says by day that the leaf is on the dresser, and long journal entries aren't cut off after saving any more.
+
+## 1.92.1: Quicker seeds, quicker paths
+
+- **Seeds (`seedTile`, `seedTap`):** the first tap picks a seed, and the buy buttons (+1 bed, +6 beds) sit on its picture. Tapping the picture again buys seeds for one bed. A quick double tap only picks it.
+- **Elf paths (`roadTile`):** the paths in the Lantern Wood and the elf town use tile 5, which is slow in the mountain passes. Now they count as roads, for walking speed and for finding the way.

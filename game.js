@@ -315,6 +315,13 @@ var BSET = null;
   var SHOPPICK = {}, SHOPART = {};   // SHOPPICK: which picture is open in each shop. undefined: the shop's own choice
   function picked(shop, first) { return SHOPPICK[shop] === undefined ? first : SHOPPICK[shop]; }
   function pTile(shop, id, art, name, sub, o) { o = o || {}; return '<button class="ctile" id="pk-' + shop + '-' + id + '" data-pick="' + shop + ':' + id + '" aria-expanded="' + !!o.on + '">' + art + '<span>' + name + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + (o.ok ? '<i class="cdot ok" aria-hidden="true">✓</i><span class="sr">Kreos has it</span>' : o.n ? '<i class="cdot" title="Kreos has ' + o.n + '">' + o.n + '</i>' : '') + '</button>'; }
+  // seeds (1.92.1): the buy buttons sit on the picked picture, and tapping the picture again buys one bed
+  var SEEDAT = 0;   // when it was picked: a quick double tap only picks it
+  function seedTile(k, on, tile) {
+    if (!on) return tile; var C = M.CROPS[k];
+    return '<div class="seedpick">' + tile + '<div class="seedbuy" role="group" aria-label="Buy ' + C.name.toLowerCase() + ' seeds">' + [1, 6].map(function (n) { return btn('+' + n + '|' + C.seed * n + '{coin}', 'buySeeds', [k, n], n > 1 ? 'go' : '').replace('|', '<br>').replace('<button ', '<button aria-label="Seeds for ' + n + ' bed' + (n > 1 ? 's' : '') + ', ' + C.seed * n + ' coins" '); }).join('') + '</div></div>';
+  }
+  function seedTap(k) { if (performance.now() - SEEDAT < 400) return; doAct('buySeeds', [k, 1]); }
   function facts(L) { return '<ul class="facts">' + L.filter(Boolean).map(function (q) { return '<li>' + (q[0] ? cIcon(q[0]) : '') + '<span>' + q[1] + '</span></li>'; }).join('') + '</ul>'; }
   function shopArt(id) {   // a crop, the bike or the skateboard, drawn as it is in the world and cut to fit
     if (SHOPART[id]) return SHOPART[id]; var v = document.createElement('canvas'), c, d, x, y, a = 240, b = 240, e = 0, f = 0, o, k; v.width = v.height = 240; c = v.getContext('2d', { willReadFrequently: true }); c.lineJoin = c.lineCap = 'round';
@@ -344,8 +351,8 @@ var BSET = null;
     if (o) { var ready = Object.keys(o.items).some(function (k) { return G.crops[k] > 0 && (o.got[k] || 0) < o.items[k]; });
       h += '<div class="order"><ul class="ctiles want">' + Object.keys(o.items).map(function (k) { var gt = o.got[k] || 0, done = gt >= o.items[k]; return '<li class="ctile still" title="' + M.many(o.items[k], k) + '">' + shopArt(k) + '<span>' + M.CROPS[k].name + '</span><small>' + gt + ' of ' + o.items[k] + '</small>' + (done ? '<i class="cdot ok" aria-hidden="true">✓</i>' : G.crops[k] ? '<i class="cdot" title="In Kreos’s basket: ' + G.crops[k] + '">' + G.crops[k] + '</i>' : '') + '</li>'; }).join('') + '</ul><div class="row">' + (ready ? btn('Hand over what Kreos has', 'fillOrder', [], 'go') : '') + '<span class="note">Pays <b>' + M.orderPays(o) + '</b>' + COIN + (ready ? '' : '. Grow these in the garden.') + '</span></div></div>'; }
     else h += '<p>' + (G.veg || G.flowers ? se.id === 'winter' ? 'No orders in winter. The grocer will have a new list in spring.' : 'The grocer will have a new order soon.' : '“Build a garden beside your house, and I’ll have orders for you!” says the grocer.') + '</p>';
-    h += storeAccount('grocer') + '</div>' + folkCard() + '<div class="card" id="sec-seeds"><h3>Seeds <small>for ' + se.name.toLowerCase() + '</small></h3>' + (sow.length ? '<div class="ctiles">' + sow.map(function (k) { return pTile('seeds', k, shopArt(k), M.CROPS[k].name, M.CROPS[k].seed + COIN, { on: at === k, n: G.seeds[k] }); }).join('') + '</div>' : '<p>The ground is frozen, so there are no seeds on the shelf. They’ll be back in spring.</p>');
-    if (C) h += '<div class="cdrawer">' + facts([['clock', 'About ' + Math.ceil(C.need / (M.pondFeeds(S) ? 3 : 2)) + ' days'], ['basket', M.many(C.gives, at) + ' a bed, ' + C.price + COIN + ' each']]) + '<p class="note">In real life, ' + C.real + '.</p><div class="row">' + btn('1 bed (' + C.seed + ' {coin})', 'buySeeds', [at, 1]) + btn('6 beds (' + C.seed * 6 + ' {coin})', 'buySeeds', [at, 6], 'go') + '</div></div>';
+    h += storeAccount('grocer') + '</div>' + folkCard() + '<div class="card" id="sec-seeds"><h3>Seeds <small>for ' + se.name.toLowerCase() + '</small></h3>' + (sow.length ? '<div class="ctiles seeds">' + sow.map(function (k) { return seedTile(k, at === k, pTile('seeds', k, shopArt(k), M.CROPS[k].name, M.CROPS[k].seed + COIN, { on: at === k, n: G.seeds[k] })); }).join('') + '</div>' : '<p>The ground is frozen, so there are no seeds on the shelf. They’ll be back in spring.</p>');
+    if (C) h += '<div class="cdrawer"><p><b>' + C.name + '.</b> Tap the picture again to buy seeds for 1 bed.</p>' + facts([['clock', 'About ' + Math.ceil(C.need / (M.pondFeeds(S) ? 3 : 2)) + ' days'], ['basket', M.many(C.gives, at) + ' a bed, ' + C.price + COIN + ' each']]) + '<p class="note">In real life, ' + C.real + '.</p></div>';
     return h + '</div><div class="row links"><button class="btn" data-go="garden">Go to the garden</button><button class="btn" data-go="market">Go to the market</button></div>';
   }
   var SEED = { veg: null, flowers: null };   // which seeds are picked for planting
@@ -1148,6 +1155,7 @@ var BSET = null;
     if (b.dataset.act === 'caveMove') { caveGo(JSON.parse(b.dataset.args)[0]); return; }
     if (b.dataset.woods) { woodsGo(b.dataset.woods); return; }
     if (b.dataset.act === 'cleanJunk') { doAct('cleanJunk', JSON.parse(b.dataset.args).concat([Math.random()])); return; }   // the roll that may turn up the treasure
+    if (b.closest('.seedbuy') && performance.now() - SEEDAT < 400) return;   // a double tap
     if (b.dataset.act) doAct(b.dataset.act, JSON.parse(b.dataset.args));
     else if (b.dataset.ui === 'export') exportSave();
     else if (b.dataset.ui === 'import') $('import-file').click();
@@ -9256,7 +9264,7 @@ var BSET = null;
   function realmStill() { return RW.mine || !$('dialog').hidden || !$('hero').hidden || RW.map || OVER || DREAM || CUT || RW.forge || BLOOM || S.realm.foe; }
   // the way to a tile: round everything in between, quicker by road
   // tile 5 is slow going (snow, rough hills) nearly everywhere, but these places use it for their roads: as quick to walk as any path (1.40)
-  function roadTile(t) { return t === 5 && /^(deeps|underpeak|stargate|farside)$/.test(S.realm.map) ? 1 : t; }
+  function roadTile(t) { return t === 5 && /^(deeps|underpeak|stargate|farside|elfwood|elftown)$/.test(S.realm.map) ? 1 : t; }
   function realmRoute(tx, ty) {
     var m = rmap(), w = m.w, sx = Math.floor(RW.x), sy = Math.floor(RW.y), gx = Math.floor(tx), gy = Math.floor(ty), open = function (j) { return M.realmOpen(m, j % w, Math.floor(j / w)); };
     if (!M.realmOpen(m, gx, gy)) { var b = null; for (var yy = -2; yy <= 2; yy++) for (var xx = -2; xx <= 2; xx++) if (M.realmOpen(m, gx + xx, gy + yy)) { var dd = Math.hypot(xx, yy) * 3 + Math.hypot(gx + xx - sx, gy + yy - sy) * 0.1; if (!b || dd < b[2]) b = [gx + xx, gy + yy, dd]; } if (!b) return null; gx = b[0]; gy = b[1]; tx = gx + 0.5; ty = gy + 0.5; }
@@ -12607,7 +12615,7 @@ var BSET = null;
       '<div class="row">' + (why ? '' : '<button class="btn go" data-ui="bus">' + (inCity ? 'Bus home' : 'Wait for the next bus') + '</button>') + BIKEBTN() + (why || !inCity ? '' : '<button class="btn" data-stop="market">Bus to the market</button><button class="btn" data-stop="shops">Bus to the shops</button>') + (why && inCity && !M.nextBus(S) ? '<button class="btn go" data-ui="sofa">' + (S.city.hotel.open ? 'Go to the hotel' : 'Go to Vinnig’s sofa') + '</button>' : '') + timesBtn() + '</div>' + (SHOPPICK.times ? busTable() : '') + '</div>';
     return h + '</div>' + (inCity ? '' : '<div class="row links"><button class="btn" data-go="home">Go home</button></div>');
   }
-  function pickTap(v, id) { var a = v.split(':'), b = $(id), on = b && b.getAttribute('aria-expanded') === 'true'; SHOPPICK[a[0]] = on && a[0] !== 'bus' ? '' : a[1]; render(id); }
+  function pickTap(v, id) { var a = v.split(':'), b = $(id), on = b && b.getAttribute('aria-expanded') === 'true'; if (a[0] === 'seeds') { if (on) return seedTap(a[1]); SEEDAT = performance.now(); } SHOPPICK[a[0]] = on && a[0] !== 'bus' ? '' : a[1]; render(id); }
   // ----- pictures in every real-world menu (1.86). The Imagination Realm keeps its own look -----
   function realWorld() { return !RPG() && !M.makeBelieve(S) && !(placeOf() === 'city' && CITYAT === 'era'); }
   var TABPIC = { hardware: 'hammer', grocery: 'basket', wheels: 'bike', bus: 'bus', guide: 'book', map: 'b-map', pond: 'pond', fish: 'fish', feed: 'feed', farm: 'farm', friends: 'friends', home: 'home', lore: 'lore', books: 'coins', garage: 'garage', shelf: 'shelf', notes: 'notes', market: 'coins', toys: 'toys', supplies: 'supplies', homegoods: 'homegoods', forest: 'forest', cave: 'cave', garden: 'garden', flowers: 'flower', stand: 'market', barn: 'farm', city: 'city', camp: 'tent', campbook: 'campbook', bestiary: 'star' };

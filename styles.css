@@ -517,3 +517,7 @@ body.keysonly, body.keysonly * { cursor: none !important; }
 .chain { display: grid; gap: 6px; margin: 6px 0; } .chain .chopt { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; min-height: 42px; padding: 7px 14px; font-size: 14.5px; line-height: 1.25; border-radius: 14px; } .chain .chopt.got { background: #dff3dc; opacity: 1; } .chain .note { margin: 0; }
 .chdone { margin: 0; padding: 0 0 0 22px; display: grid; gap: 3px; font-weight: 600; font-size: 14px; } .chdone:empty { display: none; }
 .ctiles.kitlist { grid-template-columns: repeat(4, 1fr); } @media (max-width: 480px) { .ctiles.kitlist { grid-template-columns: repeat(2, 1fr); } }
+.seedpick { position: relative; display: grid; } .seedbuy { position: absolute; left: 4px; right: 4px; bottom: 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.seedbuy .btn { min-width: 0; min-height: 42px; padding: 0; border-width: 2px; border-radius: 9px; font-size: 15px; line-height: 1.15; } .seedbuy .btn > .cic:first-child { display: none; } .seedbuy .coin { width: 12px; height: 12px; }
+.seedpick .ctile > span:not(.sr), .seedpick .ctile > small { visibility: hidden; }
+.seedbuy .btn { white-space: nowrap; } .seedbuy .coin { margin-left: 1px; } @media (max-width: 520px) { .seedbuy { left: 2px; right: 2px; bottom: 2px; gap: 2px; } .seedbuy .btn { font-size: 13px; } .seedbuy .coin { width: 10px; height: 10px; } }
