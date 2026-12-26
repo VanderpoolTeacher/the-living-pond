@@ -1217,3 +1217,9 @@ Players were on day 26 and still couldn't go into the house, and nothing told th
 - **The house (`homeOpen`)** opens the morning after the first carp settle in, about day 4. Kreos wakes up at home from then on. The market, the garage and the shops still open with "A living pond" (`townOpen`).
 - **Healthy days add up.** Five are still needed, but a bad day no longer sets the count back to zero.
 - **The list (`livingSteps`):** everything the pond still needs, ticked off, with how far along each one is. It's at home, in the Guide under Milestones, and on any locked card.
+
+## 1.89.2: What's new
+
+- **The note:** the first time somebody opens the game after an update, a "What's new" note lists what changed since the version they last saw (three versions at most). Brand-new players don't get one. It waits for talks, battles, dreams and cut scenes to finish.
+- **Reading it again:** Guide, Settings, What's new.
+- **For every merge:** add an entry at the top of `news.js`, in words for players. A test fails when the version in `index.html` has no entry.

@@ -1549,6 +1549,13 @@ test('the band: Dame Wren plays harmony to the flute, and then the door opens', 
   assert.strictEqual(M.singing(sing, fl.part), 8); assert.strictEqual(M.act(s, 'realmBand', 'darklake', rub).ok, false, 'all rubbing'); var r = M.act(s, 'realmBand', 'darklake', sing); assert.ok(r.ok && r.first, r.msg); assert.deepStrictEqual(M.partyOf(s), [], 'Kreos is alone');
   r = at('towerdoor'); assert.ok(r.opens && R.door); assert.ok(!at('towerdoor').opens, 'only once'); var v = M.validate(JSON.parse(JSON.stringify(s))).state.realm; assert.deepStrictEqual(v.band, R.band); assert.strictEqual(v.door, R.door); assert.ok(M.partOk('darklake', [528, 0, 2049, 0, 16640]));
 });
+test('every version that goes live has a note for players (1.89.2)', function () {
+  var fs = require('fs'), P = require('path'), N = require('../news.js'), h = fs.readFileSync(P.join(__dirname, '..', 'index.html'), 'utf8'), src = fs.readFileSync(P.join(__dirname, '..', 'game.js'), 'utf8'), had = {};
+  assert.strictEqual(N[0].v, /id="ver">([^<]+)</.exec(h)[1], 'add an entry at the top of news.js for this version');
+  assert.ok(h.indexOf('news.js?v=') > 0 && h.indexOf('news.js?v=') < h.indexOf('game.js?v='));
+  N.forEach(function (n) { assert.ok(!had[n.v], n.v); had[n.v] = 1; assert.ok(n.name && n.lines.length >= 1 && n.lines.length <= 4, n.v); n.lines.forEach(function (q) { assert.ok(new RegExp("[{,\\s]'?" + q[0] + "'?: ?'<").test(src) , 'no picture called ' + q[0]); assert.ok(q[1].length <= 130, q[1]); }); });
+});
+
 test('no canvas filters: they are far too slow to draw every frame', function () { assert.ok(!/\bc\d?\.filter\s*=/.test(require('fs').readFileSync(__dirname + '/../game.js', 'utf8'))); });
 test('the tower: listen on each floor, learn the lore, and name the lute player', function () {
   var s = dreamer(13); assert.ok(M.debugJump(s, 'wastes tower').ok); var R = s.realm, w = 20, walk = function () { var m = M.realmHere(s), S = {}, q = [Math.floor(R.y) * w + Math.floor(R.x)]; assert.ok(M.realmOpen(m, R.x, R.y), 'standing somewhere'); S[q[0]] = 1; while (q.length) { var i = q.pop(); [1, -1, w, -w].forEach(function (d) { var j = i + d; if (!S[j] && M.realmOpen(m, j % w + 0.5, Math.floor(j / w) + 0.5)) { S[j] = 1; q.push(j); } }); } return S; },
