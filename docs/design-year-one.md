@@ -1326,3 +1326,13 @@ Sections 79a to 79c in `docs/design-city.md`. This is the first piece of 79a.
 - **The science of the dough:** water is about 60% of the weight of the flour in an ordinary pizza dough. A cup of flour weighs about 120 grams and a cup of water about 237, so 10 cups of flour go with 3 cups of water (1.98.1, Michael's idea: cups, because that's what people have at home). Yeast eats sugars and makes carbon dioxide, and the stretchy gluten holds it in.
 - **The scene:** `slcScene`. `SLC` holds what Kreos is doing. Korsie is `korsie` in `drawFriend`.
 - **Debug words:** `help wanted`, `pizza dough`, `pizza`, and `pizza 2` to `pizza 5` for harder shifts.
+
+## 1.99: Down into the heap
+
+Section 103 in `docs/design-camp.md`, part 2.
+
+- **Saved in** `realm.elf.rot`: `why`, `reed` (three), `air`, and `deep`: `ask`, `cup`, `knot` (a to e) and `end`.
+- **The map** `rotdeep` has five regions. `deepBits` says which of its three cracks have a bridge. A test walks it at each stage, so nothing can be reached too early, and nothing is ever cut off.
+- **The threads** are drawn live (`deepThreads`), and the light starts when the words say so (`deepStep`, `sayWait`). The dark gets lighter with each knot.
+- **Debug words:** `the stink`, `the threads`, `mushroom wood`, `the crossroads`.
+- **The donate button** is at the bottom of the page (`.give` in `index.html`), for grown-ups. It's Michael's PayPal button, as our own yellow one: PayPal's picture and tracking dot are left out, so nothing goes to PayPal until somebody presses it. It's hidden in the Imagination Realm.
