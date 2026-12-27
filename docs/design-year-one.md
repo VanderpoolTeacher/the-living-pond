@@ -1336,3 +1336,12 @@ Section 103 in `docs/design-camp.md`, part 2.
 - **The threads** are drawn live (`deepThreads`), and the light starts when the words say so (`deepStep`, `sayWait`). The dark gets lighter with each knot.
 - **Debug words:** `the stink`, `the threads`, `mushroom wood`, `the crossroads`.
 - **The donate button** is under "Kreos suggests" (`.give` in `index.html`), for grown-ups. It's Michael's PayPal button, as our own yellow one: PayPal's picture and tracking dot are left out, so nothing goes to PayPal until somebody presses it. It's hidden in the Imagination Realm.
+
+## 2.0: Two crews
+
+Section 103 in `docs/design-camp.md`, part 3, first half.
+
+- **Saved in** `realm.elf.rot.crew`: `met`, `n` (rounds done, up to 3) and `done`, for `chewers` and `diggers`.
+- **The rooms** are `chewden` and `wormden` (`CREWDEN`). Bugs are drawn by `bugArt`.
+- **The puzzles** are on a card (`jobCard`): a canvas for mouse, touch and arrow keys, with Undo and Start again. The rules are `chewRun` and `digRun` in `model.js`. A test tries every way to cut each log, so each goal is the best there is, and digs a way through each wall.
+- **Debug words:** `chewers`, `diggers`.
