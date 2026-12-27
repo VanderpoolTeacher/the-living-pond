@@ -521,3 +521,9 @@ body.keysonly, body.keysonly * { cursor: none !important; }
 .seedbuy .btn { min-width: 0; min-height: 42px; padding: 0; border-width: 2px; border-radius: 9px; font-size: 15px; line-height: 1.15; } .seedbuy .btn > .cic:first-child { display: none; } .seedbuy .coin { width: 12px; height: 12px; }
 .seedpick .ctile > span:not(.sr), .seedpick .ctile > small { visibility: hidden; }
 .seedbuy .btn { white-space: nowrap; } .seedbuy .coin { margin-left: 1px; } @media (max-width: 520px) { .seedbuy { left: 2px; right: 2px; bottom: 2px; gap: 2px; } .seedbuy .btn { font-size: 13px; } .seedbuy .coin { width: 10px; height: 10px; } }
+/* the donate button, at the bottom of the page. It stays out of the dreams (1.99) */
+.give { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin: 0; padding: 5px 12px 2px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.give button { font: 800 14px/1 var(--font); color: #142c5c; background: #ffc439; border: 2.5px solid var(--line); border-radius: 999px; padding: 8px 18px; min-height: 34px; cursor: pointer; }
+.give button:hover { filter: brightness(.95); } .give button:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+@media (max-width: 700px) { .give { flex-wrap: nowrap; gap: 8px; padding: 3px 10px 0; font-size: 11.5px; } .give button { font-size: 13px; padding: 5px 14px; min-height: 30px; border-width: 2px; } }
+.rpg .give { display: none; }
