@@ -412,6 +412,26 @@ These are starting points. See decision 2.
 
 ---
 
+## Phase 8: work on Restaurant Row
+
+Michael's idea: the pizza shop says HELP WANTED. He agreed to this plan, with Korsie the badger as the owner.
+
+### 79a. Slice of Town: a job at the pizza shop
+**The idea:** the pizza is square and cut like the city map, into nine slices, so every order is a fraction of nine.
+- [x] **The sign, the owner, the dough and the toppings (built in 1.98).** Dough is 6 pounds of water for every 10 of flour, by weight, and it needs a night to rise. Then a shift of 4 or 5 orders, once a day, harder each shift for five shifts. A mistake costs nothing but the bonus.
+- [ ] **The oven:** the back is hotter, so Kreos turns the pizza, and takes it out at the right moment.
+- [ ] **Deliveries with Vinnig:** plan the shortest route across the nine blocks, before the pizzas get cold.
+- [ ] **What a slice costs:** a whole pizza is 9 slices at 4 coins, so 36. About 30% of a restaurant's price is ingredients. Where does the rest go?
+- [ ] **Kreos's own pizza:** ask customers what they want, invent it and name it. It stays on the menu.
+
+### 79b. A different job at each of the others
+- [ ] **Noodle Canoe:** pull noodles by folding. Doubling: 1, 2, 4, 8, and 256 strands after eight folds.
+- [ ] **The Leafy Fork:** cook what Kreos's garden grows. Seasons, and keeping orders safe for people with allergies.
+- [ ] **Pancake Tower:** the breakfast rush. Making a recipe bigger, and why food turns brown.
+
+### 79c. Row Night
+- [ ] The restaurants worry about taking each other's customers. Kreos helps them to put on one big street dinner, and more people come for everybody. It sets up section 72 (competition).
+
 ## Suggested build order
 
 1. **Section 57 first, with 56.** The park items unlock time travel and the lot, so protect them before anything else changes.
