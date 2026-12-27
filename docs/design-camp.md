@@ -251,6 +251,27 @@ New creatures live down there, made of cardboard and of what's around them: bark
 
 **Sources:** bark is a tree's first defense, and rot gets in where it's broken (University of Kentucky Extension); insects, animals, weather, fire and people all make wounds (U.S. Forest Service); beetles are drawn to drought-stressed trees, and can carry disease (a review on PubMed Central, PMC5101214); trees wall off decay (Penn State Extension).
 
+## 100. The Dry River: where did the water go?
+
+**Michael's idea (December 26, 2026):** more exploring. Kreos goes through the wastelands to the source of the water, to see what's causing the trouble. He walks there. It grows off the main Realm map, and it's closed until the elves have worked out the circle. **The dwarves are the cause, by accident.**
+
+**Part 1, built in 1.93:**
+- [x] **The way in:** a gully in the rock by an edge of the Realm, the one that's the shortest walk from the elves' front gate, with thorns across it until the circle is solved. The gate is in a different place in every game, so the edge is different too. The dry riverbed shows on the ground all the way from the gate.
+- [x] **The land (`dryMap`, `dryriver`):** the riverbed, the Stump Forest, the Dust Canyon (a maze), the dry waterfall, and a cave behind it. Three camps, nine chests, four new creatures, and Old Mudwhisker, who guards the last puddle.
+- [x] **Five clues (`DRYCLUES`):** tipped stones, tree rings, ripples, boulders, and a wall. Dust covers the bed. Each clue about the way the water went uncovers the next stretch of it. The walls of the maze never move, so nobody needs the clues to get through.
+- [x] **The end of part 1:** a wall of square stones, with a river behind it, and somebody tapping.
+
+**Part 2, built in 1.94:** the wall is a gate. The dwarves built it a thousand years ago, to share the river: half for the forges, half for whoever lived downstream. Then they all fell asleep (`docs`, the Deep Mines), and nobody oiled the chain. It lasted nine hundred years, and then it snapped, and the door dropped shut. That fits the thin rings on the stumps, which go back a hundred years.
+- [x] **Three clues at the Glowcap Lake (`LAKECLUES`):** the same kind of fish lives in both waters, the lake has come up over its own steps, and a carved plan shows how the river was meant to be shared.
+- [x] **The King has to be awake.** If he isn't, the quest sends Kreos to wake the dwarves first.
+- [x] **The New River (`newriver`):** a canal beside the lake, with a wheel, a chain and an oil can in the old workings.
+- [x] **The gate:** 12 buckets a minute, 5 for the dwarves and 7 for the elves. Then: what happens in a dry summer, when there are only 6?
+- [x] **The river runs:** in the Dry River and all the way across the Realm to the elves, with green banks, a waterfall, and Old Mudwhisker in his puddle. The spring in the elf town is full.
+
+**Next:** new trees, and a new way to honor them (section 99). Toeval has asked for help.
+
+**Sources:** flat stones in a stream tilt with their upper ends pointing downstream (Physical Geology, Lumen Learning); ripples made by a current are steep on the downstream side; trees make wide rings in wet years and narrow ones in dry years (National Park Service, U.S. Geological Survey). **From general knowledge, and should be read over:** that it takes fast water to move boulders, and only a little to move sand.
+
 ## Build order
 
 1. **A first visit** (80, 82, 83, 89 with about ten pages): go there, explore, sleep in a tent. **Built in 1.80, with twelve pages.**

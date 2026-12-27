@@ -1265,3 +1265,24 @@ Section 99 in `docs/design-camp.md`, up to working out the chain. How to stop it
 
 - **Seeds (`seedTile`, `seedTap`):** the first tap picks a seed, and the buy buttons (+1 bed, +6 beds) sit on its picture. Tapping the picture again buys seeds for one bed. A quick double tap only picks it.
 - **Elf paths (`roadTile`):** the paths in the Lantern Wood and the elf town use tile 5, which is slow in the mountain passes. Now they count as roads, for walking speed and for finding the way.
+
+## 1.93: The Dry River
+
+Section 100 in `docs/design-camp.md`, part 1.
+
+- **The land:** `dryMap(bits)`. The bits are the clues about the way (`way` in `DRYCLUES`), so the same map is drawn with more of the riverbed showing.
+- **The way in:** `drygate` on the main map, placed last in `worldMap`, and `m.bed`, the tiles where the old riverbed shows.
+- **How the river is drawn (`riverLine`, `riverIn`, `riverTile`):** as a winding curve of round blobs (`m.rv`), dot by dot, and not from the tiles, so it has no square corners. Tile 5 and `m.bed` are worked out from the same curve.
+- **Saved in** `realm.elf.dry`: the first day there, the clues, the last camp, and the day he found the wall.
+- **Out of hearts:** he wakes up at the last camp he rested at.
+- **Debug words:** `dry gate`, `dry river`, `dry canyon`, `dry falls`, `dry wall`.
+
+## 1.94: The river comes back
+
+Section 100 in `docs/design-camp.md`, part 2.
+
+- **Saved in** `realm.elf.dry`: `lake`, `told`, `part`, `split`, `water` and `home`. Each one counts only if the one before it does.
+- **Running water:** `dryBits` is 15 once the gate is open. `wetDot` draws the same bed with the river in it, and `riverShine` moves the light. Nothing about where he can walk changes.
+- **Debug words:** `dry lake`, `new river`, `water gate`, `wet river`.
+- **The shops:** the "You are here" sign is drawn last, in front of everybody.
+- **The dragon's hints:** `dragonHint` picks the next step from where the elves and the river have got to, and he says it first when he visits the barn (`dragonNews`). A dragon who still lives at home acts it out instead (`dragonNudge`). Debug word: `dragon visit`.
