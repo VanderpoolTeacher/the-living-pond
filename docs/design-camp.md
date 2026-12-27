@@ -398,7 +398,24 @@ The third place to break the circle. Michael, December 26, 2026: "there is one a
 - [x] **The valley turns green (`growStage`):** grass on the first day, saplings and flowers the next day, and the boats float. Young trees on the third day.
 - [x] **The gray circle (`ODD`):** in the east of the Stump Forest. The grass stops in a perfectly round line. A fair test with two acorns shows that it's the place, and not the acorns or the water.
 
-**Next, the big one: what's under the circle?** Not decided yet. What players know so far: it's perfectly round, nothing in it changes (not dead, not dry, not rotten), beetles walk around it, a dropped leaf doesn't move, there's no sound in the ground, and the dragon's shadow crosses it a little late. Grens thinks it's waiting.
+**Next, the big one: what's under the circle?** The Rotten Realm (section 103). What players know so far: it's perfectly round, nothing in it changes (not dead, not dry, not rotten), beetles walk around it, a dropped leaf doesn't move, there's no sound in the ground, and the dragon's shadow crosses it a little late. Grens thinks it's waiting.
 
 **The science:** a mix of kinds isn't lost to one pest. A fresh willow stick pushed into wet ground grows roots. Birches are pioneers: light seeds, open ground, poor soil. Oaks want deep soil that isn't soggy. Good acorns sink in water. A fair test changes only one thing.
 
+## 103. The Rotten Realm (planned)
+
+**Decided by Michael, December 26, 2026:** the place under the gray circle is the Rotten Realm, and the elves made the lid, long ago. They were so scared of rot that they locked it away, and then they forgot.
+
+Everything below is a suggestion until he says yes.
+
+**The idea:** nothing grows in the circle because nothing rots there. Rot turns old leaves and logs back into soil. With the rot shut in, the circle above can't change at all, and a hundred years of leaves and logs have piled up below with nowhere to go. That fits every clue in section 102, and what Kreos already learned at the fallen trees in section 99.
+
+**The turn:** rot in a living tree is a problem. Rot on the ground is how the forest feeds itself. The rotlings Kreos has been fighting were lost, and trying to get home.
+
+- [ ] **Part 1, the lid.** The oldest stump at the edge of the circle has a warning on it, in old elf writing. Toeval can read it. The elves find out that their own people did this, and they have to agree to open it. The way down is shaped like a silver leaf.
+- [ ] **Part 2, down into it.** Dark, squishy and beautiful: log tunnels, giant mushrooms, glowing threads. A very polite old rotling shows Kreos around.
+- [ ] **Part 3, four crews with nothing to do.** The chewers (beetles and pill bugs) break things up. The threads (fungi) take logs apart. The diggers (worms) mix it all and let in air. The tiny ones (bacteria) are too small to see, but they make a heap warm. Kreos gets each crew working again.
+- [ ] **Part 4, the Stink.** With no air, a heap goes sour and slimy. That's what Kreos battles, not the rot. A good heap needs air, water, brown stuff and green stuff, and getting the mix right is the big puzzle.
+- [ ] **Part 5, the circle grows.** The lid opens for good, a hundred years of change happens in one night, and the elves say sorry.
+
+**The science to check before building:** decomposers and what each kind does, why a compost heap heats up, what happens without air, and the mix of brown and green.
