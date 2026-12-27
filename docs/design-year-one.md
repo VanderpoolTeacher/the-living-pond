@@ -1345,3 +1345,13 @@ Section 103 in `docs/design-camp.md`, part 3, first half.
 - **The rooms** are `chewden` and `wormden` (`CREWDEN`). Bugs are drawn by `bugArt`.
 - **The puzzles** are on a card (`jobCard`): a canvas for mouse, touch and arrow keys, with Undo and Start again. The rules are `chewRun` and `digRun` in `model.js`. A test tries every way to cut each log, so each goal is the best there is, and digs a way through each wall.
 - **Debug words:** `chewers`, `diggers`.
+
+## 2.1: The other two crews
+
+Section 103 in `docs/design-camp.md`, part 3, second half.
+
+- **Saved in** `realm.elf.rot.crew`, as `threads` and `tiny`. A save from 2.0 gets them empty.
+- **The rooms** are `threadden` and `tinyden`. What the crews say is in `CREWPAL`, and they're drawn by `newCritter`.
+- **The puzzles** are `threadRun` and `heapRun` in `model.js`, on the same card as before. `jobCard` can now have more buttons, and things that can be dragged (`down`).
+- A test tries every set of threads, so the limit is the least that works, and packs every heap.
+- **Debug words:** `threads`, `tiny ones`. (`the threads` is still the one in part 2.)
