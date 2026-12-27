@@ -5383,7 +5383,7 @@ var BSET = null;
   function visitSay(msg) { SPEECH.text = msg; SPEECH.until = performance.now() / 1000 + Math.max(9, 4 + msg.length / 9); $('speech-text').textContent = msg; $('say').textContent = cap1(M.dragonName(S)) + ' says: ' + msg; }
   function visitTalk() {   // he talks in a speech bubble, in the picture (1.86): first hello, and then the news, one thing at a time
     if (!visitHere() || isNight(S.time || 0)) return; if (SPEECH.day === S.day) { var r = M.act(S, 'dragonTell', VISITN++); if (r.ok) visitSay(r.msg); return; }
-    SPEECH.day = S.day; visitSay(['You left the door open for me!', 'I could smell the hay from the mountains. I flew faster.', 'I counted the days. It was three. It’s always three. I still count them.', 'The barn got smaller.'][Math.floor((S.day - S.realm.flew) / 3) % 4]); render();
+    SPEECH.day = S.day; VISITN = 0; visitSay(['You left the door open for me!', 'I could smell the hay from the mountains. I flew faster.', 'I counted the days. It was three. It’s always three. I still count them.', 'The barn got smaller.'][Math.floor((S.day - S.realm.flew) / 3) % 4]); render();
   }
   function speechStep() {   // the bubble stays over his head while he walks about
     var b = $('speech'), on = !!SPEECH.text && performance.now() / 1000 < SPEECH.until && visitHere() && !isNight(S.time || 0) && !MAP.open && $('dialog').hidden && !SLEEP.start; if (!on) { if (!b.hidden) b.hidden = true; if (!visitHere()) SPEECH.text = ''; return; }
@@ -5403,7 +5403,7 @@ var BSET = null;
   function cap1(q) { return q.charAt(0).toUpperCase() + q.slice(1); }
   function dragonTap() {
     if (visitHere()) return visitTalk(); var now = performance.now() / 1000; if (!S.fantasy.dragon.name) return dragonNaming(); if (now - DSONG.at < DSONG.len) return; DRAGONAT = now; DRAGONDID = null; DSONG.tap++; if (DSONG.tap >= 3 && Math.random() < 0.35 || DSONG.tap > 6) { DSONG.tap = 0; if (S.realm && M.songNotes && S.realm.band.stumpwood) return dragonSing(); }
-    DRAGONN = (DRAGONN + 1) % DRAGONSAYS.length; toast(DRAGONSAYS[DRAGONN].replace('{n}', cap1(M.dragonName(S))).replace('{len}', dragonLen()));
+    DRAGONN = (DRAGONN + 1) % DRAGONSAYS.length; var nudge = DRAGONN % 3 === 0 && M.dragonNudge(S); if (nudge) return toast(nudge); toast(DRAGONSAYS[DRAGONN].replace('{n}', cap1(M.dragonName(S))).replace('{len}', dragonLen()));
   }
   // looking after him takes two: Kreos goes and stands next to him, and then they play ball, or he holds out a snack, or he gets the brush going
   var FETCHWAIT = 2, CARELEN = { lesson: 6.6, play: 5.2, fetch: 6.2, feed: 3, brush: 3.4 }, CAREBALL = 1.5;   // how long each one takes, and how long the ball takes there and back

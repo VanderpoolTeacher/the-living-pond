@@ -1285,3 +1285,4 @@ Section 100 in `docs/design-camp.md`, part 2.
 - **Running water:** `dryBits` is 15 once the gate is open. `wetDot` draws the same bed with the river in it, and `riverShine` moves the light. Nothing about where he can walk changes.
 - **Debug words:** `dry lake`, `new river`, `water gate`, `wet river`.
 - **The shops:** the "You are here" sign is drawn last, in front of everybody.
+- **The dragon's hints:** `dragonHint` picks the next step from where the elves and the river have got to, and he says it first when he visits the barn (`dragonNews`). A dragon who still lives at home acts it out instead (`dragonNudge`). Debug word: `dragon visit`.

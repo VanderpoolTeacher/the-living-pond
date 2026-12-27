@@ -6,7 +6,8 @@ var LivingPondNews = [
   { v: '1.94', name: 'The river comes back', lines: [
     ['water', 'Who built the wall behind the waterfall? Look for clues at the Glowcap Lake, and then go and mend it.'],
     ['book', 'Twelve buckets of water, and two towns that need it. Can you share it so that everybody has enough?'],
-    ['basket', 'At the shops, the “You are here” sign stands in front of everybody now.']
+    ['basket', 'At the shops, the “You are here” sign stands in front of everybody now.'],
+    ['leaf', 'Stuck in the Imagination Realm? Ask the dragon, when he’s home in the barn. He’s seen it all from the air.']
   ] },
   { v: '1.93', name: 'The Dry River', lines: [
     ['water', 'Where did the elves’ river go? Once they know it’s a circle, follow the dry riverbed out of their front gate and see.'],

@@ -413,7 +413,7 @@
     ['camp', 'The campground'], ['camp journal', 'Campground: the field journal'], ['camp leaves', 'Campground: poison ivy, ticks and a blister'], ['camp sky', 'Campground: the clouds'], ['camp storm', 'Campground: a thunderstorm'], ['camp stars', 'Campground: a clear night, and the stars'], ['dripping cave', 'Campground: the Dripping Cave'], ['elves', 'Campground: the night the stars come down'], ['leaf door', 'Realm: the door to the elves, in Under-Peak'], ['elf town', 'Realm: the elf town, with nothing found out yet'], ['elf chain', 'Realm: the elf town, with every clue found'], ['elf gate', 'Realm: the elves’ front gate, with the dragon close by'], ['elf gate early', 'Realm: the elves’ front gate, before meeting the elves'], ['dry gate', 'Realm: the thorns are gone, at the start of the old riverbed'], ['dry river', 'Dry River: the start, with nothing found out'], ['dry canyon', 'Dry River: at the canyon'], ['dry falls', 'Dry River: at the waterfall, and Old Mudwhisker'], ['dry wall', 'Dry River: behind the waterfall'], ['dry lake', 'Dry River, part 2: at the Glowcap Lake, dwarves awake, no clues yet'], ['new river', 'Dry River, part 2: along the New River, looking for the parts'], ['water gate', 'Dry River, part 2: at the gate, with all three parts'], ['wet river', 'Dry River, part 2: the water is back, behind the waterfall'], ['river home', 'Dry River, part 2: walking into the elf town with the river running'], ['tell the king', 'Dry River, part 2: in the throne hall, with all three lake clues'],
     ['realm', 'The Imagination Realm, as a warrior'], ['realm magician', 'The Imagination Realm, as a magician'], ['knights home', 'Realm: all five Star Knights freed'], ['reset knights', 'Realm: every knights’ path starts over'], ['reset knight 3', 'Realm: just one path, 1 to 5'], ['smith', 'Realm: the blacksmith’s jobs done'],
     ['wastes', 'Realm: the wastelands'], ['wastes notes', 'Wastelands: all five notes'], ['wastes drum', 'Wastelands: the drum'], ['wastes tambourine', 'Wastelands: the tambourine'], ['wastes flute', 'Wastelands: the flute'], ['wastes horn', 'Wastelands: the horn'], ['wastes fiddle', 'Wastelands: the fiddle'], ['wastes band', 'Wastelands: the whole band'], ['wastes door', 'Wastelands: the tower door'], ['wastes tower', 'Wastelands: inside the tower'], ['wastes top', 'Wastelands: the top of the tower'], ['wastes song', 'Wastelands: the hatching song learned'],
-    ['lament', 'Realm: the band is ready to call him'], ['reunion', 'Realm: the dragon comes back'], ['dwarves', 'Realm: the dwarves'], ['under-peak', 'Realm: Under-Peak'], ['deep mines', 'Realm: the Deep Mines'], ['emberjaw', 'Realm: Emberjaw'], ['throne room', 'Realm: the throne room'],
+    ['lament', 'Realm: the band is ready to call him'], ['reunion', 'Realm: the dragon comes back'], ['dragon visit', 'The dragon is home in the barn today, with a hint'], ['dwarves', 'Realm: the dwarves'], ['under-peak', 'Realm: Under-Peak'], ['deep mines', 'Realm: the Deep Mines'], ['emberjaw', 'Realm: Emberjaw'], ['throne room', 'Realm: the throne room'],
     ['song', 'The hatching song, ready for the egg'], ['dragon 30', 'A dragon with that many good days'], ['flying 10', 'That many flying lessons'], ['goodbye', 'The dragon ready to leave, and the saddle'], ['hide saved', 'Hide the “Saved” label, for screenshots'], ['show saved', 'Bring the “Saved” label back'], ['items', 'A list of everything Kreos can be given']];
   function debugWords() { var L = debugItems(), had = {}, out = DEBUGWORDS.slice(); out.forEach(function (q) { had[q[0]] = true; }); L.gear.concat(L.things.map(function (k) { return k === 'coins' ? 'coins 500' : k + ' 20'; }), L.finds, L.upgrades, L.house, L.fantasy.map(function (k) { return k.replace(/ \(.*$/, '').replace(/^fantasy coins$/, 'fantasy coins 50'); })).forEach(function (k) { if (!had[k]) { had[k] = true; out.push([k, 'Give Kreos: ' + k.replace(/ \d+$/, '')]); } }); return out; }
   function debugJump(s, text) {
@@ -483,6 +483,10 @@
       R.allHome = false; which.forEach(function (n) { var pk = 'k' + n, kid = PATH_KIT[n]; R.kfreed = (R.kfreed || []).filter(function (q) { return q !== n; }); Object.keys(R.beaten).forEach(function (k) { if (k.indexOf(pk) === 0) delete R.beaten[k]; }); delete R.opened[pk + 'prize']; delete F.kit[kid]; SLOTS.forEach(function (q) { if (F.wear[q] === kid) F.wear[q] = null; });
         if (R.foe && (R.foe.id || '').indexOf(pk) === 0) { R.foe = null; s.cave.foeHp = 0; } if (R.map === pk) { var st = mapOf(R, pk).start; R.x = st.x; R.y = st.y; } });
       return ok(which.length > 1 ? 'Every knights’ path is reset: the mini bosses and the masked knights are back, and the chests are shut again.' : 'The knights’ path under ' + VAULTS[which[0]].name + ' is reset: the mini bosses and the masked knight are back, and the chest is shut again.'); }
+    if (/^dragon visit$/i.test(String(text || '').trim())) {   // keeps the realm just where it is, so his hint is the true one
+      var kV = s.realm && JSON.stringify([s.realm.elf, s.realm.dwarf]); if (!s.realm || !s.realm.flew || !dragonLeft(s)) { var rV = s.place === 'village' ? ok('') : debugJump(s, 'realm'); if (!rV.ok) return rV; rV = debugJump(s, 'reunion'); if (!rV.ok) return rV; if (kV) { var pV = JSON.parse(kV); s.realm.elf = pV[0]; if (pV[1].in || pV[1].tale) s.realm.dwarf = pV[1]; } s.realm.lament = s.realm.lament || s.day; }
+      if (s.place === 'village') A.wakeUp(s); s.realm.flew = s.day; s.garden.barn = s.garden.barn && s.garden.barn.done ? s.garden.barn : { start: 1, n: BARN.days, done: 1, lem: 0 }; s.place = 'garden'; s.time = 0.4; return ok(dragonName(s) + ' is home for a visit. Go into the barn, and talk to him.');
+    }
     var g = debugGive(s, text); if (g) return g;
     var m = String(text || '').trim().toLowerCase().match(/^(?:day\s*)?(\d+)$/);
     return m ? jumpToDay(s, m[1]) : jumpToSeason(s, text);
@@ -1798,9 +1802,36 @@
     var w = A.wakeUp(s); if (!w.ok) return w; var r = ok('Kreos woke up in his own bed, with the wind still in his fur.' + (first ? ' On the dresser, beside the eggshell, lay one teal scale.' : '')); r.first = first; return r;
   };
   function dragonVisit(s) { var R = s.realm; return !!(R && R.flew && dragonLeft(s) && (s.day - R.flew) % 3 === 0); }   // he sleeps over in the barn
+  // what comes next with the elves and their river, as he sees it from up in the air (1.94). '' when there's nothing to say yet
+  function dragonHint(s) {
+    var R = s.realm, E = R.elf, D = E.dry, c = clueCount(s), p = partCount(R), k = lakeLeft(R), awake = R.dwarf.throne;
+    if (D.home) return 'I flew over the elves’ river, all the way to the end. There’s mud on both sides now. Good, wet mud. You could plant something in mud like that.';
+    if (D.water) return 'There’s a blue line on the ground, and it’s MOVING! It goes all the way to the elf town. Go and see their faces. I want to hear about it.';
+    if (D.split) return 'I can hear a chain clinking, way down in the rock. It sounds almost ready. What will the gate do in a dry summer? Go and tell Mica.';
+    if (D.told) return p === 3 ? 'A wheel, a chain and an oil can? You’ve got everything! Take it to Mica, at the west end of the New River.' : 'Mica’s waiting by that gate, under the mountain. ' + (p ? 'You’ve found ' + ['', 'one', 'two'][p] + ' of the three parts.' : 'It needs a wheel, a chain and an oil can.') + ' Dwarves never throw anything away. Look in the old workings, along the New River.';
+    if (D.end && !k) return awake ? 'So it’s a gate! And whose gate is it? Somebody with a crown, I’ll bet. Go and tell the King, in his throne hall.' : 'So it’s a dwarf gate! But you can’t ask a dwarf who’s asleep. You’ll have to wake up the King under the Mountain first.';
+    if (D.end) return 'A wall, with knocking behind it? I know somebody who taps on stone all day. ' + (R.dwarf.in ? 'And there’s a lake under their mountain that’s much too full. Go and look around it.' : 'But I can’t hear them any more. Find the way into the mountain.');
+    if (R.beaten.dryboss) return 'I’ve looked behind that dry waterfall. There’s a cave, up at the top. My head doesn’t fit in it. Yours would.';
+    if (D.in) return 'I followed that empty river from the air. It goes up through the stumps, and the canyon, to a waterfall with no water in it. Keep going up!';
+    if (E.solved) return 'There’s a long, empty line across the land, and it starts at the elves’ front gate. Only a river makes a line like that. Where did it go?';
+    if (E.town) return c === ELFCLUES.length ? 'You’ve looked at everything in the elf town. I’ve never seen anybody do that. Now go to the stump in the middle, and put it all in order.' : 'I can hear the elves from up here. They’re ALL shouting, and they’re all a little bit right. Don’t pick one. Go and look at everything yourself.';
+    if (E.leaf) return 'You’ve got a silver leaf! I can smell it. Sleep with it close by, and it’ll take you back to the wood. There’s a gate at the north end, and it’s just that shape.';
+    if (E.met) return 'You’ve been in the Lantern Wood! The biggest tree in there looks sick, even from the air. Look at it up close, and tell the elf what you see.';
+    if (s.camp.stars.north) return 'So you’ve found the North Star! I steer by that one, too. Go camping again, and look up on the next clear night. Somebody’s lanterns are up there.';
+    return '';
+  }
+  // before he can talk, he shows it: the same hint, for a dragon who still lives at home
+  function dragonNudge(s) {
+    var R = s.realm, E = R && R.elf, D = E && E.dry, n = dragonName(s); n = n.charAt(0).toUpperCase() + n.slice(1); if (!E || !(E.met || s.camp.stars.north)) return '';
+    return D.home ? n + ' lay down with one ear on the ground. He could hear a river, a long way off. He smiled.' : D.water ? n + ' heard running water, and pushed Kreos toward bed with his nose. Somebody in the elf town is waiting!'
+      : D.end ? n + ' tapped on the wall with one claw. Tap, tap, tap. Who else taps on stone all day?' : E.solved ? n + ' drank all of his water, and then he looked in the empty bowl for a long time. Where did the elves’ river go?'
+      : E.town ? n + ' looked at one side of a leaf. Then he turned it over, and looked at the other side. He looks at EVERYTHING before he makes up his mind.' : E.leaf ? n + ' sniffed the silver leaf, and then he pointed at Kreos’s bed. It must be a leaf for sleeping with.'
+      : n + ' looked up, exactly where the North Star will be tonight. Then he sat down next to the tent. He wants Kreos to camp again.';
+  }
   // what he tells Kreos on a visit (1.81): first the news from wherever the realm's story has got to, and then how everybody is. He only says what's true of this player's realm
   function dragonNews(s) {
     var R = s.realm, D = R.dwarf, n = lampCount(R), out = [], m = Object.keys(D.miners).length, lute = R.lute && R.lute.name || 'The lute player', num = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+    var hint = dragonHint(s); if (hint) out.push(hint); else if (D.throne) out.push('There’s a forest I can’t land in. At night there are lights in it, very small ones. If you want to find it, sleep outside, and find the North Star first.');
     out.push(D.throne ? 'All the lamps are lit under the mountain, and everybody’s home. The King snores. I can hear it from the roof of the tower.'
       : D.found ? 'There’s a red light at the bottom of the mountain, and it’s breathing. I don’t like it. ' + (m >= 7 ? 'But all seven miners are out, and they’re waiting for you.' : m ? cap(num[m]) + ' of the seven miners ' + (m === 1 ? 'is' : 'are') + ' out. The rest are still down there, in the dark.' : 'There are seven miners down there, still asleep. Bring a torch. Bring lots.')
       : n === 3 ? 'All three Great Lamps are lit! The whole mountain glows at night. But nobody has sat on the throne yet. You should go and look.'
@@ -1812,7 +1843,6 @@
     out.push('I flew over the Faded Meadow yesterday. It isn’t faded any more. Somebody should change the sign.');
     out.push('I looked in the Dark Lake, and there was a very handsome dragon in there. He left when I did.');
     out.push('The band practices on top of the tower now. The drum is the loudest. The drum says it isn’t.');
-    if (D.throne) out.push('There’s a forest I can’t land in. The trees lean together when I fly over. And at night there are lights in it, very small ones, and they go out if you look.');
     return out;
   }
   A.dragonTell = function (s, i) { if (!dragonVisit(s)) return no('He’s home in the tower.'); var L = dragonNews(s), r = ok(L[(i || 0) % L.length]); r.left = L.length; return r; };
@@ -4621,7 +4651,7 @@
 
   var api = {
     SCHEMA: SCHEMA, CAPACITY: CAPACITY, BALANCE: B, SPECIES: SPECIES, ORDER: ORDER, LITTER: LITTER, MILESTONES: MILESTONES, FRIENDS: FRIENDS, visitor: visitor, visitorTime: visitorTime, visitorLeaves: visitorLeaves, daylight: daylight, FRIENDS_FROM: FRIENDS_FROM, VISITOR_LEAVES: VISITOR_LEAVES, undoHelp: undoHelp,
-    lamentDue: lamentDue, dragonVisit: dragonVisit, dragonNews: dragonNews, callSpots: callSpots, landSpot: landSpot, dragonLeft: dragonLeft, leaveReady: leaveReady, deepOpen: deepOpen, caveAt: caveAt, saddleHere: saddleHere, DEEP: DEEP, DEEPSTONES: DEEPSTONES, STORY: STORY, stonesRead: stonesRead, doorOpen: doorOpen, PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, shopsOpen: shopsOpen, shopsClosedMsg: shopsClosedMsg, closeMarket: closeMarket, timeLabel: timeLabel,
+    lamentDue: lamentDue, dragonVisit: dragonVisit, dragonNews: dragonNews, dragonHint: dragonHint, dragonNudge: dragonNudge, callSpots: callSpots, landSpot: landSpot, dragonLeft: dragonLeft, leaveReady: leaveReady, deepOpen: deepOpen, caveAt: caveAt, saddleHere: saddleHere, DEEP: DEEP, DEEPSTONES: DEEPSTONES, STORY: STORY, stonesRead: stonesRead, doorOpen: doorOpen, PLACES: PLACES, AT: AT, berriesSpoilingTonight: berriesSpoilingTonight, pelletsPerDay: pelletsPerDay, marketHours: marketHours, marketOpen: marketOpen, shopsOpen: shopsOpen, shopsClosedMsg: shopsClosedMsg, closeMarket: closeMarket, timeLabel: timeLabel,
     newState: newState, act: function (s, name) {
       if (!A[name]) return no('Unknown action.');
       var here = s.place || 'pond', need = name === 'careDragon' && !dragonLeft(s) ? dragonPlace(s) : AT[name] || (ANYWHERE[name] ? null : 'pond');
