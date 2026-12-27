@@ -1304,3 +1304,4 @@ Section 102 in `docs/design-camp.md`.
 - **Debug words:** `new trees`, `tree seeds`, `plant trees`, `last tree`, `green valley`, `odd circle`, `odd answer`.
 - **Fights by the river:** each part of the valley has a scene of its own (`dryBack`), and `riverMode` lays the river into it: beside him, around his legs, or as a dry bed. It works along the river in the big realm, too.
 - **Wading** (`wading`) is slower than walking on land. A dry bed is still as quick as a road.
+- **Question pictures in the Imagination Realm are pixel art:** use `pixPic` there, and `wayPic` in the real world. Anything a player has to count or read needs lines at least 2 wide, on even numbers.
