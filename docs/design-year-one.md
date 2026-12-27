@@ -1286,3 +1286,11 @@ Section 100 in `docs/design-camp.md`, part 2.
 - **Debug words:** `dry lake`, `new river`, `water gate`, `wet river`.
 - **The shops:** the "You are here" sign is drawn last, in front of everybody.
 - **The dragon's hints:** `dragonHint` picks the next step from where the elves and the river have got to, and he says it first when he visits the barn (`dragonNews`). A dragon who still lives at home acts it out instead (`dragonNudge`). Debug word: `dragon visit`.
+
+## 1.95: A lantern for every name
+
+Section 101 in `docs/design-camp.md`.
+
+- **Saved in** `realm.elf.lamp`: `think`, `king`, `cap`, `made`, `hung` and `lit`. Each one counts only if the one before it does, and none of it counts before the river is home.
+- **Pictures:** `elfThing` puts a lantern on a tree's own picture once it's hung (`LAMPAT`), and `lampGlow` lights it.
+- **Debug words:** `name lanterns`, `ask the king`, `glowcaps`, `lantern bench`, `hang lanterns`, `last lantern`.

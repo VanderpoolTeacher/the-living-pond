@@ -373,3 +373,18 @@ These can all be changed. They follow the suggestions above.
 | Turkey vulture: wings in a V, tipping from side to side, on rising warm air | National Park Service, Cornell Lab of Ornithology |
 
 **Still to check before building the rest:** cave safety, how caves form, bats, what a seed needs, and every new animal and plant in the journal. The cattail page and the landmarks' short texts in 1.80 were written from general knowledge, and should be read over by a person.
+
+## 101. A lantern for every name (1.95)
+
+The second place to break the circle: the elves stop carving. Agreed with Michael on December 26, 2026.
+
+- [x] **Toeval's two questions (`LAMPASKS`):** a loose loop over a branch, not a nail or a tight wire, and a lantern stays at the height where it was hung.
+- [x] **The King owes the elves a favor.** Mica makes seven lanterns out of tin, with the names punched in, so the light comes out in the shape of the name.
+- [x] **No fire in a wood.** Kreos picks seven big glowcaps around the Glowcap Lake (`CAPS`), and leaves the small ones to grow back.
+- [x] **Seven trees with names (`NAMETREES`):** four in the Lantern Wood, and three in the elf town. The biggest tree is last. A draft from the hole in its side is what kept blowing its candle out.
+- [x] **The lights come back**, in every tree in both places, and the dragon can steer by them.
+
+**Next:** new trees in the mud by the river (more than one kind, in the right spots), the valley turning green, and a real tree with an old wound for Rustig to show Kreos by day.
+
+**The science:** broken bark lets rot in (section 99). A wire or strap that's too tight girdles a trunk as it gets thicker. Trees grow taller only at their tips, so a branch stays at the same height, and trunks and branches get thicker. Some real mushrooms do glow.
+
