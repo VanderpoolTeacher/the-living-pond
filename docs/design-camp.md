@@ -388,3 +388,17 @@ The second place to break the circle: the elves stop carving. Agreed with Michae
 
 **The science:** broken bark lets rot in (section 99). A wire or strap that's too tight girdles a trunk as it gets thicker. Trees grow taller only at their tips, so a branch stays at the same height, and trunks and branches get thicker. Some real mushrooms do glow.
 
+## 102. New trees, and the one place that won't grow (1.96)
+
+The third place to break the circle. Michael, December 26, 2026: "there is one area that still won't grow - that will be the next big part of the realm."
+
+- [x] **Which nine? (`GROWASK`)** Three kinds, each in a place that it likes, so one beetle can't get them all.
+- [x] **Seeds (`TREEKINDS`):** willow sticks by the spring, birch seeds under Little Comeback, and acorns under Old Standstill.
+- [x] **Nine spots (`SPOTS`)** in the Dry River valley: three wet, three bright and thin, three deep. The words and a slice through the ground say which is which.
+- [x] **The valley turns green (`growStage`):** grass on the first day, saplings and flowers the next day, and the boats float. Young trees on the third day.
+- [x] **The gray circle (`ODD`):** in the east of the Stump Forest. The grass stops in a perfectly round line. A fair test with two acorns shows that it's the place, and not the acorns or the water.
+
+**Next, the big one: what's under the circle?** Not decided yet. What players know so far: it's perfectly round, nothing in it changes (not dead, not dry, not rotten), beetles walk around it, a dropped leaf doesn't move, there's no sound in the ground, and the dragon's shadow crosses it a little late. Grens thinks it's waiting.
+
+**The science:** a mix of kinds isn't lost to one pest. A fresh willow stick pushed into wet ground grows roots. Birches are pioneers: light seeds, open ground, poor soil. Oaks want deep soil that isn't soggy. Good acorns sink in water. A fair test changes only one thing.
+

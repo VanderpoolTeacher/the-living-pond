@@ -1294,3 +1294,11 @@ Section 101 in `docs/design-camp.md`.
 - **Saved in** `realm.elf.lamp`: `think`, `king`, `cap`, `made`, `hung` and `lit`. Each one counts only if the one before it does, and none of it counts before the river is home.
 - **Pictures:** `elfThing` puts a lantern on a tree's own picture once it's hung (`LAMPAT`), and `lampGlow` lights it.
 - **Debug words:** `name lanterns`, `ask the king`, `glowcaps`, `lantern bench`, `hang lanterns`, `last lantern`.
+
+## 1.96: Nine new trees
+
+Section 102 in `docs/design-camp.md`.
+
+- **Saved in** `realm.elf.grow`: `ask`, `seed`, `spot`, `done`, `test` and `odd`. Each one counts only if the one before it does, and none of it before the lanterns are lit.
+- **Pictures:** `greenTile` grows grass over the dust and leaves the circle gray. `youngTree` draws each kind at three sizes. Kreos can walk right over the planting spots.
+- **Debug words:** `new trees`, `tree seeds`, `plant trees`, `last tree`, `green valley`, `odd circle`, `odd answer`.
