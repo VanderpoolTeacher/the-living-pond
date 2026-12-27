@@ -73,12 +73,11 @@
     <div id="panel" class="panel" role="tabpanel" tabindex="-1"></div>
   </section>
 </main>
-<!-- The PayPal donate button (Michael's). It opens in a new tab, so nobody loses the game, and nothing loads from PayPal until it's pressed -->
-<form class="give" action="https://www.paypal.com/donate" method="post" target="_blank" rel="noopener">
-  <input type="hidden" name="hosted_button_id" value="QH6U5RQ5W7B5U">
+<!-- The PayPal donate button (Michael's), as a plain link: the DEV copy's sandbox blocks forms. It opens in a new tab, so nobody loses the game, and nothing loads from PayPal until it's pressed -->
+<div class="give">
   <span>Grown-ups: help us keep building this game!</span>
-  <button type="submit" title="Donate with PayPal (opens in a new tab)">Donate</button>
-</form>
+  <a href="https://www.paypal.com/donate/?hosted_button_id=QH6U5RQ5W7B5U" target="_blank" rel="noopener" title="Donate with PayPal (opens in a new tab)">Donate</a>
+</div>
 <footer class="ver">The Living Pond · version <span id="ver">1.99</span></footer>
 <p id="say" class="sr" aria-live="polite"></p>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>

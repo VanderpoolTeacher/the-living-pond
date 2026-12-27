@@ -1999,7 +1999,7 @@ test('the Rotten Realm, part 2: air for the Stink, water for the threads, and a 
   ['blupper', 'sourpuff'].forEach(function (k) { assert.ok(M.CREATURES[k] && M.palText({ kind: k, wins: 0 })); });
 });
 test('the donate button: the right PayPal button, in a new tab, and nothing loaded from PayPal before it’s pressed', function () {
-  var h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'); assert.ok(h.indexOf('action="https://www.paypal.com/donate"') > 0 && h.indexOf('name="hosted_button_id" value="QH6U5RQ5W7B5U"') > 0 && /class="give"[^>]*target="_blank"/.test(h)); assert.ok(!/paypalobjects|pixel\.gif/.test(h));
+  var h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'); assert.ok(/<a href="https:\/\/www\.paypal\.com\/donate\/\?hosted_button_id=QH6U5RQ5W7B5U" target="_blank" rel="noopener"/.test(h)); assert.ok(!/paypalobjects|pixel\.gif/.test(h));
 });
 console.log(passed + ' tests passed');
 test('looking after the dragon: good days add up, he grows slowly, and a missed day does no harm', function () {
