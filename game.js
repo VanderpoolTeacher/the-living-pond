@@ -7372,8 +7372,11 @@ var BSET = null;
     if (D.lake[id]) return dialog(q.name, q.fact, [{ label: 'Got it', go: true }], pic, true);
     dialog(again ? 'Look again' : q.name, (again ? again + '\n\n' : '') + q.ask, q.opts.map(function (o, i) { return { label: o, run: later(function () { var r = realmDo('lakeLook', [id, i], true); if (!r.ok) return toast(r.msg); if (!r.right) { fxSound('knock'); return lakeGo(id, r.msg); } fxSound('friend'); dialog(q.name, 'Yes! ' + r.msg + '\n\nClue ' + (3 - r.left) + ' of 3. +10 experience.' + (r.level ? ' Level ' + r.level + '!' : '') + (r.left ? '' : S.realm.dwarf.throne ? ' Time to tell the King.' : ' Somebody has to wake the dwarves.'), [{ label: 'Onward', go: true }], pic, true); }) }; }).concat([{ label: 'Not now' }]), pic, true);
   }
+  function kingBare(p) {   // is his crown off? It comes off, and goes back on, just as the words say so
+    var q = RW.say; if (p.name !== 'The King' || !q || q.p.name !== p.name) return false; var said = q.lines.slice(0, q.i).join(' ') + ' ' + q.lines[q.i].slice(0, Math.floor((performance.now() / 1000 - q.at) * 45)); return said.indexOf('took off his crown') >= 0 && said.indexOf('put his crown back on') < 0;
+  }
   function kingSays(p) {
-    realmDo('dryTell', [], true); fxSound('friend'); RW.chunks = {}; RW.people = peopleHere(); RW.pk = peopleKey(); realmSay(p, ['Kreos told the King about the elves, and the stumps, and the boat with curtains.', '“The gate,” said the King. “Oh, no. The GATE.”', '“We borrowed half of that river, for the forges. The gate let the other half go by. It had a chain. Somebody had to oil it, once a week.”', '“Whose job was it?” said Kreos. The King took off his crown. “Mine,” he said. “And then we all fell asleep.”', '“A thousand years ago. And it only snapped a hundred years ago? Nine hundred years, without one drop of oil! That was a GOOD chain.”', '“I can’t just knock it down. The forges need water, too. But I can say sorry, and we can mend it. Mica! Show Kreos the New River!”', 'The way in is the stone arch, beside the lake.']); RW.say.big = true;
+    realmDo('dryTell', [], true); fxSound('friend'); RW.chunks = {}; RW.people = peopleHere(); RW.pk = peopleKey(); realmSay(p, ['Kreos told the King about the elves, and the stumps, and the boat with curtains.', '“The gate,” said the King. “Oh, no. The GATE.”', '“We borrowed half of that river, for the forges. The gate let the other half go by. It had a chain. Somebody had to oil it, once a week.”', '“Whose job was it?” said Kreos. The King took off his crown. “Mine,” he said. “And then we all fell asleep.”', '“A thousand years ago. And it only snapped a hundred years ago? Nine hundred years, without one drop of oil! That was a GOOD chain.”', '“I can’t just knock it down. The forges need water, too. But I can say sorry, and we can mend it.” The King put his crown back on. “Mica! Show Kreos the New River!”', 'The way in is the stone arch, beside the lake.']); RW.say.big = true;
   }
   function micaSays(p) {
     var D = S.realm.elf.dry, n = M.partCount(S.realm); if (D.water) return realmSay(p, ['I oil it every single day. Sometimes twice. I’m not taking any chances.', 'Twelve buckets a minute! I used to carry all that by HAND!']); if (n === 3) return gateGo();
@@ -10084,6 +10087,10 @@ var BSET = null;
       pr(c, hi, x + 5, y + 6, 3, 2); pr(c, K, x + 9, y + 6, 4, 1);
     }
     pr(c, '#e0907a', x + 9, y + 1, 4, 4); pr(c, '#f4b8a0', x + 9, y + 1, 2, 2); pr(c, lo, x + 9, y + 5, 4, 1);   // the nose
+    if (D[2] === 'scepter' && kingBare(p)) {   // thin white hair, eyes down, and the crown in his other hand
+      pr(c, K, x + 4, y - 3, 14, 3); pr(c, h, x + 5, y - 2, 12, 2); pr(c, K, x + 9, y - 5, 4, 3); pr(c, h, x + 10, y - 4, 2, 3); pr(c, lo, x + 12, y - 2, 5, 1); [5, 15].forEach(function (q) { pr(c, skin, x + q, y + 1, 2, 1); });
+      pr(c, K, x - 9, y + 10, 14, 5); pr(c, '#e0a820', x - 8, y + 11, 12, 3); [-8, -4, 0].forEach(function (q) { pr(c, K, x + q - 1, y + 5, 6, 6); pr(c, '#ffd23f', x + q, y + 6, 4, 6); pr(c, '#ff5a6a', x + q + 1, y + 8, 2, 2); }); pr(c, K, x + 1, y + 9, 5, 5); pr(c, skin, x + 2, y + 10, 3, 3); c.restore(); return;
+    }
     if (D[2] === 'scepter') { pr(c, K, x + 3, y - 4, 16, 5); pr(c, '#e0a820', x + 4, y - 3, 14, 3); [4, 9, 14].forEach(function (q) { pr(c, K, x + q - 1, y - 9, 6, 6); pr(c, '#ffd23f', x + q, y - 8, 4, 6); pr(c, '#ff5a6a', x + q + 1, y - 6, 2, 2); }); c.restore(); return; }   // a crown, not a hat
     pr(c, K, x + 1, y - 3, 20, 4); pr(c, '#e0a820', x + 2, y - 2, 18, 2); pr(c, K, x + 4, y - 7, 14, 5); pr(c, '#ffd23f', x + 5, y - 6, 12, 4); pr(c, '#fff0a0', x + 6, y - 6, 3, 1); pr(c, K, x + 8, y - 6, 6, 4); pr(c, '#fffbe0', x + 9, y - 5, 4, 2); c.restore();
   }
