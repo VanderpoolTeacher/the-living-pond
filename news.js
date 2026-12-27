@@ -3,6 +3,12 @@
 // Write for players, not developers: two or three short lines about what they can do or will notice. Don't give away surprises.
 // Each line is [picture, words]. The pictures are the ones cIcon draws in game.js.
 var LivingPondNews = [
+  { v: '1.96', name: 'Nine new trees', lines: [
+    ['leaf', 'Grens has an idea about all that mud. Find three kinds of tree, and plant each one where it likes to be.'],
+    ['water', 'Then keep coming back. The valley gets greener every day.'],
+    ['book', 'Nearly all of it, anyway.'],
+    ['water', 'Meet a creature in the river, and you’ll both get wet. Wading is slow, too.']
+  ] },
   { v: '1.95', name: 'A lantern for every name', lines: [
     ['leaf', 'The elves want to say their trees’ names without cutting them. Once the river is back, go and help Toeval think.'],
     ['basket', 'Something glows around the lake under the mountain, and it isn’t a fire.']
