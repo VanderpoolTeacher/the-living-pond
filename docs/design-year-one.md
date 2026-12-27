@@ -1302,3 +1302,5 @@ Section 102 in `docs/design-camp.md`.
 - **Saved in** `realm.elf.grow`: `ask`, `seed`, `spot`, `done`, `test` and `odd`. Each one counts only if the one before it does, and none of it before the lanterns are lit.
 - **Pictures:** `greenTile` grows grass over the dust and leaves the circle gray. `youngTree` draws each kind at three sizes. Kreos can walk right over the planting spots.
 - **Debug words:** `new trees`, `tree seeds`, `plant trees`, `last tree`, `green valley`, `odd circle`, `odd answer`.
+- **Fights by the river:** each part of the valley has a scene of its own (`dryBack`), and `riverMode` lays the river into it: beside him, around his legs, or as a dry bed. It works along the river in the big realm, too.
+- **Wading** (`wading`) is slower than walking on land. A dry bed is still as quick as a road.
