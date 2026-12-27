@@ -527,3 +527,7 @@ body.keysonly, body.keysonly * { cursor: none !important; }
 .give a:hover { filter: brightness(.95); } .give a:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
 @media (max-width: 700px) { .give { flex-wrap: nowrap; gap: 8px; padding: 3px 2px 0; font-size: 11.5px; } .give a { font-size: 13px; padding: 5px 14px; min-height: 30px; border-width: 2px; } }
 .rpg .give { display: none; }
+/* a puzzle on a card: the chewers' log, and the diggers' dirt (2.0) */
+.jobcard { display: grid; justify-items: center; gap: 6px; } #dialog-extra.jobcard { max-height: none; overflow: visible; }
+.jobcard canvas { width: min(100%, 440px, 62vh); height: auto; image-rendering: pixelated; border: 3px solid #fff; border-radius: 8px; touch-action: manipulation; cursor: pointer; } .jobcard canvas:focus-visible { outline: 3px solid #ffe28a; outline-offset: 2px; }
+.jobcard p { margin: 0; min-height: 2.6em; text-align: center; } .jobcard .row { justify-content: center; margin: 0; }
