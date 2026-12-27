@@ -1305,3 +1305,12 @@ Section 102 in `docs/design-camp.md`.
 - **Fights by the river:** each part of the valley has a scene of its own (`dryBack`), and `riverMode` lays the river into it: beside him, around his legs, or as a dry bed. It works along the river in the big realm, too.
 - **Wading** (`wading`) is slower than walking on land. A dry bed is still as quick as a road.
 - **Question pictures in the Imagination Realm are pixel art:** use `pixPic` there, and `wayPic` in the real world. Anything a player has to count or read needs lines at least 2 wide, on even numbers.
+
+## 1.97: The lid
+
+Section 103 in `docs/design-camp.md`, part 1.
+
+- **Saved in** `realm.elf.rot`: `rub`, `read`, `agree`, `yes`, `open` and `met`. Each one counts only if the one before it does.
+- **The old alphabet** is `OLDL`: a few strokes for each letter. `wordPic` shows the letters on three lanterns, and the word to work out.
+- **The new map** is `rotgate`, with `rotTile` for the ground. Its people are creatures (`critter`).
+- **Debug words:** `old writing`, `old words`, `the meeting`, `the lid`, `rotten realm`.
