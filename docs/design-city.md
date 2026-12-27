@@ -418,7 +418,7 @@ Michael's idea: the pizza shop says HELP WANTED. He agreed to this plan, with Ko
 
 ### 79a. Slice of Town: a job at the pizza shop
 **The idea:** the pizza is square and cut like the city map, into nine slices, so every order is a fraction of nine.
-- [x] **The sign, the owner, the dough and the toppings (built in 1.98).** Dough is 6 pounds of water for every 10 of flour, by weight, and it needs a night to rise. Then a shift of 4 or 5 orders, once a day, harder each shift for five shifts. A mistake costs nothing but the bonus.
+- [x] **The sign, the owner, the dough and the toppings (built in 1.98).** Dough is 3 cups of water for every 10 cups of flour, and it needs a night to rise. Then a shift of 4 or 5 orders, once a day, harder each shift for five shifts. A mistake costs nothing but the bonus.
 - [ ] **The oven:** the back is hotter, so Kreos turns the pizza, and takes it out at the right moment.
 - [ ] **Deliveries with Vinnig:** plan the shortest route across the nine blocks, before the pizzas get cold.
 - [ ] **What a slice costs:** a whole pizza is 9 slices at 4 coins, so 36. About 30% of a restaurant's price is ingredients. Where does the rest go?

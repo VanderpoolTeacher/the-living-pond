@@ -1323,6 +1323,6 @@ Sections 79a to 79c in `docs/design-city.md`. This is the first piece of 79a.
 - **Rules (`SLICE`, `sliceStep`):** `sign`, `dough`, `wait`, `work`, then `mix` and `done`. `late` is after 7 PM. Saved in `city.slice`.
 - **Orders (`SLICEORDER`, `sliceTickets`, `sliceCheck`):** ten kinds. `SLICEDAYS` says which ones come on which shift. A test tries every possible pizza to prove that each kind has an answer. `sliceCheck` says the first thing that's wrong, and why.
 - **Pay:** 4 coins and 1 for each order right the first time, 2 for the dough, and the last slice counts as eating there today. It shows in the books as "Working in the city".
-- **The science of the dough:** bakers weigh water as a percentage of the flour. 60% is an ordinary pizza dough. Yeast eats sugars and makes carbon dioxide, and the stretchy gluten holds it in.
+- **The science of the dough:** water is about 60% of the weight of the flour in an ordinary pizza dough. A cup of flour weighs about 120 grams and a cup of water about 237, so 10 cups of flour go with 3 cups of water (1.98.1, Michael's idea: cups, because that's what people have at home). Yeast eats sugars and makes carbon dioxide, and the stretchy gluten holds it in.
 - **The scene:** `slcScene`. `SLC` holds what Kreos is doing. Korsie is `korsie` in `drawFriend`.
 - **Debug words:** `help wanted`, `pizza dough`, `pizza`, and `pizza 2` to `pizza 5` for harder shifts.

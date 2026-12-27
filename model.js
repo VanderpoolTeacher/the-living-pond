@@ -3907,9 +3907,9 @@
   };
   // ---- Slice of Town: a job at the pizza shop (1.98). The pizza is square and cut like the map of the city, so there are nine slices, and every order is a fraction of nine ----
   // slice: { met: the day Kreos asked about the sign, dough: the day the last dough was made (it needs a night), mixes: how many Kreos has mixed, mixed: the day of the last one, n: shifts, best, day: the last shift }
-  // Dough: 6 pounds of water for every 10 of flour, which bakers call 60%. A ticket: { t: what it says, rules }. A rule: ['n', top, how many, why], ['apart', a, b], ['both', a, b, how many],
+  // Dough: 3 cups of water for every 10 cups of flour. A cup of flour weighs about 120 grams and a cup of water about 237, so that's 711 for 1200: close to 60%, an ordinary pizza dough. A ticket: { t: what it says, rules }. A rule: ['n', top, how many, why], ['apart', a, b], ['both', a, b, how many],
   // ['full'] no plain slice, ['on', top, slice], ['gap', top] never side by side, ['away', a, b] never the same slice or side by side. Corners may touch
-  var SLICE = { loads: [10, 20, 5, 15, 30, 25], pay: 4, mixpay: 2, last: 19, order: ['mush', 'pepper', 'olive', 'onion'], tops: { mush: ['Mushrooms', 'mushroom'], pepper: ['Peppers', 'pepper'], olive: ['Olives', 'olive'], onion: ['Onions', 'onion'] },
+  var SLICE = { loads: [10, 20, 40, 30, 50], pay: 4, mixpay: 2, last: 19, order: ['mush', 'pepper', 'olive', 'onion'], tops: { mush: ['Mushrooms', 'mushroom'], pepper: ['Peppers', 'pepper'], olive: ['Olives', 'olive'], onion: ['Onions', 'onion'] },
     blocks: ['Restaurant Row', 'the Arts Block', 'City Hall', 'the City Market', 'the Town Square', 'the Skate Park', 'the City Park', 'the Galleries', 'the Empty Lot'], where: ['top left', 'top middle', 'top right', 'middle row, left', 'right in the middle', 'middle row, right', 'bottom left', 'bottom middle', 'bottom right'],
     who: [['Table two', 'We argued about this for an hour.'], ['The library', 'Nothing too crunchy, please.'], ['The police station', 'Quickly! But not TOO quickly.'], ['The fire station', 'Not burnt. We’ve seen enough burnt.'], ['The bus driver', 'I’ve got four minutes.'], ['City Hall', 'We’d like that in writing.'], ['The museum', 'Fresh, please. Not from a hundred years ago.'], ['Table five', 'It’s a birthday. It’s always somebody’s birthday.'], ['The record shop', 'Round, like a record. No? Square’s fine.'], ['Vinnig', 'One for the road. I’m on a LOT of roads.']] };
   function sliceFrac(k) { return k % 3 ? k + '/9' : k / 3 + '/3'; }
@@ -3945,7 +3945,7 @@
       if (R[0] === 'away' && A.some(function (i) { return B.some(function (j) { return sliceNext(i, j); }); })) out = 'The amounts are right, but ' + nm(R[1]) + ' and ' + nm(R[2]) + ' are side by side somewhere.';
     }); return out;
   }
-  function sliceLoad(s) { var f = SLICE.loads[s.city.slice.mixes % SLICE.loads.length]; return { flour: f, water: f * 3 / 5 }; }
+  function sliceLoad(s) { var f = SLICE.loads[s.city.slice.mixes % SLICE.loads.length]; return { flour: f, water: f * 3 / 10 }; }
   function sliceStep(s) { var P = s.city.slice; return !P.met ? 'sign' : !P.dough ? 'dough' : P.day === s.day ? P.mixed === s.day ? 'done' : 'mix' : P.dough >= s.day ? 'wait' : hourNow(s) >= SLICE.last ? 'late' : 'work'; }
   A.sliceMeet = function (s) { var P = s.city.slice; if (P.met) return no('Kreos already has the job.'); P.met = s.day; log(s, 'Kreos got a job at Slice of Town, on Restaurant Row.'); return ok('Kreos has a job!'); };
   A.sliceDough = function (s, water) {
