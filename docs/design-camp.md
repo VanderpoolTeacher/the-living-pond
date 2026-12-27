@@ -261,7 +261,14 @@ New creatures live down there, made of cardboard and of what's around them: bark
 - [x] **Five clues (`DRYCLUES`):** tipped stones, tree rings, ripples, boulders, and a wall. Dust covers the bed. Each clue about the way the water went uncovers the next stretch of it. The walls of the maze never move, so nobody needs the clues to get through.
 - [x] **The end of part 1:** a wall of square stones, with a river behind it, and somebody tapping.
 
-**Part 2, next:** who built it. The dwarves turned an underground river toward their forges, long ago, and that's where the Glowcap Lake came from. They never knew that anybody lived downstream. Kreos gets both sides to share the water, and walks home beside a running river. Then come the planting, and a new way to honor the trees (section 99).
+**Part 2, built in 1.94:** the wall is a gate. The dwarves built it a thousand years ago, to share the river: half for the forges, half for whoever lived downstream. Then they all fell asleep (`docs`, the Deep Mines), and nobody oiled the chain. It lasted nine hundred years, and then it snapped, and the door dropped shut. That fits the thin rings on the stumps, which go back a hundred years.
+- [x] **Three clues at the Glowcap Lake (`LAKECLUES`):** the same kind of fish lives in both waters, the lake has come up over its own steps, and a carved plan shows how the river was meant to be shared.
+- [x] **The King has to be awake.** If he isn't, the quest sends Kreos to wake the dwarves first.
+- [x] **The New River (`newriver`):** a canal beside the lake, with a wheel, a chain and an oil can in the old workings.
+- [x] **The gate:** 12 buckets a minute, 5 for the dwarves and 7 for the elves. Then: what happens in a dry summer, when there are only 6?
+- [x] **The river runs:** in the Dry River and all the way across the Realm to the elves, with green banks, a waterfall, and Old Mudwhisker in his puddle. The spring in the elf town is full.
+
+**Next:** new trees, and a new way to honor them (section 99). Toeval has asked for help.
 
 **Sources:** flat stones in a stream tilt with their upper ends pointing downstream (Physical Geology, Lumen Learning); ripples made by a current are steep on the downstream side; trees make wide rings in wet years and narrow ones in dry years (National Park Service, U.S. Geological Survey). **From general knowledge, and should be read over:** that it takes fast water to move boulders, and only a little to move sand.
 

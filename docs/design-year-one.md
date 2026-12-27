@@ -1276,3 +1276,12 @@ Section 100 in `docs/design-camp.md`, part 1.
 - **Saved in** `realm.elf.dry`: the first day there, the clues, the last camp, and the day he found the wall.
 - **Out of hearts:** he wakes up at the last camp he rested at.
 - **Debug words:** `dry gate`, `dry river`, `dry canyon`, `dry falls`, `dry wall`.
+
+## 1.94: The river comes back
+
+Section 100 in `docs/design-camp.md`, part 2.
+
+- **Saved in** `realm.elf.dry`: `lake`, `told`, `part`, `split`, `water` and `home`. Each one counts only if the one before it does.
+- **Running water:** `dryBits` is 15 once the gate is open. `wetDot` draws the same bed with the river in it, and `riverShine` moves the light. Nothing about where he can walk changes.
+- **Debug words:** `dry lake`, `new river`, `water gate`, `wet river`.
+- **The shops:** the "You are here" sign is drawn last, in front of everybody.
