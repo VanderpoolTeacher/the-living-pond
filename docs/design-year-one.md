@@ -1335,4 +1335,4 @@ Section 103 in `docs/design-camp.md`, part 2.
 - **The map** `rotdeep` has five regions. `deepBits` says which of its three cracks have a bridge. A test walks it at each stage, so nothing can be reached too early, and nothing is ever cut off.
 - **The threads** are drawn live (`deepThreads`), and the light starts when the words say so (`deepStep`, `sayWait`). The dark gets lighter with each knot.
 - **Debug words:** `the stink`, `the threads`, `mushroom wood`, `the crossroads`.
-- **The donate button** is at the bottom of the page (`.give` in `index.html`), for grown-ups. It's Michael's PayPal button, as our own yellow one: PayPal's picture and tracking dot are left out, so nothing goes to PayPal until somebody presses it. It's hidden in the Imagination Realm.
+- **The donate button** is under "Kreos suggests" (`.give` in `index.html`), for grown-ups. It's Michael's PayPal button, as our own yellow one: PayPal's picture and tracking dot are left out, so nothing goes to PayPal until somebody presses it. It's hidden in the Imagination Realm.

@@ -3,6 +3,9 @@
 // Write for players, not developers: two or three short lines about what they can do or will notice. Don't give away surprises.
 // Each line is [picture, words]. The pictures are the ones cIcon draws in game.js.
 var LivingPondNews = [
+  { v: '1.99.1', name: 'For grown-ups', lines: [
+    ['book', 'There’s a Donate button under Kreos’s suggestions, for grown-ups who want to help build the game.']
+  ] },
   { v: '1.99', name: 'Down into the heap', lines: [
     ['leaf', 'There’s a way past the Stink. Look closely at what it hasn’t got.'],
     ['water', 'It’s dark down there, and something needs waking up. Old Humus will meet you.']
