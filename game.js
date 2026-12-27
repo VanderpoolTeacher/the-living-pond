@@ -4103,10 +4103,15 @@ var BSET = null;
     var a = SKY[i - 1], b = SKY[i], f = (tm - a[0]) / ((b[0] - a[0]) || 1), mix = function (k) { return Math.round(a[k] + (b[k] - a[k]) * f); };
     return [mix(1), mix(2), mix(3)];
   }
+  var DOORGLASS = [363, 130, 58, 69];   // the window in the front door, on the screen
   function tint(c, tm, t) {
     if (placeOf() === 'city' && (CITYAT === 'library' || CITYAT === 'museum' || CITYAT === 'lobby' || CITYAT === 'office')) return;   // the lights are on. Only the windows show the hour (libFloor)
     tm = skyTime(tm);
     var K = skyColor(tm), R = K[0], G = K[1], Bl = K[2]; if (placeOf() === 'city' && !/^(room|clock|era|view|library)$/.test(CITYAT) && tm < 0.4 && parkSnow()) { R = 255 - (255 - R) * 0.2; G = 255 - (255 - G) * 0.2; Bl = 255 - (255 - Bl) * 0.2; }   // sunrise turned all that snow pink
+    if (placeOf() === 'home' && (lampLit() || isNight(S.time || 0))) {   // the lights are on indoors, so the room stays warm. Only the windows go as dark as the yard. In bed it's darker, but never pitch black (1.96.1)
+      var bed = isNight(S.time || 0) || waking(), u = bed ? 0.34 : 0.8, L = [255, bed ? 226 : 234, bed ? 214 : 204], V = [R, G, Bl]; c.save(); c.globalCompositeOperation = 'multiply'; if (!bed) { c.fillStyle = 'rgb(' + V.join(',') + ')'; [[W - HW.x - HW.w, HW.y + ROOM_DY, HW.w, HW.h], [W - KW_WIN.x - KITCHEN_DX - KW_WIN.w, KW_WIN.y + ROOM_DY, KW_WIN.w, KW_WIN.h], DOORGLASS].forEach(function (q) { c.fillRect(q[0], q[1], q[2], q[3]); }); }
+      c.fillStyle = 'rgb(' + V.map(function (v, i) { return Math.round(v + (L[i] - v) * u); }).join(',') + ')'; c.fillRect(0, 0, W, H); c.restore(); return;
+    }
     var al = 1 - (R + G + Bl) / 765; if (al < 0.004) return;
     c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + R + ',' + G + ',' + Bl + ')'; c.fillRect(0, 0, W, H); c.restore();
     // fireflies: the first one appears at dusk, then more and more as night goes on. None in the morning.
