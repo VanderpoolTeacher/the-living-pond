@@ -30,6 +30,11 @@
       <div class="scene"><canvas id="scene" aria-hidden="true"></canvas><div class="place-view" id="place-view" hidden></div><button class="speech" id="speech" aria-label="Tell me more" hidden><span id="speech-text"></span></button><div class="free-start" id="free-start" role="group" aria-label="Free skate" hidden></div><div class="map" id="map" role="dialog" aria-label="Map" hidden></div><p class="save" id="save-status">Not saved yet</p><div class="tricks" id="tricks" hidden></div><div class="game-over" id="game-over" role="dialog" aria-labelledby="go-title" aria-describedby="go-text" hidden><div class="go-box"><p class="go-kicker">Out of hearts</p><h2 id="go-title">Game over</h2><p id="go-text"></p><div class="go-row"><button class="btn go" id="go-again">Try again</button><button class="btn" id="go-woods">Back to the woods</button></div></div></div><button id="next-day" class="primary" aria-label="Sleep until morning">Sleep</button></div>
     </div>
     <div class="objective"><img src="kreos.png" alt="" width="56" height="35"><div><p id="objective" aria-live="polite"></p><p class="report" id="report"></p></div></div>
+    <!-- The PayPal donate button (Michael's), as a plain link: the DEV copy's sandbox blocks forms. It opens in a new tab, so nobody loses the game, and nothing loads from PayPal until it's pressed -->
+    <div class="give">
+      <span>Grown-ups: help us keep building this game!</span>
+      <a href="https://www.paypal.com/donate/?hosted_button_id=QH6U5RQ5W7B5U" target="_blank" rel="noopener" title="Donate with PayPal (opens in a new tab)">Donate</a>
+    </div>
   </section>
   <section class="panel-col" aria-label="Actions">
     <nav class="tabs" role="tablist">
@@ -73,11 +78,6 @@
     <div id="panel" class="panel" role="tabpanel" tabindex="-1"></div>
   </section>
 </main>
-<!-- The PayPal donate button (Michael's), as a plain link: the DEV copy's sandbox blocks forms. It opens in a new tab, so nobody loses the game, and nothing loads from PayPal until it's pressed -->
-<div class="give">
-  <span>Grown-ups: help us keep building this game!</span>
-  <a href="https://www.paypal.com/donate/?hosted_button_id=QH6U5RQ5W7B5U" target="_blank" rel="noopener" title="Donate with PayPal (opens in a new tab)">Donate</a>
-</div>
 <footer class="ver">The Living Pond · version <span id="ver">1.99</span></footer>
 <p id="say" class="sr" aria-live="polite"></p>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
