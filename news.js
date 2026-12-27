@@ -3,6 +3,10 @@
 // Write for players, not developers: two or three short lines about what they can do or will notice. Don't give away surprises.
 // Each line is [picture, words]. The pictures are the ones cIcon draws in game.js.
 var LivingPondNews = [
+  { v: '2.2', name: 'The Big Stink', lines: [
+    ['leaf', 'With all four crews back at work, there’s one more door at the crossroads. It’s nailed shut. It smells.'],
+    ['water', 'Something enormous is down there. Use your nose, work out what it needs, and mind the burps!']
+  ] },
   { v: '2.1', name: 'All four crews', lines: [
     ['leaf', 'The other two doors at the crossroads are open. Help the threads to join up their logs. Watch out for the slug!'],
     ['tent', 'And help the tiny ones to build a heap that stays warm.']

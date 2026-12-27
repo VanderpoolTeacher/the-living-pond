@@ -1355,3 +1355,12 @@ Section 103 in `docs/design-camp.md`, part 3, second half.
 - **The puzzles** are `threadRun` and `heapRun` in `model.js`, on the same card as before. `jobCard` can now have more buttons, and things that can be dragged (`down`).
 - A test tries every set of threads, so the limit is the least that works, and packs every heap.
 - **Debug words:** `threads`, `tiny ones`. (`the threads` is still the one in part 2.)
+
+## 2.2: The Big Stink
+
+Section 103 in `docs/design-camp.md`, part 4.
+
+- **Saved in** `realm.elf.rot.stink`: `ask` (Old Humus opened the door), `met`, `n` (rounds done, up to 3) and `end`. A round that's left half done starts again.
+- **The mix** is in `model.js`: `mixAdd`, `mixGood`, `mixSmell`. A test checks that there's a way out of every possible mix, so nobody can get stuck.
+- **The action** is in `game.js`: `RW.pit` holds the round, `pitStep` runs it once a frame, and `pitActors`, `stinkArt` and `pitHud` draw it. Burps come slower to somebody who's been hit a lot.
+- **Debug word:** `big stink`.
