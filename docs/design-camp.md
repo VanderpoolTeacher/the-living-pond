@@ -412,10 +412,12 @@ Everything below is a suggestion until he says yes.
 
 **The turn:** rot in a living tree is a problem. Rot on the ground is how the forest feeds itself. The rotlings Kreos has been fighting were lost, and trying to get home.
 
-- [ ] **Part 1, the lid.** The oldest stump at the edge of the circle has a warning on it, in old elf writing. Toeval can read it. The elves find out that their own people did this, and they have to agree to open it. The way down is shaped like a silver leaf.
+- [x] **Part 1, the lid (built in 1.97).** Kreos copies the old writing on the stump at the edge of the circle, and works out the missing words with Toeval, using the letters on the lanterns (`OLDWORDS`). The old elves shut the rot in, and then they couldn't agree how to open it. Everybody has to say yes at the same time (`LIDASKS`). The leaf opens the lid, and Kreos meets Old Humus at the top of the heap (`rotgate`). The rotlings in the elf town have gone home.
 - [ ] **Part 2, down into it.** Dark, squishy and beautiful: log tunnels, giant mushrooms, glowing threads. A very polite old rotling shows Kreos around.
 - [ ] **Part 3, four crews with nothing to do.** The chewers (beetles and pill bugs) break things up. The threads (fungi) take logs apart. The diggers (worms) mix it all and let in air. The tiny ones (bacteria) are too small to see, but they make a heap warm. Kreos gets each crew working again.
 - [ ] **Part 4, the Stink.** With no air, a heap goes sour and slimy. That's what Kreos battles, not the rot. A good heap needs air, water, brown stuff and green stuff, and getting the mix right is the big puzzle.
 - [ ] **Part 5, the circle grows.** The lid opens for good, a hundred years of change happens in one night, and the elves say sorry.
 
-**The science to check before building:** decomposers and what each kind does, why a compost heap heats up, what happens without air, and the mix of brown and green.
+**The science in part 1:** things that rot leaves and logs give the goodness in them back to the soil, for the next plants (National Geographic, "Decomposers"; Missouri Department of Conservation). Where they can't work, dead leaves pile up: in the forest around Chernobyl, the leaf litter was two to three times thicker in the worst places, because the small living things that rot leaves had been harmed (Mousseau and others, Oecologia, 2014). The game only says that it happens. Most of a fungus is threads, not the mushroom.
+
+**The science to check before parts 2 to 5:** what each kind of decomposer does, why a compost heap heats up, what happens without air, and the mix of brown and green.
