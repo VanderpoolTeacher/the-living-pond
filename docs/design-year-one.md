@@ -1314,3 +1314,4 @@ Section 103 in `docs/design-camp.md`, part 1.
 - **The old alphabet** is `OLDL`: a few strokes for each letter. `wordPic` shows the letters on three lanterns, and the word to work out.
 - **The new map** is `rotgate`, with `rotTile` for the ground. Its people are creatures (`critter`).
 - **Debug words:** `old writing`, `old words`, `the meeting`, `the lid`, `rotten realm`.
+- **1.97.1:** all four elves stand around the stump for the whole meeting (`MOOTAT`), and walk off when the words say so (`mootStep`). They used to stay at their usual spots, and vanish on the last yes.

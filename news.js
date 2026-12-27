@@ -3,6 +3,9 @@
 // Write for players, not developers: two or three short lines about what they can do or will notice. Don't give away surprises.
 // Each line is [picture, words]. The pictures are the ones cIcon draws in game.js.
 var LivingPondNews = [
+  { v: '1.97.1', name: 'All together', lines: [
+    ['leaf', 'When the elves have a meeting at the stump, they’re all really there now.']
+  ] },
   { v: '1.97', name: 'The lid', lines: [
     ['book', 'There’s old writing at the edge of the gray circle. Can you work out what it says?'],
     ['leaf', 'All four elves have to say yes to something. All at the same time. Good luck.']
