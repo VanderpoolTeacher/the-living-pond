@@ -593,8 +593,8 @@ test('winter visitors ask for one egg', function () {
   assert.ok(found);
 });
 
-test('the shops are open from 9 AM to 7 PM, whatever the season', function () {
-  [170, 355].forEach(function (d) { var s = at(d); s.place = 'home'; s.coins = 200; s.time = 0.1; assert.ok(M.act(s, 'travel', 'shops').ok, 'he can go there any time'); assert.ok(!M.act(s, 'buyGear', 'lantern').ok, 'but not in, before 9'); s.time = 14 / 24;
+test('the shops are open from 7 AM to 7 PM, whatever the season', function () {
+  [170, 355].forEach(function (d) { var s = at(d); s.place = 'home'; s.coins = 200; s.time = 0.05; assert.ok(M.act(s, 'travel', 'shops').ok, 'he can go there any time'); s.time = 1.9 / 24; assert.ok(/7 in the morning/.test(M.act(s, 'buyGear', 'lantern').msg), 'but not in, before 7'); s.time = 2 / 24; assert.ok(M.shopsOpen(s) && !M.marketOpen(s), 'open at 7, before the market'); s.time = 14 / 24;
     assert.ok(/7 PM/.test(M.act(s, 'buyGear', 'lantern').msg)); s.grocery.tip = s.grocery.open = 1; assert.ok(/7 PM/.test(M.act(s, 'buySeeds', 'carrots', 1).msg)); assert.strictEqual(M.closeMarket(s), null); assert.strictEqual(s.place, 'shops', 'nobody sends him home'); s.time = 13.9 / 24; assert.ok(M.act(s, 'buyGear', 'lantern').ok); s.time = 0.9; assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.place, 'shops'); });
   var e = at(170); e.time = 14.2 / 24; e.place = 'home'; e.day = 100; assert.ok(M.act(e, 'travel', 'market').ok, 'the market stays open later in summer'); e.place = 'home'; e.time = 15 / 24 - 5 / 1440; assert.ok(/shut before/.test(M.act(e, 'travel', 'market').msg), 'too far to make it');
 });
@@ -633,7 +633,7 @@ test('the skate leaderboard: where the last run came, who is just ahead, and the
   var b = M.lastRun(M.validate(JSON.parse(JSON.stringify(s))).state); assert.deepStrictEqual([b.run.p, b.run.n, b.next.id], [10, 'ABC', 'cogi']);
 });
 test('building materials at the hardware store: the same price, and in its account', function () {
-  var s = at(50, 'shops'); s.time = 0.1; s.coins = 30; s.inv.materials = 0; assert.ok(!M.act(s, 'buyMaterials', 3).ok, 'before nine'); s.time = 0.3; assert.ok(M.shopsOpen(s)); var r = M.act(s, 'buyMaterials', 6); assert.ok(r.ok, r.msg); assert.strictEqual(s.inv.materials, 6); assert.strictEqual(s.coins, 30 - 6 * M.BALANCE.lumber.cost);
+  var s = at(50, 'shops'); s.time = 0.05; s.coins = 30; s.inv.materials = 0; assert.ok(!M.act(s, 'buyMaterials', 3).ok, 'before seven'); s.time = 0.3; assert.ok(M.shopsOpen(s)); var r = M.act(s, 'buyMaterials', 6); assert.ok(r.ok, r.msg); assert.strictEqual(s.inv.materials, 6); assert.strictEqual(s.coins, 30 - 6 * M.BALANCE.lumber.cost);
   assert.strictEqual(s.books.tx[s.books.tx.length - 1].w, 'hardware'); s.coins = 2; assert.ok(!M.act(s, 'buyMaterials', 1).ok); s.place = 'home'; s.coins = 30; assert.ok(!M.act(s, 'buyMaterials', 1).ok);
 });
 test('building materials can be bought at the market for repairs', function () {
@@ -2030,6 +2030,17 @@ test('the Rotten Realm, part 3: the threads and the tiny ones, and every puzzle 
     assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.realm.elf.rot, s.realm.elf.rot); s.realm.x = 14.5; s.realm.y = 18; assert.ok(a('realmTouch', 'denout').ok); assert.ok(M.realmOpen(M.realmHere(s), s.realm.x, s.realm.y)); });
   // somebody who saved in 2.0 has only two crews in the file
   var old = JSON.parse(JSON.stringify(s)); delete old.realm.elf.rot.crew.threads; delete old.realm.elf.rot.crew.tiny; old = M.validate(old).state; assert.strictEqual(old.realm.elf.rot.crew.threads.done, 0); assert.ok(M.debugJump(s, 'threads').ok && s.realm.map === 'threadden'); assert.ok(M.debugJump(s, 'tiny ones').ok && s.realm.map === 'tinyden');
+});
+test('the Rotten Realm, part 4: the Big Stink can always be put right, whatever goes in', function () {
+  var next = function (q, stop) { var L = [[q, []]], seen = {}; while (L.length) { var z = L.shift(); if (M.mixGood(z[0])) return z[1]; Object.keys(M.MIXES).forEach(function (k) { var b = M.mixAdd(z[0], k), id = JSON.stringify(b); if (seen[id]) return; seen[id] = 1; L.push([b, z[1].concat(k)]); }); } return null; };
+  var ways = M.STINKS.map(function (q) { return next(q); }); ways.forEach(function (w) { assert.ok(w && w.length >= 4 && w.length <= 6, 'four to six trips'); }); for (var a0 = 0; a0 <= 10; a0++) for (var w0 = 0; w0 <= 10; w0++) for (var m0 = -6; m0 <= 6; m0++) assert.ok(next({ air: a0, wet: w0, mix: m0 }), 'no way out of ' + [a0, w0, m0]);
+  // each one smells different, and one thing alone doesn't always do it
+  assert.deepStrictEqual(M.STINKS.map(function (q) { return M.mixSmell(q).smell; }), ['rotten eggs', 'an old litter box', 'dust']); assert.ok(ways[0].indexOf('brown') >= 0); assert.ok(ways[1].every(function (k) { return k === 'brown'; })); assert.ok(ways[2].indexOf('water') >= 0 && ways[2].indexOf('green') >= 0); assert.strictEqual(M.mixSmell({ air: 7, wet: 6, mix: 0 }).need.length, 0);
+  // playing it
+  var s = M.demo(), a = function () { return M.act.apply(null, [s].concat([].slice.call(arguments))); }; assert.ok(M.debugJump(s, 'the crossroads').ok); var O = s.realm.elf.rot; O.deep.end = s.day; s.realm.x = 32.5; s.realm.y = 5.6; assert.ok(!a('stinkTell').ok, 'not without the crews'); Object.keys(O.crew).forEach(function (k) { O.crew[k] = { met: s.day, n: 3, done: s.day }; });
+  assert.ok(!a('realmTouch', 'pitdoor').ok, 'nailed shut'); assert.ok(a('stinkTell').first); assert.ok(a('realmTouch', 'pitdoor').ok); assert.strictEqual(s.realm.map, 'rotpit'); assert.ok(!a('stinkRound', ways[0]).ok, 'say hello first'); assert.ok(a('stinkMeet').first); assert.ok(!a('stinkRound', []).ok); assert.ok(!a('stinkRound', ['jam']).ok); assert.ok(!a('stinkRound', ways[1]).ok || M.mixGood(ways[1].reduce(M.mixAdd, M.STINKS[0])));
+  s = M.validate(s).state; s.realm.elf.rot.stink.n = 0; var g = s.fantasy.coins; ways.forEach(function (w, n) { var r = a('stinkRound', w); assert.ok(r.ok && r.done === (n === 2), 'round ' + n); }); assert.strictEqual(s.fantasy.coins, g + 120); assert.ok(s.realm.elf.rot.stink.end); assert.ok(!a('stinkRound', ways[2]).ok); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.realm.elf.rot, s.realm.elf.rot);
+  s.realm.x = 16.5; s.realm.y = 21.6; assert.ok(a('realmTouch', 'denout').ok); assert.strictEqual(s.realm.map, 'rotdeep'); assert.ok(M.realmOpen(M.realmHere(s), s.realm.x, s.realm.y)); var old = JSON.parse(JSON.stringify(s)); delete old.realm.elf.rot.stink; assert.strictEqual(M.validate(old).state.realm.elf.rot.stink.ask, 0); assert.ok(M.debugJump(s, 'big stink').ok && s.realm.map === 'rotpit');
 });
 console.log(passed + ' tests passed');
 test('looking after the dragon: good days add up, he grows slowly, and a missed day does no harm', function () {

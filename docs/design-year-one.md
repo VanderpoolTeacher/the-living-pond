@@ -196,7 +196,7 @@ The house, the market and the map are painted on the scene canvas in the same co
 - [x] The place title shortens to "Pond", "House" or "Market" when it would wrap on a small screen
 
 ### 39. Market hours, lights and evening
-The market keeps shop from 9 AM until 3 hours after sunset, so it closes earlier in winter. The hardware store and the grocery store are open from 9 AM to 7 PM all year (`shopsOpen`). Kreos can walk around the shopping center at any time; outside those hours the doors are locked.
+The market keeps shop from 9 AM until 3 hours after sunset, so it closes earlier in winter. The hardware store and the grocery store are open from 7 AM to 7 PM all year (`shopsOpen`). Kreos can walk around the shopping center at any time; outside those hours the doors are locked.
 **Done when:**
 - [x] Travel and selling are refused while it is closed, with the hours; the map shows "Market (closed)"
 - [x] String lights, lantern posts and lit shop windows come on at sunset; a sign on Kreos's counter shows closing time
@@ -1355,3 +1355,12 @@ Section 103 in `docs/design-camp.md`, part 3, second half.
 - **The puzzles** are `threadRun` and `heapRun` in `model.js`, on the same card as before. `jobCard` can now have more buttons, and things that can be dragged (`down`).
 - A test tries every set of threads, so the limit is the least that works, and packs every heap.
 - **Debug words:** `threads`, `tiny ones`. (`the threads` is still the one in part 2.)
+
+## 2.2: The Big Stink
+
+Section 103 in `docs/design-camp.md`, part 4.
+
+- **Saved in** `realm.elf.rot.stink`: `ask` (Old Humus opened the door), `met`, `n` (rounds done, up to 3) and `end`. A round that's left half done starts again.
+- **The mix** is in `model.js`: `mixAdd`, `mixGood`, `mixSmell`. A test checks that there's a way out of every possible mix, so nobody can get stuck.
+- **The action** is in `game.js`: `RW.pit` holds the round, `pitStep` runs it once a frame, and `pitActors`, `stinkArt` and `pitHud` draw it. Burps come slower to somebody who's been hit a lot.
+- **Debug word:** `big stink`.
