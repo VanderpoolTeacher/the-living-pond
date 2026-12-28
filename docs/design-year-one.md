@@ -320,7 +320,9 @@ Like the pellet delivery: at the home goods stall, the player picks how many bui
 
 The pond has its record player in the corner. The house gets one too: a **record player** at the home goods stall (35 coins, cozy +8) that sits behind the armchair. The garage has an **old-school boombox**, found under the box of wrapping paper on every farm while Kreos clears out the junk. The market has **DJ Efikas** at a booth in the front of the square (Efikas is the DJ now, not a market-day shopper). Tapping any of them (or the button in that place's tab) opens a list of the songs to pick from, or stop the music. Each one remembers its own song, so walking from the market to the house changes the music.
 
-The skate park has the crew's own **boombox**, between the rail and the ramp (2.4.1). It stays out in the winter, when the crew is away. Michael's song from the skate video goes on it once the file is in `music/`.
+**Albums (2.4.1).** Every song is on an album (`ALBUMS` in game.js). The house, the garage, the DJ and the record shop ask for the album first and then the song. When a song ends, the next one on the same album starts.
+
+The skate park has the crew's own **boombox**, between the rail and the ramp. It only plays the skate album: Michael's song from the skate video. A tap plays it or stops it. It stays out in the winter, when the crew is away.
 
 Quiet places: the house before the record player (and while Kreos sleeps), the garage before the boombox, the market after the DJ packs up at dusk, the shopping center, the woods and the cave (just the birds and the wind). The top music button still turns all music on or off; pressed in a quiet place, it says why it's quiet there.
 

@@ -12,7 +12,7 @@
   var KEY = PREVIEW ? 'living-pond-preview-v1' : 'living-pond-save-v1', PREFS = 'living-pond-prefs-v1';
   var S, tab = 'pond', saveMode = 'none';
   // songs: the record each music player has on (the pond's record player, the house's, the garage boombox, the market DJ, the skate crew's boombox)
-  var SONG_START = { pond: 0, home: 5, garage: 3, market: 4, city: 3, skate: 2 };
+  var SONG_START = { pond: 0, home: 5, garage: 3, market: 4, city: 3 };
   var prefs = { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, music: false, songs: Object.assign({}, SONG_START) };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -1351,16 +1351,19 @@ var BSET = null;
   // remembered "on" waits for the first tap anywhere before it starts.
   var audio = $('music'), mbtn = $('music-btn');
   audio.volume = 0.5;
-  // a small playlist: when one song ends, the next one starts, round and round
+  // the albums. Every song is on one, and when a song ends, the next one on the same album starts, round and round. The skate park only ever plays the skate album
+  var ALBUMS = [{ id: 'pond', name: 'Songs from the Pond' }, { id: 'skate', name: 'Skate Park' }];
   var SONGS = [
-    { file: 'music/spring-breeze.mp3', name: 'Spring Breeze' },
-    { file: 'music/spring-breeze-2.mp3', name: 'Morning Mist' },
-    { file: 'music/spring-breeze-3.mp3', name: 'Lily Pad Shuffle' },
-    { file: 'music/dragonfly-drift.mp3', name: 'Dragonfly Drift' },
-    { file: 'music/duck-pond-stroll.mp3', name: 'Duck Pond Stroll' },
-    { file: 'music/firefly-lullaby.mp3', name: 'Firefly Lullaby' }
+    { album: 'pond', file: 'music/spring-breeze.mp3', name: 'Spring Breeze' },
+    { album: 'pond', file: 'music/spring-breeze-2.mp3', name: 'Morning Mist' },
+    { album: 'pond', file: 'music/spring-breeze-3.mp3', name: 'Lily Pad Shuffle' },
+    { album: 'pond', file: 'music/dragonfly-drift.mp3', name: 'Dragonfly Drift' },
+    { album: 'pond', file: 'music/duck-pond-stroll.mp3', name: 'Duck Pond Stroll' },
+    { album: 'pond', file: 'music/firefly-lullaby.mp3', name: 'Firefly Lullaby' }
   ], song = 0;
   audio.loop = false;
+  function onAlbum(id) { return SONGS.map(function (q, i) { return i; }).filter(function (i) { return SONGS[i].album === id; }); }   // which songs are on it, by number
+  function songFor(sp) { return sp === 'skate' ? onAlbum('skate')[0] : prefs.songs[sp]; }
   // The music is diegetic (design section 55): it always comes from something in the place that plays it. The record
   // player by the pond, the house's record player (bought at home goods), the boombox found in the garage, and the DJ
   // at the market. Each plays its own song. Where nothing plays music (the house before the record player, the garage
@@ -1371,7 +1374,7 @@ var BSET = null;
     if (p === 'home') return S.house.placed.records && !isNight(S.time || 0) ? 'home' : null;
     if (p === 'garage') return M.hasBoombox(S) ? 'garage' : null;
     if (p === 'market') return marketLit() ? null : 'market';
-    if (p === 'city' && CITYAT === 'skate') return 'skate';   // the crew's boombox, by the ramp
+    if (p === 'city' && CITYAT === 'skate') return onAlbum('skate').length ? 'skate' : null;   // the crew's boombox, by the ramp
     return SONG_START[p] !== undefined ? p : null;
   }
   // why it's quiet here, for when the music button is pressed
@@ -1384,6 +1387,7 @@ var BSET = null;
     if (p === 'home') return isNight(S.time || 0) ? 'Kreos is asleep, so the record player is off until morning.' : 'There’s nothing to play music on in the house yet. The home goods stall at the market sells a record player.';
     if (p === 'garage') return 'Nothing in the garage plays music yet. Keep clearing out the junk.';
     if (p === 'market') return 'DJ Efikas has packed up for the night, so the market is quiet.';
+    if (p === 'city' && CITYAT === 'skate') return 'There’s no tape in the crew’s boombox yet.';
     return 'There’s nothing playing music here.';
   }
   var HEARD = false, SYNCED = 0;
@@ -1391,7 +1395,7 @@ var BSET = null;
   function cue(i) { if (song === i && audio.getAttribute('src') === SONGS[i].file) return; song = i; audio.src = SONGS[i].file; }
   // after a move, a new record, or a new day: the right song for this place, playing or paused
   function syncMusic() {
-    var sp = musicSpot(); if (sp) cue(prefs.songs[sp]);
+    var sp = musicSpot(); if (sp) cue(songFor(sp));
     rainSound(); natureSound(); realmSound();
     if (!HEARD) return;   // browsers only play sound after the first tap
     if (!prefs.music || quietHere()) { if (!audio.paused) audio.pause(); }
@@ -1515,13 +1519,13 @@ var BSET = null;
     }
   }
   function pickSong(i, announce) {
-    var sp = musicSpot(); if (sp) { prefs.songs[sp] = i; savePrefs(); }
+    var sp = musicSpot(); if (sp && sp !== 'skate') { prefs.songs[sp] = i; savePrefs(); }
     cue(i); audio.currentTime = 0;
     if (!prefs.music) { prefs.music = true; savePrefs(); showMusic(true); }
     if (!quietHere()) startMusic();
     if (announce) toast('Now playing: ' + SONGS[i].name);
   }
-  function nextSong(announce) { pickSong((song + 1) % SONGS.length, announce); }
+  function nextSong(announce) { var L = onAlbum(SONGS[song].album); pickSong(L[(L.indexOf(song) + 1) % L.length], announce); }
   audio.addEventListener('ended', function () { nextSong(false); });
   function toggleMusic() {
     prefs.music = !prefs.music; savePrefs(); showMusic(prefs.music);
@@ -1534,11 +1538,16 @@ var BSET = null;
     var p = audio.play();
     if (p && p.catch) p.catch(function (e) { if (e && e.name === 'AbortError') return; prefs.music = false; showMusic(false); toast('The music could not start in this browser.'); });
   }
-  // the record list, from the house's record player, the garage boombox or the market DJ
+  // the record list, from the house's record player, the garage boombox, the record shop or the market DJ: first the album, then the song. ♪ is what's playing
   function songPicker(title, text) {
-    var on = prefs.music && !audio.paused;
-    dialog(title, text, SONGS.map(function (S2, i) { return { label: (on && i === song ? '♪ ' : '') + S2.name, go: on && i === song, run: function () { pickSong(i, true); } }; })
+    var on = prefs.music && !audio.paused, now = SONGS[song].album;
+    dialog(title, text, ALBUMS.filter(function (A) { return onAlbum(A.id).length; }).map(function (A) { return { label: (on && A.id === now ? '♪ ' : '') + A.name, go: on && A.id === now, run: function () { albumPicker(A, title, text); } }; })
       .concat(on ? [{ label: 'Stop the music', run: function () { toggleMusic(); } }] : [{ label: 'Not now' }]));
+  }
+  function albumPicker(A, title, text) {
+    var on = prefs.music && !audio.paused;
+    dialog(A.name, 'Which song?', onAlbum(A.id).map(function (i) { return { label: (on && i === song ? '♪ ' : '') + SONGS[i].name, go: on && i === song, run: function () { pickSong(i, true); } }; })
+      .concat([{ label: 'Back to the albums', run: function () { songPicker(title, text); } }]));
   }
   mbtn.addEventListener('click', toggleMusic);
   function firstTap() {
@@ -1825,7 +1834,7 @@ var BSET = null;
   function playRecord() {
     if (placeOf() !== 'home' || !S.house.placed.records || isNight(S.time || 0) || SLEEP.start) return;
     if (READING || HK.carry || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy with a book. Tap again in a moment.');
-    HK.free = true; hkGo(findPath([HK.x, HK.y], [RECP.x + 76, RECP.y + 22], hkObstacles(), HBOX), function () { HK.free = false; HK.dir = -1; songPicker('Kreos’s record player', 'Kreos flips through the records. Which one?'); });
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [RECP.x + 76, RECP.y + 22], hkObstacles(), HBOX), function () { HK.free = false; HK.dir = -1; songPicker('Kreos’s record player', 'Kreos flips through the records. Which album?'); });
   }
   function onDJ(x, y) { return placeOf() === 'market' && Math.abs(x - DJ.x) < 100 && y > DJ.y - 120 && y < DJ.y + 10; }
   function askDJ() {
@@ -4811,7 +4820,7 @@ var BSET = null;
   function useBoombox() {
     if (placeOf() !== 'garage' || !M.hasBoombox(S)) return;
     if (GJ || GQ.length || (HK.phase !== 'idle' && !HK.free)) return toast('Kreos is busy. Tap again in a moment.');
-    HK.free = true; hkGo(findPath([HK.x, HK.y], [BOOM.x - 62, BOOM.y + 6], garageObstacles(), GBOX), function () { HK.free = false; HK.dir = 1; songPicker('The boombox', 'Kreos pops in a tape. Which song?'); });
+    HK.free = true; hkGo(findPath([HK.x, HK.y], [BOOM.x - 62, BOOM.y + 6], garageObstacles(), GBOX), function () { HK.free = false; HK.dir = 1; songPicker('The boombox', 'Kreos looks through the tapes. Which one?'); });
   }
   function garageTap(x, y) {
     if (onDragon(x, y)) return dragonTap();
@@ -13881,7 +13890,7 @@ var BSET = null;
   // the crew's boombox, between the rail and the ramp. It stays out all winter
   var SKBOOM = { x: 446, y: 446, k: 0.74 };
   function onSkateBoom(x, y) { return Math.abs(x - SKBOOM.x) < 40 && y > SKBOOM.y - 60 && y < SKBOOM.y + 12; }
-  function skateBoom() { if (placeOf() !== 'city' || CITYAT !== 'skate' || FREE || SLEEP.start) return; if (SKB) return toast('Kreos is in the middle of a trick. Tap again in a moment.'); songPicker('The crew’s boombox', M.crewAway(S) ? 'The crew left it out, in case anybody needed it. Which song?' : 'Anybody can pick. That’s the rule. Which song?'); }
+  function skateBoom() { if (placeOf() !== 'city' || CITYAT !== 'skate' || FREE || SLEEP.start) return; if (SKB) return toast('Kreos is in the middle of a trick. Tap again in a moment.'); if (!musicSpot()) return toast(whyQuiet()); toggleMusic(); if (!prefs.music) toast('Kreos pressed stop.'); }   // one tape, so a tap just plays it or stops it
   function parkDraw(c, t, nowS) { GUARDS = true; try { return parkDraw1(c, t, nowS); } finally { GUARDS = false; } }
   function parkDraw1(c, t, nowS) {   // the flat tricks are the same as on the street. The rail and the ramp have ways of their own
     if (!SKB) return false; if (nowS < SKB.at || nowS - SKB.from < 1.3) skateOff(c, t, nowS); if (nowS < SKB.at) return true; if (SKB.id !== 'grind' && SKB.id !== 'air') { c.save(); c.translate(-140, 0); var sd = skateDraw(c, t, nowS, 320); c.restore(); return sd; }
@@ -13944,7 +13953,7 @@ var BSET = null;
   function freeCard() { if (M.crewAway(S)) return '<div class="card" id="sec-free"><h3>Free skate</h3><p>' + M.freeWhy(S) + '</p></div>'; var R = S.city.run, why = M.freeWhy(S), all = M.boardTricks(S).length === M.WHEELS.tricks.length; return '<div class="card" id="sec-free"><h3>Free skate' + (R.best ? ' <small>best run ' + R.best + ' m</small>' : '') + '</h3>' + (all ? why ? '<p><b>' + why + '</b></p>' : '<div class="row"><button class="btn go" data-ui="free">Skate the city</button>' + (S.city.look && S.city.look.sea ? '<button class="btn" data-ui="viewer">The viewer on the pier</button>' : '') + '</div>' : '') + '<p>' + (all ? 'Kreos knows every trick in the park. The whole city is one long sidewalk now: jump over what’s in the way, slide along what isn’t, and see how far he can go. There’s a hill after 300 meters, then the boardwalk, and then the pier, where the beach balls bounce. The crew waits at the end of it.' : 'When Kreos knows every trick in the park, the whole city is open to skate.') + '</p>' + (all ? '<h4 class="skb-h">Leaderboard</h4>' + boardTable(false) : '') + '</div>'; }
   function cityPanel() {
     if (CITYAT === 'room') return roomPanel(); if (CITYAT === 'lobby') return lobPanel(); if (CITYAT === 'office') return ofPanel(); if (CITYAT === 'swing') return swingPanel(); if (CITYAT === 'view') return viewPanel(); if (CITYAT === 'sort') return sortPanel(); if (CITYAT === 'pizza') return slcPanel(); if (CITYAT === 'fork') return frkPanel(); if (CITYAT === 'library') return libPanel(); if (CITYAT === 'museum') return muPanel(); if (CITYAT === 'clock' || CITYAT === 'era') return clockPanel(); if (CITYAT === 'map') return planPanel(); if (CITYAT !== 'skate') return spotPanel();
-    var known = M.boardTricks(S), left = M.parkLeft(S), h = '<div class="card" id="sec-park"><h3>The skate park <small>' + known.length + ' of ' + M.WHEELS.tricks.length + ' tricks</small></h3><p>' + (M.crewAway(S) ? 'It’s very empty. The skaters have all gone somewhere for the winter, and left a note.</p><div class="row"><button class="btn' + (S.city.note ? '' : ' go') + '" data-ui="crewnote">Read the note</button></div><p>Kreos can still practice alone.' : M.CREW.every(function (q) { return S.city.met[q.id]; }) ? 'The whole crew is here, same as always.' : 'Four skaters are looking this way. Tap one to say hello.') + '</p><div class="row links"><button class="btn" data-music="skate">Change the music</button></div>';
+    var known = M.boardTricks(S), left = M.parkLeft(S), h = '<div class="card" id="sec-park"><h3>The skate park <small>' + known.length + ' of ' + M.WHEELS.tricks.length + ' tricks</small></h3><p>' + (M.crewAway(S) ? 'It’s very empty. The skaters have all gone somewhere for the winter, and left a note.</p><div class="row"><button class="btn' + (S.city.note ? '' : ' go') + '" data-ui="crewnote">Read the note</button></div><p>Kreos can still practice alone.' : M.CREW.every(function (q) { return S.city.met[q.id]; }) ? 'The whole crew is here, same as always.' : 'Four skaters are looking this way. Tap one to say hello.') + '</p><div class="row links"><button class="btn" data-music="skate">Boombox: play or stop</button></div>';
     M.CREW.forEach(function (q) { var T = M.WHEELS.tricks.filter(function (z) { return z.id === q.trick; })[0], met = S.city.met[q.id], knows = known.indexOf(T) >= 0, why = M.parkWhy(S, T), n = S.city.tries[T.id] || 0; h += '<div class="shop-row"><p><b>' + (met ? q.name : 'Somebody new') + '</b> <small>' + q.animal + '</small><br>' + (!met ? M.crewAway(S) ? 'Away until spring.' : 'Go over and say hello.' : knows ? 'Taught Kreos the ' + T.name.toLowerCase() + '.' : why || '<b>' + T.name + '.</b> ' + T.tip + ' <small>' + (T.need - n) + (T.need - n === 1 ? ' try' : ' tries') + ' to go.</small>') + '</p><div class="row">' + (!met ? M.crewAway(S) ? '' : '<button class="btn go" data-crew="' + q.id + '">Say hello</button>' : knows ? btn('Show off', 'parkGo', [T.id]) : why ? M.crewAway(S) ? '' : '<button class="btn" data-crew="' + q.id + '">Talk</button>' : btn('Practice', 'parkGo', [T.id], 'go')) + '</div></div>'; });
     h += (known.length ? '<p class="note">' + left + ' of ' + M.PARK.tries + ' tries left today. ' + (known.length > 0 ? 'Every skater here has fallen off more often than Kreos has tried.' : '') + '</p>' : '') + '</div>'; var all = known.length === M.WHEELS.tricks.length; return (all ? freeCard() + h : h + freeCard()) + CITYBACK;   // free skate comes first once it's open
   }
