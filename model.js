@@ -1140,11 +1140,11 @@
   function marketOpen(s) { var h = marketHours(s), t = s.time || 0; return t >= h.open && t < h.close; }
   function timeLabel(tm) { var m = Math.round((5 * 60 + tm * 24 * 60) / 15) * 15, h = Math.floor(m / 60) % 24, mm = m % 60; return (h % 12 || 12) + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + (h < 12 ? ' AM' : ' PM'); }
   function marketClosedMsg(s) { var h = marketHours(s); return 'The market is closed. It’s open from 9 AM to ' + timeLabel(h.close) + ' today.'; }
-  // the hardware store and the grocery store keep their own hours: 9 AM to 7 PM, all year round.
+  // the hardware store and the grocery store keep their own hours: 7 AM to 7 PM, all year round (since 2.2.1; it was 9 AM).
   // Kreos can be out on the street at any time. When they're closed, he just can't go in
-  var SHOPS_CLOSE = 14 / 24;
-  function shopsOpen(s) { var t = s.time || 0; return t >= MARKET_OPENS && t < SHOPS_CLOSE; }
-  function shopsClosedMsg() { return 'The shops are closed. They open at 9 in the morning, and close at ' + timeLabel(SHOPS_CLOSE) + '.'; }
+  var SHOPS_OPEN = 2 / 24, SHOPS_CLOSE = 14 / 24;
+  function shopsOpen(s) { var t = s.time || 0; return t >= SHOPS_OPEN && t < SHOPS_CLOSE; }
+  function shopsClosedMsg() { return 'The shops are closed. They open at 7 in the morning, and close at ' + timeLabel(SHOPS_CLOSE) + '.'; }
   // at closing time Kreos packs up his stall and walks home
   function closeMarket(s) {
     if (s.place !== 'market' || marketOpen(s)) return null;

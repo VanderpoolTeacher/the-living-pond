@@ -593,8 +593,8 @@ test('winter visitors ask for one egg', function () {
   assert.ok(found);
 });
 
-test('the shops are open from 9 AM to 7 PM, whatever the season', function () {
-  [170, 355].forEach(function (d) { var s = at(d); s.place = 'home'; s.coins = 200; s.time = 0.1; assert.ok(M.act(s, 'travel', 'shops').ok, 'he can go there any time'); assert.ok(!M.act(s, 'buyGear', 'lantern').ok, 'but not in, before 9'); s.time = 14 / 24;
+test('the shops are open from 7 AM to 7 PM, whatever the season', function () {
+  [170, 355].forEach(function (d) { var s = at(d); s.place = 'home'; s.coins = 200; s.time = 0.05; assert.ok(M.act(s, 'travel', 'shops').ok, 'he can go there any time'); s.time = 1.9 / 24; assert.ok(/7 in the morning/.test(M.act(s, 'buyGear', 'lantern').msg), 'but not in, before 7'); s.time = 2 / 24; assert.ok(M.shopsOpen(s) && !M.marketOpen(s), 'open at 7, before the market'); s.time = 14 / 24;
     assert.ok(/7 PM/.test(M.act(s, 'buyGear', 'lantern').msg)); s.grocery.tip = s.grocery.open = 1; assert.ok(/7 PM/.test(M.act(s, 'buySeeds', 'carrots', 1).msg)); assert.strictEqual(M.closeMarket(s), null); assert.strictEqual(s.place, 'shops', 'nobody sends him home'); s.time = 13.9 / 24; assert.ok(M.act(s, 'buyGear', 'lantern').ok); s.time = 0.9; assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.place, 'shops'); });
   var e = at(170); e.time = 14.2 / 24; e.place = 'home'; e.day = 100; assert.ok(M.act(e, 'travel', 'market').ok, 'the market stays open later in summer'); e.place = 'home'; e.time = 15 / 24 - 5 / 1440; assert.ok(/shut before/.test(M.act(e, 'travel', 'market').msg), 'too far to make it');
 });
@@ -633,7 +633,7 @@ test('the skate leaderboard: where the last run came, who is just ahead, and the
   var b = M.lastRun(M.validate(JSON.parse(JSON.stringify(s))).state); assert.deepStrictEqual([b.run.p, b.run.n, b.next.id], [10, 'ABC', 'cogi']);
 });
 test('building materials at the hardware store: the same price, and in its account', function () {
-  var s = at(50, 'shops'); s.time = 0.1; s.coins = 30; s.inv.materials = 0; assert.ok(!M.act(s, 'buyMaterials', 3).ok, 'before nine'); s.time = 0.3; assert.ok(M.shopsOpen(s)); var r = M.act(s, 'buyMaterials', 6); assert.ok(r.ok, r.msg); assert.strictEqual(s.inv.materials, 6); assert.strictEqual(s.coins, 30 - 6 * M.BALANCE.lumber.cost);
+  var s = at(50, 'shops'); s.time = 0.05; s.coins = 30; s.inv.materials = 0; assert.ok(!M.act(s, 'buyMaterials', 3).ok, 'before seven'); s.time = 0.3; assert.ok(M.shopsOpen(s)); var r = M.act(s, 'buyMaterials', 6); assert.ok(r.ok, r.msg); assert.strictEqual(s.inv.materials, 6); assert.strictEqual(s.coins, 30 - 6 * M.BALANCE.lumber.cost);
   assert.strictEqual(s.books.tx[s.books.tx.length - 1].w, 'hardware'); s.coins = 2; assert.ok(!M.act(s, 'buyMaterials', 1).ok); s.place = 'home'; s.coins = 30; assert.ok(!M.act(s, 'buyMaterials', 1).ok);
 });
 test('building materials can be bought at the market for repairs', function () {
