@@ -21,14 +21,18 @@ Everything else here is a **suggestion** until he says yes.
 3. **Late is smaller, never dead.** A job done late, or missed, makes the harvest smaller. No field is ever lost.
 4. **Children may copy it.** Tractor safety is shown right every time (section 107).
 
-## 104. Buurman's offer
+## 104. Buurman's offer (2.5)
+
+**Built.** The land is through a gate in the garden's back fence, with its own tab, **Fields**, and its own tile on the map. Buurman shows Kreos the fields, the tractor and the shed, and then makes his offer.
 
 - [ ] He comes by once the barn is finished and Kreos has sold about 500 coins of garden crops, anywhere: the market, the farm stand or the grocery store.
 - [ ] **Buurman** ("neighbor" in Afrikaans) is an old plow horse. He's getting too old to work all of his land, and he's delighted that a tractor does the pulling now.
 - [ ] He walks Kreos around first: four fields, a shed, and a small old tractor with a roll bar.
 - [ ] Kreos can say "not yet". The offer stays open.
 
-## 105. Paying for it
+## 105. Paying for it (2.5)
+
+**Built.** Before paying over time, the player works out 600 + 4 × 450. Paying early works now. Paying after each harvest comes with the harvests (section 106).
 
 - [ ] **2,400 coins.** All at once, or **600 down, and then 450 after each of four harvests** (600 + 4 × 450 = 2,400).
 - [ ] Buurman doesn't charge extra for waiting, and he says that a bank would. One short, true line about interest.
