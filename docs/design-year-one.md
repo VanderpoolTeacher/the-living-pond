@@ -1379,3 +1379,13 @@ Section 103 in `docs/design-camp.md`, part 5. The end of the Rotten Realm.
 - **The map:** once it has grown, `dryBits` has 16 in it, and the map has the oak (`ringoak`) and a sign.
 - **The scene:** `CUT` with `years: true` goes to `yearsScene`. `CUT.then` runs when a cut scene ends, or is skipped.
 - **Debug words:** `bag of soil`, `old acorn`, `big night`, `fallen leaves`.
+
+## 2.4: The Leafy Fork, setting up the tables
+
+Phase 8 in `docs/design-city.md`.
+
+- **Saved in** `city.fork`: `met`, `n` (shifts), `best` and `day`. A shift that's left half done starts again.
+- **The rules** are in `model.js`: `FORKORDER` makes the tickets, `FORKDAYS` says which ones come on which shift, and `forkCheck` says what's wrong, in words. `forkChairs` puts a chair on every side of a table that faces open floor. A test seats every kind of party.
+- **The room** is in `game.js`: `FRK` holds the shift, and `frkScene` draws it from above. Tap a square, drag a table, or use the keys.
+- **Netjies** is a hare, and `FC.netjies` has the first long ears in the game. The name means "neat" in Afrikaans.
+- **Debug words:** `move a table`, `tables`, and `tables 2` to `tables 5`.
