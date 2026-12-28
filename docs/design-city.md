@@ -425,9 +425,10 @@ Michael's idea: the pizza shop says HELP WANTED. He agreed to this plan, with Ko
 - [ ] **Kreos's own pizza:** ask customers what they want, invent it and name it. It stays on the menu.
 
 ### 79b. A different job at each of the others
-- [ ] **Noodle Canoe:** pull noodles by folding. Doubling: 1, 2, 4, 8, and 256 strands after eight folds.
-- [ ] **The Leafy Fork:** cook what Kreos's garden grows. Seasons, and keeping orders safe for people with allergies.
-- [ ] **Pancake Tower:** the breakfast rush. Making a recipe bigger, and why food turns brown.
+- [ ] **Noodle Canoe:** pull noodles by folding. Doubling and powers of 2: 1, 2, 4, 8, and 256 strands after eight folds. Later tickets go backward: how many folds for 64?
+- [x] **The Leafy Fork (built in 2.4): set up the dining room.** Michael, December 27, 2026: he likes the math in the pizza shop, and wants different math at the other three. It doesn't have to be about food; it could be arranging the restaurant. Netjies, a tidy hare, has only small square tables that seat 4. Kreos pushes them together for each party. The chairs are the **perimeter**, and the tabletops are the **area**. Two tables together seat 6, not 8, because the sides that touch are lost. Five shifts, a little harder each time: how few tables, how much tabletop, along a wall, around a tree, and with a clear path to the kitchen. It's practice for planning the hotel.
+- [ ] **The Leafy Fork, a second job:** cook what Kreos's garden grows. Seasons, and keeping orders safe for people with allergies.
+- [ ] **Pancake Tower:** the breakfast rush. Ratios: the recipe feeds 4, and 10 people come in. Planning: a griddle that holds 2 pancakes, and 3 pancakes that each need both sides cooked. It can be done in 3 turns, not 4. And why food turns brown.
 
 ### 79c. Row Night
 - [ ] The restaurants worry about taking each other's customers. Kreos helps them to put on one big street dinner, and more people come for everybody. It sets up section 72 (competition).
