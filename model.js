@@ -1060,12 +1060,13 @@
   // ---- Kreos's books: the same coins, kept the way a small business keeps them ----
   // tx: the ledger, oldest first. { d: day, w: who it was with, t: what for (a key of MONEY), k: which crop or fish, x: words, n: how many, c: coins, + in or
   // - out, b: coins in the box afterwards }. sums: the same added up for each season, so a whole year can be read after the old lines are gone
-  var BOOKWHO = { market: 'The market', grocer: 'Grocery store', hardware: 'Hardware store', bikes: 'Bike and skate shop', farm: 'Around the farm' }, BOOKTX = 240, BOOKSEASONS = 9;
+  var BOOKWHO = { market: 'The market', grocer: 'Grocery store', hardware: 'Hardware store', bikes: 'Bike and skate shop', city: 'In the city', bus: 'On the bus', farm: 'Around the farm' }, BOOKTX = 240, BOOKSEASONS = 9;
   var BOOKKIND = { sales: ['crops', 'grocery', 'fish', 'eggs', 'leaves', 'berries', 'toys'], costs: ['seeds', 'stock', 'pellets', 'materials', 'parts', 'repairs', 'bus'], other: ['job', 'hotel', 'visitors', 'recycling', 'milestones', 'treasure', 'debug'], built: ['ducks', 'trees', 'upgrades', 'workshop', 'gear', 'garden', 'wheels'], own: ['home', 'outing'] };
   function bookWho(s, t) { return t === 'grocery' || t === 'seeds' ? 'grocer' : t === 'wheels' ? 'bikes' : t === 'gear' || t === 'materials' && s.place === 'shops' ? 'hardware' : /^(visitors|recycling|milestones|treasure|debug|stock|repairs)$/.test(t) ? 'farm' : s.place === 'market' ? 'market' : 'farm'; }
+  function bookAt(w, t) { return w !== 'farm' ? w : t === 'bus' ? 'bus' : /^(outing|job|hotel)$/.test(t) ? 'city' : t === 'toys' ? 'market' : w; }   // rooms, dinners and bus rides aren't on the farm (2.2.2)
   function bookSeason(day) { return year({ day: day }) + '-' + season({ day: day }).id; }
   function post(s, day, t, c, m, bal) {
-    var B = s.books || (s.books = { tx: [], sums: {} }), w = m.w || bookWho(s, t), k = m.k || '', x = m.x || '', n = m.n || 0, last = B.tx[B.tx.length - 1];
+    var B = s.books || (s.books = { tx: [], sums: {} }), w = bookAt(m.w || bookWho(s, t), t), k = m.k || '', x = m.x || '', n = m.n || 0, last = B.tx[B.tx.length - 1];
     if (last && last.d === day && last.w === w && last.t === t && last.k === k && last.x === x && last.c > 0 === c > 0) { last.n += n; last.c += c; last.b = bal; } else { B.tx.push({ d: day, w: w, t: t, k: k, x: x, n: n, c: c, b: bal }); if (B.tx.length > BOOKTX) B.tx.splice(0, B.tx.length - BOOKTX); }
     var q = bookSeason(day), Q = B.sums[q] || (B.sums[q] = {}), id = w + '|' + t + '|' + k, L = Q[id] || (Q[id] = [0, 0]); L[0] += n; L[1] += c; var ks = Object.keys(B.sums); while (ks.length > BOOKSEASONS) delete B.sums[ks.shift()];
   }
@@ -1470,18 +1471,19 @@
     if (s.inv[v.req.inv] < v.req.qty) return no(v.friend.name + ' needs ' + v.req.qty + ' ' + v.req.label + '. You have ' + Math.floor(s.inv[v.req.inv]) + '.');
     s.inv[v.req.inv] -= v.req.qty; pay(s, 'visitors', v.req.reward); s.today.helped = true;
     var first = !s.friends[v.friend.id]; s.friends[v.friend.id] = true;
-    log(s, 'Gave ' + v.friend.name + ' ' + v.req.qty + ' ' + v.req.label + '. ' + v.friend.name + ' paid ' + v.req.reward + ' coins' + (first ? ' and is now a friend who can help back.' : ' and says thanks.'));
+    var said = 'Gave ' + v.friend.name + ' ' + v.req.qty + ' ' + v.req.label + '. ' + v.friend.name + ' paid ' + v.req.reward + ' coins' + (first ? ' and is now a friend who can help back.' : ' and says thanks.'); log(s, said);
     var m = checkMilestones(s);
     var res = ok(v.friend.name + ' says thanks! +' + v.req.reward + ' coins.' + (first ? ' ' + v.friend.name + ' can help you now (Friends).' : '') + (m.length ? ' Milestone: ' + m[0].name + '!' : ''));
-    res.undo = { inv: v.req.inv, qty: v.req.qty, reward: v.req.reward, id: v.friend.id, first: first, ms: m.map(function (x) { return x.id; }) };
+    res.undo = { inv: v.req.inv, qty: v.req.qty, reward: v.req.reward, id: v.friend.id, first: first, said: said, label: v.req.label, ms: m.map(function (x) { return x.id; }) };
     return res;
   };
   // the visitor left before Kreos got there: nothing was traded after all
   function undoHelp(s, u) {
-    s.inv[u.inv] += u.qty; pay(s, 'visitors', -Math.min(s.coins, u.reward)); s.today.helped = false;
+    s.inv[u.inv] += u.qty; pay(s, 'visitors', -Math.min(s.coins, u.reward), { x: 'A visitor left before the trade' }); s.today.helped = false;
     if (u.first) s.friends[u.id] = false;
     u.ms.forEach(function (id) { var m = MILESTONES.filter(function (x) { return x.id === id; })[0]; if (m) pay(s, 'milestones', -Math.min(s.coins, m.grant)); delete s.milestones[id]; });
-    log(s, 'The visitor went home before Kreos could help.');
+    var at = -1, who = FRIENDS.filter(function (x) { return x.id === u.id; })[0]; s.journal.some(function (q, i) { if (q.day === s.day && q.text === u.said) at = i; return at >= 0; }); if (at >= 0) s.journal.splice(at, 1);   // it didn't happen, so the journal shouldn't say that it did (2.2.2)
+    log(s, (who ? who.name : 'The visitor') + ' had to go home before Kreos got there' + (u.label ? ' with the ' + u.label : '') + ', so there was no trade today.');
   }
   A.friendHelp = function (s, id) {
     var f = FRIENDS.filter(function (x) { return x.id === id; })[0];
@@ -4011,7 +4013,7 @@
     if (way !== 'clear') return bad('way', 'The fire station says no to chairs in the way out. If everybody had to leave quickly, they couldn’t. Keep a wide path clear.');
     s.city.civ.permit = { act: act, when: when, crowd: crowd, on: s.day }; log(s, 'City Hall gave Kreos a permit to put on a show.'); r = ok('STAMP! “Approved,” said Stempel. “One show, for ' + crowd + ' people, at ' + F.when[when] + '. Take it to the stage in the town square.”'); return r;
   };
-  A.civShow = function (s) { var P = s.city.civ.permit, r, tip; if (!P) return no('A real show needs a permit. City Hall has the form.'); tip = Math.floor(P.crowd / 4); s.city.civ.permit = null; s.city.civ.shows++; pay(s, 'visitors', tip, { w: 'farm', x: 'A show in the town square' }); log(s, 'Put on a show in the town square, for ' + P.crowd + ' people.'); r = ok(P.crowd + ' people came, and all of them clapped. One in every four put a coin in the hat: ' + P.crowd + ' ÷ 4 = ' + tip + ' coins.'); r.crowd = P.crowd; r.act = P.act; return r; };
+  A.civShow = function (s) { var P = s.city.civ.permit, r, tip; if (!P) return no('A real show needs a permit. City Hall has the form.'); tip = Math.floor(P.crowd / 4); s.city.civ.permit = null; s.city.civ.shows++; pay(s, 'visitors', tip, { w: 'city', x: 'A show in the town square' }); log(s, 'Put on a show in the town square, for ' + P.crowd + ' people.'); r = ok(P.crowd + ' people came, and all of them clapped. One in every four put a coin in the hat: ' + P.crowd + ' ÷ 4 = ' + tip + ' coins.'); r.crowd = P.crowd; r.act = P.act; return r; };
   // ---- the hotel (1.57): once all six things from other times have changed the city, it's worth staying in, and a developer turns up on the lot ----
   // Listen to four guests, draw a plan that suits them all inside a budget, help build it with the crane, open it, and then find a fair price.
   // plan: 15 squares, from the ground up, left to right, five to a floor. The middle one on every floor is the oak
@@ -4966,8 +4968,8 @@
       var ob = obj.books; s.books = { tx: [], sums: {} };
       if (ob && Array.isArray(ob.tx) && ob.sums && typeof ob.sums === 'object') {
         var bc = function (v, lo) { v = Math.round(Number(v)) || 0; return clamp(v, lo, 1e7); }, bk = function (k) { return CROPS.hasOwnProperty(k) || GOODS.hasOwnProperty(k) || k === 'bonus' ? k : ''; };
-        s.books.tx = ob.tx.slice(-BOOKTX).filter(function (x) { return x && x.d >= 1 && BOOKWHO.hasOwnProperty(x.w) && MONEY.hasOwnProperty(x.t); }).map(function (x) { return { d: Math.floor(x.d), w: x.w, t: x.t, k: bk(x.k), x: String(x.x || '').slice(0, 40), n: bc(x.n, 0), c: bc(x.c, -1e7), b: bc(x.b, 0) }; });
-        Object.keys(ob.sums).slice(-BOOKSEASONS).forEach(function (q) { if (!/^\d{1,5}-(spring|summer|fall|winter)$/.test(q) || !ob.sums[q]) return; var Q = s.books.sums[q] = {}; Object.keys(ob.sums[q]).slice(0, 200).forEach(function (id) { var a = id.split('|'), v = ob.sums[q][id]; if (a.length === 3 && BOOKWHO.hasOwnProperty(a[0]) && MONEY.hasOwnProperty(a[1]) && bk(a[2]) === a[2] && Array.isArray(v)) Q[id] = [bc(v[0], 0), bc(v[1], -1e7)]; }); });
+        s.books.tx = ob.tx.slice(-BOOKTX).filter(function (x) { return x && x.d >= 1 && BOOKWHO.hasOwnProperty(x.w) && MONEY.hasOwnProperty(x.t); }).map(function (x) { return { d: Math.floor(x.d), w: bookAt(x.w, x.t), t: x.t, k: bk(x.k), x: String(x.x || '').slice(0, 40), n: bc(x.n, 0), c: bc(x.c, -1e7), b: bc(x.b, 0) }; });
+        Object.keys(ob.sums).slice(-BOOKSEASONS).forEach(function (q) { if (!/^\d{1,5}-(spring|summer|fall|winter)$/.test(q) || !ob.sums[q]) return; var Q = s.books.sums[q] = {}; Object.keys(ob.sums[q]).slice(0, 200).forEach(function (id) { var a = id.split('|'), v = ob.sums[q][id]; if (a.length === 3 && BOOKWHO.hasOwnProperty(a[0]) && MONEY.hasOwnProperty(a[1]) && bk(a[2]) === a[2] && Array.isArray(v)) { var i2 = bookAt(a[0], a[1]) + '|' + a[1] + '|' + a[2], o2 = Q[i2] || [0, 0]; Q[i2] = [bc(o2[0] + bc(v[0], 0), 0), bc(o2[1] + bc(v[1], -1e7), -1e7)]; } }); });
       } else s.money.slice().reverse().forEach(function (d) { var bal = d.start; Object.keys(d.items).forEach(function (t) { bal += d.items[t]; post(s, d.day, t, d.items[t], { w: /^(toys|eggs|leaves|berries|fish|upgrades|home|materials)$/.test(t) ? 'market' : null }, bal); }); });
       s.tricksSeen = {}; if (obj.tricksSeen && typeof obj.tricksSeen === 'object') ['yoyo', 'read', 'cartwheel', 'juggle', 'skip', 'dance'].forEach(function (k) { if (obj.tricksSeen[k] === true) s.tricksSeen[k] = true; });
       s.dead = (Array.isArray(obj.dead) ? obj.dead : []).slice(0, 20).filter(function (d) { return d && SPECIES[d.k]; }).map(function (d) { return { k: d.k, day: clamp(Math.floor(d.day), 1, 1e6), sick: d.sick === true }; });

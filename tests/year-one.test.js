@@ -2247,6 +2247,11 @@ test('out of hearts in the elf town: he stays there, and the elves look after hi
   var s = M.demo(); M.debugJump(s, 'realm'); M.debugJump(s, 'elf town'); s.realm.elf.camp = 1; var F = M.realmFoes(s); assert.strictEqual(F.length, 7); assert.ok(F.every(function (f) { return /^(rotling|spongecap)$/.test(f.kind); }), 'only the rot'); assert.ok(M.act(s, 'realmMeet', F[0].id).ok); s.cave.hp = 1; s.fantasy.wear = {};
   for (var i = 0; i < 60 && s.realm.foe; i++) { s.cave.hp = 1; s.cave.foeHp = 50; M.act(s, 'caveFight', 'attack', 0.5); } assert.ok(!s.realm.foe, 'it ended'); assert.strictEqual(s.realm.map, 'elftown'); assert.strictEqual(s.cave.hp, M.maxHp(s)); assert.ok(s.cave.dream);
 });
+test('the books say where the coins went, and a visitor who left early leaves no trade behind', function () {
+  var s = at(100, 'city'); s.books = { tx: [{ d: 99, w: 'farm', t: 'bus', k: '', x: 'Bus to the city', n: 0, c: -10, b: 50 }, { d: 99, w: 'farm', t: 'outing', k: '', x: 'Noodle Canoe', n: 0, c: -5, b: 45 }], sums: { '1-summer': { 'farm|bus|': [0, -10], 'bus|bus|': [0, -5], 'farm|outing|': [0, -5], 'farm|eggs|': [2, 6] } } };
+  var v = M.validate(JSON.parse(JSON.stringify(s))).state; assert.deepStrictEqual(v.books.tx.map(function (l) { return l.w; }), ['bus', 'city']); assert.deepStrictEqual(v.books.sums['1-summer'], { 'bus|bus|': [0, -15], 'city|outing|': [0, -5], 'farm|eggs|': [2, 6] }); assert.deepStrictEqual(M.validate(JSON.parse(JSON.stringify(v))).state.books, v.books);
+  s = at(30, 'pond'); s.time = 0.3; ['eggs', 'pellets', 'grass', 'berries', 'leaves', 'mud'].forEach(function (k) { s.inv[k] = 40; }); var n0 = s.journal.length, r = M.act(s, 'helpVisitor'), c = s.coins; assert.ok(r.ok, r.msg); assert.ok(/^Gave /.test(r.undo.said)); M.undoHelp(s, r.undo); assert.strictEqual(s.coins, c - r.undo.reward); assert.ok(!s.journal.some(function (q) { return q.text === r.undo.said; })); assert.ok(/no trade today/.test(s.journal[0].text));
+});
 test('a long night in the journal is still whole after saving', function () {
   var s = M.demo(), T = new Array(120).join('A long night. ').slice(0, 1200); s.journal.unshift({ day: s.day, text: T }); assert.strictEqual(M.validate(JSON.parse(JSON.stringify(s))).state.journal[0].text, T);
 });

@@ -812,7 +812,7 @@ var BSET = null;
   function bookAccount(w, R) {   // one place he trades with: what he sold there, what he bought, and what's left
     var o = S.garden.order, h = '', lines = function (L) { return L.slice(0, 8).map(function (l) { return '<tr><td>' + esc(M.bookName(l)) + (l.n > 1 ? ' <small>×' + l.n + '</small>' : '') + '</td><td>' + Math.abs(l.c) + '</td></tr>'; }).join('') + (L.length > 8 ? '<tr><td>And ' + (L.length - 8) + ' more</td><td>' + L.slice(8).reduce(function (a, l) { return a + Math.abs(l.c); }, 0) + '</td></tr>' : ''); };
     var a = R.who[w], ord = w === 'grocer' && o, d = a.inn - a.out;
-    h += '<table class="bk"><caption>' + M.BOOKWHO[w] + '</caption><tbody>' + (a.sold.length ? '<tr class="bk-h"><th colspan="2" scope="colgroup">' + (w === 'farm' ? 'Coins in' : 'Sold') + '</th></tr>' + lines(a.sold) : '') + (a.bought.length ? '<tr class="bk-h"><th colspan="2" scope="colgroup">' + (w === 'farm' ? 'Coins out' : 'Bought') + '</th></tr>' + lines(a.bought) : '') + (!a.inn && !a.out ? '<tr><td>No business yet</td><td>0</td></tr>' : '') + '<tr class="bk-t"><th scope="row">' + (d < 0 ? 'Kreos paid out' : 'Kreos came out ahead by') + '</th><td class="' + (d < 0 ? 'down' : 'up') + '">' + Math.abs(d) + '</td></tr></tbody></table>';
+    h += '<table class="bk"><caption>' + M.BOOKWHO[w] + '</caption><tbody>' + (a.sold.length ? '<tr class="bk-h"><th colspan="2" scope="colgroup">' + (/^(farm|city|bus)$/.test(w) ? 'Coins in' : 'Sold') + '</th></tr>' + lines(a.sold) : '') + (a.bought.length ? '<tr class="bk-h"><th colspan="2" scope="colgroup">' + (/^(farm|city|bus)$/.test(w) ? 'Coins out' : 'Bought') + '</th></tr>' + lines(a.bought) : '') + (!a.inn && !a.out ? '<tr><td>No business yet</td><td>0</td></tr>' : '') + '<tr class="bk-t"><th scope="row">' + (d < 0 ? 'Kreos paid out' : 'Kreos came out ahead by') + '</th><td class="' + (d < 0 ? 'down' : 'up') + '">' + Math.abs(d) + '</td></tr></tbody></table>';
     if (ord) h += '<p class="note"><b>Still to come: ' + M.orderPays(o) + ' coins</b> for the order of ' + Object.keys(o.items).map(function (k) { return M.many(o.items[k], k); }).join(' and ') + '. The grocer pays once all of it has been handed over (' + Object.keys(o.items).reduce(function (n, k) { return n + (o.got[k] || 0); }, 0) + ' of ' + Object.keys(o.items).reduce(function (n, k) { return n + o.items[k]; }, 0) + ' so far).</p>';
     return h;
   }
@@ -1277,7 +1277,7 @@ var BSET = null;
     maybeFishTalk(); maybeSeasonTalk();
     // 7 PM: the visitor heads home. A help Kreos hasn't finished is called off and nothing is traded.
     if ((S.time || 0) >= M.visitorLeaves(S)) for (var qi = JQ.length - 1; qi >= 0; qi--) if (JQ[qi].name === 'helpVisitor' && JQ[qi].undo && !JQ[qi].finished) {
-      var gone = JQ.splice(qi, 1)[0]; M.undoHelp(S, gone.undo); pondNews('It’s getting late, so the visitor headed home before Kreos could help.');
+      var gone = JQ.splice(qi, 1)[0]; M.undoHelp(S, gone.undo); pondNews('It’s getting late, so the visitor headed home before Kreos got there. No trade today.');
       if (qi === 0) { KW.job = null; LS = null; if (JQ.length) kreosGo(JQ[0].name, JQ[0].args); else { reveal(null); KW.mode = 'idle'; KW.until = performance.now() / 1000 + 0.5; } }
       save(); render();
     }

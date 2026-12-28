@@ -1364,3 +1364,9 @@ Section 103 in `docs/design-camp.md`, part 4.
 - **The mix** is in `model.js`: `mixAdd`, `mixGood`, `mixSmell`. A test checks that there's a way out of every possible mix, so nobody can get stuck.
 - **The action** is in `game.js`: `RW.pit` holds the round, `pitStep` runs it once a frame, and `pitActors`, `stinkArt` and `pitHud` draw it. Burps come slower to somebody who's been hit a lot.
 - **Debug word:** `big stink`.
+
+## 2.2.2: Tidy books, and winter skies
+
+- **Where the coins went:** the ledger had bus rides, hotel rooms and dinners down as "Around the farm". They're now under "In the city" and "On the bus" (`bookAt` in `model.js`). Toys sold on the stall count as the market. Old saves are sorted out when they load.
+- **A visitor who left early:** the job is called off, and so the journal no longer says that the trade happened (`undoHelp`). One line says that the visitor had to go home first.
+- **PR 219:** the cloud pictures at the camp have snowy hills in winter.
