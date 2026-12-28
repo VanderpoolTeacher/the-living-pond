@@ -3,6 +3,10 @@
 // Write for players, not developers: two or three short lines about what they can do or will notice. Don't give away surprises.
 // Each line is [picture, words]. The pictures are the ones cIcon draws in game.js.
 var LivingPondNews = [
+  { v: '2.3', name: 'The circle grows', lines: [
+    ['leaf', 'Kreos has a bag of good soil now, and there’s a gray circle that’s been hungry for a hundred years. Take it up there!'],
+    ['heart', 'Everybody’s coming to watch. Somebody has something important to say.']
+  ] },
   { v: '2.2.2', name: 'Tidy books', lines: [
     ['coins', 'Kreos’s books now say where the coins really went: on the bus, in the city, or around the farm.'],
     ['w-snow', 'When it’s winter at the camp, the cloud pictures have snowy hills.']
