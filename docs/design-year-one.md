@@ -322,7 +322,7 @@ The pond has its record player in the corner. The house gets one too: a **record
 
 **Albums (2.4.1).** Every song is on an album (`ALBUMS` in game.js). The house, the garage, the DJ and the record shop ask for the album first and then the song. When a song ends, the next one on the same album starts.
 
-The skate park has the crew's own **boombox**, between the rail and the ramp. It only plays the skate album: Michael's song from the skate video. A tap plays it or stops it. It stays out in the winter, when the crew is away.
+The skate park has the crew's own **boombox**, between the rail and the ramp. It only plays the skate album: "Sunset Groove", Michael's song from the skate video. A tap plays it or stops it. It stays out in the winter, when the crew is away.
 
 Quiet places: the house before the record player (and while Kreos sleeps), the garage before the boombox, the market after the DJ packs up at dusk, the shopping center, the woods and the cave (just the birds and the wind). The top music button still turns all music on or off; pressed in a quiet place, it says why it's quiet there.
 

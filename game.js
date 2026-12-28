@@ -1359,7 +1359,8 @@ var BSET = null;
     { album: 'pond', file: 'music/spring-breeze-3.mp3', name: 'Lily Pad Shuffle' },
     { album: 'pond', file: 'music/dragonfly-drift.mp3', name: 'Dragonfly Drift' },
     { album: 'pond', file: 'music/duck-pond-stroll.mp3', name: 'Duck Pond Stroll' },
-    { album: 'pond', file: 'music/firefly-lullaby.mp3', name: 'Firefly Lullaby' }
+    { album: 'pond', file: 'music/firefly-lullaby.mp3', name: 'Firefly Lullaby' },
+    { album: 'skate', file: 'music/sunset-groove.mp3', name: 'Sunset Groove' }
   ], song = 0;
   audio.loop = false;
   function onAlbum(id) { return SONGS.map(function (q, i) { return i; }).filter(function (i) { return SONGS[i].album === id; }); }   // which songs are on it, by number
