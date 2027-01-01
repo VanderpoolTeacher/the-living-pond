@@ -3,6 +3,14 @@
 // Write for players, not developers: two or three short lines about what they can do or will notice. Don't give away surprises.
 // Each line is [picture, words]. The pictures are the ones cIcon draws in game.js.
 var LivingPondNews = [
+  { v: '2.5', name: 'The farmer next door', lines: [
+    ['tractor', 'Once the barn is up and the vegetables are selling, somebody new stops by the garden fence. He has something to show Kreos.'],
+    ['c-civic', 'Hoog’s hotel needs a building permit first. Then his crew digs, pours and builds, and Kreos can come by to see how it’s going.']
+  ] },
+  { v: '2.4.1', name: 'Turn it up', lines: [
+    ['music', 'The crew at the skate park has a boombox now, with a song of its own. Tap it to play it or stop it.'],
+    ['homegoods', 'The music is on albums now. Pick an album, and then a song.']
+  ] },
   { v: '2.4', name: 'Can you move a table?', lines: [
     ['homegoods', 'There’s a note in the window of The Leafy Fork, on Restaurant Row. Somebody very tidy needs help with the tables.'],
     ['person', 'Push them together, find everybody a chair, and work out where the missing chairs go.']

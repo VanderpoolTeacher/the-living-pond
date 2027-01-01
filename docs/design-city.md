@@ -125,7 +125,10 @@ The red mitten (`mitten`) and four-leaf clover (`clover`) have no use yet.
 - [ ] The show happens on the stage, with an audience, once there is a permit
 - [ ] The existing stage acts still work
 
-### 61. City Hall: the building permit
+### 61. City Hall: the building permit (2.5)
+
+**Built, in a first version.** Once the four guests like the plan, Hoog explains what a permit is. Stempel's form asks four things: a foundation below the frost, two sets of stairs, lamps, and a fence around the oak's roots. A wrong answer comes back with the reason. The lessons at the fire and police stations (62, 63) can feed into it later. Saves that were already building count as having the permit.
+
 **Problem:** The lot's building goes from plan to crane with no permission.
 **Change:** After the plan is agreed, Kreos takes it to City Hall for a building permit. It works like the show permit, with more to it: the plan, fire safety (section 62) and lighting (section 63).
 **Done when:**
@@ -250,6 +253,9 @@ The red mitten (`mitten`) and four-leaf clover (`clover`) have no use yet.
 - [ ] It can be changed later
 
 ### 70. The lot: put everything together
+
+**Changed in 2.5, at Michael's request.** Hoog is the general contractor, and Kreos comes by to look. The player no longer runs the crane, and nothing "rests". The crews work from 7 to 5: dig (1 day), pour (half a day), cure (1 and a half days), lift the parts (half a day each), pipes and wires (1 day), paint and doors (1 day), then the last inspection. Hoog explains the real reason for each step.
+
 **Problem:** The hotel can be built today without using anything learned around the city.
 **Change:** Make this the fancier hotel in the city, and add the new steps to Hoog's project. The order becomes:
 
