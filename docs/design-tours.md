@@ -57,9 +57,9 @@ Checked January 1, 2027. Before this plan, there was no issue or branch for the 
 
 ---
 
-## 111. Tour day (the fire station in 2.6)
+## 111. Tour day (the fire station in 2.6, the police station in 2.7)
 
-**Built for the fire station.** The note comes two mornings after Kreos signs up, or the next morning for anybody who was already on the list. The police station's dates wait for its tour. Stempel's card from the mayor comes with section 116.
+**Built for both stations.** The note comes two mornings after Kreos signs up, or the next morning for anybody who was already on the list. Stempel's card from the mayor comes with section 116.
 
 **Problem:** Kreos can sign up for a tour, and then it never happens.
 **Change:** Two mornings after signing up, a note comes to the farm: the tour is ready. Kreos can go that day or any day after. It never runs out.
@@ -131,7 +131,9 @@ Checked January 1, 2027. Before this plan, there was no issue or branch for the 
 - [ ] The three practice calls are gentle: a lost kite, a smoking pan that's already out, and somebody who fell off a scooter
 - [ ] It says clearly that 911 is only for real emergencies, and that calling by mistake is OK if you stay on the line and say so
 
-### 115. The police car: lights and siren
+### 115. The police car: lights and siren (2.7)
+
+**Built.** The badge comes once the lights, both sirens and the horn have been tried, and the player has worked out 60 ÷ 15. Until the rest of the tour (section 114) is built, Speur goes straight to the yard. The two science bits are the buttons **Drive past** and **Far away**.
 
 **This is the part Michael asked for.** Kreos sits in the driver's seat, parked in the yard. The dashboard fills the screen, with big buttons.
 
@@ -314,6 +316,7 @@ The lessons about sprinklers (section 62, issue #127) and lighting (section 63, 
 | Visitors don't use the pole. Check that the way down is clear. Keep a mat at the bottom | London Fire Brigade, policy 603 |
 | Many newer stations have no pole, for safety or because everything is on one floor | Wikipedia, "Fireman's pole" |
 | A wail goes 10 to 30 times a minute, and a yelp 150 to 250 | California Code of Regulations, Title 13, section 1028 |
+| Pedestrians give way to an emergency vehicle with its lights and siren on | North Dakota Highway Patrol, "Pedestrians, Bicyclists and Emergency Vehicles" |
 | No more than three flashes in any second | W3C, WCAG 2.2, success criterion 2.3.1 |
 | Two ways out of every room, and a meeting place out in front. Use the stairs, and report anybody still inside | U.S. Fire Administration, "Home Fire Escape Plans" |
 | Stay low. Feel a door before opening it. Once out, stay out. Never touch matches: tell an adult | U.S. Fire Administration, "Fire Safety for Children" |
@@ -322,4 +325,4 @@ The lessons about sprinklers (section 62, issue #127) and lighting (section 63, 
 | Ride with the flow of traffic. At night, a white light in front and a red one behind | NHTSA, "Bicycle Safety" |
 | Some cities have a strong mayor, and in many the council hires a manager | National League of Cities |
 
-**Not checked yet:** how hard a hose pushes back, the order firefighters put gear on, fingerprint patterns, what to do when an emergency vehicle comes past, and how real cities divide their budgets. Each gets checked before its section is built.
+**Not checked yet:** how hard a hose pushes back, the order firefighters put gear on, fingerprint patterns, and how real cities divide their budgets. Each gets checked before its section is built.

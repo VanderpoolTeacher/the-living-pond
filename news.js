@@ -3,6 +3,10 @@
 // Write for players, not developers: two or three short lines about what they can do or will notice. Don't give away surprises.
 // Each line is [picture, words]. The pictures are the ones cIcon draws in game.js.
 var LivingPondNews = [
+  { v: '2.7', name: 'Lights and siren', lines: [
+    ['c-civic', 'Officer Speur is giving tours of the police station. There’s a car in the yard, and Kreos may press everything.'],
+    ['music', 'Turn the music button on to hear the siren. Is it still the same note when it drives past?']
+  ] },
   { v: '2.6', name: 'Down the pole', lines: [
     ['c-civic', 'Captain Blus is giving tours of the fire station. Put Kreos’s name on the list, and wait for a note.'],
     ['person', 'Hold on tight to go slowly. Let go a little to go fast. Mind the mat!']
