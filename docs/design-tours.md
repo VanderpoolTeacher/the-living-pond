@@ -57,7 +57,9 @@ Checked January 1, 2027. Before this plan, there was no issue or branch for the 
 
 ---
 
-## 111. Tour day
+## 111. Tour day (the fire station in 2.6)
+
+**Built for the fire station.** The note comes two mornings after Kreos signs up, or the next morning for anybody who was already on the list. The police station's dates wait for its tour. Stempel's card from the mayor comes with section 116.
 
 **Problem:** Kreos can sign up for a tour, and then it never happens.
 **Change:** Two mornings after signing up, a note comes to the farm: the tour is ready. Kreos can go that day or any day after. It never runs out.
@@ -84,7 +86,9 @@ Checked January 1, 2027. Before this plan, there was no issue or branch for the 
 - [ ] The hose works by dragging, by tapping, and with the arrow keys
 - [ ] Blus gives one reason for everything: why the boots are ready, why the truck faces out
 
-### 113. Down the pole
+### 113. Down the pole (2.6)
+
+**Built.** Holding tight, friction is one and a half times gravity until Kreos is down to a steady 1 meter a second. Holding loosely, it's 0.3 of gravity. Landing at up to 2.5 meters a second is soft, and up to 4.5 is a bounce. The quickest soft landing is saved.
 
 **This is the part Michael asked for.** It has to feel good, so it gets built first.
 

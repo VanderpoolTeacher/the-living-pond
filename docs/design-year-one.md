@@ -1393,3 +1393,13 @@ Phase 8 in `docs/design-city.md`.
 - **The room** is in `game.js`: `FRK` holds the shift, and `frkScene` draws it from above. Tap a square, drag a table, or use the keys.
 - **Netjies** is a hare, and `FC.netjies` has the first long ears in the game. The name means "neat" in Afrikaans.
 - **Debug words:** `move a table`, `tables`, and `tables 2` to `tables 5`.
+
+## 2.6: Down the pole
+
+The first step of `docs/design-tours.md` (sections 111 and 113).
+
+- **The tour list works for the fire station.** `civMorning`'s neighbor, `tourMorning`, sends the note. `civ.call` is the day it came, and `civ.badge` the day Kreos finished the tour. Which tours are ready is in `TOURS`.
+- **The pole (`POLE`, `poleStep`, `poleLanding`, `civPole`)** is real physics, and a test checks it. `game.js` only draws it: `poleScene`, from upstairs to the mat.
+- **One control:** hold to grip, by mouse, touch, the space bar or the button. With reduced motion on, Kreos picks a grip, and it's three still pictures.
+- **Debug words:** `fire tour` (the tour is ready, no badge yet) and `pole` (at the top of it).
+
