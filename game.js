@@ -10,6 +10,8 @@
   // the "/" season-jump box is for testing: only in the preview or with #debug in the address
   var DEBUG = PREVIEW || location.hash === '#debug';
   var KEY = PREVIEW ? 'living-pond-preview-v1' : 'living-pond-save-v1', PREFS = 'living-pond-prefs-v1';
+  // the private Claude copy only: play sessions and a log of how somebody plays (play.js). A real player's session has no debug box and starts from day 1
+  var PLAY = window.LivingPondPlay || null; if (PLAY) { KEY = PLAY.key; if (!PLAY.test) PREVIEW = DEBUG = false; }
   var S, tab = 'pond', saveMode = 'none';
   // songs: the record each music player has on (the pond's record player, the house's, the garage boombox, the market DJ, the skate crew's boombox)
   var SONG_START = { pond: 0, home: 5, garage: 3, market: 4, city: 3 };
@@ -20,6 +22,7 @@
   function storage() { try { var k = '__t'; localStorage.setItem(k, k); localStorage.removeItem(k); return localStorage; } catch (e) { return null; } }
   var store = storage();
   function save() {
+    if (PLAY) PLAY.saved(S, JSON.stringify(S));
     if (!store) { saveMode = 'session'; return statusText(); }
     try { store.setItem(KEY, JSON.stringify(S)); saveMode = 'saved'; } catch (e) { saveMode = 'failed'; }
     statusText();
@@ -47,10 +50,10 @@
   function load() {
     try { var p = store && JSON.parse(store.getItem(PREFS)); if (p && typeof p.reducedMotion === 'boolean') prefs.reducedMotion = p.reducedMotion; if (p && typeof p.music === 'boolean') prefs.music = p.music; if (p && p.hideSaved === true) prefs.hideSaved = true; if (p && typeof p.news === 'string') prefs.news = p.news.slice(0, 20); if (p && p.songs && typeof p.songs === 'object') Object.keys(SONG_START).forEach(function (k) { var i = p.songs[k]; if (i === Math.floor(i) && i >= 0 && i < SONGS.length) prefs.songs[k] = i; }); } catch (e) {}
     try {
-      var raw = store && store.getItem(KEY);
+      var raw = PLAY ? PLAY.raw : store && store.getItem(KEY);
       if (raw) { var v = M.validate(JSON.parse(raw)); if (v.ok) { S = v.state; saveMode = 'saved'; NEWSUI.back = true; return; } }
     } catch (e) {}
-    S = PREVIEW ? M.demo() : M.newState();
+    S = PREVIEW || PLAY && PLAY.test ? M.demo() : M.newState();
     if (!store) saveMode = 'session';
   }
   function savePrefs() { try { store && store.setItem(PREFS, JSON.stringify(prefs)); } catch (e) {} }
@@ -15353,5 +15356,10 @@ var BSET = null;
   }
 
   // ---------- start ----------
-  friendPictures(); load(); statusText(); showMusic(prefs.music); resize(); render(); requestAnimationFrame(frame); startIntro(); setTimeout(newsCheck, 900);
+  if (PLAY) PLAY.attach({ state: function () { return S; }, view: function () {
+    var p = placeOf(), realm = p === 'village' && S.realm, at = realm ? RW : p === 'garden' ? null : p === 'pond' ? null : HK;
+    var where = p + (realm ? ':' + S.realm.map : p === 'city' ? ':' + CITYAT : p === 'garden' && INBARN ? ':barn' : p === 'garden' && INFIELD ? ':fields' : '') + (S.cave.dream && !realm ? ' (dream)' : '') + (FREE ? ' (free skate)' : RIDE ? ' (riding)' : '') + (MAP.open ? ' +map' : '');
+    var v = { where: where, tab: tab + (tab === 'guide' ? ':' + GUIDE : ''), clock: clockLabel(S.time || 0) }; if (at && typeof at.x === 'number') { v.x = at.x; v.y = at.y; } return v;
+  } });
+  friendPictures(); load(); statusText(); showMusic(prefs.music); resize(); render(); requestAnimationFrame(frame); if (PLAY) PLAY.ready(); startIntro(); setTimeout(newsCheck, 900);
 })();
