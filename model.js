@@ -168,7 +168,7 @@
   // the old-school boombox is under the box of wrapping paper on every farm: once that box is cleared, it's Kreos's
   function hasBoombox(s) { return JUNK.some(function (J, i) { return J.boombox && s.house.junk[i]; }); }
   var TOY = {
-    maxToys: 12, nameMax: 24, base: 6, minPrice: 1, maxPrice: 60,
+    maxToys: 12, maxStall: 12, nameMax: 24, base: 6, minPrice: 1, maxPrice: 60,
     bodies: { boat: 'Boat', duck: 'Duck', car: 'Car', top: 'Spinning top', kite: 'Kite', dragon: 'Dragon' },
     bodyOrder: ['boat', 'duck', 'car', 'top', 'kite', 'dragon'], dragon: { value: 5, materials: 1, love: 4 },   // a toy dragon: worth more, takes an extra piece of wood for the wings, and everybody likes one
     wheels: { value: 2, coins: 2 },
@@ -418,6 +418,9 @@
   function debugWords() { var L = debugItems(), had = {}, out = DEBUGWORDS.slice(); out.forEach(function (q) { had[q[0]] = true; }); L.gear.concat(L.things.map(function (k) { return k === 'coins' ? 'coins 500' : k + ' 20'; }), L.finds, L.upgrades, L.house, L.fantasy.map(function (k) { return k.replace(/ \(.*$/, '').replace(/^fantasy coins$/, 'fantasy coins 50'); })).forEach(function (k) { if (!had[k]) { had[k] = true; out.push([k, 'Give Kreos: ' + k.replace(/ \d+$/, '')]); } }); return out; }
   function debugJump(s, text) {
     if (/^snow$/i.test(String(text || '').trim())) return debugSnow(s);
+    // "christmas": the shops decorated, in the snow, with Kreos there to see it. Again, or "christmas off", takes it all down
+    if (/^(christmas|xmas)( off)?$/i.test(String(text || '').trim())) { if (s.xmas) { s.xmas = 0; return ok('The Christmas decorations are back in their boxes.'); } if (/off/i.test(text)) return no('There are no decorations up.'); if (s.cave.dream || s.place === 'village') return no('Kreos is dreaming. Wake up first.');
+      if (!groceryOpen(s)) { var xg = debugJump(s, 'grocery'); if (!xg.ok) return xg; } if (!s.wheels.open) debugJump(s, 'bikes'); if (season(s).id !== 'winter') debugJump(s, 'winter'); if (snowDepth(s) < 2) debugSnow(s); s.xmas = s.day; s.place = 'shops'; s.time = 0.45; return ok('Merry Christmas! The shops are all lit up.'); }
     // "reset knight" (or "reset rootwork"): the knights' path under the Rootwork, as if Kreos had never been down. Same map
     // "grocery": the store open, and both gardens built
     if (/^(grocery|garden)$/i.test(String(text || '').trim())) { if (!townOpen(s)) return no('The shopping center opens once your pond is alive.'); s.grocery.total = Math.max(s.grocery.total, GROCERY.goal); s.grocery.tip = s.grocery.tip || s.day; s.grocery.open = s.grocery.open || s.day; GARDEN_ORDER.forEach(function (k) { if (!s.garden[k]) s.garden[k] = { built: s.day, beds: [null, null, null, null, null, null] }; }); if (!s.garden.order) newOrder(s); return ok('The grocery store is open, and both gardens are built.'); }
@@ -4601,7 +4604,7 @@
     if (!s.house.workshop) return no('Fix up the garage first to open the workshop.');
     var x = toySpec(spec); if (!x) return no('Pick a body, a paint and a decoration first.');
     if (x.body === 'dragon' && !s.fantasy.dragon) return no('Kreos has never seen a dragon up close. How would he know what to carve?');
-    if (s.toys.length >= TOY.maxToys) return no('The workshop shelf is full (' + TOY.maxToys + ' toys). Sell some at the market first.');
+    if (shelfToys(s).length >= TOY.maxToys) return no('The garage shelf is full (' + TOY.maxToys + ' toys). Put some on the toy stall at the market first.');
     var c = toyCost(x);
     if (x.body === 'dragon' && s.inv.materials < c.materials) return no('A toy dragon needs ' + c.materials + ' building materials: one for the body and one for the wings.');
     if (s.inv.materials < c.materials) return no('Every toy needs 1 building material for its body, and Kreos has none. Buy more at the hardware store, or at the market’s home goods stall.');
@@ -4617,6 +4620,9 @@
     if (first) log(s, 'Made the first toy in the workshop: ' + toy.name + '.');
     return ok('Made “' + toy.name + '”. It’s worth about ' + toy.value + ' coins. Price it and put it on the toy stall at the market.');
   };
+  // toys on the stall are at the market, so they take up no room on the garage shelf
+  function shelfToys(s) { return s.toys.filter(function (t) { return !t.stall; }); }
+  function stallToys(s) { return s.toys.filter(function (t) { return t.stall; }); }
   function toyById(s, id) { return s.toys.filter(function (t) { return t.id === Math.floor(id); })[0] || null; }
   // ---- the toy stall at the market (design section 9) ----
   A.setToyPrice = function (s, id, price) {
@@ -4633,6 +4639,8 @@
     if (!townOpen(s)) return no('The market opens once your pond is alive.');
     if (!marketOpen(s)) return no(marketClosedMsg(s));
     if (!!on === t.stall) return no(on ? t.name + ' is already on the stall.' : t.name + ' isn’t on the stall.');
+    if (on && stallToys(s).length >= TOY.maxStall) return no('The toy stall is full (' + TOY.maxStall + ' toys). Wait for some to sell, or take one back.');
+    if (!on && shelfToys(s).length >= TOY.maxToys) return no('There’s no room on the garage shelf (' + TOY.maxToys + ' toys). Leave ' + t.name + ' on the stall for now.');
     t.stall = !!on;
     return ok(on ? 'Put ' + t.name + ' on the toy stall for ' + t.price + ' coins. Shoppers come by all day; you’ll see what sold tonight.' : 'Took ' + t.name + ' back off the stall.');
   };
@@ -5031,6 +5039,7 @@
       if (ga.barn && s.grocery.open) s.garden.barn = { start: clamp(Math.floor(ga.barn.start) || 1, 1, 1e6), n: clamp(Math.floor(ga.barn.n) || 0, 0, BARN.days), done: clamp(Math.floor(ga.barn.done) || 0, 0, 1e6), lem: clamp(Math.floor(ga.barn.lem) || 0, 0, 1e6) };
       FOLK.forEach(function (f) { var q = obj.folk && obj.folk[f.id]; if (q && s.grocery.open) { var fn = clamp(Math.floor(q.n) || 0, 0, f.lines.length); if (fn) s.folk[f.id] = { n: fn, d: clamp(Math.floor(q.d) || 0, 0, 1e6) }; } });
       var ci = obj.city || {}, Cn = s.city = freshCity(), cn = function (v, most) { return clamp(Math.floor(v) || 0, 0, most || 1e6); }; if (s.grocery.open && cn(ci.news)) { ['news', 'trips', 'day', 'note'].forEach(function (k) { Cn[k] = cn(ci[k]); }); Cn.rode = ci.rode ? 1 : 0; Cn.nobike = ci.nobike ? 1 : 0; if (ci.mus) { ['met', 'lent', 'book'].forEach(function (k) { Cn.mus[k] = cn(ci.mus[k]); }); Cn.mus.model = cn(ci.mus.model, MUMODELS.length); MUOLD.forEach(function (k) { var v = ci.mus.old && cn(ci.mus.old[k]); if (v) Cn.mus.old[k] = v; }); Object.keys(ARCHES).forEach(function (k) { var v = ci.mus.arch && cn(ci.mus.arch[k]); if (v) Cn.mus.arch[k] = v; }); } if (ci.civ) { var cv0 = ci.civ, P0 = cv0.permit; ['police', 'fire'].forEach(function (k) { var v = cv0.tour && cn(cv0.tour[k]); if (v) Cn.civ.tour[k] = v; ['call', 'badge'].forEach(function (q) { var w = TOURS[k] && cv0[q] && cn(cv0[q][k]); if (w) Cn.civ[q][k] = w; }); }); if (cv0.pole) { Cn.civ.pole.n = cn(cv0.pole.n); Cn.civ.pole.best = cn(cv0.pole.best, 600); } Cn.civ.n = cn(cv0.n); Cn.civ.shows = cn(cv0.shows); if (P0 && SHOWFORM.acts[P0.act] && SHOWFORM.when[P0.when] && SHOWFORM.crowd.indexOf(P0.crowd) >= 0) Cn.civ.permit = { act: P0.act, when: P0.when, crowd: Math.min(P0.crowd, showFits()), on: cn(P0.on) }; if (Array.isArray(cv0.cases)) Cn.civ.cases = cv0.cases.slice(0, 12).filter(function (q) { return q && CIVCASES.hasOwnProperty(q.to) && civCase(q) && CIVWHERE.hasOwnProperty(q.where) && CIVWHEN.hasOwnProperty(q.when); }).map(function (q) { return { n: cn(q.n), to: q.to, what: q.what, where: q.where, when: q.when, on: cn(q.on), due: cn(q.due), told: cn(q.told) }; }); } Cn.swing = cn(ci.swing); if (ci.dino) Cn.dino = { n: cn(ci.dino.n, DINO.builds.length), lost: cn(ci.dino.lost), watch: cn(ci.dino.watch), best: cn(ci.dino.best, DINO.stones) }; if (ci.sort) { Cn.sort = { n: cn(ci.sort.n), best: cn(ci.sort.best, SORT.load), day: cn(ci.sort.day), bag: cn(ci.sort.bag, PARKTRASH.length) }; } if (ci.slice && cn(ci.slice.met)) { ['met', 'dough', 'mixes', 'mixed', 'n', 'day'].forEach(function (k) { Cn.slice[k] = cn(ci.slice[k]); }); Cn.slice.best = cn(ci.slice.best, 5); if (!Cn.slice.dough) Cn.slice.n = Cn.slice.day = Cn.slice.mixes = Cn.slice.mixed = Cn.slice.best = 0; } if (ci.fork && cn(ci.fork.met)) { ['met', 'n', 'day'].forEach(function (k) { Cn.fork[k] = cn(ci.fork[k]); }); Cn.fork.best = cn(ci.fork.best, 5); } if (ci.lib) { ['card', 'glow'].forEach(function (k) { Cn.lib[k] = cn(ci.lib[k]); }); LIBRARY.BOOKS.forEach(function (b) { ['read', 'done', 'out'].forEach(function (k) { var v = ci.lib[k] && cn(ci.lib[k][b.id]); if (v && !(k === 'out' && Object.keys(Cn.lib.out).length >= LIBMOST)) Cn.lib[k][b.id] = v; }); }); } Cn.today = cn(ci.today, PARK.tries); ['best', 'stars', 'n'].forEach(function (k) { if (ci.run) Cn.run[k] = cn(ci.run[k]); }); CITYFINDS.forEach(function (f) { if (ci.finds && cn(ci.finds[f.id])) Cn.finds[f.id] = cn(ci.finds[f.id]); }); TIMESTEPS.forEach(function (f) { if (ci.time && cn(ci.time[f.id])) Cn.time[f.id] = cn(ci.time[f.id]); });
+      if (obj.xmas) s.xmas = clamp(Math.floor(obj.xmas) || 0, 0, 1e6);
         if (ci.room && /^(inn|oak)$/.test(ci.room.at)) { Cn.room = { d: cn(ci.room.d), at: ci.room.at }; if (ci.room.stay) { Cn.room.stay = 1; Cn.room.n = cn(ci.room.n); if (ci.room.due !== undefined) Cn.room.due = ci.room.due && ci.room.at === 'inn' ? 1 : 0; } } if (cn(ci.slept)) Cn.slept = cn(ci.slept); PARKTRASH.forEach(function (T, i) { if (ci.trash && cn(ci.trash[i])) { Cn.trash[i] = cn(ci.trash[i]); if (T.find && !Cn.finds[T.find]) Cn.finds[T.find] = Cn.trash[i]; } }); if (Cn.finds.mitten && cn(ci.mitten)) Cn.mitten = cn(ci.mitten); Object.keys(LOOKS).forEach(function (k) { if (ci.look && cn(ci.look[k])) Cn.look[k] = cn(ci.look[k]); }); EATS.forEach(function (q) { var e = ci.ate && ci.ate[q.id]; if (e && cn(e.n)) Cn.ate[q.id] = { n: cn(e.n), d: cn(e.d) }; });
         var ho = ci.hotel, Hn = Cn.hotel; if (ho && cn(ho.met) && hotelReady(s)) { Hn.met = cn(ho.met); HOTEL.guests.forEach(function (g) { if (ho.asked && cn(ho.asked[g.id])) Hn.asked[g.id] = cn(ho.asked[g.id]); }); Hn.plan = HOTEL_EMPTY.map(function (q, i) { var id = Array.isArray(ho.plan) && ho.plan[i]; return typeof id === 'string' && hotelPart(id) && i % 5 !== HOTEL.tree && (id !== 'terrace' || i >= 10) ? id : ''; }); Hn.shown = cn(ho.shown);
           if (cn(ho.ok) && hotelAsked(s) === HOTEL.guests.length && hotelCheck(Hn.plan).every(function (q) { return q.ok; })) { Hn.ok = cn(ho.ok); if (ho.filed !== undefined) { Hn.filed = cn(ho.filed); Hn.base = cn(ho.base, 40); } else { var ou = Math.min(hotelOrder(Hn.plan).length, cn(ho.up, 14) + 2 * Math.max(0, s.day - cn(ho.from))); Hn.filed = Math.max(1, s.day - 1); Hn.base = ou === hotelOrder(Hn.plan).length ? BUILDWORK.reduce(function (a, q) { return a + q.n; }, 0) + ou : ou ? BUILDBASE + ou : 0; }   // older saves were already building, so they count as having the permit
@@ -5098,7 +5107,7 @@
       if (s.place === 'village') { if ((F.egg || s.realm && s.realm.elf.camp) && cv && cv.dream === true && (cv.role === 'warrior' || cv.role === 'magician')) { s.cave.role = cv.role; s.cave.dream = true; s.cave.hp = clamp(Math.floor(cv.hp) || 1, 1, maxHp(s)); if (!s.realm) { s.realm = freshRealm(s.cave.seed); s.realm.trip = 1; toVillage(s); } } else s.place = 'home'; }
       s.cave.hp = Math.min(s.cave.hp, maxHp(s));
       var gr = obj.gear || {}; GEAR_ORDER.forEach(function (k) { if (gr[k]) s.gear[k] = clamp(Math.floor(gr[k]), 1, 1e6); });
-      s.toys = (Array.isArray(obj.toys) ? obj.toys : []).slice(0, TOY.maxToys).map(function (t) {
+      s.toys = (Array.isArray(obj.toys) ? obj.toys : []).slice(0, TOY.maxToys + TOY.maxStall).map(function (t) {
         var x = t && toySpec(t); if (!x) return null;
         return { id: clamp(Math.floor(t.id), 1, 1e6), name: x.name, body: x.body, wheels: x.wheels, paint: x.paint, deco: x.deco, extras: x.extras, value: toyValue(x).value,
           price: clamp(Math.round(Number(t.price) || toyValue(x).value), TOY.minPrice, TOY.maxPrice), stall: t.stall === true, day: clamp(Math.floor(t.day) || 1, 1, 1e6) };
