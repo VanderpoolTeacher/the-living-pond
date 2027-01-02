@@ -1403,3 +1403,13 @@ The first step of `docs/design-tours.md` (sections 111 and 113).
 - **One control:** hold to grip, by mouse, touch, the space bar or the button. With reduced motion on, Kreos picks a grip, and it's three still pictures.
 - **Debug words:** `fire tour` (the tour is ready, no badge yet) and `pole` (at the top of it).
 
+## 2.7: Lights and siren
+
+The second step of `docs/design-tours.md` (sections 111 and 115).
+
+- **The police car (`carScene`)** is parked in the yard. It has lights, a wail, a yelp, a horn and a radio, as picture buttons on the dashboard. They're in the panel too.
+- **The numbers are in `SIREN`** in `model.js`, and the sound and the drawing both use them. Tests check that they're like a real siren's.
+- **The siren (`siren` in `sound.js`)** goes until it's stopped. `carHear` looks a few times a second at what should be sounding, so it can't be left on after Kreos gets out, goes to bed, opens the map or leaves the page.
+- **Two experiments:** Speur drives past holding one note (the Doppler effect), and a car flashes from a hill 1 kilometer away (light gets here first, sound about 3 seconds later).
+- **Safe lights (`carGlow`):** red and blue each come on once a second, and fade. With reduced motion on, they just glow.
+- **Debug words:** `police tour` and `siren`.
